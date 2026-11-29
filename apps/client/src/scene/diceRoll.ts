@@ -74,11 +74,6 @@ const BOUNCE_FROM = 0.8;
 const FELT_SPIN_DRAG = 1.9;
 const FELT_SLIDE_DRAG = 0.65;
 
-export interface DieSpec {
-  readonly kind: DieKind;
-  readonly face: DieFace;
-}
-
 export interface Tray {
   /** Half the inside length (along x, from the attacker to the defender) and half the inside depth. */
   readonly halfX: number;
