@@ -1,4 +1,5 @@
 import { hexDistance, hexKey } from "../hex";
+import { battlementsUnder } from "./castle";
 import { Rng } from "../rng";
 import { isSquad } from "../schema";
 import { DEFAULT_GLYPHS, type GlyphTuning } from "../tuning";
@@ -57,7 +58,8 @@ export function scatterGlyphs(state: GameState, events: GameEvent[], ctx: RulesC
     if (!top || zoned.has(hexKey(h))) continue;
     if (ctx.terrain.get(top.terrain)?.category !== "standard") continue;
     const step = { hex: h, elevation: top.elevation };
-    if (ctx.board.sceneryAt(h, top.elevation) || occ.has(stepKey(step))) continue;
+    // Not on scenery, nor up on a castle's battlements.
+    if (ctx.board.sceneryAt(h, top.elevation) || battlementsUnder(ctx, step) || occ.has(stepKey(step))) continue;
     open.push(step);
   }
   open.sort((a, b) => hexKey(a.hex).localeCompare(hexKey(b.hex)));

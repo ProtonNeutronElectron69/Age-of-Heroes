@@ -14,6 +14,7 @@ import {
   populateScenery,
   Rng,
   sceneryTable,
+  scatterGlyphs,
   sightBlockers,
   terrainTable,
   type GameState,
@@ -103,6 +104,15 @@ describe("castle walls", () => {
     expect(coverFrom([at(1, -3)], [at(1, -1, 11)], ctx)).toEqual({ dice: 1, name: "battlement" });
     expect(coverFrom([at(3, -1, 11)], [at(1, -1, 11)], ctx)).toBeNull();
     expect(coverFrom([at(1, 0)], [at(1, -1, 11)], ctx)).toBeNull();
+  });
+
+  it("never have glyphs scattered on their battlements", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = { ...game({}), rng: seed, config: { ...game({}).config, glyphs: 11 } };
+      scatterGlyphs(s, [], ctx);
+      expect(s.glyphs!.onBoard).toHaveLength(11);
+      expect(s.glyphs!.onBoard.every((g) => g.elevation === 1)).toBe(true);
+    }
   });
 
   it("are never scattered by the editor's random fill", () => {
