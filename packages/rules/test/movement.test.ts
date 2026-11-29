@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  SLIPPED,
   applyCommand,
+  attackProblem,
   createGame,
   hex,
   hexKey,
   moveOptions,
   placementKey,
+  type GameEvent,
+  type GameSetup,
   type GameState,
   type RulesContext,
   type Step,
@@ -20,9 +24,10 @@ function rowGame(
   columns: [string, number][],
   start: { q: number; r: number; elevation: number },
   others: Record<string, { q: number; r: number; elevation: number }> = {},
+  rules: Partial<GameSetup> = {},
 ): { ctx: RulesContext; state: GameState } {
   const ctx = makeCtx(rowMap(columns));
-  const base = createGame(setup(2, { mapId: "test-row" }), ctx).state;
+  const base = createGame(setup(2, { mapId: "test-row", ...rules }), ctx).state;
   return { ctx, state: turnState(base, "p1:0", { "p1:0#1": start, ...others }) };
 }
 
@@ -201,5 +206,61 @@ describe("move command", () => {
     );
     expect(r.state.units[0]!.figures[0]!.position).toMatchObject({ hex: hex(1, 0) });
     expect(r.events.filter((e) => e.type === "figureSlid").at(-1)).toMatchObject({ to: step(1) });
+  });
+});
+
+describe("ice that stops a slipping figure (iceSlip: stop)", () => {
+  const STOP = { iceSlip: "stop" } as const;
+  const iceRolls = (events: GameEvent[]) => events.filter((e) => e.type === "terrainRoll" && e.terrain === "ice");
+  const slipped = (events: GameEvent[]) => events.some((e) => e.type === "terrainRoll" && e.outcome === "slipped");
+
+  it("rolls a d20 for every ice hex crossed, and slips on 10 or less", () => {
+    const { ctx, state } = rowGame([["grass", 1], ["ice", 1], ["ice", 1], ["ice", 1], ["grass", 1]], at(0), {}, STOP);
+    const crossed = withOutcome(state, move([step(1), step(2), step(3), step(4)]), ctx, (ev) => !slipped(ev));
+    expect(iceRolls(crossed.events)).toHaveLength(3);
+    expect(crossed.state.units[0]!.figures[0]!.position).toMatchObject({ hex: hex(4, 0) });
+    for (const e of iceRolls(crossed.events)) expect(e).toMatchObject({ outcome: "safe" });
+    for (let seed = 1; seed < 200; seed++) {
+      const r = applyCommand({ ...state, rng: seed }, move([step(1)]), ctx);
+      if (!r.ok) throw new Error(r.error);
+      const roll = iceRolls(r.events)[0] as Extract<GameEvent, { type: "terrainRoll" }>;
+      expect(roll.outcome).toBe(roll.roll <= 10 ? "slipped" : "safe");
+    }
+  });
+
+  it("leaves a slipping figure on the ice hex, done for the turn", () => {
+    const { ctx, state } = rowGame([["grass", 1], ["ice", 1], ["grass", 1], ["grass", 1], ["grass", 1]], at(0), { "p2:0#1": at(2) }, STOP);
+    const r = withOutcome(state, move([step(1)]), ctx, slipped);
+    expect(r.state.units[0]!.figures[0]!.position).toMatchObject({ hex: hex(1, 0) });
+    expect(r.events.some((e) => e.type === "figureSlid")).toBe(false);
+    expect(r.state.active?.slipped).toEqual(["p1:0#1"]);
+    // No more moving, turning or attacking (the enemy is right beside it).
+    expect(moveOptions(r.state, "p1:0#1", ctx).size).toBe(0);
+    const again = applyCommand(r.state, move([step(0)]), ctx);
+    expect(again.ok ? null : again.error).toBe(SLIPPED);
+    expect(attackProblem(r.state, "p1:0#1", "p2:0#1", ctx)).toBe(SLIPPED);
+    expect(applyCommand(r.state, { type: "face", player: "p1", figureId: "p1:0#1", facing: 90 }, ctx).ok).toBe(false);
+    // A figure that crosses safely may still attack.
+    const safe = withOutcome(state, move([step(1)]), ctx, (ev) => !slipped(ev));
+    expect(attackProblem(safe.state, "p1:0#1", "p2:0#1", ctx)).toBeNull();
+  });
+
+  it("stops the figure on the hex it slipped on, not further along the path", () => {
+    const { ctx, state } = rowGame([["grass", 1], ["ice", 1], ["grass", 1], ["grass", 1], ["grass", 1]], at(0), {}, STOP);
+    const r = withOutcome(state, move([step(1), step(2), step(3)]), ctx, slipped);
+    expect(r.state.units[0]!.figures[0]!.position).toMatchObject({ hex: hex(1, 0) });
+    expect(r.events.find((e) => e.type === "figureMoved")).toMatchObject({ path: [{ hex: hex(1, 0) }] });
+  });
+
+  it("is a rule of new games only: older games slip on 5 or less and slide", () => {
+    const { ctx, state } = rowGame([["grass", 1], ["ice", 1], ["grass", 1]], at(0));
+    expect(state.config.iceSlip).toBeUndefined();
+    for (let seed = 1; seed < 200; seed++) {
+      const r = applyCommand({ ...state, rng: seed }, move([step(1)]), ctx);
+      if (!r.ok) throw new Error(r.error);
+      const roll = iceRolls(r.events)[0] as Extract<GameEvent, { type: "terrainRoll" }>;
+      expect(roll.outcome).toBe(roll.roll <= 5 ? "slipped" : "safe");
+      expect(r.state.active?.slipped).toBeUndefined();
+    }
   });
 });

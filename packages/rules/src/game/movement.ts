@@ -517,7 +517,7 @@ export function moveOptions(state: GameState, figureId: string, ctx: RulesContex
   ctx = withGates(state, ctx);
   const mover = moverFor(state, figureId, ctx);
   if (mover.flying) return flightOptions(state, mover, ctx);
-  if (state.active?.moves?.[figureId]?.ended) return new Map();
+  if (state.active?.moves?.[figureId]?.ended || state.active?.slipped?.includes(figureId)) return new Map();
   const options = search(state, mover, mover.budget, null, ctx);
   // Blink: where walking cannot reach, a teleport can (before the figure has moved).
   for (const [key, opt] of blinkOptions(state, mover, ctx)) if (!options.has(key)) options.set(key, opt);
@@ -533,6 +533,9 @@ export function moveOptions(state: GameState, figureId: string, ctx: RulesContex
   return options;
 }
 
+/** Why a figure that slipped on ice (games with `iceSlip: "stop"`) cannot act again this turn. */
+export const SLIPPED = "That figure slipped on ice and can do nothing more this turn";
+
 /** Can this figure act now? Returns the active turn and mover, or throws. */
 function activeMover(state: GameState, player: PlayerId, figureId: string, ctx: RulesContext) {
   const active = state.active;
@@ -541,6 +544,7 @@ function activeMover(state: GameState, player: PlayerId, figureId: string, ctx: 
   const mover = moverFor(state, figureId, ctx);
   if (mover.unit.id !== active.unitId) fail("Only the activated unit can act this turn");
   if (isPinned(state, figureId)) fail("That figure is pinned and cannot move this turn");
+  if (active.slipped?.includes(figureId)) fail(SLIPPED);
   if (active.attacked.includes(figureId)) {
     // Smoke Step allows one short move after attacking, even after moving before.
     if (!active.bonusMoves[figureId]) fail("A figure cannot move after attacking");
@@ -732,9 +736,18 @@ export function moveFigure(
     // 5. Ice (single-hex figures only).
     if (info.ice > 0) {
       const t = terrainOf(info.spots[0]!, ctx)!;
+      const stops = state.config.iceSlip === "stop";
       const roll = rng.d20();
-      const slipped = roll <= t.slip!.onOrBelow;
+      const slipped = roll <= (stops ? (t.slip!.stopOnOrBelow ?? t.slip!.onOrBelow) : t.slip!.onOrBelow);
       after.push({ type: "terrainRoll", figureId, terrain: t.id, roll, outcome: slipped ? "slipped" : "safe" });
+      if (slipped && stops) {
+        // The figure stays on the ice and is done for the turn: no more moving, turning, attacks or abilities.
+        if (record) record.ended = true;
+        const slippedIds = (active.slipped ??= []);
+        if (!slippedIds.includes(figureId)) slippedIds.push(figureId);
+        delete active.bonusMoves[figureId];
+        break;
+      }
       if (slipped) {
         if (record) record.ended = true;
         const slide = slideTarget(mover, fromSpots[0]!, info.spots[0]!, occ, ctx);
@@ -788,7 +801,7 @@ function faceMoved(state: GameState, mover: Mover, traversed: readonly PathStep[
   if (!route.some((h) => hexEquals(h, figure.position!.hex))) route.push(figure.position.hex);
   faceAfterMove(state, figure, mover.footprint, route);
   const active = state.active!;
-  if (mover.footprint === "1") {
+  if (mover.footprint === "1" && !active.slipped?.includes(figure.id)) {
     const turnable = (active.turnable ??= []);
     if (!turnable.includes(figure.id)) turnable.push(figure.id);
   }

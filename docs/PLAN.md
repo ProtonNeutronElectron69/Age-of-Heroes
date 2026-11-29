@@ -18,6 +18,7 @@ Considered and closed as not needed:
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 Done lately, newest first (each has its section below):
+- Ice slips: each ice hex crossed rolls a d20, and on 10 or less the figure slips, stops on that hex and can do nothing more that turn.
 - The Mesa, bigger and taller: about a quarter more hexes, a plateau of 9 to 11 levels that fills the middle, four steep ramps cut into its cliffs, and narrow flat paths round it.
 - Castles (#100): three new scenery pieces. Castle walls (10 levels, joined hex by hex, with a post every fourth hex and at each end and bend) that figures walk on top of; a two-hex castle gate (Defense 2, Life 10) that lets figures out but not in, can be attacked by anyone, is hurt by area attacks and leaves an open gateway when broken; and upright ladders on cliffs or walls that halve the cost of climbing and let a figure stop on a rung, though not attack from it.
 - Initiative in the dice tray (#98): the d20s are thrown into the same tray as an attack's dice, by the same physics, in each player's colour; the tray is bigger, the dice bouncier and slower to settle, attack dice come in over the left wall and defense dice over the right, and landed dice can be knocked about without changing their faces.
@@ -432,4 +433,10 @@ The owner asked for The Mesa about 25% larger with the same shape, and a taller 
 - [x] The plateau covers 162 hexes in the middle (rows 4 to 13 of 18): a rim at 9 levels, a top at 10 and a raised crown at 11, with ruined walls on top. The flat sand between it and the edge is 4 or 5 hexes wide, with a few lava fissures and boulders
 - [x] Four ramps, two hexes wide, cut into the north, south, east and west cliffs: 3, 5 and 7 levels, then the rim at 9. Every figure (Height 3 and up) can climb them 2 levels a hex without falling on the way down; the cliffs themselves are 8 levels, so only the tallest figures climb them directly. Figures on a 2x2 base cannot fit on a ramp
 - [x] Generated from a height map, with each level split into 3, 2 and 1-hex rows; checked with `buildBoard`, and a content test walks from every start zone to the crown 2 levels at a time. Older saves keep their own copy of the map, so they replay as before
+
+### Ice slips
+The owner asked for a d20 for each ice hex crossed, where 10 or less makes the figure slip and end its turn on that hex, with no more movement, attacks or special attacks.
+- [x] A new rule option, `iceSlip: "stop"`, in `NEW_GAME_RULES` and the protocol's `setupSchema`. The terrain's `slip.stopOnOrBelow` (10) is the roll; older saves leave the option out and keep the slide on 1 to 5, so they replay as before
+- [x] A slipped figure goes in `ActiveTurn.slipped`: it cannot move again, turn, attack, blast, swap, use a power or attack a gate that turn. Its passive abilities still work, and the rest of its unit may still act. Multi-hex figures still never slip
+- [x] The hex tooltip describes ice as the game in play has it
 

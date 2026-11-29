@@ -1,5 +1,5 @@
 import { GLYPHS, glyphEffect } from "@aoh/content";
-import { findFigure, gateById, type GameEvent, type GameState, type RulesContext, type TerrainRules, type UnitCard } from "@aoh/rules";
+import { findFigure, gateById, type GameConfig, type GameEvent, type GameState, type RulesContext, type TerrainRules, type UnitCard } from "@aoh/rules";
 
 /** Human-readable names for players, units and figures. */
 export class Names {
@@ -208,8 +208,11 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
   }
 }
 
-/** What a special terrain does, in plain words, from its rules data. Null for standard terrain. */
-export function terrainEffect(t: TerrainRules): string | null {
+/**
+ * What a special terrain does, in plain words, from its rules data. Null for standard terrain.
+ * Without a game's `config` it describes the rules of a new game.
+ */
+export function terrainEffect(t: TerrainRules, config?: Pick<GameConfig, "iceSlip">): string | null {
   if (t.category !== "special") return null;
   const parts: string[] = [];
   if (t.stopGroup) parts.push("Stepping in from dry ground ends the figure's move.");
@@ -227,7 +230,11 @@ export function terrainEffect(t: TerrainRules): string | null {
   if (t.entryDestroyOnOrBelow) {
     parts.push(`Each time a figure enters, roll a d20: on 1 to ${t.entryDestroyOnOrBelow} it is destroyed.`);
   }
-  if (t.slip) {
+  if (t.slip && (!config || config.iceSlip === "stop")) {
+    parts.push(
+      `Each time a single-hex figure enters, roll a d20: on 1 to ${t.slip.stopOnOrBelow ?? t.slip.onOrBelow} it slips and stops there, and can do nothing more this turn.`,
+    );
+  } else if (t.slip) {
     parts.push(
       `Each time a figure enters, roll a d20: on 1 to ${t.slip.onOrBelow} it slides ${t.slip.slideHexes} more ${t.slip.slideHexes === 1 ? "hex" : "hexes"} and stops.`,
     );

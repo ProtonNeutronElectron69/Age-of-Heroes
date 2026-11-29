@@ -117,6 +117,7 @@ export function faceProblem(state: GameState, player: PlayerId, figureId: string
   if (!found || found.figure.destroyed || !found.figure.position) return "That figure is not on the battlefield";
   if (found.unit.id !== active.unitId) return "Only the activated unit's figures can turn";
   if (cardOf(found.unit, ctx).footprint !== "1") return "A figure on several hexes faces along its base";
+  if (active.slipped?.includes(figureId)) return "That figure slipped on ice and can do nothing more this turn";
   // Before it moves or after, until it attacks (a move after attacking, such as Smoke Step's, allows it again).
   if (!(active.turnable ?? []).includes(figureId) && active.attacked.includes(figureId)) return "A figure cannot turn once it has attacked";
   if (!Number.isInteger(facing) || facing < 0 || facing >= 360 || facing % FACING_STEP !== 0) return "Facing is one of eight directions (0 to 315 degrees, in steps of 45)";

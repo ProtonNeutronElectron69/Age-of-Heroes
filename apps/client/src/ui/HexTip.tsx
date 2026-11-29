@@ -1,4 +1,4 @@
-import { hexKey, playerZone, type Board, type GameState, type RulesContext, type TerrainTable } from "@aoh/rules";
+import { hexKey, playerZone, type Board, type GameConfig, type GameState, type RulesContext, type TerrainTable } from "@aoh/rules";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { terrainEffect } from "../describe";
 import type { HexInspect } from "../scene/BoardScene";
@@ -35,6 +35,7 @@ export function HexTip({
   zones,
   glyphs,
   gates,
+  config,
   onClose,
 }: {
   tip: HexInspect | null;
@@ -45,6 +46,8 @@ export function HexTip({
   glyphs?: readonly { hex: { q: number; r: number }; elevation: number }[];
   /** Wounds on each castle gate so far (in play). */
   gates?: Readonly<Record<string, number>>;
+  /** The game's rules (in play), so terrain is described as this game plays it. */
+  config?: Pick<GameConfig, "iceSlip">;
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -84,7 +87,7 @@ export function HexTip({
   const { step, cell } = tip;
   const surface = board.surfaceAt(step.hex, step.elevation);
   const rules = terrain.get(surface?.terrain ?? cell.terrain);
-  const effect = rules ? terrainEffect(rules) : null;
+  const effect = rules ? terrainEffect(rules, config) : null;
   const scenery = board.sceneryIn(step.hex).filter((s) => s.placement.elevation === step.elevation);
   // On top of a castle wall or gate: its battlements.
   const castleId = board.cellAt(step.hex, step.elevation - 1)?.scenery;

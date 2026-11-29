@@ -129,6 +129,8 @@ const setupSchema = z
     tokenAllowance: z.enum(["half"]).optional(),
     /** New games: swamp rolls a d20. Older files leave it out (an attack die). */
     swampRoll: z.enum(["d20"]).optional(),
+    /** New games: a slip on ice stops the figure for the rest of its turn. Older files leave it out (a slide). */
+    iceSlip: z.enum(["stop"]).optional(),
     /** New games: zone of control. Older files leave it out. */
     zoneOfControl: z.boolean().optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */

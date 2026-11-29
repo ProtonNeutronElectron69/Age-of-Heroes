@@ -29,8 +29,12 @@ export interface TerrainRules {
   readonly endTurnRoll?: { readonly woundOnOrBelow: number; readonly wounds: number };
   /** Entering this hex triggers a d20 roll; at or below the value, destroyed. */
   readonly entryDestroyOnOrBelow?: number;
-  /** Entering this hex triggers a d20 roll; at or below the value, the figure slips. */
-  readonly slip?: { readonly onOrBelow: number; readonly slideHexes: number };
+  /**
+   * Entering this hex triggers a d20 roll; at or below `onOrBelow` the figure slips and slides
+   * `slideHexes` further. Games with `iceSlip: "stop"` slip at or below `stopOnOrBelow` instead
+   * (`onOrBelow` if left out), and the figure stops where it is.
+   */
+  readonly slip?: { readonly onOrBelow: number; readonly slideHexes: number; readonly stopOnOrBelow?: number };
   /** Bonus move if the figure starts, moves and ends its turn on this terrain. */
   readonly stayOnBonusMove?: number;
 }

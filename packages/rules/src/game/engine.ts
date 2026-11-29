@@ -57,6 +57,8 @@ export const NEW_GAME_RULES = {
   // Swamp rolls a d20, and figures beside an enemy get one free step.
   swampRoll: "d20",
   zoneOfControl: true,
+  // A slip on ice stops the figure where it is for the rest of its turn.
+  iceSlip: "stop",
   // Glyphs are picked up as a turn ends, only melee units strike from behind, and engaged figures may use special actions.
   glyphPickup: "turnEnd",
   strikeFromBehind: "meleeOnly",
@@ -99,6 +101,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.facing ? { facing: true } : {}),
       ...(setup.tokenAllowance ? { tokenAllowance: setup.tokenAllowance } : {}),
       ...(setup.swampRoll ? { swampRoll: setup.swampRoll } : {}),
+      ...(setup.iceSlip ? { iceSlip: setup.iceSlip } : {}),
       ...(setup.zoneOfControl ? { zoneOfControl: true } : {}),
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),
