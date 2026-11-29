@@ -651,14 +651,16 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
   );
 
   if (rules.id === "large-tree") {
-    // A tall conifer of stacked tiers, widest at the bottom.
+    // A tall conifer of stacked tiers, widest at the bottom, where its leaves (`canopy`) fill the
+    // block across its narrow width. Its trunk widens with it.
     const tiers = 6;
-    const width = 1.45 * HEX_SIZE;
+    const width = (rules.canopy?.leavesRadius ?? 1.45) * HEX_SIZE;
+    const trunk = (rules.canopy?.trunkRadius ?? 0.3) * HEX_SIZE;
     return (
       <group position={[cx, base, cz]}>
         {plates}
         <mesh position={[0, h * 0.06, 0]} {...handlers}>
-          <cylinderGeometry args={[0.22, 0.3, h * 0.12, detailed ? 10 : 8]} />
+          <cylinderGeometry args={[trunk * 0.73, trunk, h * 0.12, detailed ? 10 : 8]} />
           {m("#6d4c2f", "bark")}
         </mesh>
         {Array.from({ length: tiers }, (_, i) => {
@@ -772,14 +774,17 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
     );
   }
 
-  const r = (rules.radius ?? 0.6) * HEX_SIZE;
+  // A tree's leaves are as wide as its `canopy` says (reaching over its neighbours' hexes), its
+  // trunk too; line of sight sees the same trunk and cone (games with `treeShapes`).
+  const r = (rules.canopy?.leavesRadius ?? rules.radius ?? 0.6) * HEX_SIZE;
+  const trunk = (rules.canopy?.trunkRadius ?? 0.16) * HEX_SIZE;
   return (
     <group position={[cx, base, cz]}>
       {plates}
       {rules.id === "tree" ? (
         <>
           <mesh position={[0, h * 0.15, 0]} {...handlers}>
-            <cylinderGeometry args={[0.12, 0.16, h * 0.3, detailed ? 10 : 8]} />
+            <cylinderGeometry args={[trunk * 0.75, trunk, h * 0.3, detailed ? 10 : 8]} />
             {m("#6d4c2f", "bark")}
           </mesh>
           {detailed ? (

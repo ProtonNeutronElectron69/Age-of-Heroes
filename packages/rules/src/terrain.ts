@@ -67,6 +67,16 @@ export interface SceneryRules {
   readonly shape: "prism" | "cylinder";
   /** Cylinder radius as a fraction of the hex size. */
   readonly radius?: number;
+  /**
+   * Trees, in games with `treeShapes: "canopy"`: line of sight sees a trunk and a cone of leaves,
+   * centred on the middle of the piece, in place of a cylinder in each hex. The trunk is a cylinder
+   * of `trunkRadius` from the ground up to `leavesFrom` levels; the leaves are a cone from there to
+   * the top, `leavesRadius` across at the bottom (fractions of the hex size). The leaves may reach
+   * over neighbouring hexes, as the drawing does.
+   */
+  readonly canopy?: { readonly trunkRadius: number; readonly leavesFrom: number; readonly leavesRadius: number };
+  /** The height games without `treeShapes` see, where it has changed since (large trees were 12). */
+  readonly oldHeight?: number;
   /** Display colour. */
   readonly color: string;
   /** The hexes it fills when bigger than one, turned with the placement's rotation. */

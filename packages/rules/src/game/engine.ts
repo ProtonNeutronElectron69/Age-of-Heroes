@@ -59,6 +59,8 @@ export const NEW_GAME_RULES = {
   zoneOfControl: true,
   // A slip on ice stops the figure where it is for the rest of its turn.
   iceSlip: "stop",
+  // Trees block sight as they are drawn: a trunk and a cone of leaves.
+  treeShapes: "canopy",
   // Glyphs are picked up as a turn ends, only melee units strike from behind, and engaged figures may use special actions.
   glyphPickup: "turnEnd",
   strikeFromBehind: "meleeOnly",
@@ -102,6 +104,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.tokenAllowance ? { tokenAllowance: setup.tokenAllowance } : {}),
       ...(setup.swampRoll ? { swampRoll: setup.swampRoll } : {}),
       ...(setup.iceSlip ? { iceSlip: setup.iceSlip } : {}),
+      ...(setup.treeShapes ? { treeShapes: setup.treeShapes } : {}),
       ...(setup.zoneOfControl ? { zoneOfControl: true } : {}),
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),

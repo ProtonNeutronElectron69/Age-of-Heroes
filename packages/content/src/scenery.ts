@@ -2,11 +2,23 @@ import { sceneryTable, type SceneryRules } from "@aoh/rules";
 
 /** Scenery kinds. They fill one hex or more, and block movement and line of sight. */
 export const SCENERY: readonly SceneryRules[] = [
-  { id: "tree", name: "Tree", height: 9, shape: "cylinder", radius: 0.55, color: "#2e7d32" },
+  // A tree's leaves reach 1.2 from its trunk, overlapping its neighbours' (`canopy`, games with `treeShapes`).
+  { id: "tree", name: "Tree", height: 9, shape: "cylinder", radius: 0.55, color: "#2e7d32", canopy: { trunkRadius: 0.35, leavesFrom: 2.16, leavesRadius: 1.2 } },
   { id: "wall", name: "Ruined wall", height: 3, shape: "prism", color: "#9e968a" },
   { id: "boulder", name: "Boulder", height: 2, shape: "cylinder", radius: 0.7, color: "#7d776d" },
   // A tall conifer on a base of four hexes.
-  { id: "large-tree", name: "Large tree", height: 12, shape: "cylinder", radius: 0.8, color: "#2f7a3b", footprint: "2x2" },
+  // A large tree's leaves fill its 2 by 2 block across its narrow width. It was 12 levels tall (`oldHeight`).
+  {
+    id: "large-tree",
+    name: "Large tree",
+    height: 14,
+    oldHeight: 12,
+    shape: "cylinder",
+    radius: 0.8,
+    color: "#2f7a3b",
+    footprint: "2x2",
+    canopy: { trunkRadius: 0.36, leavesFrom: 0.84, leavesRadius: 1.73 },
+  },
   // A broken castle wall three hexes long.
   { id: "large-wall", name: "Large wall", height: 7, shape: "prism", color: "#b8ad90", footprint: "3x1" },
   // A broken stretch of wall two hexes long.
