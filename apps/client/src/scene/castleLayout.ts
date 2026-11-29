@@ -22,7 +22,7 @@ const spotKey = (h: Hex, elevation: number) => `${hexKey(h)}@${elevation}`;
 export function castleLayout(board: Board): Map<string, CastleCellLook> {
   const cells = new Map<string, { hex: Hex; elevation: number; wall: boolean }>();
   for (const spot of board.scenery()) {
-    if (spot.rules.battlements === undefined) continue;
+    if (!spot.rules.castle) continue;
     for (const hex of spot.cells) cells.set(spotKey(hex, spot.placement.elevation), { hex, elevation: spot.placement.elevation, wall: !spot.rules.gate });
   }
   const neighbours = (key: string): number[] => {
@@ -97,7 +97,7 @@ export function cellLook(looks: ReadonlyMap<string, CastleCellLook> | undefined,
 }
 
 /**
- * How high a ladder at a spot would reach, leaning on the hex `rotation` points to: the first
+ * How high a ladder at a spot would reach, fixed to the face of the hex `rotation` points to: the first
  * ground on that face (as the board works it out), or null where there is no face 2 levels high.
  */
 export function ladderReach(board: Board, h: Hex, elevation: number, rotation: number): number | null {

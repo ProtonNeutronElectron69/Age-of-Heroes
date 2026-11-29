@@ -195,7 +195,7 @@ function GateDoor({ spot, detailed, stone, flat, handlers }: CastleProps) {
   );
 }
 
-/** A wooden ladder leaning on the face its rotation points to, from its foot up to `ladderTop`. */
+/** A wooden ladder fixed upright against the face its rotation points to, from its foot up to `ladderTop`. */
 function LadderMesh({ spot, ladderTop, flat, handlers }: CastleProps) {
   const { placement } = spot;
   const foot = placement.elevation;
@@ -205,25 +205,21 @@ function LadderMesh({ spot, ladderTop, flat, handlers }: CastleProps) {
   const len = Math.hypot(dir.x, dir.z);
   const ux = dir.x / len;
   const uz = dir.z / len;
-  const edge = len / 2;
+  // Flat against the face: the shared edge is half way to the neighbour.
+  const out = len / 2 - HEX_SIZE * 0.05;
   const rise = (top - foot) * LEVEL_HEIGHT;
-  // Its foot stands out from the face; its top rests on the edge of the face.
-  const lean = Math.min(HEX_SIZE * 0.5, rise * 0.18);
-  const run = lean;
-  const length = Math.hypot(run, rise);
-  const tilt = Math.atan2(run, rise);
   const geometry = useGeometry(() => {
     const parts: BufferGeometry[] = [];
-    for (const s of [-1, 1]) parts.push(box(HEX_SIZE * 0.06, length, HEX_SIZE * 0.06, s * HEX_SIZE * 0.22, length / 2, 0));
+    for (const s of [-1, 1]) parts.push(box(HEX_SIZE * 0.06, rise, HEX_SIZE * 0.06, s * HEX_SIZE * 0.22, rise / 2, 0));
     const rungs = Math.max(1, Math.round(rise / LEVEL_HEIGHT));
-    for (let i = 1; i <= rungs; i++) parts.push(box(HEX_SIZE * 0.44, HEX_SIZE * 0.04, HEX_SIZE * 0.05, 0, (length * i) / (rungs + 0.5), 0));
+    for (let i = 1; i <= rungs; i++) parts.push(box(HEX_SIZE * 0.44, HEX_SIZE * 0.04, HEX_SIZE * 0.05, 0, (rise * i) / (rungs + 0.5), 0));
     return mergeGeometries(parts)!;
-  }, [length, rise]);
-  // In the ladder's frame: x along the face, y up the rails, leaning towards the face.
+  }, [rise]);
+  // In the ladder's frame: x along the face, y up, z towards the face.
   const yaw = -Math.atan2(uz, ux) + Math.PI / 2;
   return (
-    <group position={[at.x + ux * (edge - run - 0.04), foot * LEVEL_HEIGHT, at.z + uz * (edge - run - 0.04)]} rotation={[0, yaw, 0]}>
-      <mesh geometry={geometry} rotation={[tilt, 0, 0]} {...handlers}>
+    <group position={[at.x + ux * out, foot * LEVEL_HEIGHT, at.z + uz * out]} rotation={[0, yaw, 0]}>
+      <mesh geometry={geometry} {...handlers}>
         {flat(WOOD)}
       </mesh>
     </group>

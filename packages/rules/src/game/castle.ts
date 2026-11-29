@@ -88,12 +88,21 @@ export function entersGate(spot: ScenerySpot, from: Step): boolean {
   return gateSide(spot, from.hex) === "in" && from.elevation === spot.placement.elevation;
 }
 
+/**
+ * Is a spot in a gate's door, or on its inside at its level? A figure turning in place may swing
+ * a hex into a closed door only from there.
+ */
+export function insideGate(spot: ScenerySpot, at: Step): boolean {
+  if (spot.cells.some((c) => hexEquals(c, at.hex))) return true;
+  return gateSide(spot, at.hex) === "in" && at.elevation === spot.placement.elevation;
+}
+
 /** The spots on a ladder, foot first: its foot and each rung. */
 function ladderSpots(ladder: Ladder): number[] {
   return [ladder.foot, ...ladder.rungs];
 }
 
-/** The ladders that lean on this hex. */
+/** The ladders fixed to this hex's side. */
 function laddersOnto(ctx: RulesContext, h: Hex): Ladder[] {
   return ctx.board.ladders().filter((l) => hexEquals(l.face, h));
 }
@@ -155,8 +164,8 @@ export function ladderNext(ctx: RulesContext, from: Step): Step[] {
   return result;
 }
 
-/** The castle piece a spot stands on top of (its battlements), if any. */
+/** The castle piece a spot stands on top of (its battlements), if any. Glyphs are never scattered there. */
 export function battlementsUnder(ctx: RulesContext, at: Step): ScenerySpot | undefined {
   const spot = ctx.board.castleCell(at.hex, at.elevation - 1);
-  return spot?.rules.battlements !== undefined ? spot : undefined;
+  return spot?.rules.castle ? spot : undefined;
 }

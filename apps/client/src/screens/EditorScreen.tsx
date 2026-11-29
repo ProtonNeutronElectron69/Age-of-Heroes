@@ -436,7 +436,7 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
   /** Scenery bigger than one hex turns with the rotation (R), and so does a ladder. */
   const turnsScenery = !!sceneryRules.footprint || !!sceneryRules.ladder;
   /**
-   * The turn of new scenery here. A ladder leans on the first face it can reach, starting from the
+   * The turn of new scenery here. A ladder is fixed to the first face it can reach, starting from the
    * chosen rotation, so it finds the wall or cliff beside the hex by itself.
    */
   const sceneryTurn = (h: Hex, elevation: number): number => {
@@ -826,14 +826,14 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
                 Click terrain to place.{sceneryRules.ladder ? "" : " Scenery blocks movement and line of sight."}
                 {sceneryRules.climb ? ` Figures that walk can climb across a ${sceneryRules.name.toLowerCase()} for ${sceneryRules.climb} extra move, but cannot stop on it.` : ""}
                 {sceneryRules.cover ? ` A figure next to it gets +${sceneryRules.cover} defense against attacks from range across it.` : ""}
-                {sceneryRules.battlements !== undefined && !sceneryRules.gate
+                {sceneryRules.castle && !sceneryRules.gate
                   ? " Place it hex by hex: walls side by side join, with a post every fourth hex and at each end and bend. Figures walk on top, reached by ladder."
                   : ""}
                 {sceneryRules.gate
                   ? ` The gate faces the side its studded door shows: figures may leave the castle through it, never come in, until it takes ${sceneryRules.gate.life} wounds.`
                   : ""}
                 {sceneryRules.ladder
-                  ? " Place it beside a cliff or castle wall at least 2 levels high; it leans on the nearest face, or R picks another. Climbing it costs half."
+                  ? " Place it beside a cliff or castle wall at least 2 levels high; it fixes to the nearest face, or R picks another. Climbing it costs half."
                   : ""}
               </p>
               <h2>Random fill</h2>

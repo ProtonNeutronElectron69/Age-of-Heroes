@@ -252,7 +252,7 @@ export function populateScenery(
   // Every hex a piece fills, bigger pieces included, and the hexes around them.
   const crowded = new Set(board.scenery().flatMap((s) => s.cells.flatMap((c) => [c, ...hexNeighbors(c)]).map(hexKey)));
   // Castle pieces and ladders are built on purpose, never scattered.
-  const kinds: SceneryRules[] = [...scenery.values()].filter((k) => k.battlements === undefined && !k.ladder);
+  const kinds: SceneryRules[] = [...scenery.values()].filter((k) => !k.castle && !k.ladder);
   const open: { hex: Hex; clearance: number }[] = [];
   for (const h of board.hexes()) {
     const s = board.surfaceAt(h, level);

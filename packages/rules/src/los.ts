@@ -161,7 +161,7 @@ function segmentBlocked(
     // Scenery counts as terrain. Castle walls and the arch over a gate are solid cells already
     // (checked above); a gate's door fills its passage until it is broken; ladders hide nothing.
     for (const { placement, rules } of board.sceneryIn(h)) {
-      if (rules.ladder || (rules.battlements !== undefined && !rules.gate)) continue;
+      if (rules.ladder || (rules.castle && !rules.gate)) continue;
       if (rules.gate && opts.openGates?.has(placement.id)) continue;
       const y0 = placement.elevation * LEVEL_HEIGHT;
       const y1 = y0 + (rules.gate?.passage ?? rules.height) * LEVEL_HEIGHT;

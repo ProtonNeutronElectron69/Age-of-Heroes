@@ -35,7 +35,7 @@ export interface ScenerySpot {
 }
 
 /**
- * A ladder leaning on a face: its foot stands on the ground of `hex`, and it reaches the ground
+ * A ladder fixed upright to a face: its foot stands on the ground of `hex`, and it reaches the ground
  * on top of `face` at `top`. Figures climb it by its rungs (elevations between the two).
  */
 export interface Ladder {
@@ -173,7 +173,7 @@ export class Board {
 
   /**
    * Scenery in three passes: castle pieces first, as their solid cells are ground for what comes
-   * after (battlements to stand on, walls to lean ladders on); then the rest; then ladders.
+   * after (battlements to stand on, walls to fix ladders to); then the rest; then ladders.
    */
   private placeScenery(table: SceneryTable | undefined): MapIssue[] {
     const issues: MapIssue[] = [];
@@ -182,7 +182,7 @@ export class Board {
       placement,
       rules: table?.get(placement.kind),
     }));
-    const pass = (r: SceneryRules | undefined) => (r?.battlements !== undefined ? 0 : r?.ladder ? 2 : 1);
+    const pass = (r: SceneryRules | undefined) => (r?.castle ? 0 : r?.ladder ? 2 : 1);
     const ordered = [0, 1, 2].flatMap((n) => all.filter((s) => pass(s.rules) === n));
     for (const { placement, rules: known } of ordered) {
       const where = `${hexKey(placement.hex)} level ${placement.elevation}`;
@@ -223,7 +223,7 @@ export class Board {
       }
       this.sceneryList.push(spot);
       // A castle piece is solid up to its battlements (a gate only above its passage).
-      if (rules.battlements !== undefined && !tooTall) {
+      if (rules.castle && !tooTall) {
         const from = placement.elevation + (rules.gate?.passage ?? 0);
         for (const h of cells) {
           for (let layer = from; layer < placement.elevation + rules.height; layer++) {
@@ -260,7 +260,7 @@ export class Board {
     let top = placement.elevation;
     while (this.cellAt(face, top)) top++;
     if (top - placement.elevation < 2) {
-      problem("ladderNoFace", `${rules.name} at ${where} must lean on a face at least 2 levels high`);
+      problem("ladderNoFace", `${rules.name} at ${where} must stand against a face at least 2 levels high`);
       return;
     }
     if (ground.clearance < top - placement.elevation) {

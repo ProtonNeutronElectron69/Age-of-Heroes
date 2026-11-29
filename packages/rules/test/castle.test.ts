@@ -23,10 +23,20 @@ import {
   type RulesContext,
   type SceneryPlacement,
 } from "../src";
-import { CARDS, TERRAIN, apply, setup, turnState, withOutcome } from "./fixtures";
+import { CARDS, TERRAIN, apply, setup, testCard, turnState, withOutcome } from "./fixtures";
+import type { Ability, UnitCard } from "../src";
+
+const ab = (id: string, params?: Record<string, number>): Ability => ({ id, name: id, text: `${id} ability`, ...(params ? { params } : {}) });
+/** Player 1's hero with these abilities, and an ordinary hero for player 2. */
+function withAbilities(abilities: Ability[], extra: Partial<UnitCard> = {}): RulesContext {
+  const base = context().ctx;
+  const cards = new Map(base.cards);
+  cards.set("hero", testCard("hero", { abilities, ...extra }));
+  return { ...base, cards };
+}
 
 const KINDS = sceneryTable([
-  { id: "castle-wall", name: "Castle wall", height: 10, shape: "prism", color: "#bbb", battlements: 1, topTerrain: "rock" },
+  { id: "castle-wall", name: "Castle wall", height: 10, shape: "prism", color: "#bbb", castle: true, topTerrain: "rock" },
   {
     id: "castle-gate",
     name: "Castle gate",
@@ -34,7 +44,7 @@ const KINDS = sceneryTable([
     shape: "prism",
     color: "#741",
     footprint: "2x1",
-    battlements: 1,
+    castle: true,
     topTerrain: "rock",
     gate: { passage: 9, defense: 2, life: 10 },
   },
@@ -100,10 +110,8 @@ describe("castle walls", () => {
     expect(hasLineOfSight(ctx.board, low(2, 1), low(2, -3))).toBe(false);
   });
 
-  it("give a figure on the battlements cover against shots from below, not from level or close by", () => {
-    expect(coverFrom([at(1, -3)], [at(1, -1, 11)], ctx)).toEqual({ dice: 1, name: "battlement" });
-    expect(coverFrom([at(3, -1, 11)], [at(1, -1, 11)], ctx)).toBeNull();
-    expect(coverFrom([at(1, 0)], [at(1, -1, 11)], ctx)).toBeNull();
+  it("give a figure on the battlements no cover: only the higher-ground bonus counts", () => {
+    expect(coverFrom([at(1, -3)], [at(1, -1, 11)], ctx)).toBeNull();
   });
 
   it("never have glyphs scattered on their battlements", () => {
@@ -160,6 +168,29 @@ describe("ladders", () => {
     expect(events.some((e) => e.type === "attackRolled")).toBe(false);
   });
 
+  it("leave a figure on a rung unable to attack or use its abilities", () => {
+    const shooter = withAbilities([ab("mortar-barrage", { range: 8, minRange: 1, dice: 3, splashDice: 1, ignoresSight: 1, hexTarget: 1 })], { range: 6 });
+    const s = turnState(createGame(setup(2, { mapId: "castle" }), shooter).state, "p1:0", {
+      "p1:0#1": { q: 2, r: 0, elevation: 9 },
+      "p2:0#1": { q: 3, r: 0, elevation: 1 },
+    });
+    const shoot = applyCommand(s, { type: "attack", player: "p1", figureId: "p1:0#1", targetId: "p2:0#1" }, shooter);
+    expect(!shoot.ok && shoot.error).toMatch(/on a ladder/);
+    const blast = applyCommand(s, { type: "blast", player: "p1", figureId: "p1:0#1", ability: "mortar-barrage", at: at(1, 1) }, shooter);
+    expect(!blast.ok && blast.error).toMatch(/on a ladder/);
+    expect(gateAttackProblem(s, "p1:0#1", "gate", shooter)).toMatch(/on a ladder/);
+  });
+
+  it("let nobody on a rung strike at a figure walking away", () => {
+    // Player 2's hero on the bottom rung, beside player 1's hero, who walks off.
+    const s = turnState(createGame(setup(2, { mapId: "castle" }), ctx).state, "p1:0", {
+      "p1:0#1": { q: 3, r: 0, elevation: 1 },
+      "p2:0#1": { q: 2, r: 0, elevation: 3 },
+    });
+    const option = moveOptions(s, "p1:0#1", ctx).get(key(4, 1, 1));
+    expect(option?.hazards).toBe(0);
+  });
+
   it("are not for figures bigger than one hex", () => {
     const big = context().ctx;
     const s = turnState(createGame(setup(2, { mapId: "castle", armies: { p1: ["big"], p2: ["hero"] } }), big).state, "p1:0", {
@@ -193,6 +224,24 @@ describe("castle gates", () => {
       ctx,
     );
     expect(r.ok).toBe(false);
+  });
+
+  it("let a figure bigger than one hex out too, if it fits the passage, but never in", () => {
+    const big = context().ctx;
+    const out = turnState(createGame(setup(2, { mapId: "castle", armies: { p1: ["big"], p2: ["hero"] } }), big).state, "p1:0", {
+      "p1:0#1": { q: 0, r: 0, elevation: 1 },
+    });
+    out.units[0]!.figures[0]!.position = { hex: hex(0, 0), elevation: 1, rotation: 5 };
+    const options = moveOptions(out, "p1:0#1", big);
+    // Three shifts north: into the door, half out, and wholly out.
+    expect(options.get(placementKey({ hex: hex(0, -3), elevation: 1, rotation: 5 }))?.cost).toBe(3);
+    // It never stops in the door.
+    expect([...options.values()].some((o) => o.spots.some((p) => p.hex.r === -1))).toBe(false);
+    const inward = turnState(createGame(setup(2, { mapId: "castle", armies: { p1: ["big"], p2: ["hero"] } }), big).state, "p1:0", {
+      "p1:0#1": { q: 0, r: -3, elevation: 1 },
+    });
+    inward.units[0]!.figures[0]!.position = { hex: hex(0, -3), elevation: 1, rotation: 5 };
+    expect([...moveOptions(inward, "p1:0#1", big).values()].some((o) => o.spots.some((p) => p.hex.r >= -1))).toBe(false);
   });
 
   it("are too low for very tall figures to pass", () => {
@@ -238,6 +287,29 @@ describe("castle gates", () => {
     // Along the wall, the wall hides the gate.
     const along = game({ "p1:1#1": { q: 4, r: -2, elevation: 1 } }, "p1:1");
     expect(gateAttackProblem(along, "p1:1#1", "gate", ctx)).toBe("No line of sight");
+  });
+
+  it("are hurt by area attacks that catch their door", () => {
+    // A blast aimed at an empty hex beside the door.
+    const bomber = withAbilities([ab("mortar-barrage", { range: 8, minRange: 1, dice: 3, splashDice: 2, ignoresSight: 1, hexTarget: 1 })], { range: 8 });
+    const g = turnState(createGame(setup(2, { mapId: "castle" }), bomber).state, "p1:0", { "p1:0#1": { q: 0, r: 2, elevation: 1 } });
+    const blast = withOutcome(g, { type: "blast", player: "p1", figureId: "p1:0#1", ability: "mortar-barrage", at: at(0, 0) }, bomber, (ev) =>
+      ev.some((e) => e.type === "gateWounded"),
+    );
+    expect(blast.events.find((e) => e.type === "attackRolled")).toMatchObject({ targetId: "gate", gate: true, ability: "mortar-barrage" });
+    expect(blast.state.gates?.gate).toBeGreaterThan(0);
+    // Fire Breath: the door stops the flames, and burns.
+    const wyrm = withAbilities([ab("fire-breath", { range: 4, dice: 3 })]);
+    const w = turnState(createGame(setup(2, { mapId: "castle" }), wyrm).state, "p1:0", { "p1:0#1": { q: 0, r: 1, elevation: 1 } });
+    const breath = apply(w, { type: "power", player: "p1", figureId: "p1:0#1", ability: "fire-breath", at: at(0, 0) }, wyrm);
+    expect(breath.events.filter((e) => e.type === "attackRolled" && e.gate)).toHaveLength(1);
+    // Quake Stomp: a gate next to the stomper rolls like a figure would.
+    const walker = withAbilities([ab("quake-stomp", { defenseDice: 1, wounds: 1 })]);
+    const k = turnState(createGame(setup(2, { mapId: "castle" }), walker).state, "p1:0", { "p1:0#1": { q: 0, r: 0, elevation: 1 } });
+    const stomp = withOutcome(k, { type: "power", player: "p1", figureId: "p1:0#1", ability: "quake-stomp" }, walker, (ev) =>
+      ev.some((e) => e.type === "gateWounded"),
+    );
+    expect(stomp.state.gates?.gate).toBe(1);
   });
 
   it("break at 10 wounds, leaving an open gateway both ways", () => {

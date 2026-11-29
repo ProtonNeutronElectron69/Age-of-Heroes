@@ -105,19 +105,14 @@ export function HexTip({
         {headroom !== null ? `, ${headroom} ${headroom === 1 ? "level" : "levels"} of headroom` : ""}
       </span>
       <p>{effect ?? "No special rules."}</p>
-      {castle && (
-        <p>
-          The battlements of a {castle.rules.name.toLowerCase()}: a figure here gets +{castle.rules.battlements} defense against attacks
-          from range by figures standing lower.
-        </p>
-      )}
+      {castle && <p>The battlements of a {castle.rules.name.toLowerCase()}, reached by ladder.</p>}
       {scenery
         .filter((s) => !s.rules.ladder)
         .map((s) => (
           <p key={s.placement.id}>
             {s.rules.gate
-              ? `${s.rules.name}: its door lets figures out of the castle, never in, and no figure may stop in it. It has ${s.rules.gate.defense} defense and ${s.rules.gate.life} Life (${gates?.[s.placement.id] ?? 0} wounds so far); broken, it leaves an open gateway ${s.rules.gate.passage} levels high.`
-              : s.rules.battlements !== undefined
+              ? `${s.rules.name}: its door lets figures out of the castle, never in, and no figure may stop in it. Attacks and area attacks hurt it. It has ${s.rules.gate.defense} defense and ${s.rules.gate.life} Life (${gates?.[s.placement.id] ?? 0} wounds so far); broken, it leaves an open gateway ${s.rules.gate.passage} levels high.`
+              : s.rules.castle
                 ? `${s.rules.name}, ${s.rules.height} levels tall: solid to its battlements, which figures reach by ladder.`
                 : `${s.rules.name}, ${s.rules.height} levels tall: no figure can stand here, and it blocks line of sight.`}
             {s.rules.climb ? ` Figures that walk can climb across it for ${s.rules.climb} extra move.` : ""}
@@ -126,7 +121,7 @@ export function HexTip({
         ))}
       {ladder && ladder.foot === step.elevation && (
         <p>
-          {ladder.spot.rules.name} up to level {ladder.top}: 1 move a rung ({ladder.rungs.length} rungs), and a figure may stop on any rung.
+          {ladder.spot.rules.name} up to level {ladder.top}: 1 move a rung ({ladder.rungs.length} rungs). A figure may stop on any rung, but cannot attack or use its abilities there.
         </p>
       )}
       {glyphs?.some((g) => hexKey(g.hex) === hexKey(step.hex) && g.elevation === step.elevation) && (

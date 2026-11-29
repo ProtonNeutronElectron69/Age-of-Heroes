@@ -49,7 +49,7 @@ export function placementSpots(
     const scenery = blockingScenery(ctx, h, elevation);
     if (scenery === undefined) return true;
     // On the way through a move: a low wall, or a closed gate on the way out (see `canStep`).
-    return passing && (scenery.rules.climb !== undefined || (single && scenery.rules.gate !== undefined));
+    return passing && (scenery.rules.climb !== undefined || scenery.rules.gate !== undefined);
   };
   if (!fits(p.hex, p.elevation)) return null;
   const cells = footprintCells(footprint, p.hex, p.rotation);

@@ -7,7 +7,7 @@ Checks run only for the parts of the game a change can affect. The browser tests
 | Check | What it covers | Time |
 |---|---|---|
 | Typecheck and build | Every package compiles, and the client and server build | under a minute |
-| Unit tests | Vitest, by package: `packages/rules`, `packages/content`, `packages/protocol`, `apps/server`, `apps/client` (the figure models, classic and detailed, and the hit shapes made from them, the table layout, the 3D dice and the dice tray's throws, the tile and scenery shapes, the castle's posts and battlements, the jukebox, the music and sound lists, the version) | seconds |
+| Unit tests | Vitest, by package: `packages/rules`, `packages/content`, `packages/protocol`, `apps/server`, `apps/client` (the figure models, classic and detailed, and the hit shapes made from them, the table layout, the 3D dice and the dice tray's throws, the tile and scenery shapes, the castle's posts and merlons, the jukebox, the music and sound lists, the version) | seconds |
 | Browser tests | Eight Playwright scripts in `apps/client/e2e`: `full-game`, `editor`, `saves`, `online`, `models`, `gallery`, `menu`, and `graphics`, which runs only for graphics changes | under a minute to about 4 minutes each in CI; `full-game` is the longest, at about 4 in CI (8 to 9 locally), since the detailed tiles and scenery cost more to draw in software |
 
 ## The browser tests

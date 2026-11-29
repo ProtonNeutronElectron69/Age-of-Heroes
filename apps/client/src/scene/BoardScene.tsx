@@ -611,7 +611,7 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
   // Detailed stone keeps one size whatever the face's size: its texture coordinates come from position.
   const uv = (scale: number) => (detailed ? { onUpdate: (g: BufferGeometry) => worldUV(g, scale) } : {});
 
-  if (rules.battlements !== undefined || rules.ladder) {
+  if (rules.castle || rules.ladder) {
     return (
       <CastleMesh
         spot={spot}
@@ -1127,7 +1127,7 @@ export function BoardScene({
             spot={spot}
             onClick={onSceneryClick}
             castle={
-              spot.rules.battlements !== undefined || spot.rules.ladder
+              spot.rules.castle || spot.rules.ladder
                 ? { looks: castleLooks, open: openGates?.has(spot.placement.id), ladderTop: board.ladderIn(spot.placement.hex)?.top }
                 : undefined
             }

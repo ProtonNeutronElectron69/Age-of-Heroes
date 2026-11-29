@@ -10,7 +10,7 @@ import { fail } from "./errors";
 import { baseFacing, faceAfterMove, shiftsForward } from "./facing";
 import { figureSpots, placementKey, placementSpots, standingElevation, tuningOf, type Placement } from "./placement";
 import { glyphBonus, pickUpGlyphs } from "./glyphs";
-import { blockingScenery, entersGate, ladderNext, ladderStep, onRung, withGates } from "./castle";
+import { blockingScenery, entersGate, insideGate, ladderNext, ladderStep, onRung, withGates } from "./castle";
 import { cardOf, findFigure, occupancy, statsOf, stepKey, type EffectiveStats, type Occupant } from "./queries";
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
 import { sightBlockers } from "./sight";
@@ -249,6 +249,13 @@ function evaluateStep(
       if (!canStep(fromSpots[i]!, spots[i]!, height, ctx, true, mover.climbs)) return "The figure cannot move that way";
     }
   }
+  // A figure turning in place swings into a closed gate's door only from inside it (shifts are checked by `canStep`).
+  if (turning) {
+    for (const s of spots) {
+      const gate = blockingScenery(ctx, s.hex, s.elevation);
+      if (gate?.rules.gate && !fromSpots.some((f) => hexEquals(f.hex, s.hex)) && !insideGate(gate, from)) return "The figure cannot move that way";
+    }
+  }
   const trampled: Occupant[] = [];
   for (const s of spots) {
     const o = occ.get(stepKey(s));
@@ -286,6 +293,8 @@ function evaluateStep(
     strikes = striking.filter((e) => !after.has(e.figure.id) || (beside && walk.besideUsed));
     if (beside || ridden !== walk.ridden) nextWalk = { besideUsed: walk.besideUsed || beside, ridden };
   }
+  // An enemy on a ladder cannot strike at a figure walking away.
+  strikes = strikes.filter((e) => !e.spots.some((s) => onRung(ctx, s)));
   return {
     to,
     spots,
