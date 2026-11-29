@@ -158,6 +158,8 @@ export interface ActiveTurn {
    * attacked may turn too; this list lets one turn again after a move after attacking (Smoke Step).
    */
   turnable?: string[];
+  /** Figures that slipped on ice this turn (games with `iceSlip: "stop"`): they can do nothing more. */
+  slipped?: string[];
   /**
    * A figure's move may be made in pieces: what each figure has used so far this turn. `spent`
    * is the movement points used; `ended` is set when terrain ended its movement (water, swamp,
@@ -246,6 +248,13 @@ export interface GameConfig {
    */
   readonly swampRoll?: SwampRoll;
   /**
+   * "stop": a figure that slips on ice (a d20 at or below the terrain's `slip.stopOnOrBelow`)
+   * stays on that hex and can do nothing more that turn: no more moving, turning, attacks or
+   * abilities. Left out by older games, where a slip (at or below `slip.onOrBelow`) slides the
+   * figure one more hex and only ends its movement.
+   */
+  readonly iceSlip?: IceSlip;
+  /**
    * Zone of control: a figure gets one free step a turn that keeps it beside an enemy it was
    * already beside; each later such step draws a passing strike from every enemy it stays beside.
    * A figure ridden through (Trample) makes no passing strikes on the rider that turn. Left out
@@ -277,6 +286,7 @@ export interface GameConfig {
 
 export type HitZones = "models";
 export type SwampRoll = "d20";
+export type IceSlip = "stop";
 export type GlyphPickup = "turnEnd";
 export type StrikeFromBehind = "meleeOnly";
 
@@ -367,6 +377,8 @@ export interface GameSetup {
   readonly facing?: boolean;
   /** New games roll a d20 for swamp; older ones leave it out and roll an attack die. */
   readonly swampRoll?: SwampRoll;
+  /** New games stop a figure that slips on ice for the rest of its turn; older ones leave it out and slide it. */
+  readonly iceSlip?: IceSlip;
   /** New games have zone of control; older ones leave it out. */
   readonly zoneOfControl?: boolean;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */

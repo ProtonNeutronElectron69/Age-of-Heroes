@@ -1633,7 +1633,7 @@ export function PlayScreen({ session }: { session: Session }) {
         <TestHook offset={center} />
       </Canvas>
       <FigureLabels figures={figures} layer={labelLayer} />
-      <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} onClose={() => setHexTip(null)} />
+      <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
       {state.phase !== "deploy" && state.round > 0 && <RoundBar state={state} names={names} />}
       <OnlineBar session={session} />

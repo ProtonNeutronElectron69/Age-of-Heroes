@@ -50,7 +50,7 @@ export const TERRAIN: readonly TerrainRules[] = [
     name: "Ice",
     category: "special",
     color: "#a8dcef",
-    slip: { onOrBelow: 5, slideHexes: 1 },
+    slip: { onOrBelow: 5, slideHexes: 1, stopOnOrBelow: 10 },
   },
 ];
 

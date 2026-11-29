@@ -89,7 +89,7 @@ export const TERRAIN: TerrainRules[] = [
   },
   { id: "lava", name: "Lava", category: "special", color: "#ff0000", entryDestroyOnOrBelow: 12 },
   { id: "road", name: "Road", category: "special", color: "#553311", stayOnBonusMove: 3 },
-  { id: "ice", name: "Ice", category: "special", color: "#aaddff", slip: { onOrBelow: 5, slideHexes: 1 } },
+  { id: "ice", name: "Ice", category: "special", color: "#aaddff", slip: { onOrBelow: 5, slideHexes: 1, stopOnOrBelow: 10 } },
 ];
 
 const ax = (x: number, r: number) => hex(x - Math.floor(r / 2), r);

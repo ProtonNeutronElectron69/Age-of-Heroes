@@ -30,7 +30,7 @@ import { engagedEnemies, spotsEngaged } from "./engagement";
 import { faceTowardsMiddle, facingOf, seesAny } from "./facing";
 import { glyphBonus } from "./glyphs";
 import { fail } from "./errors";
-import { forcedMove, freeSpotFor } from "./movement";
+import { SLIPPED, forcedMove, freeSpotFor } from "./movement";
 import { figureSpots, placementSpots, standingElevation, tuningOf } from "./placement";
 import { cardOf, findFigure, statsOf } from "./queries";
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
@@ -101,6 +101,7 @@ function actionProblem(state: GameState, attackerId: string, targetId: string, c
   if (!a || a.figure.destroyed || !a.figure.position) return "That figure is not on the battlefield";
   if (a.unit.id !== active.unitId) return "Only the activated unit can attack this turn";
   if (onRung(ctx, a.figure.position)) return ON_LADDER;
+  if (active.slipped?.includes(a.figure.id)) return SLIPPED;
   if (attackUsed(active, attackerId, !!reach.special)) return "That figure has already attacked this turn";
   const t = findFigure(state, targetId);
   if (!t || t.figure.destroyed || !t.figure.position) return "That target is not on the battlefield";
@@ -254,6 +255,7 @@ export function blastProblem(state: GameState, attackerId: string, at: Step, ctx
   if (!a || a.figure.destroyed || !a.figure.position) return "That figure is not on the battlefield";
   if (a.unit.id !== active.unitId) return "Only the activated unit can attack this turn";
   if (onRung(ctx, a.figure.position)) return ON_LADDER;
+  if (active.slipped?.includes(a.figure.id)) return SLIPPED;
   if (active.attacked.includes(attackerId)) return "That figure has already attacked this turn";
   const card = cardOf(a.unit, ctx);
   if (!abilityOf(card, ability)) return "That figure has no such power";
@@ -334,6 +336,7 @@ function swapProblem(state: GameState, figureId: string, friendId: string, ctx: 
   if (!a || a.figure.destroyed || !a.figure.position) return "That figure is not on the battlefield";
   if (a.unit.id !== active.unitId) return "Only the activated unit can act this turn";
   if (onRung(ctx, a.figure.position)) return ON_LADDER;
+  if (active.slipped?.includes(a.figure.id)) return SLIPPED;
   if (active.attacked.includes(figureId)) return "That figure has already attacked this turn";
   const f = findFigure(state, friendId);
   if (!f || f.figure.destroyed || !f.figure.position || friendId === figureId) return "Choose another friendly figure";
@@ -783,6 +786,7 @@ function powerBasics(state: GameState, figureId: string, ability: string, ctx: R
   if (!a || a.figure.destroyed || !a.figure.position) return { problem: "That figure is not on the battlefield" };
   if (a.unit.id !== active.unitId) return { problem: "Only the activated unit can act this turn" };
   if (onRung(ctx, a.figure.position)) return { problem: ON_LADDER };
+  if (active.slipped?.includes(a.figure.id)) return { problem: SLIPPED };
   const power = powerOf(cardOf(a.unit, ctx), ability);
   if (!power) return { problem: "That figure has no such power" };
   if (power.kind !== "orders" && active.attacked.includes(figureId)) return { problem: "That figure has already attacked this turn" };
@@ -1093,6 +1097,7 @@ export function gateAttackProblem(state: GameState, figureId: string, gateId: st
   if (!a || a.figure.destroyed || !a.figure.position) return "That figure is not on the battlefield";
   if (a.unit.id !== active.unitId) return "Only the activated unit can attack this turn";
   if (onRung(ctx, a.figure.position)) return ON_LADDER;
+  if (active.slipped?.includes(a.figure.id)) return SLIPPED;
   const gate = gateById(ctx, gateId);
   if (!gate) return "There is no such gate";
   if (gateBroken(state, gate)) return "That gate is already broken";
