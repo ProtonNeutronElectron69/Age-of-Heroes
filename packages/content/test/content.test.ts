@@ -1,4 +1,4 @@
-import { applyCommand, createGame, currentDeployment, deploymentPlacements, hexDistance, playerZone, type Step } from "@aoh/rules";
+import { DIRECTIONS, applyCommand, createGame, currentDeployment, deploymentPlacements, hexAdd, hexDistance, hexKey, playerZone, type Hex, type Step } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
 import {
   ABILITY_VALUE,
@@ -86,6 +86,35 @@ describe("maps", () => {
     const underBridge = board.hexes().filter((h) => board.surfaces(h).length > 1);
     expect(underBridge.length).toBeGreaterThan(0);
     for (const h of underBridge) expect(board.surfaces(h)[0]!.clearance).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the mesa's top can be reached on foot, 2 levels a hex, from every start zone", () => {
+    const m = MAPS.find((x) => x.id === "the-mesa")!;
+    const { board } = buildBoard(m);
+    const top = (h: Hex) => board.topSurface(h)!.elevation;
+    const open = (h: Hex) => board.has(h) && !board.sceneryAt(h, top(h));
+    const highest = Math.max(...board.hexes().map(top));
+    expect(highest - 1).toBeGreaterThanOrEqual(9);
+    for (const seat of m.startZones.map((z) => z.seat)) {
+      const seen = new Set<string>();
+      const queue = [board.startZone(seat)[0]!];
+      let reached = 0;
+      while (queue.length > 0) {
+        const h = queue.pop()!;
+        if (seen.has(hexKey(h))) continue;
+        seen.add(hexKey(h));
+        reached = Math.max(reached, top(h));
+        for (const d of DIRECTIONS) {
+          const n = hexAdd(h, d);
+          if (open(n) && Math.abs(top(n) - top(h)) <= 2) queue.push(n);
+        }
+      }
+      expect(reached, `seat ${seat}`).toBe(highest);
+    }
+    // Off the sand, the only step lower than an 8-level cliff is the foot of a ramp.
+    const ground = board.hexes().filter((h) => top(h) === 1);
+    const steps = ground.flatMap((h) => DIRECTIONS.map((d) => hexAdd(h, d)).filter((n) => board.has(n) && top(n) > 1));
+    expect(new Set(steps.map(top))).toEqual(new Set([3, 9]));
   });
 
   it("rejects malformed map data with a readable error", () => {
