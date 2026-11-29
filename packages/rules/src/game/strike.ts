@@ -5,6 +5,7 @@ import { Rng } from "../rng";
 import type { Tuning } from "../tuning";
 import { HEX_SIZE } from "../world";
 import { abilityModifiers, abilityOf, afterAttack, combatant, hasAbility, reduceWounds, shieldbearerFor, spotDistance, type Combatant } from "./abilities";
+import { onRung } from "./castle";
 import { spotsEngaged } from "./engagement";
 import { facingOf, seesAny } from "./facing";
 import { glyphBonus } from "./glyphs";
@@ -48,6 +49,8 @@ export { tokens } from "./sight";
  * and by Lurk, which strikes at whatever ends a move beside it whichever way it faces (`anyFacing`).
  */
 export function canReach(state: GameState, ctx: RulesContext, from: Combatant, to: Combatant, anyFacing = false): boolean {
+  // A figure on a ladder cannot attack.
+  if (from.spots.some((s) => onRung(ctx, s))) return false;
   const range = statsOf(from.card).range + glyphBonus(state, from.unit.id, "range", ctx);
   if (spotDistance(from.spots, to.spots) > range) return false;
   if (range === 1 && !spotsEngaged(from.spots, from.card.height, to.spots, to.card.height)) return false;

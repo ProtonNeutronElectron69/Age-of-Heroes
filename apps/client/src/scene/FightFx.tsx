@@ -41,7 +41,7 @@ export interface FigureAnchor {
   readonly radius: number;
 }
 
-export function anchorOf(f: FigureView): FigureAnchor {
+export function anchorOf(f: Pick<FigureView, "spots" | "height">): FigureAnchor {
   const at = f.spots.map((s) => hexToWorld(s.hex, HEX_SIZE));
   const x = at.reduce((n, p) => n + p.x, 0) / at.length;
   const z = at.reduce((n, p) => n + p.z, 0) / at.length;

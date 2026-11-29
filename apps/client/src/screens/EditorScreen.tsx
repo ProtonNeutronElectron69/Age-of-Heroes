@@ -46,6 +46,7 @@ import { CylinderGeometry, Matrix4, Vector3, type InstancedMesh } from "three";
 import { terrainEffect } from "../describe";
 import { customMaps, downloadMap, isPremade, newMapId, readMapFile, saveCustomMap } from "../maps";
 import { BoardScene, SceneryMesh, boardCenter, type Marker } from "../scene/BoardScene";
+import { ladderReach } from "../scene/castleLayout";
 import { HEX_GAP, SEAT_COLORS } from "../scene/scale";
 import { TestHook } from "../scene/TestHook";
 
@@ -432,10 +433,19 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
 
   // ---- Scenery: where the chosen kind would stand, and why it cannot -------
   const sceneryRules = SCENERY_TABLE.get(sceneryKind)!;
-  /** Scenery bigger than one hex turns with the rotation (R). */
-  const turnsScenery = !!sceneryRules.footprint;
+  /** Scenery bigger than one hex turns with the rotation (R), and so does a ladder. */
+  const turnsScenery = !!sceneryRules.footprint || !!sceneryRules.ladder;
+  /**
+   * The turn of new scenery here. A ladder is fixed to the first face it can reach, starting from the
+   * chosen rotation, so it finds the wall or cliff beside the hex by itself.
+   */
+  const sceneryTurn = (h: Hex, elevation: number): number => {
+    if (!sceneryRules.ladder) return turnsScenery ? rotation : 0;
+    for (let k = 0; k < 6; k++) if (ladderReach(board, h, elevation, (rotation + k) % 6) !== null) return (rotation + k) % 6;
+    return rotation;
+  };
   const sceneryProblem = (h: Hex, elevation: number): string | null => {
-    const placement = { id: "new-scenery", kind: sceneryKind, hex: h, elevation, rotation: turnsScenery ? rotation : 0 };
+    const placement = { id: "new-scenery", kind: sceneryKind, hex: h, elevation, rotation: sceneryTurn(h, elevation) };
     const cells = sceneryRules.footprint ? footprintCells(sceneryRules.footprint, h, placement.rotation) : [h];
     const zoned = new Set(map.startZones.flatMap((z) => z.hexes.map(hexKey)));
     if (cells.some((c) => zoned.has(hexKey(c)))) return "Scenery cannot go in a start zone.";
@@ -448,13 +458,14 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
   const ghostKey = ghostAt ? `${hexKey(ghostAt.hex)}@${ghostAt.elevation}:${sceneryKind}:${rotation}` : "";
   const ghostScenery = useMemo(() => {
     if (!ghostAt) return null;
-    const placement = { id: "ghost", kind: sceneryKind, hex: ghostAt.hex, elevation: ghostAt.elevation, rotation: turnsScenery ? rotation : 0 };
+    const placement = { id: "ghost", kind: sceneryKind, hex: ghostAt.hex, elevation: ghostAt.elevation, rotation: sceneryTurn(ghostAt.hex, ghostAt.elevation) };
     const spot: ScenerySpot = {
       placement,
       rules: sceneryRules,
       cells: sceneryRules.footprint ? footprintCells(sceneryRules.footprint, placement.hex, placement.rotation) : [placement.hex],
     };
-    return { spot, problem: sceneryProblem(ghostAt.hex, ghostAt.elevation) };
+    const ladderTop = sceneryRules.ladder ? (ladderReach(board, placement.hex, placement.elevation, placement.rotation) ?? undefined) : undefined;
+    return { spot, ladderTop, problem: sceneryProblem(ghostAt.hex, ghostAt.elevation) };
   }, [ghostKey, map]);
 
   const onSurfaceClick = (step: Step, cell: Cell) => {
@@ -466,7 +477,7 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
       case "scenery": {
         const problem = sceneryProblem(step.hex, step.elevation);
         if (problem) setStatus(problem);
-        else commit(addScenery(map, sceneryKind, step.hex, step.elevation, turnsScenery ? rotation : 0));
+        else commit(addScenery(map, sceneryKind, step.hex, step.elevation, sceneryTurn(step.hex, step.elevation)));
         break;
       }
       case "zone": {
@@ -669,7 +680,7 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
               color={ghostBlocked ? "#ff3b30" : ghostLoose ? "#ff9f1c" : (TERRAIN_TABLE.get(terrain)?.color ?? "#ffffff")}
             />
           )}
-          {ghostScenery && !ghostScenery.problem && <SceneryMesh spot={ghostScenery.spot} ghost />}
+          {ghostScenery && !ghostScenery.problem && <SceneryMesh spot={ghostScenery.spot} ghost castle={{ ladderTop: ghostScenery.ladderTop }} />}
           <CellBoxes cells={board.sealedGaps()} color="#b45cff" opacity={0.5} overlay />
           <CellBoxes cells={pieceCells(board, problemPieces)} color="#ff9f1c" opacity={0.3} overlay />
           {focusedIssue?.pieceId && (
@@ -812,9 +823,18 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
                 </div>
               )}
               <p className="muted small">
-                Click terrain to place. Scenery blocks movement and line of sight.
+                Click terrain to place.{sceneryRules.ladder ? "" : " Scenery blocks movement and line of sight."}
                 {sceneryRules.climb ? ` Figures that walk can climb across a ${sceneryRules.name.toLowerCase()} for ${sceneryRules.climb} extra move, but cannot stop on it.` : ""}
                 {sceneryRules.cover ? ` A figure next to it gets +${sceneryRules.cover} defense against attacks from range across it.` : ""}
+                {sceneryRules.castle && !sceneryRules.gate
+                  ? " Place it hex by hex: walls side by side join, with a post every fourth hex and at each end and bend. Figures walk on top, reached by ladder."
+                  : ""}
+                {sceneryRules.gate
+                  ? ` The gate faces the side its studded door shows: figures may leave the castle through it, never come in, until it takes ${sceneryRules.gate.life} wounds.`
+                  : ""}
+                {sceneryRules.ladder
+                  ? " Place it beside a cliff or castle wall at least 2 levels high; it fixes to the nearest face, or R picks another. Climbing it costs half."
+                  : ""}
               </p>
               <h2>Random fill</h2>
               {fillLevelControl}

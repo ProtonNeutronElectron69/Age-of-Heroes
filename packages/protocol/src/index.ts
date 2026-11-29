@@ -59,6 +59,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     carry: z.object({ figureId: id, to: stepSchema.omit({ rotation: true }) }).optional(),
   }),
   z.object({ type: z.literal("attack"), player: id, figureId: id, targetId: id, ability: id.optional(), aim: hexSchema.optional() }),
+  z.object({ type: z.literal("attackGate"), player: id, figureId: id, gateId: id }),
   z.object({ type: z.literal("blast"), player: id, figureId: id, ability: id, at: stepSchema.omit({ rotation: true }) }),
   z.object({
     type: z.literal("power"),

@@ -1,7 +1,8 @@
 import { deepClone } from "../clone";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../schema";
 import { endOfTurnAbilities } from "./abilities";
-import { attack, blastHex, calledUnit, endOfTurnTerrain, lurkAttacks, usePower } from "./combat";
+import { attack, attackGate, blastHex, calledUnit, endOfTurnTerrain, lurkAttacks, usePower } from "./combat";
+import { withGates } from "./castle";
 import { advanceDeployment, currentDeployment, deployUnit, startDeployment } from "./deploy";
 import {
   continueDraft,
@@ -149,6 +150,8 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
 export function applyCommand(state: GameState, command: Command, ctx: RulesContext): CommandResult {
   const next = deepClone(state);
   const events: GameEvent[] = [];
+  // Gates broken earlier stand open for this command.
+  ctx = withGates(state, ctx);
   try {
     if (next.phase === "gameOver") fail("The game is over");
     const player = next.players.find((p) => p.id === command.player) ?? fail(`Unknown player "${command.player}"`);
@@ -174,6 +177,9 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         moveFigure(next, command.player, command.figureId, command.path, events, ctx, command.ability, command.carry);
         // Lurk: an enemy in water or swamp strikes at a figure that ends its move beside it.
         if (next.phase === "turns") lurkAttacks(next, command.figureId, events, ctx);
+        break;
+      case "attackGate":
+        attackGate(next, command.player, command.figureId, command.gateId, events, ctx);
         break;
       case "attack":
         attack(next, command.player, command.figureId, command.targetId, events, ctx, command.ability, command.aim);

@@ -10,6 +10,7 @@ import { fail } from "./errors";
 import { baseFacing, faceAfterMove, shiftsForward } from "./facing";
 import { figureSpots, placementKey, placementSpots, standingElevation, tuningOf, type Placement } from "./placement";
 import { glyphBonus, pickUpGlyphs } from "./glyphs";
+import { blockingScenery, entersGate, insideGate, ladderNext, ladderStep, onRung, withGates } from "./castle";
 import { cardOf, findFigure, occupancy, statsOf, stepKey, type EffectiveStats, type Occupant } from "./queries";
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
 import { sightBlockers } from "./sight";
@@ -104,11 +105,16 @@ export function stopsMovement(from: Step, to: Step, ctx: RulesContext): boolean 
  */
 export function canStep(from: Step, to: Step, height: number, ctx: RulesContext, passing = false, climbsAny = false): boolean {
   if (!isAdjacent(from.hex, to.hex)) return false;
+  // Rungs are reached and left only by the ladder (`ladderStep`).
   const dest = ctx.board.surfaceAt(to.hex, to.elevation);
   const here = ctx.board.surfaceAt(from.hex, from.elevation);
   if (!dest || !here) return false;
-  const scenery = ctx.board.sceneryAt(to.hex, to.elevation);
-  if (scenery && !(passing && scenery.rules.climb !== undefined)) return false;
+  const scenery = blockingScenery(ctx, to.hex, to.elevation);
+  if (scenery) {
+    // A closed gate lets figures out, from inside the castle, but never in.
+    const gate = scenery.rules.gate !== undefined && passing && entersGate(scenery, from);
+    if (!gate && !(passing && scenery.rules.climb !== undefined)) return false;
+  }
   const rise = to.elevation - from.elevation;
   if (dest.clearance < Math.max(height, -rise)) return false;
   if (rise > 0 && here.clearance < rise) return false;
@@ -171,9 +177,9 @@ function engagedIds(enemies: readonly Enemy[], spots: readonly Step[], height: n
   return ids;
 }
 
-/** Is any of these spots on scenery (a low wall being climbed across)? */
+/** Is any of these spots on scenery (a low wall being climbed across, or a closed gate passed through)? */
 function endsOnScenery(spots: readonly Step[], ctx: RulesContext): boolean {
-  return spots.some((s) => ctx.board.sceneryAt(s.hex, s.elevation) !== undefined);
+  return spots.some((s) => blockingScenery(ctx, s.hex, s.elevation) !== undefined);
 }
 
 /** What happens on one step of a move. */
@@ -223,8 +229,12 @@ function evaluateStep(
 ): StepInfo | string {
   const single = mover.footprint === "1";
   const turning = hexEquals(from.hex, to.hex) && from.elevation === to.elevation;
-  const treeStep = !turning && !isAdjacent(from.hex, to.hex) && isTreeStep(mover, from, to, ctx);
-  if (turning) {
+  // Up or down a ladder: single-hex figures only, at half the cost of climbing, with no falls.
+  const ladder = single && !turning ? ladderStep(ctx, from, to) : null;
+  const treeStep = !turning && !ladder && !isAdjacent(from.hex, to.hex) && isTreeStep(mover, from, to, ctx);
+  if (ladder) {
+    // Checked below: room for the figure where it goes.
+  } else if (turning) {
     const diff = (((to.rotation - from.rotation) % 6) + 6) % 6;
     if (single || (diff !== 1 && diff !== 5)) return "The figure cannot move that way";
   } else if ((!isAdjacent(from.hex, to.hex) && !treeStep) || to.rotation !== from.rotation) {
@@ -234,9 +244,16 @@ function evaluateStep(
   // Passing over a low wall is allowed on the way; ending a move on one is not (see `endsOnScenery`).
   const spots = placementSpots(mover.footprint, height, to, ctx, true);
   if (!spots) return "The figure does not fit there";
-  if (!turning && !treeStep) {
+  if (!turning && !treeStep && !ladder) {
     for (let i = 0; i < spots.length; i++) {
       if (!canStep(fromSpots[i]!, spots[i]!, height, ctx, true, mover.climbs)) return "The figure cannot move that way";
+    }
+  }
+  // A figure turning in place swings into a closed gate's door only from inside it (shifts are checked by `canStep`).
+  if (turning) {
+    for (const s of spots) {
+      const gate = blockingScenery(ctx, s.hex, s.elevation);
+      if (gate?.rules.gate && !fromSpots.some((f) => hexEquals(f.hex, s.hex)) && !insideGate(gate, from)) return "The figure cannot move that way";
     }
   }
   const trampled: Occupant[] = [];
@@ -276,15 +293,18 @@ function evaluateStep(
     strikes = striking.filter((e) => !after.has(e.figure.id) || (beside && walk.besideUsed));
     if (beside || ridden !== walk.ridden) nextWalk = { besideUsed: walk.besideUsed || beside, ridden };
   }
+  // An enemy on a ladder cannot strike at a figure walking away.
+  strikes = strikes.filter((e) => !e.spots.some((s) => onRung(ctx, s)));
   return {
     to,
     spots,
-    cost: treeStep ? TREE_STEP_COST : (turning ? 0 : 1) + extra + climb + overWall,
+    cost: ladder ? ladder.cost + extra : treeStep ? TREE_STEP_COST : (turning ? 0 : 1) + extra + climb + overWall,
     stops,
     entered,
     lava: entered.filter((s) => terrainOf(s, ctx)?.entryDestroyOnOrBelow !== undefined).length,
     ice: single ? entered.filter((s) => terrainOf(s, ctx)?.slip !== undefined).length : 0,
-    drop: standingElevation(fromSpots) - standingElevation(spots),
+    // A figure climbing down a ladder does not fall.
+    drop: ladder ? 0 : standingElevation(fromSpots) - standingElevation(spots),
     strikes,
     walk: nextWalk,
     trampled,
@@ -307,6 +327,11 @@ function isTreeStep(mover: Mover, from: Step, to: Step, ctx: RulesContext): bool
  */
 function nextPlacements(from: Placement, footprint: Footprint, ctx: RulesContext, treewalk = 0): Placement[] {
   const result: Placement[] = [];
+  if (footprint === "1") {
+    for (const s of ladderNext(ctx, from)) result.push({ ...s, rotation: 0 });
+    // On a rung, the ladder is the only way on.
+    if (onRung(ctx, from)) return result;
+  }
   for (const d of DIRECTIONS) {
     const hex = hexAdd(from.hex, d);
     for (const s of ctx.board.surfaces(hex)) result.push({ hex, elevation: s.elevation, rotation: from.rotation });
@@ -489,6 +514,7 @@ function flightOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<s
 /** Every placement the figure could move to this turn, keyed by placementKey, with a suggested path. */
 export function moveOptions(state: GameState, figureId: string, ctx: RulesContext): Map<string, MoveOption> {
   if (isPinned(state, figureId)) return new Map();
+  ctx = withGates(state, ctx);
   const mover = moverFor(state, figureId, ctx);
   if (mover.flying) return flightOptions(state, mover, ctx);
   if (state.active?.moves?.[figureId]?.ended) return new Map();

@@ -17,6 +17,10 @@ import {
   raiseUnits,
   attackTargets,
   blastSpots,
+  brokenGates,
+  gateById,
+  gateSpots,
+  gateTargets,
   centreOf,
   currentDeployment,
   deploymentPlacements,
@@ -199,6 +203,8 @@ export function PlayScreen({ session }: { session: Session }) {
   const busy = session.pending || beat !== null || othersWatching.length > 0;
   const names = useMemo(() => new Names(state, ctx), [state, ctx]);
   const board = ctx.board;
+  /** Castle gates broken open: drawn without their doors. */
+  const openGates = useMemo(() => brokenGates(state, ctx), [state, ctx]);
   const center = useMemo(() => boardCenter(board), [board]);
 
   const [hoveredFigure, hoverFigure] = useDelayedHover();
@@ -381,7 +387,7 @@ export function PlayScreen({ session }: { session: Session }) {
     const sight = state.config.facing && canTurn(id) ? { ...state, config: { ...state.config, facing: false } } : state;
     const modes = [undefined, ...specialActions(activeCard).map((sp) => sp.id)];
     try {
-      return modes.some((mode) => attackTargets(sight, id, ctx, mode).length > 0);
+      return modes.some((mode) => attackTargets(sight, id, ctx, mode).length > 0) || gateTargets(sight, id, ctx).length > 0;
     } catch {
       return false;
     }
@@ -776,6 +782,12 @@ export function PlayScreen({ session }: { session: Session }) {
     if (modeKind === "stomp" || modeKind === "breath" || modeKind === "raise") return new Set<string>();
     return new Set(attackTargets(state, selected, ctx, attackMode ?? undefined));
   }, [state, ctx, active, selected, attackMode, modeKind, resurrecting]);
+  /** Castle gates the chosen figure may attack with a normal attack. */
+  const gatesInReach = useMemo(() => {
+    if (!active || !selected || resurrecting || attackMode) return [];
+    if (active.attacked.includes(selected) && (active.extraAttacks?.[selected] ?? 0) === 0) return [];
+    return gateTargets(state, selected, ctx);
+  }, [state, ctx, active, selected, attackMode, resurrecting]);
   /** Hurl: where the picked-up enemy may be thrown. */
   const throwSpots = useMemo<Step[]>(() => (throwing && selected ? hurlSpots(state, selected, throwing, ctx) : []), [throwing, selected, state, ctx]);
   /** Fire Breath: the hexes next to the figure it may breathe through, each with the row it would burn. */
@@ -1179,6 +1191,8 @@ export function PlayScreen({ session }: { session: Session }) {
     return [first, ...more].join(" ");
   };
 
+  /** Is a spot on a terrain tile (not the battlements of a castle wall or a ladder's rung)? */
+  const onTile = (at: Step) => !!board.surfaceAt(at.hex, at.elevation) && !board.castleCell(at.hex, at.elevation - 1);
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
     const seen = new Set<string>();
@@ -1211,6 +1225,10 @@ export function PlayScreen({ session }: { session: Session }) {
     const key = stepKey(o.to);
     if (!originHazards.has(key)) continue;
     markers.push({ step: o.to, color: originHazards.get(key)! > 0 ? "#ff9800" : "#4caf50", opacity: 0.45, ring: true });
+    // Battlements and ladder rungs are not tiles: their markers take the click.
+    if (!onTile(o.to)) {
+      markers.push({ step: o.to, color: "#4caf50", opacity: 0.12, onClick: () => onSurfaceClick(o.to) });
+    }
     originHazards.delete(key);
   }
   if (hoverOption) {
@@ -1237,6 +1255,19 @@ export function PlayScreen({ session }: { session: Session }) {
     }
   }
   for (const s of blastHexes) markers.push({ step: s, color: "#e53935", opacity: 0.3 });
+  // A castle gate in reach: its door takes a normal attack.
+  for (const gateId of gatesInReach) {
+    const gate = gateById(ctx, gateId)!;
+    for (const s of gateSpots(gate)) {
+      markers.push({
+        step: s,
+        color: "#e53935",
+        opacity: 0.3,
+        height: gate.rules.gate!.passage,
+        onClick: () => !busy && active && selected && dispatch({ type: "attackGate", player: active.player, figureId: selected, gateId }),
+      });
+    }
+  }
   /** Use a power (the `power` command) with the chosen figure. */
   const sendPower = (ability: string, aim: { targetId?: string; unitId?: string; at?: Step }) => {
     if (!active || !selected) return;
@@ -1491,7 +1522,10 @@ export function PlayScreen({ session }: { session: Session }) {
   // ---- What the fight effects need: where each figure stands ----
   const anchorFor = (id: string): FigureAnchor | null => {
     const view = figures.find((f) => f.id === id);
-    return view ? anchorOf(view) : null;
+    if (view) return anchorOf(view);
+    // A castle gate under attack: its door.
+    const gate = gateById(ctx, id);
+    return gate ? anchorOf({ spots: gateSpots(gate), height: gate.rules.gate!.passage }) : null;
   };
   // Read from the game as the attack began, so a figure it destroyed still has its place.
   const fight = useMemo(() => (beat ? fightIn(beat.events, seen.current.before, ctx) : null), [beat?.stamp]);
@@ -1539,6 +1573,7 @@ export function PlayScreen({ session }: { session: Session }) {
           board={board}
           terrain={ctx.terrain}
           markers={markers}
+          openGates={openGates}
           onSurfaceClick={onSurfaceClick}
           onSurfaceHover={setHoverStep}
           eyeView={eye}
@@ -1598,7 +1633,7 @@ export function PlayScreen({ session }: { session: Session }) {
         <TestHook offset={center} />
       </Canvas>
       <FigureLabels figures={figures} layer={labelLayer} />
-      <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} onClose={() => setHexTip(null)} />
+      <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} onClose={() => setHexTip(null)} />
 
       {state.phase !== "deploy" && state.round > 0 && <RoundBar state={state} names={names} />}
       <OnlineBar session={session} />

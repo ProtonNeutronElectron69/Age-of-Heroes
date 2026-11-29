@@ -27,7 +27,8 @@ function nextId(prefix: string, used: Iterable<string>): string {
 export function landingLayer(board: Board, cells: readonly Hex[]): number {
   let layer = 0;
   for (const h of cells) {
-    const col = board.column(h);
+    // Castle pieces are scenery: terrain dropped on one lands under it, and the map reports it.
+    const col = board.column(h).filter((c) => c.scenery === undefined);
     const top = col[col.length - 1];
     if (top) layer = Math.max(layer, top.layer + 1);
   }
@@ -36,7 +37,10 @@ export function landingLayer(board: Board, cells: readonly Hex[]): number {
 
 /** Hexes where a piece at this layer would collide with existing terrain. */
 export function overlappingCells(board: Board, cells: readonly Hex[], layer: number): Hex[] {
-  return cells.filter((h) => board.cellAt(h, layer) !== undefined);
+  return cells.filter((h) => {
+    const cell = board.cellAt(h, layer);
+    return cell !== undefined && cell.scenery === undefined;
+  });
 }
 
 export function addPiece(map: MapDefinition, piece: Omit<PlacedPiece, "id">): { map: MapDefinition; id: string } {
@@ -247,7 +251,8 @@ export function populateScenery(
   const zone = new Set(map.startZones.flatMap((z) => z.hexes.map(hexKey)));
   // Every hex a piece fills, bigger pieces included, and the hexes around them.
   const crowded = new Set(board.scenery().flatMap((s) => s.cells.flatMap((c) => [c, ...hexNeighbors(c)]).map(hexKey)));
-  const kinds: SceneryRules[] = [...scenery.values()];
+  // Castle pieces and ladders are built on purpose, never scattered.
+  const kinds: SceneryRules[] = [...scenery.values()].filter((k) => !k.castle && !k.ladder);
   const open: { hex: Hex; clearance: number }[] = [];
   for (const h of board.hexes()) {
     const s = board.surfaceAt(h, level);

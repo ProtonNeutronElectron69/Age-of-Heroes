@@ -27,5 +27,6 @@ export * from "./game/sight";
 export * from "./game/combat";
 export * from "./game/glyphs";
 export * from "./game/facing";
+export * from "./game/castle";
 export * from "./game/engine";
 export * from "./game/view";

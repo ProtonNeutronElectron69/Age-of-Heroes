@@ -328,6 +328,8 @@ export interface GameState {
   result: GameResult | null;
   /** Glyphs, in games that have them. */
   glyphs?: GlyphState;
+  /** Wounds on each castle gate that has been attacked, by its scenery id. A gate broken by its Life is open. */
+  gates?: Record<string, number>;
 }
 
 export interface PlayerSetup {
@@ -385,6 +387,8 @@ export interface RulesContext {
   readonly tuning?: Tuning;
   /** Each unit's hit shapes, for games with `hitZones`. A unit without one is a plain token. */
   readonly hitShapes?: HitShapes;
+  /** Gates broken open in the state at hand (set by `withGates`): figures pass them like open ground. */
+  readonly openGates?: ReadonlySet<string>;
 }
 
 export interface FigurePlacement extends PathStep {
@@ -409,6 +413,14 @@ export type Command =
       readonly ability?: string;
       /** Wings of Refuge: a friend carried by a flying figure, and where it is set down. */
       readonly carry?: { readonly figureId: string; readonly to: Step };
+    }
+  | {
+      /** A normal attack on a castle gate (any player's figure may attack any gate). */
+      readonly type: "attackGate";
+      readonly player: PlayerId;
+      readonly figureId: string;
+      /** The gate's scenery id. */
+      readonly gateId: string;
     }
   | {
       readonly type: "attack";
@@ -533,7 +545,11 @@ export type GameEvent =
       readonly notes?: string[];
       /** The special attack used, if any. */
       readonly ability?: string;
+      /** The target is a castle gate: `targetId` is its scenery id. */
+      readonly gate?: true;
     }
+  | { readonly type: "gateWounded"; readonly gateId: string; readonly wounds: number; readonly total: number }
+  | { readonly type: "gateBroken"; readonly gateId: string; readonly attackerId: string }
   | { readonly type: "figureWounded"; readonly figureId: string; readonly wounds: number; readonly total: number }
   | {
       readonly type: "figureDestroyed";
