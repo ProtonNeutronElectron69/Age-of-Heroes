@@ -18,6 +18,7 @@ Considered and closed as not needed:
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 Done lately, newest first (each has its section below):
+- Fuller trees: small trees' leaves reach 1.2 from the trunk, overlapping their neighbours; large trees are 14 levels with leaves filling their block. Line of sight sees each as a trunk and a cone of leaves, as drawn, in new games.
 - Ice slips: each ice hex crossed rolls a d20, and on 10 or less the figure slips, stops on that hex and can do nothing more that turn.
 - The Mesa, bigger and taller: about a quarter more hexes, a plateau of 9 to 11 levels that fills the middle, four steep ramps cut into its cliffs, and narrow flat paths round it.
 - Castles (#100): three new scenery pieces. Castle walls (10 levels, joined hex by hex, with a post every fourth hex and at each end and bend) that figures walk on top of; a two-hex castle gate (Defense 2, Life 10) that lets figures out but not in, can be attacked by anyone, is hurt by area attacks and leaves an open gateway when broken; and upright ladders on cliffs or walls that halve the cost of climbing and let a figure stop on a rung, though not attack from it.
@@ -439,4 +440,10 @@ The owner asked for a d20 for each ice hex crossed, where 10 or less makes the f
 - [x] A new rule option, `iceSlip: "stop"`, in `NEW_GAME_RULES` and the protocol's `setupSchema`. The terrain's `slip.stopOnOrBelow` (10) is the roll; older saves leave the option out and keep the slide on 1 to 5, so they replay as before
 - [x] A slipped figure goes in `ActiveTurn.slipped`: it cannot move again, turn, attack, blast, swap, use a power or attack a gate that turn. Its passive abilities still work, and the rest of its unit may still act. Multi-hex figures still never slip
 - [x] The hex tooltip describes ice as the game in play has it
+
+### Fuller trees
+The owner found that trees hardly blocked line of sight (a figure ringed by six trees could still be shot from 76 of the 162 hexes 2 to 7 away), compared tree shapes on a 3D preview page, and chose these.
+- [x] Small trees: today's model, 9 levels, with the leaves and trunk widened so the lowest tier reaches 1.2 from the trunk (2.4 across), overlapping the neighbouring trees. Large trees: 14 levels (were 12), the leaves and trunk widened so the lowest tier fills the 2 by 2 block across its narrow width (1.73 from the trunk). Both looks, every map and every game, old saves included
+- [x] A new rule option, `treeShapes: "canopy"`: line of sight sees each tree as a trunk cylinder and a cone of leaves (`canopy` in the scenery data), matching the drawing. A figure ringed by six trees can no longer be seen from any hex 2 to 7 away. Older saves leave the option out and keep the old columns, with large trees at 12 levels (`oldHeight`), so they replay as before
+- [x] A large tree must now fit under 14 levels of headroom; no premade map is affected
 

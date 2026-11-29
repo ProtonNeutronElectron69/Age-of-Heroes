@@ -83,7 +83,7 @@ Scenery stands on the terrain and fills one hex or more:
 | **Tree** | 9 levels | 1 hex |
 | **Ruined wall** | 3 levels | 1 hex |
 | **Boulder** | 2 levels | 1 hex |
-| **Large tree** | 12 levels | 4 hexes (a 2 by 2 block) |
+| **Large tree** | 14 levels (12 in games saved before tree shapes) | 4 hexes (a 2 by 2 block) |
 | **Large wall** | 7 levels | 3 hexes in a line |
 | **Small ruined wall** | 5 levels | 2 hexes in a line |
 | **Low wall** | 3 levels | 3 hexes in a line; gives cover |
@@ -94,6 +94,7 @@ Scenery stands on the terrain and fills one hex or more:
 - No figure can enter or stand on a hex that scenery fills (at that level), except that figures that walk can **climb across a low wall**: entering one of its hexes costs **1 extra move**, and no figure may end its move on it. Trees, the small ruined wall and the large wall cannot be crossed.
 - Walls do not make figures engaged: figures on opposite sides of a wall are at least 2 hexes apart.
 - Scenery blocks line of sight just like terrain. A short wall or boulder can be seen over by taller figures.
+- **Trees** block line of sight as they are drawn: a **trunk** from the ground up to where the leaves start, and a **cone of leaves** from there to the treetop, widest at the bottom. A tree's leaves reach **1.2** from its trunk *(tunable)*, where a hex is 1.73 across, so the leaves of neighbouring trees overlap and a ring or line of trees hides what is behind it; near its top a tree narrows, so tall figures may see past it. A large tree is one trunk and cone over the middle of its block, its leaves filling the block across its narrow width. A tree still fills only its own hex: figures stand under the leaves that reach over theirs. (Games saved before tree shapes see a tree as an upright column in each hex it fills, 0.55 across a tree's hex and 0.8 across each of a large tree's, and large trees 12 levels tall.)
 - Scenery must stand on terrain and fit under anything above it. Scenery bigger than one hex needs level ground under all of it.
 - Flying figures fly over scenery but cannot land on it (see Flying in section 7).
 

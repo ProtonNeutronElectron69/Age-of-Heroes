@@ -31,6 +31,8 @@ export interface SightOptions {
   readonly shapes?: readonly PlacedShape[];
   /** Castle gates that do not block the view: broken ones, and the gate being looked at. */
   readonly openGates?: ReadonlySet<string>;
+  /** Trees block the view with their trunk and cone of leaves (games with `treeShapes: "canopy"`). */
+  readonly canopies?: boolean;
 }
 
 const INRADIUS = (HEX_SIZE * Math.sqrt(3)) / 2;
@@ -123,6 +125,79 @@ export function segmentHitsCylinder(
   return Math.max(span[0], t0) <= Math.min(span[1], t1);
 }
 
+/**
+ * Does a segment pass through an upright cone: `radius` across at `yMin`, narrowing to a point at
+ * `yMax`? How far a point lies outside the cone's surface is convex along the segment, so a
+ * ternary search finds the nearest point.
+ */
+export function segmentHitsCone(a: Vec3, b: Vec3, cx: number, cz: number, radius: number, yMin: number, yMax: number): boolean {
+  const span: [number, number] = [0, 1];
+  if (!clip(a.y, b.y - a.y, yMin, yMax, span)) return false;
+  const outside = (t: number) => {
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t;
+    const z = a.z + (b.z - a.z) * t;
+    return Math.hypot(x - cx, z - cz) - (radius * (yMax - y)) / (yMax - yMin);
+  };
+  let lo = span[0];
+  let hi = span[1];
+  for (let i = 0; i < 60; i++) {
+    const m1 = lo + (hi - lo) / 3;
+    const m2 = hi - (hi - lo) / 3;
+    if (outside(m1) < outside(m2)) hi = m2;
+    else lo = m1;
+  }
+  return outside((lo + hi) / 2) <= 0;
+}
+
+/** A tree with a trunk and cone of leaves (`canopy`), in world units, centred on the middle of its piece. */
+interface Canopy {
+  readonly x: number;
+  readonly z: number;
+  readonly y0: number;
+  readonly leaves: number;
+  readonly top: number;
+  readonly trunk: number;
+  readonly radius: number;
+}
+const canopies = new WeakMap<Board, readonly Canopy[]>();
+/** The board's trees with leaves, worked out once per board. */
+function canopiesOf(board: Board): readonly Canopy[] {
+  let found = canopies.get(board);
+  if (found) return found;
+  found = board.scenery().flatMap(({ placement, rules, cells }) => {
+    if (!rules.canopy) return [];
+    const points = cells.map((c) => hexToWorld(c, HEX_SIZE));
+    const y0 = placement.elevation * LEVEL_HEIGHT;
+    return [{
+      x: points.reduce((t, p) => t + p.x, 0) / points.length,
+      z: points.reduce((t, p) => t + p.z, 0) / points.length,
+      y0,
+      leaves: y0 + rules.canopy.leavesFrom * LEVEL_HEIGHT,
+      top: y0 + rules.height * LEVEL_HEIGHT,
+      trunk: rules.canopy.trunkRadius * HEX_SIZE,
+      radius: rules.canopy.leavesRadius * HEX_SIZE,
+    }];
+  });
+  canopies.set(board, found);
+  return found;
+}
+
+/** Does a segment pass through any tree's trunk or leaves (games with `treeShapes: "canopy"`)? */
+function canopyBlocks(board: Board, eye: Vec3, target: Vec3): boolean {
+  const dx = target.x - eye.x;
+  const dz = target.z - eye.z;
+  const len2 = dx * dx + dz * dz;
+  for (const c of canopiesOf(board)) {
+    // Quick test in the ground plane: is the tree's middle within its leaves' reach of the line?
+    const t = len2 > 0 ? Math.max(0, Math.min(1, ((c.x - eye.x) * dx + (c.z - eye.z) * dz) / len2)) : 0;
+    if (Math.hypot(eye.x + dx * t - c.x, eye.z + dz * t - c.z) > Math.max(c.radius, c.trunk)) continue;
+    if (segmentHitsCylinder(eye, target, c.x, c.z, c.trunk, c.y0, c.leaves)) return true;
+    if (segmentHitsCone(eye, target, c.x, c.z, c.radius, c.leaves, c.top)) return true;
+  }
+  return false;
+}
+
 /** Hexes that a segment between two hexes could pass through. */
 function corridor(a: Hex, b: Hex): Hex[] {
   const seen = new Map<string, Hex>();
@@ -163,8 +238,11 @@ function segmentBlocked(
     for (const { placement, rules } of board.sceneryIn(h)) {
       if (rules.ladder || (rules.castle && !rules.gate)) continue;
       if (rules.gate && opts.openGates?.has(placement.id)) continue;
+      // Trees with leaves are checked below: their leaves can reach past the hexes near the line.
+      if (rules.canopy && opts.canopies) continue;
       const y0 = placement.elevation * LEVEL_HEIGHT;
-      const y1 = y0 + (rules.gate?.passage ?? rules.height) * LEVEL_HEIGHT;
+      const tall = rules.canopy ? (rules.oldHeight ?? rules.height) : rules.height;
+      const y1 = y0 + (rules.gate?.passage ?? tall) * LEVEL_HEIGHT;
       const hit =
         rules.shape === "prism"
           ? segmentHitsHexPrism(eye, target, x, z, y0, y1)
@@ -172,6 +250,7 @@ function segmentBlocked(
       if (hit) return true;
     }
   }
+  if (opts.canopies && canopyBlocks(board, eye, target)) return true;
   for (const t of opts.blockers ?? []) {
     const { x, z } = hexToWorld(t.hex, HEX_SIZE);
     const y0 = t.elevation * LEVEL_HEIGHT;

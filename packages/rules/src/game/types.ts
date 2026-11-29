@@ -255,6 +255,12 @@ export interface GameConfig {
    */
   readonly iceSlip?: IceSlip;
   /**
+   * "canopy": trees block line of sight with a trunk and a cone of leaves (the scenery's `canopy`),
+   * as they are drawn, and large trees with their full height. Left out by older games, which see
+   * a cylinder in each tree hex (large trees 12 levels tall).
+   */
+  readonly treeShapes?: TreeShapes;
+  /**
    * Zone of control: a figure gets one free step a turn that keeps it beside an enemy it was
    * already beside; each later such step draws a passing strike from every enemy it stays beside.
    * A figure ridden through (Trample) makes no passing strikes on the rider that turn. Left out
@@ -287,6 +293,7 @@ export interface GameConfig {
 export type HitZones = "models";
 export type SwampRoll = "d20";
 export type IceSlip = "stop";
+export type TreeShapes = "canopy";
 export type GlyphPickup = "turnEnd";
 export type StrikeFromBehind = "meleeOnly";
 
@@ -379,6 +386,8 @@ export interface GameSetup {
   readonly swampRoll?: SwampRoll;
   /** New games stop a figure that slips on ice for the rest of its turn; older ones leave it out and slide it. */
   readonly iceSlip?: IceSlip;
+  /** New games see trees as a trunk and a cone of leaves; older ones leave it out and see cylinders. */
+  readonly treeShapes?: TreeShapes;
   /** New games have zone of control; older ones leave it out. */
   readonly zoneOfControl?: boolean;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */

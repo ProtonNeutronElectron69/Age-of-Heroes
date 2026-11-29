@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Board, hasLineOfSight, hex, segmentHitsCylinder, segmentHitsHexPrism, type Token } from "../src";
-import { rowMap } from "./fixtures";
+import { Board, hasLineOfSight, hex, sceneryTable, segmentHitsCone, terrainTable, segmentHitsCylinder, segmentHitsHexPrism, type PlacedPiece, type Token } from "../src";
+import { TERRAIN, rowMap } from "./fixtures";
 
 const board = (columns: [string, number][]) => Board.fromMap(rowMap(columns)).board;
 const token = (q: number, elevation: number, height = 5): Token => ({ hex: hex(q, 0), elevation, height });
@@ -16,6 +16,58 @@ describe("segment tests", () => {
     expect(segmentHitsCylinder({ x: -2, y: 0.5, z: 0 }, { x: 2, y: 0.5, z: 0 }, 0, 0, 0.5, 0, 1)).toBe(true);
     expect(segmentHitsCylinder({ x: -2, y: 0.5, z: 0.6 }, { x: 2, y: 0.5, z: 0.6 }, 0, 0, 0.5, 0, 1)).toBe(false);
     expect(segmentHitsCylinder({ x: -2, y: 2, z: 0 }, { x: 2, y: 2, z: 0 }, 0, 0, 0.5, 0, 1)).toBe(false);
+  });
+
+  it("detects a segment crossing a cone, which narrows to its top", () => {
+    // A cone 1 across at y 0, coming to a point at y 2.
+    expect(segmentHitsCone({ x: -2, y: 0.1, z: 0.8 }, { x: 2, y: 0.1, z: 0.8 }, 0, 0, 1, 0, 2)).toBe(true);
+    expect(segmentHitsCone({ x: -2, y: 1.5, z: 0.8 }, { x: 2, y: 1.5, z: 0.8 }, 0, 0, 1, 0, 2)).toBe(false);
+    expect(segmentHitsCone({ x: -2, y: 1.5, z: 0.1 }, { x: 2, y: 1.5, z: 0.1 }, 0, 0, 1, 0, 2)).toBe(true);
+    expect(segmentHitsCone({ x: -2, y: 2.5, z: 0 }, { x: 2, y: 2.5, z: 0 }, 0, 0, 1, 0, 2)).toBe(false);
+    // A sloping shot that only grazes the cone near its top.
+    expect(segmentHitsCone({ x: -2, y: 0.2, z: 0.5 }, { x: 2, y: 2.4, z: 0.5 }, 0, 0, 1, 0, 2)).toBe(false);
+    expect(segmentHitsCone({ x: -2, y: 0.2, z: 0.3 }, { x: 2, y: 0.6, z: 0.3 }, 0, 0, 1, 0, 2)).toBe(true);
+  });
+});
+
+describe("trees with leaves (treeShapes)", () => {
+  const KINDS = sceneryTable([
+    { id: "tree", name: "Tree", height: 9, shape: "cylinder", radius: 0.55, color: "#2e7d32", canopy: { trunkRadius: 0.35, leavesFrom: 2.16, leavesRadius: 1.2 } },
+    { id: "large-tree", name: "Large tree", height: 14, oldHeight: 12, shape: "cylinder", radius: 0.8, color: "#2f7a3b", footprint: "2x2", canopy: { trunkRadius: 0.36, leavesFrom: 0.84, leavesRadius: 1.73 } },
+  ]);
+  /** Two rows of grass, q 0 to 6 at r 0 and r 1, with the given trees. */
+  function grove(trees: { kind: string; q: number; r: number }[]) {
+    const extra: PlacedPiece[] = Array.from({ length: 7 }, (_, q) => ({ id: `r1q${q}`, shape: "single", terrain: "grass", origin: hex(q, 1), rotation: 0, layer: 0 }));
+    const map = rowMap(Array.from({ length: 7 }, () => ["grass", 1] as [string, number]), extra);
+    const placed = { ...map, scenery: trees.map((t, i) => ({ id: `t${i}`, kind: t.kind, hex: hex(t.q, t.r), elevation: 1 })) };
+    const built = Board.fromMap(placed, terrainTable(TERRAIN), KINDS);
+    // The start zones sit on a strip of their own, so detached pieces are fine here.
+    expect(built.issues.filter((i) => i.code !== "detached")).toEqual([]);
+    return built.board;
+  }
+  const at = (q: number, r: number, height = 5): Token => ({ hex: hex(q, r), elevation: 1, height });
+
+  it("lets the leaves hide a shot that passes beside the trunk", () => {
+    // The shot runs from row 0 to row 1, past the tree's trunk but through its wide leaves.
+    const b = grove([{ kind: "tree", q: 2, r: 0 }]);
+    expect(hasLineOfSight(b, [at(0, 0)], [at(5, 1)])).toBe(true);
+    expect(hasLineOfSight(b, [at(0, 0)], [at(5, 1)], { canopies: true })).toBe(false);
+  });
+
+  it("blocks low down with the trunk and sees over the point of the leaves", () => {
+    const b = grove([{ kind: "tree", q: 2, r: 0 }]);
+    expect(hasLineOfSight(b, [at(0, 0, 2)], [at(4, 0, 2)], { canopies: true })).toBe(false);
+    expect(hasLineOfSight(b, [at(0, 0, 12)], [at(4, 0, 12)], { canopies: true })).toBe(true);
+  });
+
+  it("sees a large tree as one cone of leaves over the middle of its block, not a column in each hex", () => {
+    const b = grove([{ kind: "large-tree", q: 2, r: 0 }]);
+    // Tall figures look along a row of the block, past the narrowing top of its leaves; older
+    // games' columns, one in each hex, block them.
+    expect(hasLineOfSight(b, [at(0, 0, 12)], [at(5, 0, 12)])).toBe(false);
+    expect(hasLineOfSight(b, [at(0, 0, 12)], [at(5, 0, 12)], { canopies: true })).toBe(true);
+    // Figures of ordinary height cannot see through it either way.
+    expect(hasLineOfSight(b, [at(0, 0)], [at(5, 1)], { canopies: true })).toBe(false);
   });
 });
 

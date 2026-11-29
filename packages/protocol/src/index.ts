@@ -131,6 +131,8 @@ const setupSchema = z
     swampRoll: z.enum(["d20"]).optional(),
     /** New games: a slip on ice stops the figure for the rest of its turn. Older files leave it out (a slide). */
     iceSlip: z.enum(["stop"]).optional(),
+    /** New games: trees block sight with a trunk and a cone of leaves. Older files leave it out (cylinders). */
+    treeShapes: z.enum(["canopy"]).optional(),
     /** New games: zone of control. Older files leave it out. */
     zoneOfControl: z.boolean().optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */
