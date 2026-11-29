@@ -7,7 +7,7 @@ Checks run only for the parts of the game a change can affect. The browser tests
 | Check | What it covers | Time |
 |---|---|---|
 | Typecheck and build | Every package compiles, and the client and server build | under a minute |
-| Unit tests | Vitest, by package: `packages/rules`, `packages/content`, `packages/protocol`, `apps/server`, `apps/client` (the figure models, classic and detailed, and the hit shapes made from them, the table layout, the 3D dice and the dice tray's throws, the tile and scenery shapes, the jukebox, the music and sound lists, the version) | seconds |
+| Unit tests | Vitest, by package: `packages/rules`, `packages/content`, `packages/protocol`, `apps/server`, `apps/client` (the figure models, classic and detailed, and the hit shapes made from them, the table layout, the 3D dice and the dice tray's throws, the tile and scenery shapes, the castle's posts and battlements, the jukebox, the music and sound lists, the version) | seconds |
 | Browser tests | Eight Playwright scripts in `apps/client/e2e`: `full-game`, `editor`, `saves`, `online`, `models`, `gallery`, `menu`, and `graphics`, which runs only for graphics changes | under a minute to about 4 minutes each in CI; `full-game` is the longest, at about 4 in CI (8 to 9 locally), since the detailed tiles and scenery cost more to draw in software |
 
 ## The browser tests
@@ -45,7 +45,7 @@ The first matching row decides for each file; a change runs everything its files
 | The unit gallery (`UnitGalleryScreen`, `unit-gallery.css`) | yes | none | gallery |
 | The map gallery (`MapGalleryScreen`, `map-gallery.css`) | yes | none | gallery |
 | The test game (`testGame.ts`) | yes | none | menu |
-| Graphics: how the board, table and figures are drawn, lit and animated in a fight (`scene/BoardScene`, `Figures`, `Table`, `lighting`, `tileArt`, `tileMaterials`, `sceneryArt`, `Glyphs`, `FightFx`, `Particles`, `particles`, `reactions`, the figure models in `models/`, and `settings.ts`) | yes | client | all |
+| Graphics: how the board, table and figures are drawn, lit and animated in a fight (`scene/BoardScene`, `CastleMesh`, `castleLayout`, `Figures`, `Table`, `lighting`, `tileArt`, `tileMaterials`, `sceneryArt`, `Glyphs`, `FightFx`, `Particles`, `particles`, `reactions`, the figure models in `models/`, and `settings.ts`) | yes | client | all |
 | Any other client file | yes | client | all but graphics |
 | A browser test script | yes | none | that script |
 | Shared setup: `package.json`, the lockfile, `tsconfig.base.json`, `vitest.config.ts`, `ci.yml`, `scripts/` | yes | all | all |

@@ -34,6 +34,7 @@ export function HexTip({
   terrain,
   zones,
   glyphs,
+  gates,
   onClose,
 }: {
   tip: HexInspect | null;
@@ -42,6 +43,8 @@ export function HexTip({
   zones?: ZoneOwners;
   /** Glyphs lying face down on the battlefield. */
   glyphs?: readonly { hex: { q: number; r: number }; elevation: number }[];
+  /** Wounds on each castle gate so far (in play). */
+  gates?: Readonly<Record<string, number>>;
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -83,6 +86,10 @@ export function HexTip({
   const rules = terrain.get(surface?.terrain ?? cell.terrain);
   const effect = rules ? terrainEffect(rules) : null;
   const scenery = board.sceneryIn(step.hex).filter((s) => s.placement.elevation === step.elevation);
+  // On top of a castle wall or gate: its battlements.
+  const castleId = board.cellAt(step.hex, step.elevation - 1)?.scenery;
+  const castle = castleId ? board.scenery().find((s) => s.placement.id === castleId) : undefined;
+  const ladder = board.ladderIn(step.hex);
   const zone = zones?.get(hexKey(step.hex));
   const headroom = surface && Number.isFinite(surface.clearance) ? surface.clearance : null;
   const bridge = surface ? board.isSpanPiece(surface.pieceId) : false;
@@ -98,13 +105,30 @@ export function HexTip({
         {headroom !== null ? `, ${headroom} ${headroom === 1 ? "level" : "levels"} of headroom` : ""}
       </span>
       <p>{effect ?? "No special rules."}</p>
-      {scenery.map((s) => (
-        <p key={s.placement.id}>
-          {s.rules.name}, {s.rules.height} levels tall: no figure can stand here, and it blocks line of sight.
-          {s.rules.climb ? ` Figures that walk can climb across it for ${s.rules.climb} extra move.` : ""}
-          {s.rules.cover ? ` A figure next to it gets +${s.rules.cover} defense against attacks from range across it.` : ""}
+      {castle && (
+        <p>
+          The battlements of a {castle.rules.name.toLowerCase()}: a figure here gets +{castle.rules.battlements} defense against attacks
+          from range by figures standing lower.
         </p>
-      ))}
+      )}
+      {scenery
+        .filter((s) => !s.rules.ladder)
+        .map((s) => (
+          <p key={s.placement.id}>
+            {s.rules.gate
+              ? `${s.rules.name}: its door lets figures out of the castle, never in, and no figure may stop in it. It has ${s.rules.gate.defense} defense and ${s.rules.gate.life} Life (${gates?.[s.placement.id] ?? 0} wounds so far); broken, it leaves an open gateway ${s.rules.gate.passage} levels high.`
+              : s.rules.battlements !== undefined
+                ? `${s.rules.name}, ${s.rules.height} levels tall: solid to its battlements, which figures reach by ladder.`
+                : `${s.rules.name}, ${s.rules.height} levels tall: no figure can stand here, and it blocks line of sight.`}
+            {s.rules.climb ? ` Figures that walk can climb across it for ${s.rules.climb} extra move.` : ""}
+            {s.rules.cover ? ` A figure next to it gets +${s.rules.cover} defense against attacks from range across it.` : ""}
+          </p>
+        ))}
+      {ladder && ladder.foot === step.elevation && (
+        <p>
+          {ladder.spot.rules.name} up to level {ladder.top}: 1 move a rung ({ladder.rungs.length} rungs), and a figure may stop on any rung.
+        </p>
+      )}
       {glyphs?.some((g) => hexKey(g.hex) === hexKey(step.hex) && g.elevation === step.elevation) && (
         <p className="hex-tip-glyph">A glyph lies face down here. A figure that ends its move on it picks it up.</p>
       )}

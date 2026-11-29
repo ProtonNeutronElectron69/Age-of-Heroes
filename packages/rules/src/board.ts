@@ -11,6 +11,8 @@ export interface Cell {
   readonly layer: number;
   readonly terrain: string;
   readonly pieceId: string;
+  /** Set on the solid cells of a castle piece (a wall or a gate's arch): the scenery's id. */
+  readonly scenery?: string;
 }
 
 /** The top face of a cell that a figure could stand on. */
@@ -32,6 +34,20 @@ export interface ScenerySpot {
   readonly cells: readonly Hex[];
 }
 
+/**
+ * A ladder leaning on a face: its foot stands on the ground of `hex`, and it reaches the ground
+ * on top of `face` at `top`. Figures climb it by its rungs (elevations between the two).
+ */
+export interface Ladder {
+  readonly spot: ScenerySpot;
+  readonly hex: Hex;
+  readonly foot: number;
+  readonly face: Hex;
+  readonly top: number;
+  /** The elevations a figure can stop at on the ladder, bottom to top (neither foot nor top). */
+  readonly rungs: readonly number[];
+}
+
 export type MapIssueCode =
   | "duplicatePieceId"
   | "overlap"
@@ -49,7 +65,8 @@ export type MapIssueCode =
   | "unknownScenery"
   | "sceneryOffBoard"
   | "sceneryOverlap"
-  | "sceneryTooTall";
+  | "sceneryTooTall"
+  | "ladderNoFace";
 
 export interface MapIssue {
   readonly severity: "error" | "warning";
@@ -82,6 +99,7 @@ export class Board {
   private readonly sceneryBySpot = new Map<string, ScenerySpot>();
   private readonly sceneryByHex = new Map<string, ScenerySpot[]>();
   private readonly sceneryList: ScenerySpot[] = [];
+  private readonly laddersByHex = new Map<string, Ladder>();
   private readonly spanPieces = new Set<string>();
   private sealed: Gap[] = [];
 
@@ -153,10 +171,20 @@ export class Board {
     this.columns.set(key, col);
   }
 
+  /**
+   * Scenery in three passes: castle pieces first, as their solid cells are ground for what comes
+   * after (battlements to stand on, walls to lean ladders on); then the rest; then ladders.
+   */
   private placeScenery(table: SceneryTable | undefined): MapIssue[] {
     const issues: MapIssue[] = [];
     const ids = new Set<string>();
-    for (const placement of this.definition.scenery ?? []) {
+    const all = (this.definition.scenery ?? []).map((placement) => ({
+      placement,
+      rules: table?.get(placement.kind),
+    }));
+    const pass = (r: SceneryRules | undefined) => (r?.battlements !== undefined ? 0 : r?.ladder ? 2 : 1);
+    const ordered = [0, 1, 2].flatMap((n) => all.filter((s) => pass(s.rules) === n));
+    for (const { placement, rules: known } of ordered) {
       const where = `${hexKey(placement.hex)} level ${placement.elevation}`;
       const problem = (code: MapIssueCode, message: string) =>
         issues.push({ severity: "error", code, message, sceneryId: placement.id, hex: placement.hex });
@@ -165,10 +193,13 @@ export class Board {
         continue;
       }
       ids.add(placement.id);
-      const known = table?.get(placement.kind);
       if (table && !known) problem("unknownScenery", `Unknown scenery "${placement.kind}" at ${where}`);
       const rules = known ?? DEFAULT_SCENERY;
       const rotation = placement.rotation ?? 0;
+      if (rules.ladder) {
+        this.placeLadder(placement, rules, problem);
+        continue;
+      }
 
       const cells = rules.footprint ? footprintCells(rules.footprint, placement.hex, rotation) : [placement.hex];
       const grounds = cells.map((h) => this.surfaceAt(h, placement.elevation));
@@ -183,19 +214,66 @@ export class Board {
         problem("sceneryOverlap", `Two pieces of scenery stand at ${where}`);
         continue;
       }
-      if (grounds.some((g) => g!.clearance < rules.height)) {
-        problem("sceneryTooTall", `${rules.name} at ${where} does not fit under the terrain above it`);
-      }
+      const tooTall = grounds.some((g) => g!.clearance < rules.height);
+      if (tooTall) problem("sceneryTooTall", `${rules.name} at ${where} does not fit under the terrain above it`);
       const spot: ScenerySpot = { placement, rules, cells };
       for (const h of cells) {
         this.sceneryBySpot.set(`${hexKey(h)}@${placement.elevation}`, spot);
-        const list = this.sceneryByHex.get(hexKey(h)) ?? [];
-        list.push(spot);
-        this.sceneryByHex.set(hexKey(h), list);
+        this.addToColumn(h, spot);
       }
       this.sceneryList.push(spot);
+      // A castle piece is solid up to its battlements (a gate only above its passage).
+      if (rules.battlements !== undefined && !tooTall) {
+        const from = placement.elevation + (rules.gate?.passage ?? 0);
+        for (const h of cells) {
+          for (let layer = from; layer < placement.elevation + rules.height; layer++) {
+            this.insert({ hex: h, layer, terrain: rules.topTerrain ?? "rock", pieceId: placement.id, scenery: placement.id });
+          }
+        }
+      }
     }
     return issues;
+  }
+
+  private addToColumn(h: Hex, spot: ScenerySpot): void {
+    const list = this.sceneryByHex.get(hexKey(h)) ?? [];
+    list.push(spot);
+    this.sceneryByHex.set(hexKey(h), list);
+  }
+
+  /**
+   * A ladder needs ground at its foot, a face in the hex its rotation points to that rises
+   * solid from its foot to ground at least 2 levels higher, and open air up to that ground.
+   */
+  private placeLadder(placement: SceneryPlacement, rules: SceneryRules, problem: (code: MapIssueCode, message: string) => void): void {
+    const where = `${hexKey(placement.hex)} level ${placement.elevation}`;
+    const ground = this.surfaceAt(placement.hex, placement.elevation);
+    if (!ground) {
+      problem("sceneryOffBoard", `${rules.name} at ${where} has no ground under it`);
+      return;
+    }
+    if (this.sceneryBySpot.has(`${hexKey(placement.hex)}@${placement.elevation}`) || this.laddersByHex.has(hexKey(placement.hex))) {
+      problem("sceneryOverlap", `Two pieces of scenery stand at ${where}`);
+      return;
+    }
+    const face = hexAdd(placement.hex, DIRECTIONS[(placement.rotation ?? 0) % 6]!);
+    let top = placement.elevation;
+    while (this.cellAt(face, top)) top++;
+    if (top - placement.elevation < 2) {
+      problem("ladderNoFace", `${rules.name} at ${where} must lean on a face at least 2 levels high`);
+      return;
+    }
+    if (ground.clearance < top - placement.elevation) {
+      problem("sceneryTooTall", `${rules.name} at ${where} does not fit under the terrain above it`);
+      return;
+    }
+    const step = Math.max(1, rules.ladder?.rung ?? 2);
+    const rungs: number[] = [];
+    for (let e = placement.elevation + step; e < top; e += step) rungs.push(e);
+    const spot: ScenerySpot = { placement, rules, cells: [placement.hex] };
+    this.laddersByHex.set(hexKey(placement.hex), { spot, hex: placement.hex, foot: placement.elevation, face, top, rungs });
+    this.addToColumn(placement.hex, spot);
+    this.sceneryList.push(spot);
   }
 
   /**
@@ -523,6 +601,35 @@ export class Board {
     return this.sceneryBySpot.get(`${hexKey(h)}@${elevation}`);
   }
 
+  /** The ladder standing in a hex, if any. */
+  ladderIn(h: Hex): Ladder | undefined {
+    return this.laddersByHex.get(hexKey(h));
+  }
+
+  /** Every ladder on the board. */
+  ladders(): Ladder[] {
+    return [...this.laddersByHex.values()];
+  }
+
+  /**
+   * Where a figure can stand: ground, or a rung of a ladder (with the room above it up to the
+   * terrain over the ladder's foot).
+   */
+  standingAt(h: Hex, elevation: number): Surface | undefined {
+    const ground = this.surfaceAt(h, elevation);
+    if (ground) return ground;
+    const ladder = this.laddersByHex.get(hexKey(h));
+    if (!ladder || !ladder.rungs.includes(elevation)) return undefined;
+    const foot = this.surfaceAt(h, ladder.foot)!;
+    return { hex: h, elevation, terrain: "", pieceId: ladder.spot.placement.id, clearance: foot.clearance - (elevation - ladder.foot) };
+  }
+
+  /** The castle piece whose solid cell this is, if any. */
+  castleCell(h: Hex, layer: number): ScenerySpot | undefined {
+    const id = this.cellAt(h, layer)?.scenery;
+    return id === undefined ? undefined : this.sceneryList.find((s) => s.placement.id === id);
+  }
+
   /** All scenery in one hex column. */
   sceneryIn(h: Hex): readonly ScenerySpot[] {
     return this.sceneryByHex.get(hexKey(h)) ?? [];
@@ -576,8 +683,9 @@ export class Board {
     return this.columns.get(hexKey(h)) ?? [];
   }
 
+  /** Every terrain cell (the solid cells of castle pieces are scenery, and left out). */
   cells(): Cell[] {
-    return [...this.columns.values()].flat();
+    return [...this.columns.values()].flat().filter((c) => c.scenery === undefined);
   }
 
   cellAt(h: Hex, layer: number): Cell | undefined {

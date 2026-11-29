@@ -25,16 +25,17 @@ import {
   type PowerSpec,
   type ReachSpec,
 } from "./abilities";
+import { gateById, gateBroken, gateSpots, gatesOf, gateWounds, withGates } from "./castle";
 import { engagedEnemies, spotsEngaged } from "./engagement";
 import { faceTowardsMiddle, facingOf, seesAny } from "./facing";
 import { glyphBonus } from "./glyphs";
 import { fail } from "./errors";
 import { forcedMove, freeSpotFor } from "./movement";
-import { figureSpots, placementSpots } from "./placement";
+import { figureSpots, placementSpots, standingElevation, tuningOf } from "./placement";
 import { cardOf, findFigure, statsOf } from "./queries";
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
 import { figureInSight, sightBlockers, spotInSight } from "./sight";
-import { canReach, resolve, tokens } from "./strike";
+import { canReach, elevationBonus, resolve, tokens } from "./strike";
 import type { ActiveTurn, GameEvent, GameState, PlayerId, RulesContext, Step, UnitState } from "./types";
 
 
@@ -1037,4 +1038,100 @@ export function lurkAttacks(state: GameState, moverId: string, events: GameEvent
   }
   state.rng = rng.state;
   checkGameOver(state, events, ctx);
+}
+
+/**
+ * Why a figure cannot make a normal attack on a castle gate now, or null if it can. The gate is
+ * a target of Height equal to its passage, on its two door hexes: the attack needs range,
+ * reach for a melee attack, the gate in front of the figure and in sight, and the figure free
+ * of engagement (an engaged figure may only attack the enemies it is engaged with).
+ */
+export function gateAttackProblem(state: GameState, figureId: string, gateId: string, ctx: RulesContext): string | null {
+  ctx = withGates(state, ctx);
+  const active = state.active;
+  if (state.phase !== "turns" || !active) return "No turn is in progress";
+  const a = findFigure(state, figureId);
+  if (!a || a.figure.destroyed || !a.figure.position) return "That figure is not on the battlefield";
+  if (a.unit.id !== active.unitId) return "Only the activated unit can attack this turn";
+  const gate = gateById(ctx, gateId);
+  if (!gate) return "There is no such gate";
+  if (gateBroken(state, gate)) return "That gate is already broken";
+  if (attackUsed(active, figureId, false)) return "That figure has already attacked this turn";
+  const attacker = combatant(a.unit, a.figure, ctx);
+  const height = statsOf(attacker.card).height;
+  const doors = gateSpots(gate);
+  const passage = gate.rules.gate!.passage;
+  const range = statsOf(attacker.card).range + glyphBonus(state, a.unit.id, "range", ctx);
+  const distance = spotDistance(attacker.spots, doors);
+  if (distance > range) return `Out of range (${distance} hexes, range ${range})`;
+  if (engagedEnemies(state, a.unit.owner, attacker.spots, height, ctx).length > 0) {
+    return "An engaged figure can only attack enemies it is engaged with";
+  }
+  if (range === 1 && !spotsEngaged(attacker.spots, height, doors, passage)) return "Too far above or below to reach";
+  const facing = facingOf(state, a.figure);
+  if (facing !== null && !seesAny(facing, attacker.spots, doors)) return "Out of view: the target must be in front of the attacker";
+  const opts = sightBlockers(state, ctx, [figureId]);
+  const open = new Set([...(opts.openGates ?? []), gateId]);
+  const sight = hasLineOfSight(ctx.board, tokens(attacker.spots, height), tokens(doors, passage), { ...opts, openGates: open });
+  return sight ? null : "No line of sight";
+}
+
+/** The gates a figure could attack now. */
+export function gateTargets(state: GameState, figureId: string, ctx: RulesContext): string[] {
+  return gatesOf(ctx)
+    .map((g) => g.placement.id)
+    .filter((id) => gateAttackProblem(state, figureId, id, ctx) === null);
+}
+
+/**
+ * A normal attack on a castle gate: the figure's Attack, with the higher-ground bonus and a
+ * Glyph of Fury, against the gate's defense dice. Abilities do not change it. Each wound stays
+ * on the gate; when its wounds reach its Life the door is broken and the gateway is open.
+ */
+export function attackGate(state: GameState, player: PlayerId, figureId: string, gateId: string, events: GameEvent[], ctx: RulesContext): void {
+  if (state.active && state.active.player !== player) fail("It is not your turn");
+  const problem = gateAttackProblem(state, figureId, gateId, ctx);
+  if (problem) fail(problem);
+  const a = findFigure(state, figureId)!;
+  const attacker = combatant(a.unit, a.figure, ctx);
+  const gate = gateById(ctx, gateId)!;
+  const spec = gate.rules.gate!;
+  const active = state.active!;
+  if (active.attacked.includes(figureId)) active.extraAttacks![figureId]! -= 1;
+  const stats = statsOf(attacker.card);
+  const height = elevationBonus(standingElevation(attacker.spots), stats.height, gate.placement.elevation, spec.passage, tuningOf(ctx));
+  const glyph = glyphBonus(state, a.unit.id, "attack", ctx);
+  const notes: string[] = [];
+  if (height.attackBonus > 0) notes.push(`Higher ground +${height.attackBonus} attack`);
+  if (height.defenseBonus > 0) notes.push(`Higher ground +${height.defenseBonus} defense`);
+  if (glyph) notes.push(`Glyph +${glyph} attack`);
+  const attackBonus = height.attackBonus + glyph;
+  const rng = new Rng(state.rng);
+  const roll = rollCombat(rng, stats.attack + attackBonus, spec.defense + height.defenseBonus);
+  state.rng = rng.state;
+  events.push({
+    type: "attackRolled",
+    source: "attack",
+    attackerId: figureId,
+    targetId: gateId,
+    attack: roll.attack,
+    defense: roll.defense,
+    hits: roll.hits,
+    blocks: roll.blocks,
+    wounds: roll.wounds,
+    attackBonus,
+    defenseBonus: height.defenseBonus,
+    ...(notes.length > 0 ? { notes } : {}),
+    gate: true,
+  });
+  if (roll.wounds > 0) {
+    const before = gateWounds(state, gateId);
+    const total = Math.min(spec.life, before + roll.wounds);
+    state.gates = { ...state.gates, [gateId]: total };
+    events.push({ type: "gateWounded", gateId, wounds: total - before, total });
+    if (total >= spec.life) events.push({ type: "gateBroken", gateId, attackerId: figureId });
+  }
+  if (!active.attacked.includes(figureId)) active.attacked.push(figureId);
+  active.attackLog.push({ attackerId: figureId, targetId: gateId });
+  stopTurning(state, figureId);
 }

@@ -1,0 +1,250 @@
+import { describe, expect, it } from "vitest";
+import {
+  Board,
+  applyCommand,
+  coverFrom,
+  createGame,
+  gateAttackProblem,
+  gateSide,
+  gateTargets,
+  hasLineOfSight,
+  hex,
+  moveOptions,
+  placementKey,
+  populateScenery,
+  Rng,
+  sceneryTable,
+  sightBlockers,
+  terrainTable,
+  type GameState,
+  type MapDefinition,
+  type PlacedPiece,
+  type RulesContext,
+  type SceneryPlacement,
+} from "../src";
+import { CARDS, TERRAIN, apply, setup, turnState, withOutcome } from "./fixtures";
+
+const KINDS = sceneryTable([
+  { id: "castle-wall", name: "Castle wall", height: 10, shape: "prism", color: "#bbb", battlements: 1, topTerrain: "rock" },
+  {
+    id: "castle-gate",
+    name: "Castle gate",
+    height: 10,
+    shape: "prism",
+    color: "#741",
+    footprint: "2x1",
+    battlements: 1,
+    topTerrain: "rock",
+    gate: { passage: 9, defense: 2, life: 10 },
+  },
+  { id: "ladder", name: "Ladder", height: 0, shape: "prism", color: "#753", ladder: { rung: 2 } },
+  { id: "tree", name: "Tree", height: 9, shape: "cylinder", radius: 0.55, color: "#2a5" },
+]);
+
+/**
+ * A field of grass (q -3 to 4, r -3 to 2) cut in two by a castle wall along row r = -1, with a
+ * gate at (-1,-1) and (0,-1) facing north (out), and a ladder at (2,0) leaning on the wall at (2,-1).
+ */
+const WALL: SceneryPlacement[] = [
+  ...[-3, -2, 1, 2, 3, 4].map((q) => ({ id: `w${q}`, kind: "castle-wall", hex: hex(q, -1), elevation: 1 })),
+  { id: "gate", kind: "castle-gate", hex: hex(-1, -1), elevation: 1, rotation: 0 },
+  { id: "lad", kind: "ladder", hex: hex(2, 0), elevation: 1, rotation: 2 },
+];
+
+function field(scenery: SceneryPlacement[]): MapDefinition {
+  const pieces: PlacedPiece[] = [];
+  for (let q = -3; q <= 4; q++) {
+    for (let r = -3; r <= 2; r++) pieces.push({ id: `g${q}_${r}`, shape: "single", terrain: "grass", origin: hex(q, r), rotation: 0, layer: 0 });
+  }
+  const startZones = [
+    { seat: 0, hexes: [-3, -2, -1, 0].map((q) => hex(q, 2)) },
+    { seat: 1, hexes: [1, 2, 3, 4].map((q) => hex(q, -3)) },
+  ];
+  return { formatVersion: 1, id: "castle", name: "Castle", description: "", pieces, scenery, startZones, layouts: {} };
+}
+
+function context(scenery: SceneryPlacement[] = WALL): { ctx: RulesContext; codes: string[] } {
+  const terrain = terrainTable(TERRAIN);
+  const { board, issues } = Board.fromMap(field(scenery), terrain, KINDS);
+  return { ctx: { cards: new Map(CARDS.map((c) => [c.id, c])), board, terrain }, codes: issues.map((i) => i.code) };
+}
+
+const { ctx } = context();
+const key = (q: number, r: number, elevation: number) => placementKey({ hex: hex(q, r), elevation, rotation: 0 });
+const at = (q: number, r: number, elevation = 1) => ({ hex: hex(q, r), elevation });
+
+/** Player 1's hero takes a turn; figures not given stay off the board. */
+function game(positions: Record<string, { q: number; r: number; elevation: number }>, unit = "p1:0"): GameState {
+  return turnState(createGame(setup(2, { mapId: "castle" }), ctx).state, unit, positions);
+}
+
+describe("castle walls", () => {
+  it("build without problems, solid to a walkable top 10 levels up", () => {
+    expect(context().codes).toEqual([]);
+    expect(ctx.board.surfaceAt(hex(1, -1), 1)).toBeUndefined();
+    expect(ctx.board.topSurface(hex(1, -1))).toMatchObject({ elevation: 11, terrain: "rock" });
+    // The castle's cells are scenery, not terrain tiles.
+    expect(ctx.board.cells().every((c) => c.layer === 0)).toBe(true);
+    expect(ctx.board.castleCell(hex(1, -1), 10)?.placement.id).toBe("w1");
+  });
+
+  it("cannot be climbed without a ladder", () => {
+    const bare = context(WALL.filter((s) => s.kind !== "ladder")).ctx;
+    const s = turnState(createGame(setup(2, { mapId: "castle" }), bare).state, "p1:0", { "p1:0#1": { q: 1, r: 0, elevation: 1 } });
+    expect([...moveOptions(s, "p1:0#1", bare).values()].some((o) => o.to.elevation > 1)).toBe(false);
+  });
+
+  it("block line of sight", () => {
+    const low = (q: number, r: number) => ({ hex: hex(q, r), elevation: 1, height: 5 });
+    expect(hasLineOfSight(ctx.board, low(2, 1), low(2, -3))).toBe(false);
+  });
+
+  it("give a figure on the battlements cover against shots from below, not from level or close by", () => {
+    expect(coverFrom([at(1, -3)], [at(1, -1, 11)], ctx)).toEqual({ dice: 1, name: "battlement" });
+    expect(coverFrom([at(3, -1, 11)], [at(1, -1, 11)], ctx)).toBeNull();
+    expect(coverFrom([at(1, 0)], [at(1, -1, 11)], ctx)).toBeNull();
+  });
+
+  it("are never scattered by the editor's random fill", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { map } = populateScenery(field([]), 1, new Rng(seed), terrainTable(TERRAIN), KINDS);
+      expect(map.scenery.every((s) => s.kind === "tree")).toBe(true);
+    }
+  });
+});
+
+describe("ladders", () => {
+  it("reach the top of the face they lean on, with a rung every 2 levels", () => {
+    const ladder = ctx.board.ladderIn(hex(2, 0))!;
+    expect(ladder).toMatchObject({ foot: 1, top: 11, face: hex(2, -1), rungs: [3, 5, 7, 9] });
+    // A ladder fills no space: its foot is still ground.
+    expect(ctx.board.sceneryAt(hex(2, 0), 1)).toBeUndefined();
+  });
+
+  it("need a face at least 2 levels high", () => {
+    expect(context([{ id: "l", kind: "ladder", hex: hex(2, 1), elevation: 1, rotation: 2 }]).codes).toEqual(["ladderNoFace"]);
+  });
+
+  it("halve the cost of climbing, and a figure may stop on a rung", () => {
+    const options = moveOptions(game({ "p1:0#1": { q: 2, r: 0, elevation: 1 } }), "p1:0#1", ctx);
+    expect(options.get(key(2, 0, 3))?.cost).toBe(1);
+    expect(options.get(key(2, 0, 9))?.cost).toBe(4);
+    // The top costs 1 + 5 (half of 10 levels): more than its Move of 5.
+    expect(options.has(key(2, -1, 11))).toBe(false);
+    const next = moveOptions(game({ "p1:0#1": { q: 2, r: 0, elevation: 9 } }), "p1:0#1", ctx);
+    expect(next.get(key(2, -1, 11))?.cost).toBe(2);
+  });
+
+  it("lead only up, down and onto the top from a rung", () => {
+    const options = moveOptions(game({ "p1:0#1": { q: 2, r: 0, elevation: 9 } }), "p1:0#1", ctx);
+    // Down the rungs is free, then a step from the foot.
+    expect(options.get(key(3, 0, 1))?.cost).toBe(1);
+    expect(options.get(key(2, 0, 1))?.cost).toBe(0);
+  });
+
+  it("let a figure climb down without falling", () => {
+    const start = game({ "p1:0#1": { q: 2, r: -1, elevation: 11 } });
+    const path = [9, 7, 5, 3, 1].map((elevation) => ({ hex: hex(2, 0), elevation }));
+    const { state, events } = apply(start, { type: "move", player: "p1", figureId: "p1:0#1", path }, ctx);
+    expect(state.units[0]!.figures[0]!.position).toMatchObject({ hex: hex(2, 0), elevation: 1 });
+    expect(events.some((e) => e.type === "attackRolled")).toBe(false);
+  });
+
+  it("are not for figures bigger than one hex", () => {
+    const big = context().ctx;
+    const s = turnState(createGame(setup(2, { mapId: "castle", armies: { p1: ["big"], p2: ["hero"] } }), big).state, "p1:0", {
+      "p1:0#1": { q: 2, r: 1, elevation: 1 },
+    });
+    expect([...moveOptions(s, "p1:0#1", big).values()].some((o) => o.to.elevation > 1)).toBe(false);
+  });
+});
+
+describe("castle gates", () => {
+  const gate = ctx.board.sceneryAt(hex(-1, -1), 1)!;
+
+  it("face out across the side given by their rotation", () => {
+    expect(gateSide(gate, hex(0, -2))).toBe("out");
+    expect(gateSide(gate, hex(-1, 0))).toBe("in");
+    expect(gateSide(gate, hex(-2, -1))).toBeNull();
+  });
+
+  it("let figures out from inside, but never stop in the gateway", () => {
+    const options = moveOptions(game({ "p1:0#1": { q: 0, r: 0, elevation: 1 } }), "p1:0#1", ctx);
+    expect(options.get(key(0, -2, 1))?.cost).toBe(2);
+    expect(options.has(key(0, -1, 1))).toBe(false);
+  });
+
+  it("keep figures outside out", () => {
+    const options = moveOptions(game({ "p1:0#1": { q: 0, r: -2, elevation: 1 } }), "p1:0#1", ctx);
+    expect([...options.values()].some((o) => o.to.hex.r >= -1)).toBe(false);
+    const r = applyCommand(
+      game({ "p1:0#1": { q: 0, r: -2, elevation: 1 } }),
+      { type: "move", player: "p1", figureId: "p1:0#1", path: [at(0, -1), at(0, 0)] },
+      ctx,
+    );
+    expect(r.ok).toBe(false);
+  });
+
+  it("are too low for very tall figures to pass", () => {
+    const tall = context().ctx;
+    const cards = new Map(tall.cards);
+    cards.set("hero", { ...cards.get("hero")!, height: 10 });
+    const c = { ...tall, cards };
+    const options = moveOptions(turnState(createGame(setup(2, { mapId: "castle" }), c).state, "p1:0", { "p1:0#1": { q: 0, r: 0, elevation: 1 } }), "p1:0#1", c);
+    expect(options.has(key(0, -2, 1))).toBe(false);
+  });
+
+  it("block line of sight while closed", () => {
+    const opts = sightBlockers(game({}), ctx, []);
+    const low = (q: number, r: number) => ({ hex: hex(q, r), elevation: 1, height: 5 });
+    expect(hasLineOfSight(ctx.board, low(0, -3), low(0, 1), opts)).toBe(false);
+    const broken = { ...game({}), gates: { gate: 10 } };
+    expect(hasLineOfSight(ctx.board, low(0, -3), low(0, 1), sightBlockers(broken, ctx, []))).toBe(true);
+  });
+
+  it("can be attacked by any player's figures, and take wounds", () => {
+    // Player 1's hero, outside the gate and next to it.
+    const s = game({ "p1:0#1": { q: 0, r: -2, elevation: 1 } });
+    expect(gateTargets(s, "p1:0#1", ctx)).toEqual(["gate"]);
+    const { state, events } = withOutcome(s, { type: "attackGate", player: "p1", figureId: "p1:0#1", gateId: "gate" }, ctx, (ev) =>
+      ev.some((e) => e.type === "gateWounded"),
+    );
+    const rolled = events.find((e) => e.type === "attackRolled");
+    expect(rolled).toMatchObject({ targetId: "gate", gate: true });
+    expect(rolled && rolled.type === "attackRolled" && rolled.defense.length).toBe(2);
+    expect(state.gates?.gate).toBeGreaterThan(0);
+    expect(gateAttackProblem(state, "p1:0#1", "gate", ctx)).toBe("That figure has already attacked this turn");
+    // From inside too.
+    expect(gateTargets(game({ "p1:0#1": { q: 0, r: 0, elevation: 1 } }), "p1:0#1", ctx)).toEqual(["gate"]);
+  });
+
+  it("need range and sight to attack", () => {
+    expect(gateAttackProblem(game({ "p1:0#1": { q: 0, r: -3, elevation: 1 } }), "p1:0#1", "gate", ctx)).toMatch(/Out of range/);
+    // The squad shoots from range 6, from inside or outside.
+    const inside = game({ "p1:1#1": { q: 0, r: 2, elevation: 1 } }, "p1:1");
+    expect(gateAttackProblem(inside, "p1:1#1", "gate", ctx)).toBeNull();
+    const outside = game({ "p1:1#1": { q: -1, r: -3, elevation: 1 } }, "p1:1");
+    expect(gateAttackProblem(outside, "p1:1#1", "gate", ctx)).toBeNull();
+    // Along the wall, the wall hides the gate.
+    const along = game({ "p1:1#1": { q: 4, r: -2, elevation: 1 } }, "p1:1");
+    expect(gateAttackProblem(along, "p1:1#1", "gate", ctx)).toBe("No line of sight");
+  });
+
+  it("break at 10 wounds, leaving an open gateway both ways", () => {
+    const s = game({ "p1:0#1": { q: 0, r: -2, elevation: 1 } });
+    const { state, events } = withOutcome(
+      { ...s, gates: { gate: 9 } },
+      { type: "attackGate", player: "p1", figureId: "p1:0#1", gateId: "gate" },
+      ctx,
+      (ev) => ev.some((e) => e.type === "gateBroken"),
+    );
+    expect(events.find((e) => e.type === "gateBroken")).toEqual({ type: "gateBroken", gateId: "gate", attackerId: "p1:0#1" });
+    expect(state.gates?.gate).toBe(10);
+    expect(gateAttackProblem(state, "p1:0#1", "gate", ctx)).toBe("That gate is already broken");
+    const open = { ...game({ "p1:0#1": { q: 0, r: -2, elevation: 1 } }), gates: { gate: 10 } };
+    const options = moveOptions(open, "p1:0#1", ctx);
+    expect(options.get(key(0, 0, 1))?.cost).toBe(2);
+    expect(options.get(key(0, -1, 1))?.cost).toBe(1);
+    apply(open, { type: "move", player: "p1", figureId: "p1:0#1", path: [at(0, -1)] }, ctx);
+  });
+});

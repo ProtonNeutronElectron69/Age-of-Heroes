@@ -1,6 +1,7 @@
 import { hexKey, type Hex } from "../hex";
 import { footprintCells, type Footprint } from "../shapes";
 import { DEFAULT_TUNING, type Tuning } from "../tuning";
+import { blockingScenery } from "./castle";
 import type { FigureState, PathStep, RulesContext, Step } from "./types";
 
 /**
@@ -40,11 +41,15 @@ export function placementSpots(
   passing = false,
 ): Step[] | null {
   const board = ctx.board;
+  const single = footprint === "1";
   const fits = (h: Hex, elevation: number) => {
-    const s = board.surfaceAt(h, elevation);
+    // A single-hex figure may stand on a ladder's rung too.
+    const s = single ? board.standingAt(h, elevation) : board.surfaceAt(h, elevation);
     if (s === undefined || s.clearance < height) return false;
-    const scenery = board.sceneryAt(h, elevation);
-    return scenery === undefined || (passing && scenery.rules.climb !== undefined);
+    const scenery = blockingScenery(ctx, h, elevation);
+    if (scenery === undefined) return true;
+    // On the way through a move: a low wall, or a closed gate on the way out (see `canStep`).
+    return passing && (scenery.rules.climb !== undefined || (single && scenery.rules.gate !== undefined));
   };
   if (!fits(p.hex, p.elevation)) return null;
   const cells = footprintCells(footprint, p.hex, p.rotation);

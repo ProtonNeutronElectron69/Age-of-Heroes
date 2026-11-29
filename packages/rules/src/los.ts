@@ -29,6 +29,8 @@ export interface SightOptions {
   readonly blockers?: readonly Token[];
   /** Figures that block the view with their hit shapes (games with hit zones): their body and gear. */
   readonly shapes?: readonly PlacedShape[];
+  /** Castle gates that do not block the view: broken ones, and the gate being looked at. */
+  readonly openGates?: ReadonlySet<string>;
 }
 
 const INRADIUS = (HEX_SIZE * Math.sqrt(3)) / 2;
@@ -156,10 +158,13 @@ function segmentBlocked(
         return true;
       }
     }
-    // Scenery counts as terrain.
+    // Scenery counts as terrain. Castle walls and the arch over a gate are solid cells already
+    // (checked above); a gate's door fills its passage until it is broken; ladders hide nothing.
     for (const { placement, rules } of board.sceneryIn(h)) {
+      if (rules.ladder || (rules.battlements !== undefined && !rules.gate)) continue;
+      if (rules.gate && opts.openGates?.has(placement.id)) continue;
       const y0 = placement.elevation * LEVEL_HEIGHT;
-      const y1 = y0 + rules.height * LEVEL_HEIGHT;
+      const y1 = y0 + (rules.gate?.passage ?? rules.height) * LEVEL_HEIGHT;
       const hit =
         rules.shape === "prism"
           ? segmentHitsHexPrism(eye, target, x, z, y0, y1)

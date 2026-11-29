@@ -1,5 +1,5 @@
 import { GLYPHS, glyphEffect } from "@aoh/content";
-import { findFigure, type GameEvent, type GameState, type RulesContext, type TerrainRules, type UnitCard } from "@aoh/rules";
+import { findFigure, gateById, type GameEvent, type GameState, type RulesContext, type TerrainRules, type UnitCard } from "@aoh/rules";
 
 /** Human-readable names for players, units and figures. */
 export class Names {
@@ -32,6 +32,11 @@ export class Names {
 
   /** "Concord Fusiliers 2" for squad figures, the hero's name otherwise. */
   figure(figureId: string): string {
+    // A castle gate is attacked like a figure; its id is a scenery id.
+    if (!figureId.includes("#")) {
+      const gate = gateById(this.ctx, figureId);
+      if (gate) return `the ${gate.rules.name.toLowerCase()}`;
+    }
     const n = figureId.split("#")[1];
     const card = this.cardOfFigure(figureId);
     const name = card?.name ?? figureId;
@@ -142,6 +147,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     }
     case "figureWounded":
       return null;
+    case "gateWounded":
+      return `The castle gate has ${plural(e.total, "wound")}.`;
+    case "gateBroken":
+      return `${names.figure(e.attackerId)} breaks the castle gate open!`;
     case "figureDestroyed":
       return `${names.figure(e.figureId)} is destroyed.`;
     case "turnEnded":

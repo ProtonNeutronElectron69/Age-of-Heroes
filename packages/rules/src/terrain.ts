@@ -74,6 +74,29 @@ export interface SceneryRules {
    * extra move points. No figure may end its move on it.
    */
   readonly climb?: number;
+  /**
+   * Castle pieces (walls and gates) are solid up to their top, which figures stand and walk on:
+   * the battlements. A figure up there rolls this many extra defense dice against an attack from
+   * range by a figure standing lower than it. The top is ground of `topTerrain`.
+   */
+  readonly battlements?: number;
+  /** The terrain of the battlements (standard terrain, with no rules of its own). */
+  readonly topTerrain?: string;
+  /**
+   * A gate in a castle wall: a door filling a passage `passage` levels high, under the
+   * battlements. Figures may pass out through it (from the side away from where it faces) but
+   * never in, and never stop in it. Any figure may attack it; it rolls `defense` dice and is
+   * broken by `life` wounds, leaving an open gateway.
+   */
+  readonly gate?: { readonly passage: number; readonly defense: number; readonly life: number };
+  /**
+   * A ladder leaning on a face of terrain or a castle wall (the hex its rotation points to).
+   * It reaches up to the first ground on that face, and has a rung every `rung` levels: a
+   * figure climbs it rung by rung at 1 move a rung, may stop on any rung, and ignores the
+   * Height climbing limit. It fills no space: figures stand at its foot, and it never blocks
+   * line of sight.
+   */
+  readonly ladder?: { readonly rung: number };
 }
 
 export type SceneryTable = ReadonlyMap<string, SceneryRules>;

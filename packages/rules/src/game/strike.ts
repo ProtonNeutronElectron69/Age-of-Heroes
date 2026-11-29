@@ -5,6 +5,7 @@ import { Rng } from "../rng";
 import type { Tuning } from "../tuning";
 import { HEX_SIZE } from "../world";
 import { abilityModifiers, abilityOf, afterAttack, combatant, hasAbility, reduceWounds, shieldbearerFor, spotDistance, type Combatant } from "./abilities";
+import { battlementsUnder } from "./castle";
 import { spotsEngaged } from "./engagement";
 import { facingOf, seesAny } from "./facing";
 import { glyphBonus } from "./glyphs";
@@ -60,7 +61,8 @@ export function canReach(state: GameState, ctx: RulesContext, from: Combatant, t
  * Cover from scenery that gives it (a low wall): the defender stands on a hex next to one of
  * the wall's hexes, below its top, the attack comes from range (not from a neighbouring hex),
  * and the line from the attacker to the defender passes over that hex of the wall. Several
- * walls do not add up.
+ * walls do not add up. A defender on the battlements of a castle wall or gate has cover from an
+ * attack from range by a figure standing lower than it; the best cover counts, never both.
  */
 export function coverFrom(
   attackerSpots: readonly Step[],
@@ -70,6 +72,14 @@ export function coverFrom(
   if (attackerSpots.length === 0 || defenderSpots.length === 0) return null;
   if (spotDistance(attackerSpots, defenderSpots) <= 1) return null;
   let best: { dice: number; name: string } | null = null;
+  // Battlements: a defender on a castle wall or gate, shot at from below.
+  if (standingElevation(attackerSpots) < standingElevation(defenderSpots)) {
+    for (const d of defenderSpots) {
+      const castle = battlementsUnder(ctx, d);
+      const dice = castle?.rules.battlements ?? 0;
+      if (dice > (best?.dice ?? 0)) best = { dice, name: "battlement" };
+    }
+  }
   for (const d of defenderSpots) {
     const to = hexToWorld(d.hex, HEX_SIZE);
     for (const n of hexNeighbors(d.hex)) {

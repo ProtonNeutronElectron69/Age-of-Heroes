@@ -87,6 +87,9 @@ Scenery stands on the terrain and fills one hex or more:
 | **Large wall** | 7 levels | 3 hexes in a line |
 | **Small ruined wall** | 5 levels | 2 hexes in a line |
 | **Low wall** | 3 levels | 3 hexes in a line; gives cover |
+| **Castle wall** | 10 levels | 1 hex; walkable on top (see Castles) |
+| **Castle gate** | 10 levels | 2 hexes in a line; walkable on top, a door under it (see Castles) |
+| **Ladder** | as high as the face it leans on | nothing: it stands against the side of a hex (see Castles) |
 
 - No figure can enter or stand on a hex that scenery fills (at that level), except that figures that walk can **climb across a low wall**: entering one of its hexes costs **1 extra move**, and no figure may end its move on it. Trees, the small ruined wall and the large wall cannot be crossed.
 - Walls do not make figures engaged: figures on opposite sides of a wall are at least 2 hexes apart.
@@ -95,6 +98,31 @@ Scenery stands on the terrain and fills one hex or more:
 - Flying figures fly over scenery but cannot land on it (see Flying in section 7).
 
 **Cover (low walls):** a figure standing on a hex next to a low wall, below its top, rolls **1 extra defense die** against an attack from range when the line from the attacker to it passes over the wall. An attack from a neighbouring hex is not from range and gets no cover. Several walls do not add up.
+
+### Castles
+
+Castle walls, gates and ladders are scenery that figures use, not just go round. **Assumption** for all of this section; the numbers in brackets are on the scenery's data and *tunable*.
+
+**Castle walls**
+- A castle wall fills one hex and is **10 levels** tall (10). Walls are placed one hex at a time; walls beside each other at the same level join into one wall. Along a wall, a **post** (a squat tower) stands at each end, at each bend or fork, and on every fourth hex of a straight stretch, though not on the hex beside a post at the far end. Posts only look different: they play like the rest of the wall.
+- A wall is solid from its foot to its top, like terrain: it blocks movement and line of sight. Its top is ground (rock): the **battlements**, which figures stand and walk on.
+- No figure can climb a step taller than its Height, so figures reach the battlements by ladder, from terrain as high as the wall, or by flying.
+- **Battlements:** a figure standing on a castle wall or gate rolls **1 extra defense die** (1) against an attack from range (not from a neighbouring hex) by a figure standing lower than it. It does not add to a low wall's cover: the better cover counts.
+- Start zones may not hold castle pieces, and the editor's random fill never scatters them.
+
+**Castle gates**
+- A gate fills **2 hexes in a line** and is **10 levels** tall (10), with battlements on top like a wall. Under them is a passage **9 levels** high (9), closed by a door.
+- A gate **faces** one way (its rotation): the side it faces is **outside**, where its studded side shows; the other side is **inside**.
+- **Closed:** a single-hex figure may step into the door from a hex inside the gate, at the gate's level, and walk on through it, but **no figure may come in** from outside, and no figure may end its move in the door. Figures bigger than one hex cannot pass a closed gate. The door blocks line of sight up to the passage's top.
+- **Attacking a gate:** any player's figure may make its normal attack on any gate, from either side. The gate is a target of Height 9 on its two hexes: the attack needs range, a melee attack needs to reach (as engagement would), the gate must be in front of the attacker, and some of the door must be in sight. An engaged figure cannot attack a gate (it may only attack the enemies it is engaged with). The attacker rolls its Attack, plus the higher-ground bonus and a Glyph of Fury; abilities do not change it. The gate rolls **2 defense dice** (2), plus the higher-ground bonus if it stands higher. Each wound stays on the gate.
+- **Broken:** a gate with **10 wounds** (10) is broken. Its door is gone: its two hexes are open ground under the arch, 9 levels of headroom, that any figure may cross either way or stop on, and line of sight passes through. Figures taller than 9 levels never fit through the passage.
+
+**Ladders**
+- A ladder stands on the ground of one hex and leans on the side of the next hex it faces: a cliff of stacked terrain or a castle wall at least **2 levels** higher than its foot, solid all the way up. It reaches the first ground on that side. It fills no space: figures stand at its foot as usual, it never blocks line of sight, and only one ladder stands in a hex.
+- A ladder has a **rung every 2 levels** (2) between its foot and its top. Only single-hex figures climb ladders.
+- **Climbing:** a rung up costs **1 move** (half the levels climbed), and the step from the top rung onto the ground at the top costs 1 plus half the levels left, rounded up. So climbing a 10-level wall costs 6 move, where climbing 10 levels without a ladder would cost 11, if the figure were tall enough. The Height climbing limit does not apply.
+- **Climbing down:** the step from the top onto the top rung costs 1 move, and each rung down costs nothing. A figure climbing down a ladder never falls. (Stepping from the top straight down to the foot of a ladder with rungs is not climbing: it is an ordinary drop, and can fall.)
+- **Stopping on a rung:** a figure may end its move on any rung, and climb on in a later turn (or a later piece of the same move). From a rung it can only go up or down the ladder. A figure on a rung stands at that height for line of sight, engagement, height bonuses and attacks, and can be attacked there.
 
 ### Start zones
 Each map has up to 6 start zones. The map says which zones are used for each player count, so that, for example, two players start in opposite corners. Turn order still goes round the table in seat order. Players set up their figures only in their own zone. Start zones may not hold scenery, and a zone that grows at deployment never grows onto scenery. A map can be played by any number of players it has a separate start zone for.

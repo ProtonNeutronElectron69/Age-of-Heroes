@@ -42,6 +42,8 @@ import { useReducedMotion } from "../motion";
 import { useDisplay, useGraphics } from "../settings";
 import { TEST_MODE } from "../testMode";
 import { boulderGeometry, sceneryMaterial, worldUV, type SceneryFinish } from "./sceneryArt";
+import { CastleMesh } from "./CastleMesh";
+import { castleLayout, type CastleCellLook } from "./castleLayout";
 import { FLOWING_TERRAIN, FLOW_TIME, detailedMaterials, tileGeometry } from "./tileMaterials";
 import { HEX_GAP } from "./scale";
 import { useBoardActivity } from "./activity";
@@ -74,6 +76,8 @@ interface Props {
   onSurfaceClick?: (step: Step, cell: Cell) => void;
   onSurfaceHover?: (step: Step | null, cell: Cell | null) => void;
   onSceneryClick?: (spot: ScenerySpot) => void;
+  /** Castle gates broken open (in play): drawn without their doors. */
+  openGates?: ReadonlySet<string>;
   /** Every pointer move over a cell, with the point under the pointer (board coordinates). */
   onCellPointer?: (cell: Cell, point: { x: number; z: number }) => void;
   /** Editor only: an invisible table top with a hex grid, for placing pieces on empty space. */
@@ -569,7 +573,13 @@ const lighter = (hex: string, by: number) => {
   return `#${c.getHexString()}`;
 };
 
-type SceneryProps = { spot: ScenerySpot; onClick?: (spot: ScenerySpot) => void; ghost?: boolean };
+type SceneryProps = {
+  spot: ScenerySpot;
+  onClick?: (spot: ScenerySpot) => void;
+  ghost?: boolean;
+  /** Castle pieces: how each castle hex looks (`castleLayout`), whether a gate is broken, and how high a ladder reaches. */
+  castle?: { looks?: ReadonlyMap<string, CastleCellLook>; open?: boolean; ladderTop?: number };
+};
 
 /**
  * One piece of scenery. One-hex pieces stand on their hex; bigger ones (a large tree, the walls)
@@ -582,7 +592,7 @@ export function SceneryMesh(props: SceneryProps) {
   return <SceneryModel key={detailed ? "detailed" : "classic"} {...props} detailed={detailed} />;
 }
 
-function SceneryModel({ spot, onClick, ghost, detailed }: SceneryProps & { detailed: boolean }) {
+function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps & { detailed: boolean }) {
   const { placement, rules } = spot;
   const base = placement.elevation * LEVEL_HEIGHT;
   const h = rules.height * LEVEL_HEIGHT;
@@ -600,6 +610,21 @@ function SceneryModel({ spot, onClick, ghost, detailed }: SceneryProps & { detai
     detailed ? <primitive object={sceneryMaterial(finish)} attach="material" /> : <SceneryMaterial color={color} ghost={ghost} />;
   // Detailed stone keeps one size whatever the face's size: its texture coordinates come from position.
   const uv = (scale: number) => (detailed ? { onUpdate: (g: BufferGeometry) => worldUV(g, scale) } : {});
+
+  if (rules.battlements !== undefined || rules.ladder) {
+    return (
+      <CastleMesh
+        spot={spot}
+        looks={castle?.looks}
+        open={castle?.open}
+        ladderTop={castle?.ladderTop}
+        detailed={detailed}
+        stone={(color) => m(color, "greystone")}
+        flat={(color) => <SceneryMaterial color={color} ghost={ghost} />}
+        handlers={handlers}
+      />
+    );
+  }
 
   // Bigger pieces stand centred on their hexes, turned along them, on a base for each hex.
   const cells = spot.cells.length > 0 ? spot.cells : [placement.hex];
@@ -1007,6 +1032,7 @@ export function BoardScene({
   onSurfaceHover,
   onSceneryClick,
   onCellPointer,
+  openGates,
   ground,
   leftButton = "camera",
   focus,
@@ -1028,6 +1054,7 @@ export function BoardScene({
     return [...groups];
   }, [cells]);
   const scenery = useMemo(() => board.scenery(), [board]);
+  const castleLooks = useMemo(() => castleLayout(board), [board]);
   const geometry = useMemo(() => tileGeometry(), []);
   // The detailed or the classic look of the tiles, as each player chooses under Display.
   const display = useDisplay();
@@ -1095,7 +1122,16 @@ export function BoardScene({
         ))}
         <CellEdges cells={cells} geometry={geometry} bold={detailed} />
         {scenery.map((spot) => (
-          <SceneryMesh key={spot.placement.id} spot={spot} onClick={onSceneryClick} />
+          <SceneryMesh
+            key={spot.placement.id}
+            spot={spot}
+            onClick={onSceneryClick}
+            castle={
+              spot.rules.battlements !== undefined || spot.rules.ladder
+                ? { looks: castleLooks, open: openGates?.has(spot.placement.id), ladderTop: board.ladderIn(spot.placement.hex)?.top }
+                : undefined
+            }
+          />
         ))}
         {markers.map((m, i) => {
           const { x, z } = hexToWorld(m.step.hex, HEX_SIZE);

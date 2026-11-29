@@ -13,6 +13,24 @@ export const SCENERY: readonly SceneryRules[] = [
   { id: "small-ruin", name: "Small ruined wall", height: 5, shape: "prism", color: "#b3a98d", footprint: "2x1" },
   // A low stone wall three hexes long; figures behind it are harder to hit from range.
   { id: "low-wall", name: "Low wall", height: 3, shape: "prism", color: "#8f8b80", footprint: "3x1", cover: 1, climb: 1 },
+  // A castle wall, one hex at a time: wall hexes beside each other join into one wall, with a
+  // post every fourth hex and at each end and bend. Figures walk along its battlements.
+  { id: "castle-wall", name: "Castle wall", height: 10, shape: "prism", color: "#b9b6ad", battlements: 1, topTerrain: "rock" },
+  // A gate two hexes wide under the battlements. It faces out: figures may leave through it but
+  // not come in until it is broken.
+  {
+    id: "castle-gate",
+    name: "Castle gate",
+    height: 10,
+    shape: "prism",
+    color: "#7a4f2c",
+    footprint: "2x1",
+    battlements: 1,
+    topTerrain: "rock",
+    gate: { passage: 9, defense: 2, life: 10 },
+  },
+  // A wooden ladder leaning on a cliff or a castle wall: half the cost of climbing, rung by rung.
+  { id: "ladder", name: "Ladder", height: 0, shape: "prism", color: "#7b5432", ladder: { rung: 2 } },
 ];
 
 export const SCENERY_TABLE = sceneryTable(SCENERY);

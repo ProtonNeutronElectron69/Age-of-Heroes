@@ -3,6 +3,7 @@ import { hasLineOfSight, shareInSight, type ShapedTarget, type SightOptions, typ
 import { DEFAULT_TUNING } from "../tuning";
 import { HIT_BAND_FROM, LEVEL_HEIGHT, TOKEN_RADIUS } from "../world";
 import type { Combatant } from "./abilities";
+import { brokenGates } from "./castle";
 import { baseFacing } from "./facing";
 import { figureSpots, tuningOf } from "./placement";
 import type { FigureState, GameState, RulesContext, Step, UnitState } from "./types";
@@ -71,7 +72,9 @@ export function sightBlockers(state: GameState, ctx: RulesContext, except: reado
       }
     }
   }
-  return shaped ? { shapes } : { blockers };
+  const open = brokenGates(state, ctx);
+  const gates = open.size > 0 ? { openGates: open } : {};
+  return shaped ? { shapes, ...gates } : { blockers, ...gates };
 }
 
 /** A figure as a target for line of sight with hit zones. */
