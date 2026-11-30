@@ -48,7 +48,8 @@ What each client feature does, and the code that holds it, is in "Client feature
 ### Play screen
 - **The dice show** only shows rolls the rules have made and never changes the game, except that online the initiative show's button sends the player's `rollInitiative`. Keep the dice simulation (`scene/diceRoll.ts`) pure; `test/dice.test.ts` checks every throw lands on the rolled faces.
 - **The help line** (`turnHint` in `PlayScreen.tsx`) stays one short line; key lists go in the Keys tab.
-- **The right panel** keeps its Save, Quit and Display buttons on screen at any window height (`full-game` checks).
+- **The right panel** keeps its Save, Quit, Display and "?" buttons on screen at any window height (`full-game` checks).
+- **How to play** (`ui/RulesGuide.tsx`) explains RULES.md in plain words: change it in the same pull request as a rule it describes, and read tuned numbers from the content data rather than writing them in.
 
 ### Menu, music and sounds
 - **Main menu:** a new choice or setting goes in all four styles and fits the 1280 by 720 stage without scrolling (`e2e/menu.mjs` checks). Maps are chosen in the map picker (`screens/menu/MapPicker.tsx`), whose list opens on the stage, so new maps need no room in the panel.

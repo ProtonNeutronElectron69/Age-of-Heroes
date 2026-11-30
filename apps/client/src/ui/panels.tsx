@@ -174,7 +174,7 @@ export function RoundBar({ state, names }: { state: GameState; names: Names }) {
 // ---------------------------------------------------------------------------
 // Dice results
 
-function Die({ face, kind }: { face: DieFace; kind: "attack" | "defense" }) {
+export function Die({ face, kind }: { face: DieFace; kind: "attack" | "defense" }) {
   return (
     <span className={`die die-${face} die-${kind}`} title={face}>
       {face === "skull" && (
@@ -324,7 +324,7 @@ export function EventLog({ events, names }: { events: readonly GameEvent[]; name
 // Hot keys
 
 /** The play screen's keys and mouse controls, as [what to press, what it does]. */
-function hotKeys(online: boolean): readonly (readonly [string, string])[] {
+export function hotKeys(online: boolean): readonly (readonly [string, string])[] {
   return [
     ["Left drag", "Turn the camera"],
     ["Right drag", "Move the camera"],

@@ -18,6 +18,7 @@ Considered and closed as not needed:
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 Done lately, newest first (each has its section below):
+- How to play: a rules guide in ten short sections (with an example unit card, its parts numbered), opened from a new main menu choice and from a round "?" in the bottom right corner of the menu, the lobby, the draft and the play screen.
 - Stonecrag Keep: a 4-player map with a walled keep set into a mountain on the north edge, the first premade map with castle walls, a gate and ladders. One gate faces south over a stream with three fords and rolling hills; the mountain round the back climbs in steps of 3 and 4 levels to the back battlements, with ladders down into a 10-hex courtyard.
 - Fuller trees: small trees' leaves reach 1.2 from the trunk, overlapping their neighbours; large trees are 14 levels with leaves filling their block. Line of sight sees each as a trunk and a cone of leaves, as drawn, in new games.
 - Ice slips: each ice hex crossed rolls a d20, and on 10 or less the figure slips, stops on that hex and can do nothing more that turn.
@@ -456,3 +457,11 @@ The owner asked for a map tuned for 4 players with a castle built into a mountai
 - [x] A stream crosses the whole field in front of the keep, two hexes wide in places, with sand fords at the west and east and a road ford where the road runs from the south edge to the gate. Woods, boulders, low walls and ruins give cover on both sides of it
 - [x] Rolling hills: 76 pieces of 1 to 4 hexes, placed at random from a fixed seed, raise the field to levels 2 and 3 (19 of them at level 3), mostly in clusters with a few lone rises. The start zones, stream, road, the ground in front of the keep, the foot of the mountain and the ground under scenery bigger than one hex stay flat, so the mountain's steps stay 3 or 4 levels
 - [x] Laid out in code and checked with `buildBoard`; a content test checks the zones' spacing, the single south-facing gate, the walled 10-hex courtyard, the climb from every zone onto the battlements for a Height 3 figure, that every climb onto or up the mountain is at least 3 levels except at the ledges, and the hills
+
+### How to play
+The owner asked for a basic rules and tutorial page, covering how to read the unit cards, setting up (the draft and placing units), what happens before each turn, the turn itself and combat, opened from its own main menu choice and from a small round "?" button in the bottom right corner.
+- [x] `ui/RulesGuide.tsx`: a dialog of ten sections (Quick start, Unit cards, Setting up, Each round, Your turn, Moving, Combat, The battlefield, Winning, Controls) with Back and Next, in plain words from RULES.md. Its numbers and glyph list come from the content data and its key list from the play screen's, so they stay true when rules are tuned
+- [x] Unit cards: a real card (Captain Marisol Vance) with nine numbered marks, each explained beside it; Combat has a worked roll drawn with the game's own dice
+- [x] A **How to play** choice on the main menu in all four styles (Banner Hall's banners are a little narrower to fit eight; Hex Command adds a hex beside Saved games), and a round "?" in the bottom right corner of the menu, the online lobby and the draft, and at the end of the play screen's round buttons. The menu's version line moved left to make room
+- [x] Keys pressed while the guide is open stay in it, so nothing happens on the board; Escape closes it
+- [x] Tests: `menu` (the choice in every style, the "?" covering nothing, the guide's sections, Escape and reopening, and a phone) and `full-game` (the "?" stays on screen and its keys do not reach the board)

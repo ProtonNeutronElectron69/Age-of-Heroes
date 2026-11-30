@@ -1,5 +1,5 @@
 import type { MapDefinition } from "@aoh/rules";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useOnline } from "./online";
 import { DiceShowScreen } from "./screens/DiceShowScreen";
 import { CardGalleryScreen } from "./screens/CardGalleryScreen";
@@ -14,6 +14,7 @@ import { MapGalleryScreen } from "./screens/MapGalleryScreen";
 import { useMusicScene } from "./music";
 import { useSession } from "./session";
 import { useEventSounds } from "./sfx";
+import { HelpButton, RulesGuide } from "./ui/RulesGuide";
 
 type View =
   | { name: "setup"; mapId?: string }
@@ -34,24 +35,40 @@ export function App() {
   if (query.has("cards")) return <CardGalleryScreen />;
   if (query.has("models")) return <ModelGalleryScreen filter={query.get("models") ?? ""} />;
   if (query.has("dice")) return <DiceShowScreen />;
-  if (session) {
-    if (session.state.phase === "draft") return <DraftScreen session={session} />;
-    return <PlayScreen session={session} />;
-  }
-  if (online.status !== "idle") return <LobbyScreen />;
-  if (view.name === "editor") {
-    return <EditorScreen initial={view.map} onDone={(mapId) => setView({ name: "setup", mapId })} />;
-  }
-  if (view.name === "units") return <UnitGalleryScreen onClose={() => setView({ name: "setup" })} />;
-  if (view.name === "maps") {
-    return <MapGalleryScreen initialMapId={view.mapId} onChoose={(mapId) => setView({ name: "setup", mapId })} onClose={() => setView({ name: "setup", mapId: view.mapId })} />;
-  }
   return (
-    <SetupScreen
-      initialMapId={view.mapId}
-      onOpenEditor={(map) => setView({ name: "editor", map })}
-      onOpenUnits={() => setView({ name: "units" })}
-      onOpenMaps={(mapId) => setView({ name: "maps", mapId })}
-    />
+    <>
+      {screen()}
+      <RulesGuide />
+    </>
   );
+
+  /** The screen in view. The menu, the lobby and the draft get the "?" button in the corner; the play screen has its own. */
+  function screen() {
+    const withHelp = (page: ReactNode) => (
+      <>
+        {page}
+        <HelpButton floating />
+      </>
+    );
+    if (session) {
+      if (session.state.phase === "draft") return withHelp(<DraftScreen session={session} />);
+      return <PlayScreen session={session} />;
+    }
+    if (online.status !== "idle") return withHelp(<LobbyScreen />);
+    if (view.name === "editor") {
+      return <EditorScreen initial={view.map} onDone={(mapId) => setView({ name: "setup", mapId })} />;
+    }
+    if (view.name === "units") return <UnitGalleryScreen onClose={() => setView({ name: "setup" })} />;
+    if (view.name === "maps") {
+      return <MapGalleryScreen initialMapId={view.mapId} onChoose={(mapId) => setView({ name: "setup", mapId })} onClose={() => setView({ name: "setup", mapId: view.mapId })} />;
+    }
+    return withHelp(
+      <SetupScreen
+        initialMapId={view.mapId}
+        onOpenEditor={(map) => setView({ name: "editor", map })}
+        onOpenUnits={() => setView({ name: "units" })}
+        onOpenMaps={(mapId) => setView({ name: "maps", mapId })}
+      />,
+    );
+  }
 }

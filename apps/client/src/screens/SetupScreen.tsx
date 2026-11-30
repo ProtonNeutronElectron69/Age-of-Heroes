@@ -19,6 +19,7 @@ import { SEAT_COLORS, SEAT_COLOR_NAMES } from "../scene/scale";
 import { deleteSave, describeSummary, downloadGameFile, formatSavedAt, listSaves, type SaveSlot } from "../saves";
 import { loadGame, resumeSavedGame, savedGame, startGame } from "../session";
 import { MapPicker, type MapChoice } from "./menu/MapPicker";
+import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startTestGame } from "../testGame";
 
@@ -611,6 +612,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     },
     { id: "editor", label: "Map editor", sub: "Build and share battlefields", icon: "map", onClick: () => onOpenEditor(null) },
     { id: "gallery", label: "Unit gallery", sub: `All ${CARDS.length} units and their figures`, icon: "cards", onClick: onOpenUnits },
+    { id: "rules", label: "How to play", sub: "Cards, turns and combat", icon: "book", onClick: () => openRulesGuide() },
     {
       id: "test",
       label: "Test game",
