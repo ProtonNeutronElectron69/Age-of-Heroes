@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "id": "stonecrag-keep",
   "name": "Stonecrag Keep",
-  "description": "A stone keep set into the cliffs of a mountain on the north edge, its one gate facing south over a stream with three fords. Break the gate, scale the walls by ladder, or climb the steep mountain round the back and drop in from the battlements. 2 to 4 players, best with 4.",
+  "description": "A stone keep set into the cliffs of a mountain on the north edge, its one gate facing south over a stream with three fords and rolling hills. Break the gate, scale the walls by ladder, or climb the steep mountain round the back and drop in from the battlements. 2 to 4 players, best with 4.",
   "pieces": [
     {
       "id": "p1",
@@ -578,39 +578,28 @@
     },
     {
       "id": "p53",
-      "shape": "line3",
+      "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 8,
-        "r": 14
-      },
-      "rotation": 1,
-      "layer": 0
-    },
-    {
-      "id": "p54",
-      "shape": "flower7",
-      "terrain": "grass",
-      "origin": {
-        "q": 12,
-        "r": 13
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p55",
-      "shape": "single",
-      "terrain": "grass",
-      "origin": {
-        "q": 14,
+        "q": 11,
         "r": 12
       },
       "rotation": 0,
       "layer": 0
     },
     {
-      "id": "p56",
+      "id": "p54",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 12
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p55",
       "shape": "flower7",
       "terrain": "grass",
       "origin": {
@@ -621,11 +610,22 @@
       "layer": 0
     },
     {
-      "id": "p57",
+      "id": "p56",
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
         "q": -4,
+        "r": 14
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p57",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 8,
         "r": 14
       },
       "rotation": 1,
@@ -666,17 +666,28 @@
     },
     {
       "id": "p61",
-      "shape": "double",
+      "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 8,
-        "r": 15
+        "q": 10,
+        "r": 14
       },
-      "rotation": 1,
+      "rotation": 0,
       "layer": 0
     },
     {
       "id": "p62",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 12,
+        "r": 16
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p63",
       "shape": "line3",
       "terrain": "grass",
       "origin": {
@@ -687,18 +698,29 @@
       "layer": 0
     },
     {
-      "id": "p63",
-      "shape": "flower7",
+      "id": "p64",
+      "shape": "slab24",
       "terrain": "grass",
       "origin": {
-        "q": -5,
-        "r": 16
+        "q": -8,
+        "r": 22
       },
-      "rotation": 0,
+      "rotation": 2,
       "layer": 0
     },
     {
-      "id": "p64",
+      "id": "p65",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": -4,
+        "r": 17
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p66",
       "shape": "single",
       "terrain": "grass",
       "origin": {
@@ -709,40 +731,40 @@
       "layer": 0
     },
     {
-      "id": "p65",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 10,
-        "r": 15
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p66",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 12,
-        "r": 15
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
       "id": "p67",
-      "shape": "flower7",
+      "shape": "single",
       "terrain": "grass",
       "origin": {
-        "q": 16,
-        "r": 16
+        "q": 8,
+        "r": 15
       },
       "rotation": 0,
       "layer": 0
     },
     {
       "id": "p68",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 17
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p69",
+      "shape": "slab24",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 20
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p70",
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
@@ -753,7 +775,7 @@
       "layer": 0
     },
     {
-      "id": "p69",
+      "id": "p71",
       "shape": "line3",
       "terrain": "grass",
       "origin": {
@@ -764,8 +786,8 @@
       "layer": 0
     },
     {
-      "id": "p70",
-      "shape": "rhombus4",
+      "id": "p72",
+      "shape": "single",
       "terrain": "grass",
       "origin": {
         "q": -8,
@@ -775,33 +797,11 @@
       "layer": 0
     },
     {
-      "id": "p71",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 0,
-        "r": 18
-      },
-      "rotation": 2,
-      "layer": 0
-    },
-    {
-      "id": "p72",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 2,
-        "r": 18
-      },
-      "rotation": 2,
-      "layer": 0
-    },
-    {
       "id": "p73",
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 7,
+        "q": 0,
         "r": 18
       },
       "rotation": 2,
@@ -812,7 +812,7 @@
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 13,
+        "q": 2,
         "r": 18
       },
       "rotation": 2,
@@ -823,14 +823,36 @@
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 17,
+        "q": 9,
+        "r": 16
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p76",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
         "r": 18
       },
       "rotation": 2,
       "layer": 0
     },
     {
-      "id": "p76",
+      "id": "p77",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 14,
+        "r": 16
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p78",
       "shape": "line3",
       "terrain": "grass",
       "origin": {
@@ -841,33 +863,11 @@
       "layer": 0
     },
     {
-      "id": "p77",
-      "shape": "flower7",
-      "terrain": "grass",
-      "origin": {
-        "q": -4,
-        "r": 18
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p78",
+      "id": "p79",
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 10,
-        "r": 17
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p79",
-      "shape": "line3",
-      "terrain": "grass",
-      "origin": {
-        "q": 12,
+        "q": -4,
         "r": 19
       },
       "rotation": 2,
@@ -875,6 +875,39 @@
     },
     {
       "id": "p80",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 19
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p81",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 12,
+        "r": 18
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p82",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 17,
+        "r": 19
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p83",
       "shape": "line3",
       "terrain": "grass",
       "origin": {
@@ -885,7 +918,7 @@
       "layer": 0
     },
     {
-      "id": "p81",
+      "id": "p84",
       "shape": "line3",
       "terrain": "grass",
       "origin": {
@@ -896,80 +929,47 @@
       "layer": 0
     },
     {
-      "id": "p82",
-      "shape": "rhombus4",
+      "id": "p85",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
         "q": -9,
-        "r": 18
+        "r": 20
       },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p83",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": -7,
-        "r": 18
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p84",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": -2,
-        "r": 18
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p85",
-      "shape": "triangle3",
-      "terrain": "grass",
-      "origin": {
-        "q": 0,
-        "r": 19
-      },
-      "rotation": 1,
+      "rotation": 2,
       "layer": 0
     },
     {
       "id": "p86",
-      "shape": "triangle3",
+      "shape": "slab24",
       "terrain": "grass",
       "origin": {
-        "q": 2,
-        "r": 19
+        "q": -7,
+        "r": 23
       },
       "rotation": 1,
       "layer": 0
     },
     {
       "id": "p87",
-      "shape": "rhombus4",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
-        "q": 5,
-        "r": 18
+        "q": 1,
+        "r": 20
       },
-      "rotation": 0,
+      "rotation": 2,
       "layer": 0
     },
     {
       "id": "p88",
-      "shape": "triangle3",
+      "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 7,
-        "r": 19
+        "q": 2,
+        "r": 20
       },
-      "rotation": 1,
+      "rotation": 2,
       "layer": 0
     },
     {
@@ -977,113 +977,586 @@
       "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 14,
-        "r": 18
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
-      "id": "p90",
-      "shape": "double",
-      "terrain": "grass",
-      "origin": {
-        "q": 16,
-        "r": 19
+        "q": 4,
+        "r": 20
       },
       "rotation": 2,
       "layer": 0
     },
     {
-      "id": "p91",
-      "shape": "double",
+      "id": "p90",
+      "shape": "flower7",
       "terrain": "grass",
       "origin": {
-        "q": 17,
+        "q": 9,
         "r": 19
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p91",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 20
       },
       "rotation": 1,
       "layer": 0
     },
     {
       "id": "p92",
-      "shape": "double",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
-        "q": 20,
-        "r": 19
+        "q": 9,
+        "r": 21
       },
       "rotation": 1,
       "layer": 0
     },
     {
       "id": "p93",
-      "shape": "single",
+      "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": -3,
-        "r": 19
+        "q": 15,
+        "r": 21
       },
-      "rotation": 0,
+      "rotation": 2,
       "layer": 0
     },
     {
       "id": "p94",
-      "shape": "single",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
-        "q": 4,
-        "r": 19
+        "q": 17,
+        "r": 21
       },
-      "rotation": 0,
+      "rotation": 1,
       "layer": 0
     },
     {
       "id": "p95",
-      "shape": "double",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
-        "q": 10,
-        "r": 19
+        "q": 20,
+        "r": 21
       },
-      "rotation": 0,
+      "rotation": 1,
       "layer": 0
     },
     {
       "id": "p96",
-      "shape": "single",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
-        "q": 13,
-        "r": 19
+        "q": -10,
+        "r": 22
       },
-      "rotation": 0,
+      "rotation": 2,
       "layer": 0
     },
     {
       "id": "p97",
-      "shape": "single",
+      "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 19,
-        "r": 19
+        "q": -1,
+        "r": 22
       },
-      "rotation": 0,
+      "rotation": 2,
       "layer": 0
     },
     {
       "id": "p98",
-      "shape": "single",
+      "shape": "rhombus4",
       "terrain": "grass",
       "origin": {
-        "q": 22,
-        "r": 19
+        "q": 2,
+        "r": 22
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p99",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 5,
+        "r": 21
       },
       "rotation": 0,
       "layer": 0
     },
     {
-      "id": "p99",
+      "id": "p100",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 15,
+        "r": 22
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p101",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 18,
+        "r": 22
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p102",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": -9,
+        "r": 23
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p103",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 0,
+        "r": 23
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p104",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 8,
+        "r": 23
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p105",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 22
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p106",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 23
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p107",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 16,
+        "r": 23
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p108",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 23
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p109",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": -11,
+        "r": 24
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p110",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": -9,
+        "r": 24
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p111",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": -3,
+        "r": 24
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p112",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 2,
+        "r": 24
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p113",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 5,
+        "r": 24
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p114",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 24
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p115",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 14,
+        "r": 24
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p116",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 17,
+        "r": 24
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p117",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": -10,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p118",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": -2,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p119",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 0,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p120",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p121",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 12,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p122",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 15,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p123",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 18,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p124",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": -12,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p125",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": -8,
+        "r": 24
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p126",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": -5,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p127",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 7,
+        "r": 24
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p128",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 9,
+        "r": 24
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p129",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p130",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 14,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p131",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 17,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 0
+    },
+    {
+      "id": "p132",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -11,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p133",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -9,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p134",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -6,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p135",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -3,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p136",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -1,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p137",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 1,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p138",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p139",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p140",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 16,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p141",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 25
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p142",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1094,7 +1567,7 @@
       "layer": 0
     },
     {
-      "id": "p100",
+      "id": "p143",
       "shape": "slab24",
       "terrain": "rock",
       "origin": {
@@ -1105,7 +1578,7 @@
       "layer": 0
     },
     {
-      "id": "p101",
+      "id": "p144",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1116,7 +1589,7 @@
       "layer": 0
     },
     {
-      "id": "p102",
+      "id": "p145",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1127,7 +1600,7 @@
       "layer": 0
     },
     {
-      "id": "p103",
+      "id": "p146",
       "shape": "slab24",
       "terrain": "rock",
       "origin": {
@@ -1138,7 +1611,7 @@
       "layer": 0
     },
     {
-      "id": "p104",
+      "id": "p147",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1149,7 +1622,7 @@
       "layer": 0
     },
     {
-      "id": "p105",
+      "id": "p148",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -1160,7 +1633,7 @@
       "layer": 0
     },
     {
-      "id": "p106",
+      "id": "p149",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1171,7 +1644,7 @@
       "layer": 0
     },
     {
-      "id": "p107",
+      "id": "p150",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1182,7 +1655,7 @@
       "layer": 0
     },
     {
-      "id": "p108",
+      "id": "p151",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1193,7 +1666,7 @@
       "layer": 0
     },
     {
-      "id": "p109",
+      "id": "p152",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1204,7 +1677,7 @@
       "layer": 0
     },
     {
-      "id": "p110",
+      "id": "p153",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -1215,7 +1688,7 @@
       "layer": 0
     },
     {
-      "id": "p111",
+      "id": "p154",
       "shape": "flower7",
       "terrain": "rock",
       "origin": {
@@ -1226,7 +1699,7 @@
       "layer": 0
     },
     {
-      "id": "p112",
+      "id": "p155",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1237,7 +1710,7 @@
       "layer": 0
     },
     {
-      "id": "p113",
+      "id": "p156",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1248,7 +1721,7 @@
       "layer": 0
     },
     {
-      "id": "p114",
+      "id": "p157",
       "shape": "flower7",
       "terrain": "rock",
       "origin": {
@@ -1259,7 +1732,7 @@
       "layer": 0
     },
     {
-      "id": "p115",
+      "id": "p158",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1270,7 +1743,7 @@
       "layer": 0
     },
     {
-      "id": "p116",
+      "id": "p159",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1281,7 +1754,7 @@
       "layer": 0
     },
     {
-      "id": "p117",
+      "id": "p160",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -1292,7 +1765,7 @@
       "layer": 0
     },
     {
-      "id": "p118",
+      "id": "p161",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1303,7 +1776,7 @@
       "layer": 0
     },
     {
-      "id": "p119",
+      "id": "p162",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1314,7 +1787,7 @@
       "layer": 0
     },
     {
-      "id": "p120",
+      "id": "p163",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -1325,7 +1798,7 @@
       "layer": 0
     },
     {
-      "id": "p121",
+      "id": "p164",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -1336,7 +1809,7 @@
       "layer": 0
     },
     {
-      "id": "p122",
+      "id": "p165",
       "shape": "triangle3",
       "terrain": "rock",
       "origin": {
@@ -1347,7 +1820,7 @@
       "layer": 0
     },
     {
-      "id": "p123",
+      "id": "p166",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -1358,7 +1831,7 @@
       "layer": 0
     },
     {
-      "id": "p124",
+      "id": "p167",
       "shape": "flower7",
       "terrain": "sand",
       "origin": {
@@ -1369,7 +1842,7 @@
       "layer": 0
     },
     {
-      "id": "p125",
+      "id": "p168",
       "shape": "double",
       "terrain": "sand",
       "origin": {
@@ -1380,7 +1853,7 @@
       "layer": 0
     },
     {
-      "id": "p126",
+      "id": "p169",
       "shape": "single",
       "terrain": "sand",
       "origin": {
@@ -1391,7 +1864,7 @@
       "layer": 0
     },
     {
-      "id": "p127",
+      "id": "p170",
       "shape": "single",
       "terrain": "sand",
       "origin": {
@@ -1402,7 +1875,7 @@
       "layer": 0
     },
     {
-      "id": "p128",
+      "id": "p171",
       "shape": "double",
       "terrain": "sand",
       "origin": {
@@ -1413,7 +1886,7 @@
       "layer": 0
     },
     {
-      "id": "p129",
+      "id": "p172",
       "shape": "line3",
       "terrain": "road",
       "origin": {
@@ -1424,51 +1897,84 @@
       "layer": 0
     },
     {
-      "id": "p130",
-      "shape": "line3",
+      "id": "p173",
+      "shape": "double",
       "terrain": "road",
       "origin": {
         "q": 11,
-        "r": 12
+        "r": 11
       },
       "rotation": 2,
       "layer": 0
     },
     {
-      "id": "p131",
+      "id": "p174",
       "shape": "double",
       "terrain": "road",
       "origin": {
         "q": 10,
-        "r": 14
+        "r": 13
       },
       "rotation": 2,
       "layer": 0
     },
     {
-      "id": "p132",
-      "shape": "line3",
-      "terrain": "road",
-      "origin": {
-        "q": 9,
-        "r": 17
-      },
-      "rotation": 2,
-      "layer": 0
-    },
-    {
-      "id": "p133",
+      "id": "p175",
       "shape": "double",
       "terrain": "road",
       "origin": {
         "q": 9,
-        "r": 19
+        "r": 15
       },
       "rotation": 2,
       "layer": 0
     },
     {
-      "id": "p134",
+      "id": "p176",
+      "shape": "line3",
+      "terrain": "road",
+      "origin": {
+        "q": 8,
+        "r": 18
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p177",
+      "shape": "line3",
+      "terrain": "road",
+      "origin": {
+        "q": 7,
+        "r": 21
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p178",
+      "shape": "double",
+      "terrain": "road",
+      "origin": {
+        "q": 7,
+        "r": 23
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p179",
+      "shape": "double",
+      "terrain": "road",
+      "origin": {
+        "q": 6,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 0
+    },
+    {
+      "id": "p180",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1479,7 +1985,7 @@
       "layer": 0
     },
     {
-      "id": "p135",
+      "id": "p181",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1490,7 +1996,7 @@
       "layer": 0
     },
     {
-      "id": "p136",
+      "id": "p182",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1501,7 +2007,7 @@
       "layer": 0
     },
     {
-      "id": "p137",
+      "id": "p183",
       "shape": "single",
       "terrain": "water",
       "origin": {
@@ -1512,7 +2018,7 @@
       "layer": 0
     },
     {
-      "id": "p138",
+      "id": "p184",
       "shape": "double",
       "terrain": "water",
       "origin": {
@@ -1523,7 +2029,7 @@
       "layer": 0
     },
     {
-      "id": "p139",
+      "id": "p185",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1534,7 +2040,7 @@
       "layer": 0
     },
     {
-      "id": "p140",
+      "id": "p186",
       "shape": "double",
       "terrain": "water",
       "origin": {
@@ -1545,7 +2051,7 @@
       "layer": 0
     },
     {
-      "id": "p141",
+      "id": "p187",
       "shape": "single",
       "terrain": "water",
       "origin": {
@@ -1556,7 +2062,7 @@
       "layer": 0
     },
     {
-      "id": "p142",
+      "id": "p188",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1567,7 +2073,7 @@
       "layer": 0
     },
     {
-      "id": "p143",
+      "id": "p189",
       "shape": "rhombus4",
       "terrain": "water",
       "origin": {
@@ -1578,7 +2084,7 @@
       "layer": 0
     },
     {
-      "id": "p144",
+      "id": "p190",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1589,7 +2095,7 @@
       "layer": 0
     },
     {
-      "id": "p145",
+      "id": "p191",
       "shape": "single",
       "terrain": "water",
       "origin": {
@@ -1600,7 +2106,7 @@
       "layer": 0
     },
     {
-      "id": "p146",
+      "id": "p192",
       "shape": "line3",
       "terrain": "water",
       "origin": {
@@ -1611,7 +2117,7 @@
       "layer": 0
     },
     {
-      "id": "p147",
+      "id": "p193",
       "shape": "double",
       "terrain": "water",
       "origin": {
@@ -1622,7 +2128,7 @@
       "layer": 0
     },
     {
-      "id": "p148",
+      "id": "p194",
       "shape": "single",
       "terrain": "water",
       "origin": {
@@ -1633,535 +2139,227 @@
       "layer": 0
     },
     {
-      "id": "p149",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p150",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p151",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p152",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p153",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 14,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p154",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 16,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p155",
-      "shape": "slab24",
-      "terrain": "rock",
-      "origin": {
-        "q": 18,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p156",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 24,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p157",
-      "shape": "double",
-      "terrain": "rock",
-      "origin": {
-        "q": 26,
-        "r": 1
-      },
-      "rotation": 2,
-      "layer": 1
-    },
-    {
-      "id": "p158",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p159",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p160",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p161",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p162",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 23,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p163",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 25,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p164",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p165",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p166",
-      "shape": "line3",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 6
-      },
-      "rotation": 2,
-      "layer": 1
-    },
-    {
-      "id": "p167",
-      "shape": "flower7",
-      "terrain": "rock",
-      "origin": {
-        "q": 17,
-        "r": 5
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p168",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 19,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p169",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 21,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p170",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 23,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p171",
-      "shape": "line3",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p172",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 9,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p173",
-      "shape": "double",
-      "terrain": "rock",
-      "origin": {
-        "q": 15,
-        "r": 7
-      },
-      "rotation": 2,
-      "layer": 1
-    },
-    {
-      "id": "p174",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 18,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p175",
-      "shape": "triangle3",
-      "terrain": "rock",
-      "origin": {
-        "q": 20,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p176",
-      "shape": "double",
-      "terrain": "rock",
-      "origin": {
-        "q": 16,
-        "r": 7
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p177",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p178",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p179",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p180",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p181",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 14,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p182",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 16,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p183",
-      "shape": "slab24",
-      "terrain": "rock",
-      "origin": {
-        "q": 18,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p184",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 24,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p185",
-      "shape": "double",
-      "terrain": "rock",
-      "origin": {
-        "q": 26,
-        "r": 1
-      },
-      "rotation": 2,
-      "layer": 2
-    },
-    {
-      "id": "p186",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p187",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p188",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p189",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p190",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 23,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p191",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 25,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p192",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 6,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p193",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p194",
-      "shape": "line3",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 6
-      },
-      "rotation": 2,
-      "layer": 2
-    },
-    {
       "id": "p195",
-      "shape": "flower7",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 17,
-        "r": 5
+        "q": 6,
+        "r": 0
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
       "id": "p196",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
+        "q": 8,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p197",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p198",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p199",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 14,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p200",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 16,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p201",
+      "shape": "slab24",
+      "terrain": "rock",
+      "origin": {
+        "q": 18,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p202",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 24,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p203",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 26,
+        "r": 1
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p204",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 6,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p205",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p206",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p207",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p208",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 23,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p209",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 25,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p210",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 6,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p211",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p212",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 6
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p213",
+      "shape": "flower7",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p214",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
         "q": 19,
         "r": 4
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p197",
+      "id": "p215",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2169,10 +2367,10 @@
         "r": 4
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p198",
+      "id": "p216",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -2180,10 +2378,10 @@
         "r": 4
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p199",
+      "id": "p217",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -2191,10 +2389,10 @@
         "r": 6
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p200",
+      "id": "p218",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -2202,10 +2400,10 @@
         "r": 6
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p201",
+      "id": "p219",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -2213,10 +2411,10 @@
         "r": 7
       },
       "rotation": 2,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p202",
+      "id": "p220",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2224,10 +2422,10 @@
         "r": 6
       },
       "rotation": 0,
-      "layer": 2
+      "layer": 1
     },
     {
-      "id": "p203",
+      "id": "p221",
       "shape": "triangle3",
       "terrain": "rock",
       "origin": {
@@ -2235,373 +2433,65 @@
         "r": 6
       },
       "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p204",
-      "shape": "double",
-      "terrain": "rock",
-      "origin": {
-        "q": 16,
-        "r": 7
-      },
-      "rotation": 0,
-      "layer": 2
-    },
-    {
-      "id": "p205",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 6,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p206",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 25,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p207",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 6,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p208",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 23,
-        "r": 3
-      },
-      "rotation": 1,
-      "layer": 3
-    },
-    {
-      "id": "p209",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 6,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p210",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 21,
-        "r": 5
-      },
-      "rotation": 1,
-      "layer": 3
-    },
-    {
-      "id": "p211",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 8,
-        "r": 5
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p212",
-      "shape": "double",
-      "terrain": "grass",
-      "origin": {
-        "q": 10,
-        "r": 6
-      },
-      "rotation": 2,
-      "layer": 3
-    },
-    {
-      "id": "p213",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 15,
-        "r": 7
-      },
-      "rotation": 2,
-      "layer": 3
-    },
-    {
-      "id": "p214",
-      "shape": "double",
-      "terrain": "grass",
-      "origin": {
-        "q": 6,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p215",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 17,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p216",
-      "shape": "rhombus4",
-      "terrain": "grass",
-      "origin": {
-        "q": 19,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p217",
-      "shape": "single",
-      "terrain": "grass",
-      "origin": {
-        "q": 21,
-        "r": 6
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p218",
-      "shape": "single",
-      "terrain": "grass",
-      "origin": {
-        "q": 16,
-        "r": 7
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p219",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p220",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p221",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 3
+      "layer": 1
     },
     {
       "id": "p222",
-      "shape": "rhombus4",
+      "shape": "double",
       "terrain": "rock",
       "origin": {
-        "q": 14,
-        "r": 0
+        "q": 16,
+        "r": 7
       },
       "rotation": 0,
-      "layer": 3
+      "layer": 1
     },
     {
       "id": "p223",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 16,
+        "q": 6,
         "r": 0
       },
       "rotation": 0,
-      "layer": 3
+      "layer": 2
     },
     {
       "id": "p224",
-      "shape": "slab24",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 18,
+        "q": 8,
         "r": 0
       },
       "rotation": 0,
-      "layer": 3
+      "layer": 2
     },
     {
       "id": "p225",
-      "shape": "double",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 24,
-        "r": 1
+        "q": 10,
+        "r": 0
       },
-      "rotation": 2,
-      "layer": 3
+      "rotation": 0,
+      "layer": 2
     },
     {
       "id": "p226",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 8,
-        "r": 2
+        "q": 12,
+        "r": 0
       },
       "rotation": 0,
-      "layer": 3
+      "layer": 2
     },
     {
       "id": "p227",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p228",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p229",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 23,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p230",
-      "shape": "line3",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p231",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 17,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p232",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 19,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p233",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 21,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 3
-    },
-    {
-      "id": "p234",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 8,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 4
-    },
-    {
-      "id": "p235",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 4
-    },
-    {
-      "id": "p236",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 12,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 4
-    },
-    {
-      "id": "p237",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2609,10 +2499,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
-      "id": "p238",
+      "id": "p228",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2620,10 +2510,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
-      "id": "p239",
+      "id": "p229",
       "shape": "slab24",
       "terrain": "rock",
       "origin": {
@@ -2631,21 +2521,43 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
-      "id": "p240",
-      "shape": "double",
+      "id": "p230",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
         "q": 24,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p231",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 26,
         "r": 1
       },
       "rotation": 2,
-      "layer": 4
+      "layer": 2
     },
     {
-      "id": "p241",
+      "id": "p232",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 6,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p233",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2653,10 +2565,10 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
-      "id": "p242",
+      "id": "p234",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2664,10 +2576,10 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
-      "id": "p243",
+      "id": "p235",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -2675,7 +2587,95 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
+    },
+    {
+      "id": "p236",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 23,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p237",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 25,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p238",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 6,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p239",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p240",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 6
+      },
+      "rotation": 2,
+      "layer": 2
+    },
+    {
+      "id": "p241",
+      "shape": "flower7",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p242",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 19,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p243",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 21,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 2
     },
     {
       "id": "p244",
@@ -2683,244 +2683,255 @@
       "terrain": "rock",
       "origin": {
         "q": 23,
-        "r": 2
+        "r": 4
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
       "id": "p245",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
-        "q": 8,
-        "r": 4
+        "q": 6,
+        "r": 6
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
     },
     {
       "id": "p246",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 17,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 4
-    },
-    {
-      "id": "p247",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 19,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 4
-    },
-    {
-      "id": "p248",
       "shape": "single",
       "terrain": "rock",
       "origin": {
-        "q": 21,
-        "r": 4
+        "q": 9,
+        "r": 6
       },
       "rotation": 0,
-      "layer": 4
+      "layer": 2
+    },
+    {
+      "id": "p247",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 15,
+        "r": 7
+      },
+      "rotation": 2,
+      "layer": 2
+    },
+    {
+      "id": "p248",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 18,
+        "r": 6
+      },
+      "rotation": 0,
+      "layer": 2
     },
     {
       "id": "p249",
-      "shape": "rhombus4",
+      "shape": "triangle3",
       "terrain": "rock",
       "origin": {
-        "q": 8,
-        "r": 0
+        "q": 20,
+        "r": 6
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 2
     },
     {
       "id": "p250",
-      "shape": "rhombus4",
+      "shape": "double",
       "terrain": "rock",
       "origin": {
-        "q": 10,
-        "r": 0
+        "q": 16,
+        "r": 7
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 2
     },
     {
       "id": "p251",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
-        "q": 12,
+        "q": 6,
         "r": 0
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p252",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
-        "q": 14,
+        "q": 25,
         "r": 0
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p253",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
-        "q": 16,
-        "r": 0
+        "q": 6,
+        "r": 2
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p254",
-      "shape": "slab24",
-      "terrain": "rock",
+      "shape": "rhombus4",
+      "terrain": "grass",
       "origin": {
-        "q": 18,
-        "r": 0
+        "q": 23,
+        "r": 3
       },
-      "rotation": 0,
-      "layer": 5
+      "rotation": 1,
+      "layer": 3
     },
     {
       "id": "p255",
-      "shape": "double",
-      "terrain": "rock",
+      "shape": "rhombus4",
+      "terrain": "grass",
       "origin": {
-        "q": 24,
-        "r": 1
+        "q": 6,
+        "r": 4
       },
-      "rotation": 2,
-      "layer": 5
+      "rotation": 0,
+      "layer": 3
     },
     {
       "id": "p256",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
-        "q": 8,
-        "r": 2
+        "q": 21,
+        "r": 5
       },
-      "rotation": 0,
-      "layer": 5
+      "rotation": 1,
+      "layer": 3
     },
     {
       "id": "p257",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
-        "q": 10,
-        "r": 2
+        "q": 8,
+        "r": 5
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p258",
-      "shape": "single",
-      "terrain": "rock",
+      "shape": "double",
+      "terrain": "grass",
       "origin": {
-        "q": 12,
-        "r": 2
+        "q": 10,
+        "r": 6
       },
-      "rotation": 0,
-      "layer": 5
+      "rotation": 2,
+      "layer": 3
     },
     {
       "id": "p259",
-      "shape": "single",
-      "terrain": "rock",
+      "shape": "rhombus4",
+      "terrain": "grass",
       "origin": {
-        "q": 23,
-        "r": 2
+        "q": 15,
+        "r": 7
       },
-      "rotation": 0,
-      "layer": 5
+      "rotation": 2,
+      "layer": 3
     },
     {
       "id": "p260",
-      "shape": "line3",
-      "terrain": "rock",
+      "shape": "double",
+      "terrain": "grass",
       "origin": {
-        "q": 8,
-        "r": 4
+        "q": 6,
+        "r": 6
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p261",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
         "q": 17,
-        "r": 4
+        "r": 6
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p262",
       "shape": "rhombus4",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
         "q": 19,
-        "r": 4
+        "r": 6
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p263",
       "shape": "single",
-      "terrain": "rock",
+      "terrain": "grass",
       "origin": {
         "q": 21,
-        "r": 4
+        "r": 6
       },
       "rotation": 0,
-      "layer": 5
+      "layer": 3
     },
     {
       "id": "p264",
-      "shape": "rhombus4",
-      "terrain": "rock",
+      "shape": "single",
+      "terrain": "grass",
       "origin": {
-        "q": 8,
-        "r": 0
+        "q": 16,
+        "r": 7
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
       "id": "p265",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
+        "q": 8,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 3
+    },
+    {
+      "id": "p266",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
         "q": 10,
         "r": 0
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p266",
+      "id": "p267",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2928,10 +2939,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p267",
+      "id": "p268",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2939,10 +2950,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p268",
+      "id": "p269",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2950,10 +2961,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p269",
+      "id": "p270",
       "shape": "slab24",
       "terrain": "rock",
       "origin": {
@@ -2961,10 +2972,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p270",
+      "id": "p271",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -2972,10 +2983,10 @@
         "r": 1
       },
       "rotation": 2,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p271",
+      "id": "p272",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2983,10 +2994,10 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p272",
+      "id": "p273",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -2994,10 +3005,10 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p273",
+      "id": "p274",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3005,10 +3016,10 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p274",
+      "id": "p275",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3016,10 +3027,10 @@
         "r": 2
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p275",
+      "id": "p276",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -3027,32 +3038,32 @@
         "r": 4
       },
       "rotation": 0,
-      "layer": 6
-    },
-    {
-      "id": "p276",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 17,
-        "r": 4
-      },
-      "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
       "id": "p277",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
+        "q": 17,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 3
+    },
+    {
+      "id": "p278",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
         "q": 19,
         "r": 4
       },
       "rotation": 0,
-      "layer": 6
+      "layer": 3
     },
     {
-      "id": "p278",
+      "id": "p279",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3060,153 +3071,32 @@
         "r": 4
       },
       "rotation": 0,
-      "layer": 6
-    },
-    {
-      "id": "p279",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 7
+      "layer": 3
     },
     {
       "id": "p280",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 12,
+        "q": 8,
         "r": 0
       },
       "rotation": 0,
-      "layer": 7
+      "layer": 4
     },
     {
       "id": "p281",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 14,
+        "q": 10,
         "r": 0
       },
       "rotation": 0,
-      "layer": 7
+      "layer": 4
     },
     {
       "id": "p282",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 16,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p283",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 18,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p284",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 20,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p285",
-      "shape": "double",
-      "terrain": "rock",
-      "origin": {
-        "q": 22,
-        "r": 1
-      },
-      "rotation": 2,
-      "layer": 7
-    },
-    {
-      "id": "p286",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 9,
-        "r": 1
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p287",
-      "shape": "line3",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p288",
-      "shape": "line3",
-      "terrain": "rock",
-      "origin": {
-        "q": 17,
-        "r": 2
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p289",
-      "shape": "triangle3",
-      "terrain": "rock",
-      "origin": {
-        "q": 19,
-        "r": 3
-      },
-      "rotation": 1,
-      "layer": 7
-    },
-    {
-      "id": "p290",
-      "shape": "single",
-      "terrain": "rock",
-      "origin": {
-        "q": 21,
-        "r": 3
-      },
-      "rotation": 0,
-      "layer": 7
-    },
-    {
-      "id": "p291",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 10,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 8
-    },
-    {
-      "id": "p292",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3214,10 +3104,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p293",
+      "id": "p283",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3225,10 +3115,10 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p294",
+      "id": "p284",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3236,95 +3126,205 @@
         "r": 0
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p295",
-      "shape": "rhombus4",
+      "id": "p285",
+      "shape": "slab24",
       "terrain": "rock",
       "origin": {
         "q": 18,
         "r": 0
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p296",
-      "shape": "rhombus4",
-      "terrain": "rock",
-      "origin": {
-        "q": 20,
-        "r": 0
-      },
-      "rotation": 0,
-      "layer": 8
-    },
-    {
-      "id": "p297",
+      "id": "p286",
       "shape": "double",
       "terrain": "rock",
       "origin": {
-        "q": 22,
+        "q": 24,
         "r": 1
       },
       "rotation": 2,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p298",
-      "shape": "single",
+      "id": "p287",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
-        "q": 9,
-        "r": 1
+        "q": 8,
+        "r": 2
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p299",
-      "shape": "line3",
+      "id": "p288",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
         "q": 10,
         "r": 2
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p300",
-      "shape": "line3",
+      "id": "p289",
+      "shape": "single",
       "terrain": "rock",
       "origin": {
-        "q": 17,
+        "q": 12,
         "r": 2
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
     },
     {
-      "id": "p301",
-      "shape": "triangle3",
+      "id": "p290",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 23,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 4
+    },
+    {
+      "id": "p291",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 4
+    },
+    {
+      "id": "p292",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 4
+    },
+    {
+      "id": "p293",
+      "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
         "q": 19,
-        "r": 3
+        "r": 4
       },
-      "rotation": 1,
-      "layer": 8
+      "rotation": 0,
+      "layer": 4
     },
     {
-      "id": "p302",
+      "id": "p294",
       "shape": "single",
       "terrain": "rock",
       "origin": {
         "q": 21,
-        "r": 3
+        "r": 4
       },
       "rotation": 0,
-      "layer": 8
+      "layer": 4
+    },
+    {
+      "id": "p295",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p296",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p297",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p298",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 14,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p299",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 16,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p300",
+      "shape": "slab24",
+      "terrain": "rock",
+      "origin": {
+        "q": 18,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p301",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 24,
+        "r": 1
+      },
+      "rotation": 2,
+      "layer": 5
+    },
+    {
+      "id": "p302",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 5
     },
     {
       "id": "p303",
@@ -3332,13 +3332,519 @@
       "terrain": "rock",
       "origin": {
         "q": 10,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p304",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p305",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 23,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p306",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p307",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p308",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 19,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p309",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 21,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 5
+    },
+    {
+      "id": "p310",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p311",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p312",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p313",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 14,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p314",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 16,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p315",
+      "shape": "slab24",
+      "terrain": "rock",
+      "origin": {
+        "q": 18,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p316",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 24,
+        "r": 1
+      },
+      "rotation": 2,
+      "layer": 6
+    },
+    {
+      "id": "p317",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p318",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p319",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p320",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 23,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p321",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 8,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p322",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p323",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 19,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p324",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 21,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 6
+    },
+    {
+      "id": "p325",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p326",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p327",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 14,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p328",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 16,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p329",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 18,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p330",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 20,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p331",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 22,
+        "r": 1
+      },
+      "rotation": 2,
+      "layer": 7
+    },
+    {
+      "id": "p332",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 9,
+        "r": 1
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p333",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p334",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p335",
+      "shape": "triangle3",
+      "terrain": "rock",
+      "origin": {
+        "q": 19,
+        "r": 3
+      },
+      "rotation": 1,
+      "layer": 7
+    },
+    {
+      "id": "p336",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 21,
+        "r": 3
+      },
+      "rotation": 0,
+      "layer": 7
+    },
+    {
+      "id": "p337",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p338",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 12,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p339",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 14,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p340",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 16,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p341",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 18,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p342",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 20,
+        "r": 0
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p343",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": 22,
+        "r": 1
+      },
+      "rotation": 2,
+      "layer": 8
+    },
+    {
+      "id": "p344",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 9,
+        "r": 1
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p345",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p346",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 17,
+        "r": 2
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p347",
+      "shape": "triangle3",
+      "terrain": "rock",
+      "origin": {
+        "q": 19,
+        "r": 3
+      },
+      "rotation": 1,
+      "layer": 8
+    },
+    {
+      "id": "p348",
+      "shape": "single",
+      "terrain": "rock",
+      "origin": {
+        "q": 21,
+        "r": 3
+      },
+      "rotation": 0,
+      "layer": 8
+    },
+    {
+      "id": "p349",
+      "shape": "rhombus4",
+      "terrain": "rock",
+      "origin": {
+        "q": 10,
         "r": 0
       },
       "rotation": 0,
       "layer": 9
     },
     {
-      "id": "p304",
+      "id": "p350",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3349,7 +3855,7 @@
       "layer": 9
     },
     {
-      "id": "p305",
+      "id": "p351",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3360,7 +3866,7 @@
       "layer": 9
     },
     {
-      "id": "p306",
+      "id": "p352",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3371,7 +3877,7 @@
       "layer": 9
     },
     {
-      "id": "p307",
+      "id": "p353",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3382,7 +3888,7 @@
       "layer": 9
     },
     {
-      "id": "p308",
+      "id": "p354",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3393,7 +3899,7 @@
       "layer": 9
     },
     {
-      "id": "p309",
+      "id": "p355",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3404,7 +3910,7 @@
       "layer": 9
     },
     {
-      "id": "p310",
+      "id": "p356",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3415,7 +3921,7 @@
       "layer": 9
     },
     {
-      "id": "p311",
+      "id": "p357",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -3426,7 +3932,7 @@
       "layer": 9
     },
     {
-      "id": "p312",
+      "id": "p358",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -3437,7 +3943,7 @@
       "layer": 9
     },
     {
-      "id": "p313",
+      "id": "p359",
       "shape": "triangle3",
       "terrain": "rock",
       "origin": {
@@ -3448,7 +3954,7 @@
       "layer": 9
     },
     {
-      "id": "p314",
+      "id": "p360",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3459,7 +3965,7 @@
       "layer": 9
     },
     {
-      "id": "p315",
+      "id": "p361",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3470,7 +3976,7 @@
       "layer": 10
     },
     {
-      "id": "p316",
+      "id": "p362",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3481,7 +3987,7 @@
       "layer": 10
     },
     {
-      "id": "p317",
+      "id": "p363",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3492,7 +3998,7 @@
       "layer": 10
     },
     {
-      "id": "p318",
+      "id": "p364",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -3503,7 +4009,7 @@
       "layer": 10
     },
     {
-      "id": "p319",
+      "id": "p365",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3514,7 +4020,7 @@
       "layer": 10
     },
     {
-      "id": "p320",
+      "id": "p366",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3525,7 +4031,7 @@
       "layer": 10
     },
     {
-      "id": "p321",
+      "id": "p367",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3536,7 +4042,7 @@
       "layer": 10
     },
     {
-      "id": "p322",
+      "id": "p368",
       "shape": "rhombus4",
       "terrain": "rock",
       "origin": {
@@ -3547,7 +4053,7 @@
       "layer": 10
     },
     {
-      "id": "p323",
+      "id": "p369",
       "shape": "line3",
       "terrain": "rock",
       "origin": {
@@ -3558,7 +4064,7 @@
       "layer": 10
     },
     {
-      "id": "p324",
+      "id": "p370",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3569,7 +4075,7 @@
       "layer": 10
     },
     {
-      "id": "p325",
+      "id": "p371",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3580,7 +4086,7 @@
       "layer": 10
     },
     {
-      "id": "p326",
+      "id": "p372",
       "shape": "double",
       "terrain": "snow",
       "origin": {
@@ -3591,7 +4097,7 @@
       "layer": 10
     },
     {
-      "id": "p327",
+      "id": "p373",
       "shape": "single",
       "terrain": "snow",
       "origin": {
@@ -3602,7 +4108,7 @@
       "layer": 10
     },
     {
-      "id": "p328",
+      "id": "p374",
       "shape": "double",
       "terrain": "snow",
       "origin": {
@@ -3613,7 +4119,7 @@
       "layer": 10
     },
     {
-      "id": "p329",
+      "id": "p375",
       "shape": "single",
       "terrain": "snow",
       "origin": {
@@ -3624,7 +4130,7 @@
       "layer": 10
     },
     {
-      "id": "p330",
+      "id": "p376",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3635,7 +4141,7 @@
       "layer": 11
     },
     {
-      "id": "p331",
+      "id": "p377",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3646,7 +4152,7 @@
       "layer": 11
     },
     {
-      "id": "p332",
+      "id": "p378",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3657,7 +4163,7 @@
       "layer": 11
     },
     {
-      "id": "p333",
+      "id": "p379",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3668,7 +4174,7 @@
       "layer": 12
     },
     {
-      "id": "p334",
+      "id": "p380",
       "shape": "double",
       "terrain": "rock",
       "origin": {
@@ -3679,7 +4185,7 @@
       "layer": 12
     },
     {
-      "id": "p335",
+      "id": "p381",
       "shape": "single",
       "terrain": "rock",
       "origin": {
@@ -3690,7 +4196,7 @@
       "layer": 12
     },
     {
-      "id": "p336",
+      "id": "p382",
       "shape": "double",
       "terrain": "snow",
       "origin": {
@@ -3701,7 +4207,7 @@
       "layer": 13
     },
     {
-      "id": "p337",
+      "id": "p383",
       "shape": "double",
       "terrain": "snow",
       "origin": {
@@ -3712,7 +4218,7 @@
       "layer": 13
     },
     {
-      "id": "p338",
+      "id": "p384",
       "shape": "single",
       "terrain": "snow",
       "origin": {
@@ -3721,6 +4227,842 @@
       },
       "rotation": 0,
       "layer": 13
+    },
+    {
+      "id": "p385",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 23,
+        "r": 9
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p386",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 11
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p387",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 12
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p388",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 23,
+        "r": 11
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p389",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 21,
+        "r": 12
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p390",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 21,
+        "r": 11
+      },
+      "rotation": 5,
+      "layer": 2
+    },
+    {
+      "id": "p391",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 11
+      },
+      "rotation": 5,
+      "layer": 2
+    },
+    {
+      "id": "p392",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -6,
+        "r": 13
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p393",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": -5,
+        "r": 14
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p394",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -6,
+        "r": 15
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p395",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": -3,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p396",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -6,
+        "r": 15
+      },
+      "rotation": 4,
+      "layer": 2
+    },
+    {
+      "id": "p397",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -5,
+        "r": 15
+      },
+      "rotation": 3,
+      "layer": 2
+    },
+    {
+      "id": "p398",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 3
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p399",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 2,
+        "r": 4
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p400",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 1,
+        "r": 4
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p401",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 2
+      },
+      "rotation": 3,
+      "layer": 1
+    },
+    {
+      "id": "p402",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 3,
+        "r": 4
+      },
+      "rotation": 3,
+      "layer": 2
+    },
+    {
+      "id": "p403",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 4
+      },
+      "rotation": 3,
+      "layer": 2
+    },
+    {
+      "id": "p404",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 14
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p405",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 15
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p406",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 18
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p407",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 16
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p408",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 16
+      },
+      "rotation": 4,
+      "layer": 2
+    },
+    {
+      "id": "p409",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 19
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p410",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 18
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p411",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 19
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p412",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 18
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p413",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 20
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p414",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 20
+      },
+      "rotation": 4,
+      "layer": 2
+    },
+    {
+      "id": "p415",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 19,
+        "r": 19
+      },
+      "rotation": 2,
+      "layer": 2
+    },
+    {
+      "id": "p416",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 20,
+        "r": 19
+      },
+      "rotation": 1,
+      "layer": 2
+    },
+    {
+      "id": "p417",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 26,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p418",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 25,
+        "r": 4
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p419",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 26,
+        "r": 6
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p420",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 29,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p421",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 26,
+        "r": 5
+      },
+      "rotation": 5,
+      "layer": 2
+    },
+    {
+      "id": "p422",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 27,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p423",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": -8,
+        "r": 20
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p424",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -9,
+        "r": 20
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p425",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": -8,
+        "r": 19
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p426",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": -10,
+        "r": 21
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p427",
+      "shape": "double",
+      "terrain": "rock",
+      "origin": {
+        "q": -9,
+        "r": 21
+      },
+      "rotation": 2,
+      "layer": 2
+    },
+    {
+      "id": "p428",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -8,
+        "r": 20
+      },
+      "rotation": 5,
+      "layer": 2
+    },
+    {
+      "id": "p429",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 9,
+        "r": 20
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p430",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 17
+      },
+      "rotation": 0,
+      "layer": 1
+    },
+    {
+      "id": "p431",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 19
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p432",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 21
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p433",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": -1,
+        "r": 21
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p434",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": -1,
+        "r": 23
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p435",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": -3,
+        "r": 23
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p436",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -3,
+        "r": 22
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p437",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 0,
+        "r": 22
+      },
+      "rotation": 1,
+      "layer": 2
+    },
+    {
+      "id": "p438",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": -1,
+        "r": 23
+      },
+      "rotation": 4,
+      "layer": 2
+    },
+    {
+      "id": "p439",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 9,
+        "r": 25
+      },
+      "rotation": 3,
+      "layer": 1
+    },
+    {
+      "id": "p440",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 25
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p441",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 24
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p442",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 24
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p443",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 12,
+        "r": 23
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p444",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 25
+      },
+      "rotation": 2,
+      "layer": 2
+    },
+    {
+      "id": "p445",
+      "shape": "line3",
+      "terrain": "rock",
+      "origin": {
+        "q": 11,
+        "r": 24
+      },
+      "rotation": 0,
+      "layer": 2
+    },
+    {
+      "id": "p446",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 12
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p447",
+      "shape": "triangle3",
+      "terrain": "grass",
+      "origin": {
+        "q": 14,
+        "r": 10
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p448",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 10
+      },
+      "rotation": 1,
+      "layer": 2
+    },
+    {
+      "id": "p449",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": -1,
+        "r": 20
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p450",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 21
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p451",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 24,
+        "r": 5
+      },
+      "rotation": 4,
+      "layer": 1
+    },
+    {
+      "id": "p452",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 18,
+        "r": 17
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p453",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 14
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p454",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 25,
+        "r": 11
+      },
+      "rotation": 5,
+      "layer": 1
+    },
+    {
+      "id": "p455",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 22
+      },
+      "rotation": 3,
+      "layer": 1
+    },
+    {
+      "id": "p456",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": -8,
+        "r": 17
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p457",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 12
+      },
+      "rotation": 2,
+      "layer": 1
+    },
+    {
+      "id": "p458",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 17
+      },
+      "rotation": 1,
+      "layer": 1
+    },
+    {
+      "id": "p459",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 26,
+        "r": 11
+      },
+      "rotation": 3,
+      "layer": 1
+    },
+    {
+      "id": "p460",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 24,
+        "r": 13
+      },
+      "rotation": 3,
+      "layer": 1
     }
   ],
   "scenery": [
@@ -3904,132 +5246,6 @@
     },
     {
       "id": "s20",
-      "kind": "tree",
-      "hex": {
-        "q": 1,
-        "r": 14
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s21",
-      "kind": "tree",
-      "hex": {
-        "q": 2,
-        "r": 15
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s22",
-      "kind": "tree",
-      "hex": {
-        "q": 0,
-        "r": 15
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s23",
-      "kind": "tree",
-      "hex": {
-        "q": 4,
-        "r": 13
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s24",
-      "kind": "tree",
-      "hex": {
-        "q": 1,
-        "r": 17
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s25",
-      "kind": "tree",
-      "hex": {
-        "q": 16,
-        "r": 14
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s26",
-      "kind": "tree",
-      "hex": {
-        "q": 14,
-        "r": 14
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s27",
-      "kind": "tree",
-      "hex": {
-        "q": 18,
-        "r": 12
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s28",
-      "kind": "tree",
-      "hex": {
-        "q": 14,
-        "r": 16
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s29",
-      "kind": "tree",
-      "hex": {
-        "q": 4,
-        "r": 16
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s30",
-      "kind": "tree",
-      "hex": {
-        "q": 21,
-        "r": 12
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s31",
-      "kind": "tree",
-      "hex": {
-        "q": 0,
-        "r": 8
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s32",
-      "kind": "tree",
-      "hex": {
-        "q": 3,
-        "r": 6
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s33",
-      "kind": "tree",
-      "hex": {
-        "q": 24,
-        "r": 5
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s34",
       "kind": "large-tree",
       "hex": {
         "q": 1,
@@ -4038,7 +5254,151 @@
       "elevation": 1
     },
     {
+      "id": "s21",
+      "kind": "large-tree",
+      "hex": {
+        "q": 16,
+        "r": 12
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s22",
+      "kind": "low-wall",
+      "hex": {
+        "q": 8,
+        "r": 8
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s23",
+      "kind": "low-wall",
+      "hex": {
+        "q": 13,
+        "r": 8
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s24",
+      "kind": "low-wall",
+      "hex": {
+        "q": 12,
+        "r": 12
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s25",
+      "kind": "low-wall",
+      "hex": {
+        "q": 5,
+        "r": 12
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s26",
+      "kind": "large-tree",
+      "hex": {
+        "q": 0,
+        "r": 15
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s27",
+      "kind": "large-tree",
+      "hex": {
+        "q": 15,
+        "r": 15
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s28",
+      "kind": "small-ruin",
+      "hex": {
+        "q": 16,
+        "r": 20
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s29",
+      "kind": "large-wall",
+      "hex": {
+        "q": -5,
+        "r": 21
+      },
+      "elevation": 1,
+      "rotation": 1
+    },
+    {
+      "id": "s30",
+      "kind": "low-wall",
+      "hex": {
+        "q": 4,
+        "r": 15
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s31",
+      "kind": "low-wall",
+      "hex": {
+        "q": 10,
+        "r": 18
+      },
+      "elevation": 1,
+      "rotation": 0
+    },
+    {
+      "id": "s32",
+      "kind": "small-ruin",
+      "hex": {
+        "q": 5,
+        "r": 17
+      },
+      "elevation": 1,
+      "rotation": 1
+    },
+    {
+      "id": "s33",
+      "kind": "tree",
+      "hex": {
+        "q": 0,
+        "r": 8
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s34",
+      "kind": "tree",
+      "hex": {
+        "q": 3,
+        "r": 6
+      },
+      "elevation": 1
+    },
+    {
       "id": "s35",
+      "kind": "tree",
+      "hex": {
+        "q": 24,
+        "r": 5
+      },
+      "elevation": 2
+    },
+    {
+      "id": "s36",
       "kind": "tree",
       "hex": {
         "q": 6,
@@ -4047,19 +5407,10 @@
       "elevation": 4
     },
     {
-      "id": "s36",
+      "id": "s37",
       "kind": "tree",
       "hex": {
         "q": -1,
-        "r": 6
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s37",
-      "kind": "boulder",
-      "hex": {
-        "q": 26,
         "r": 6
       },
       "elevation": 1
@@ -4075,33 +5426,24 @@
     },
     {
       "id": "s39",
-      "kind": "large-tree",
+      "kind": "tree",
       "hex": {
-        "q": 16,
+        "q": 21,
         "r": 12
       },
-      "elevation": 1
+      "elevation": 3
     },
     {
       "id": "s40",
-      "kind": "boulder",
+      "kind": "tree",
       "hex": {
-        "q": 7,
-        "r": 13
+        "q": 18,
+        "r": 12
       },
-      "elevation": 1
+      "elevation": 2
     },
     {
       "id": "s41",
-      "kind": "boulder",
-      "hex": {
-        "q": 15,
-        "r": 11
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s42",
       "kind": "boulder",
       "hex": {
         "q": -1,
@@ -4110,7 +5452,7 @@
       "elevation": 1
     },
     {
-      "id": "s43",
+      "id": "s42",
       "kind": "boulder",
       "hex": {
         "q": 24,
@@ -4119,7 +5461,7 @@
       "elevation": 1
     },
     {
-      "id": "s44",
+      "id": "s43",
       "kind": "boulder",
       "hex": {
         "q": 7,
@@ -4128,16 +5470,7 @@
       "elevation": 1
     },
     {
-      "id": "s45",
-      "kind": "boulder",
-      "hex": {
-        "q": 11,
-        "r": 16
-      },
-      "elevation": 1
-    },
-    {
-      "id": "s46",
+      "id": "s44",
       "kind": "boulder",
       "hex": {
         "q": 3,
@@ -4146,82 +5479,211 @@
       "elevation": 1
     },
     {
-      "id": "s47",
+      "id": "s45",
       "kind": "boulder",
       "hex": {
-        "q": 17,
+        "q": 15,
+        "r": 11
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s46",
+      "kind": "boulder",
+      "hex": {
+        "q": 26,
+        "r": 6
+      },
+      "elevation": 3
+    },
+    {
+      "id": "s47",
+      "kind": "tree",
+      "hex": {
+        "q": 0,
         "r": 17
       },
       "elevation": 1
     },
     {
       "id": "s48",
-      "kind": "low-wall",
+      "kind": "tree",
       "hex": {
-        "q": 8,
-        "r": 8
+        "q": 0,
+        "r": 18
       },
-      "elevation": 1,
-      "rotation": 0
+      "elevation": 1
     },
     {
       "id": "s49",
-      "kind": "low-wall",
+      "kind": "tree",
       "hex": {
-        "q": 13,
-        "r": 8
+        "q": -2,
+        "r": 18
       },
-      "elevation": 1,
-      "rotation": 0
+      "elevation": 1
     },
     {
       "id": "s50",
-      "kind": "low-wall",
+      "kind": "tree",
       "hex": {
-        "q": 12,
-        "r": 12
+        "q": 2,
+        "r": 16
       },
-      "elevation": 1,
-      "rotation": 0
+      "elevation": 1
     },
     {
       "id": "s51",
-      "kind": "low-wall",
+      "kind": "tree",
       "hex": {
-        "q": 5,
-        "r": 12
+        "q": -1,
+        "r": 20
       },
-      "elevation": 1,
-      "rotation": 0
+      "elevation": 2
     },
     {
       "id": "s52",
-      "kind": "small-ruin",
+      "kind": "tree",
       "hex": {
-        "q": 19,
-        "r": 14
+        "q": 15,
+        "r": 17
       },
-      "elevation": 1,
-      "rotation": 0
+      "elevation": 1
     },
     {
       "id": "s53",
-      "kind": "wall",
+      "kind": "tree",
       "hex": {
-        "q": 6,
+        "q": 13,
         "r": 17
       },
       "elevation": 1
     },
     {
       "id": "s54",
-      "kind": "large-wall",
+      "kind": "tree",
       "hex": {
-        "q": -2,
+        "q": 13,
+        "r": 19
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s55",
+      "kind": "tree",
+      "hex": {
+        "q": 3,
+        "r": 19
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s56",
+      "kind": "tree",
+      "hex": {
+        "q": 18,
+        "r": 14
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s57",
+      "kind": "tree",
+      "hex": {
+        "q": -3,
         "r": 15
       },
-      "elevation": 1,
-      "rotation": 1
+      "elevation": 2
+    },
+    {
+      "id": "s58",
+      "kind": "tree",
+      "hex": {
+        "q": 20,
+        "r": 16
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s59",
+      "kind": "boulder",
+      "hex": {
+        "q": 6,
+        "r": 14
+      },
+      "elevation": 2
+    },
+    {
+      "id": "s60",
+      "kind": "boulder",
+      "hex": {
+        "q": 12,
+        "r": 15
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s61",
+      "kind": "boulder",
+      "hex": {
+        "q": 3,
+        "r": 20
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s62",
+      "kind": "boulder",
+      "hex": {
+        "q": 8,
+        "r": 22
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s63",
+      "kind": "boulder",
+      "hex": {
+        "q": 14,
+        "r": 23
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s64",
+      "kind": "boulder",
+      "hex": {
+        "q": -5,
+        "r": 23
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s65",
+      "kind": "boulder",
+      "hex": {
+        "q": 19,
+        "r": 19
+      },
+      "elevation": 3
+    },
+    {
+      "id": "s66",
+      "kind": "boulder",
+      "hex": {
+        "q": -6,
+        "r": 18
+      },
+      "elevation": 1
+    },
+    {
+      "id": "s67",
+      "kind": "wall",
+      "hex": {
+        "q": 3,
+        "r": 23
+      },
+      "elevation": 1
     }
   ],
   "startZones": [
@@ -4399,84 +5861,84 @@
       "seat": 2,
       "hexes": [
         {
-          "q": 19,
-          "r": 16
+          "q": 16,
+          "r": 22
         },
         {
-          "q": 20,
-          "r": 16
-        },
-        {
-          "q": 21,
-          "r": 16
-        },
-        {
-          "q": 22,
-          "r": 16
-        },
-        {
-          "q": 23,
-          "r": 16
-        },
-        {
-          "q": 19,
-          "r": 17
-        },
-        {
-          "q": 20,
-          "r": 17
-        },
-        {
-          "q": 21,
-          "r": 17
-        },
-        {
-          "q": 22,
-          "r": 17
-        },
-        {
-          "q": 23,
-          "r": 17
+          "q": 17,
+          "r": 22
         },
         {
           "q": 18,
-          "r": 18
+          "r": 22
         },
         {
           "q": 19,
-          "r": 18
+          "r": 22
         },
         {
           "q": 20,
-          "r": 18
+          "r": 22
         },
         {
-          "q": 21,
-          "r": 18
+          "q": 16,
+          "r": 23
         },
         {
-          "q": 22,
-          "r": 18
+          "q": 17,
+          "r": 23
         },
         {
           "q": 18,
-          "r": 19
+          "r": 23
         },
         {
           "q": 19,
-          "r": 19
+          "r": 23
         },
         {
           "q": 20,
-          "r": 19
+          "r": 23
         },
         {
-          "q": 21,
-          "r": 19
+          "q": 15,
+          "r": 24
         },
         {
-          "q": 22,
-          "r": 19
+          "q": 16,
+          "r": 24
+        },
+        {
+          "q": 17,
+          "r": 24
+        },
+        {
+          "q": 18,
+          "r": 24
+        },
+        {
+          "q": 19,
+          "r": 24
+        },
+        {
+          "q": 15,
+          "r": 25
+        },
+        {
+          "q": 16,
+          "r": 25
+        },
+        {
+          "q": 17,
+          "r": 25
+        },
+        {
+          "q": 18,
+          "r": 25
+        },
+        {
+          "q": 19,
+          "r": 25
         }
       ]
     },
@@ -4484,84 +5946,84 @@
       "seat": 3,
       "hexes": [
         {
-          "q": -8,
-          "r": 16
+          "q": -11,
+          "r": 22
         },
         {
-          "q": -7,
-          "r": 16
-        },
-        {
-          "q": -6,
-          "r": 16
-        },
-        {
-          "q": -5,
-          "r": 16
-        },
-        {
-          "q": -4,
-          "r": 16
-        },
-        {
-          "q": -8,
-          "r": 17
-        },
-        {
-          "q": -7,
-          "r": 17
-        },
-        {
-          "q": -6,
-          "r": 17
-        },
-        {
-          "q": -5,
-          "r": 17
-        },
-        {
-          "q": -4,
-          "r": 17
+          "q": -10,
+          "r": 22
         },
         {
           "q": -9,
-          "r": 18
+          "r": 22
         },
         {
           "q": -8,
-          "r": 18
+          "r": 22
         },
         {
           "q": -7,
-          "r": 18
+          "r": 22
         },
         {
-          "q": -6,
-          "r": 18
+          "q": -11,
+          "r": 23
         },
         {
-          "q": -5,
-          "r": 18
+          "q": -10,
+          "r": 23
         },
         {
           "q": -9,
-          "r": 19
+          "r": 23
         },
         {
           "q": -8,
-          "r": 19
+          "r": 23
         },
         {
           "q": -7,
-          "r": 19
+          "r": 23
         },
         {
-          "q": -6,
-          "r": 19
+          "q": -12,
+          "r": 24
         },
         {
-          "q": -5,
-          "r": 19
+          "q": -11,
+          "r": 24
+        },
+        {
+          "q": -10,
+          "r": 24
+        },
+        {
+          "q": -9,
+          "r": 24
+        },
+        {
+          "q": -8,
+          "r": 24
+        },
+        {
+          "q": -12,
+          "r": 25
+        },
+        {
+          "q": -11,
+          "r": 25
+        },
+        {
+          "q": -10,
+          "r": 25
+        },
+        {
+          "q": -9,
+          "r": 25
+        },
+        {
+          "q": -8,
+          "r": 25
         }
       ]
     }

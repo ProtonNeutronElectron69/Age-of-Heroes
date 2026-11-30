@@ -117,7 +117,7 @@ describe("maps", () => {
     expect(new Set(steps.map(top))).toEqual(new Set([3, 9]));
   });
 
-  it("stonecrag keep: a walled courtyard with one gate, reached from behind over a steep mountain", () => {
+  it("stonecrag keep: a walled courtyard with one gate, reached from behind over a steep mountain, above rolling hills", () => {
     const m = MAPS.find((x) => x.id === "stonecrag-keep")!;
     const { board } = buildBoard(m);
     const top = (h: Hex) => board.topSurface(h)!.elevation;
@@ -137,11 +137,11 @@ describe("maps", () => {
       return seen;
     };
 
-    // Every pair of start zones is at least 12 hexes apart.
+    // Every pair of start zones is at least 19 hexes apart.
     for (const a of m.startZones) {
       for (const b of m.startZones) {
         if (a.seat >= b.seat) continue;
-        expect(Math.min(...a.hexes.flatMap((h) => b.hexes.map((k) => hexDistance(h, k)))), `${a.seat}-${b.seat}`).toBeGreaterThanOrEqual(12);
+        expect(Math.min(...a.hexes.flatMap((h) => b.hexes.map((k) => hexDistance(h, k)))), `${a.seat}-${b.seat}`).toBeGreaterThanOrEqual(19);
       }
     }
 
@@ -152,8 +152,8 @@ describe("maps", () => {
     expect(gate.cells.every((c) => top(hexAdd(c, DIRECTIONS[5]!)) === 1)).toBe(true);
     expect(gateSide(gate, hexAdd(gate.cells[0]!, DIRECTIONS[5]!))).toBe("out");
 
-    // On level ground, the walls and gate shut off a courtyard of 10 hexes.
-    const outside = walk(board.startZone(0)[0]!, (a, b) => top(a) === 1 && top(b) === 1);
+    // Across the field and its hills (below the mountain), the walls and gate shut off a courtyard of 10 hexes.
+    const outside = walk(board.startZone(0)[0]!, (a, b) => top(b) < 4 && Math.abs(top(b) - top(a)) <= 2);
     const courtyard = board.hexes().filter((h) => top(h) === 1 && open(h) && !outside.has(hexKey(h)));
     expect(courtyard).toHaveLength(10);
     const inCourt = new Set(courtyard.map(hexKey));
@@ -169,15 +169,21 @@ describe("maps", () => {
       expect(battlements.some((h) => reached.has(hexKey(h))), `seat ${z.seat}`).toBe(true);
     }
 
-    // The mountain is steep: neighbouring hexes differ by 0 or at least 3 levels, except where a
+    // The mountain is steep: every climb onto it, or up it, is at least 3 levels, except where a
     // ledge 1 below the summit gives the shortest figures their way up.
     const terrainTop = (h: Hex) => !board.castleCell(h, top(h) - 1);
     const small = board.hexes().flatMap((h) =>
       DIRECTIONS.map((d) => hexAdd(h, d))
-        .filter((n) => board.has(n) && terrainTop(h) && terrainTop(n) && top(n) - top(h) > 0 && top(n) - top(h) < 3)
+        .filter((n) => board.has(n) && terrainTop(h) && terrainTop(n) && top(n) >= 4 && top(n) - top(h) > 0 && top(n) - top(h) < 3)
         .map((n) => [top(h), top(n)].join(">")),
     );
     expect(new Set(small)).toEqual(new Set(["10>11"]));
+
+    // The field rolls: hills of 1 to 4 hex pieces at levels 2 and 3, and the start zones stay flat.
+    const hills = m.pieces.filter((p) => p.layer >= 1 && p.layer <= 2 && ["single", "double", "triangle3", "line3", "rhombus4"].includes(p.shape) && top(p.origin) <= 3);
+    expect(hills.filter((p) => p.layer === 1).length).toBeGreaterThanOrEqual(40);
+    expect(hills.filter((p) => p.layer === 2).length).toBeGreaterThanOrEqual(10);
+    for (const z of m.startZones) expect(z.hexes.every((h) => top(h) === 1), `zone ${z.seat}`).toBe(true);
   });
 
   it("rejects malformed map data with a readable error", () => {
