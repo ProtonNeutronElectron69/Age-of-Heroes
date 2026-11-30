@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. See [RULES.md](R
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, a map editor with eight premade maps, hot-seat and online play, and saved games. 831 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect, and a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)); every merge to `main` publishes the game to GitHub Pages.
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, a map editor with nine premade maps, hot-seat and online play, and saved games. 831 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect, and a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)); every merge to `main` publishes the game to GitHub Pages.
 
 ### Next
 Planned, in no set order; each starts when the owner asks:
@@ -18,6 +18,7 @@ Considered and closed as not needed:
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 Done lately, newest first (each has its section below):
+- Stonecrag Keep: a 4-player map with a walled keep set into a mountain on the north edge, the first premade map with castle walls, a gate and ladders. One gate faces south over a stream with three fords and rolling hills; the mountain round the back climbs in steps of 3 and 4 levels to the back battlements, with ladders down into a 10-hex courtyard.
 - Fuller trees: small trees' leaves reach 1.2 from the trunk, overlapping their neighbours; large trees are 14 levels with leaves filling their block. Line of sight sees each as a trunk and a cone of leaves, as drawn, in new games.
 - Ice slips: each ice hex crossed rolls a d20, and on 10 or less the figure slips, stops on that hex and can do nothing more that turn.
 - The Mesa, bigger and taller: about a quarter more hexes, a plateau of 9 to 11 levels that fills the middle, four steep ramps cut into its cliffs, and narrow flat paths round it.
@@ -426,7 +427,7 @@ The owner asked for three scenery pieces, inspired by a plastic castle set: cast
 - [x] Ladders, fixed upright to the first face they can reach in the editor: a rung every 2 levels at 1 move each, half the cost of climbing, no Height limit and no falls on the way down; a figure may end its move on a rung, but cannot attack or use its abilities while there
 - [x] Drawn in both looks (`scene/CastleMesh.tsx`): curtain walls and towers with merlons on their open edges, an arch and a studded door that faces out (gone once broken), and wooden ladders. In play, battlements and rungs take clicks as move markers, and a gate in reach shows red markers that attack it
 - [x] Tests: the rules (`packages/rules/test/castle.test.ts`: walls, ladders and holding on, gates one way for figures of every size, broken, attacked and caught in area attacks, sight) and the look (`apps/client/test/castle.test.ts`: posts and battlements)
-- No premade map uses them yet; they are in the editor's Scenery list. Older saves are unchanged: none has castle scenery, and the new state field and command are only used when a map has a gate
+- No premade map used them at first (Stonecrag Keep was the first); they are in the editor's Scenery list. Older saves are unchanged: none has castle scenery, and the new state field and command are only used when a map has a gate
 
 ### The Mesa, bigger and taller
 The owner asked for The Mesa about 25% larger with the same shape, and a taller mesa that still fills the middle, with a few steep ramps most figures can climb slowly and only a few hexes of flat ground round its sides.
@@ -447,3 +448,11 @@ The owner found that trees hardly blocked line of sight (a figure ringed by six 
 - [x] A new rule option, `treeShapes: "canopy"`: line of sight sees each tree as a trunk cylinder and a cone of leaves (`canopy` in the scenery data), matching the drawing. A figure ringed by six trees can no longer be seen from any hex 2 to 7 away. Older saves leave the option out and keep the old columns, with large trees at 12 levels (`oldHeight`), so they replay as before
 - [x] A large tree must now fit under 14 levels of headroom; no premade map is affected
 
+### Stonecrag Keep
+The owner asked for a map tuned for 4 players with a castle built into a mountain along one edge, sketched as four corner start zones with the castle in the middle of the top edge: one gate, about 10 hexes inside, a way in from behind over a steep mountain, and start zones at least 12 hexes apart. The owner chose the way in over the battlements, steps of 3 to 4 levels, a board of about 32 by 20, and ladders, a road, cover and a stream. After a first look, the owner asked for more rows to make the board squarer and space out the zones, and for random small pieces at levels 2 and 3 to roll the field.
+- [x] 32 by 26 hexes (832). Four flat start zones of 20 hexes in the corners, every pair at least 19 hexes apart; 2 players use opposite corners, 3 players all but the south-west. Not symmetric: the castle is nearer the two north zones, and the stream lies between it and the two south zones
+- [x] The keep: a ring of 12 castle walls and the gate round a 10-hex sand courtyard, the gate in the middle of the south wall. Two ladders inside run up the back wall, two up the front wall, and two outside up the front wall beside the gate
+- [x] The mountain: a summit at 11 levels runs along the north edge behind the keep, level with the battlements, so figures step onto the back wall and climb down the inside ladders (or drop). Its flanks fall in terraces of 7 and 4 levels to the field, so every climb is 3 or 4 levels (4 or 5 move); a ledge at 10 on each flank gives Height 3 figures their way up. Snowy peaks of 14 levels stand at each end
+- [x] A stream crosses the whole field in front of the keep, two hexes wide in places, with sand fords at the west and east and a road ford where the road runs from the south edge to the gate. Woods, boulders, low walls and ruins give cover on both sides of it
+- [x] Rolling hills: 76 pieces of 1 to 4 hexes, placed at random from a fixed seed, raise the field to levels 2 and 3 (19 of them at level 3), mostly in clusters with a few lone rises. The start zones, stream, road, the ground in front of the keep, the foot of the mountain and the ground under scenery bigger than one hex stay flat, so the mountain's steps stay 3 or 4 levels
+- [x] Laid out in code and checked with `buildBoard`; a content test checks the zones' spacing, the single south-facing gate, the walled 10-hex courtyard, the climb from every zone onto the battlements for a Height 3 figure, that every climb onto or up the mountain is at least 3 levels except at the ledges, and the hills

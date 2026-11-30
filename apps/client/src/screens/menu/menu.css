@@ -542,6 +542,12 @@
   background: conic-gradient(from 30deg at 50% 50%, #e4561e 0 60deg, #6b6b3a 60deg 120deg, #2f6e3a 120deg 180deg, #eef3f6 180deg 240deg, #6aa84f 240deg 300deg, #3d80c8 300deg 360deg);
 }
 
+.m-stonecrag-keep {
+  background:
+    linear-gradient(90deg, transparent 0 38%, #cfcabd 38% 62%, transparent 62%) 0 22% / 100% 14% no-repeat,
+    linear-gradient(180deg, #eef3f6 0 10%, #9b968e 10% 38%, #6aa84f 38% 56%, #3d80c8 56% 66%, #6aa84f 66%);
+}
+
 .mp-fields {
   align-items: flex-end;
   flex-wrap: nowrap;

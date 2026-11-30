@@ -5,6 +5,7 @@ import mirewoodFen from "./mirewood-fen.json";
 import provingGrounds from "./proving-grounds.json";
 import riverbend from "./riverbend.json";
 import shatteredCrown from "./shattered-crown.json";
+import stonecragKeep from "./stonecrag-keep.json";
 import theMesa from "./the-mesa.json";
 import twinFords from "./twin-fords.json";
 
@@ -19,4 +20,4 @@ export function loadMap(data: unknown): MapDefinition {
 }
 
 /** The premade map library. */
-export const MAPS: readonly MapDefinition[] = [provingGrounds, twinFords, theMesa, glacierPass, frostspinePeaks, mirewoodFen, riverbend, shatteredCrown].map(loadMap);
+export const MAPS: readonly MapDefinition[] = [provingGrounds, twinFords, theMesa, glacierPass, frostspinePeaks, mirewoodFen, riverbend, shatteredCrown, stonecragKeep].map(loadMap);
