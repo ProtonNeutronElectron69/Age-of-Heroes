@@ -71,6 +71,7 @@ import { playSound } from "../sfx";
 import { landingSound } from "../soundEffects";
 import { toggleFigures, toggleTiles, useDisplay, useGraphics } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
+import { HelpButton } from "../ui/RulesGuide";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
 import { OnlineBar } from "../ui/OnlineBar";
 import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel } from "../ui/panels";
@@ -1941,6 +1942,7 @@ export function PlayScreen({ session }: { session: Session }) {
         <div className="hud-corner">
           <GameMenu session={session} round />
           <DisplayMenu />
+          <HelpButton />
         </div>
       </aside>
 

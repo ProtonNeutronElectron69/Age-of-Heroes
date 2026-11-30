@@ -159,7 +159,7 @@
 /* The game's version and last update, small in the bottom right corner of every style. */
 .menu-version {
   position: absolute;
-  right: 22px;
+  right: 72px;
   bottom: 3px;
   margin: 0;
   font-size: 11px;
@@ -1097,6 +1097,8 @@
 .ms-atlas .mp-go {
   width: 108px;
   height: 108px;
+  /* Clear of the "?" in the window's corner. */
+  margin-right: 14px;
   padding: 0 8px;
   border-radius: 50%;
   color: #f6e2c8;
@@ -1222,15 +1224,15 @@
 }
 
 .ms-banner-hall .menu-cmds {
-  left: 104px;
-  right: 104px;
+  left: 96px;
+  right: 96px;
   top: 100px;
   display: flex;
   justify-content: space-between;
 }
 
 .ms-banner-hall .mc {
-  width: 138px;
+  width: 124px;
   height: 232px;
   transform-origin: 50% 0;
   transition: transform 0.35s ease;
@@ -1561,7 +1563,7 @@
 .ms-hex-command .menu-cmds {
   left: 54px;
   top: 172px;
-  width: 462px;
+  width: 540px;
   height: 443px;
 }
 
@@ -1606,6 +1608,11 @@
 
 .ms-hex-command .mc-test {
   left: 78px;
+  top: 270px;
+}
+
+.ms-hex-command .mc-rules {
+  left: 390px;
   top: 270px;
 }
 

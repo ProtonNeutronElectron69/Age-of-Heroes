@@ -3,6 +3,7 @@
 // menu music plays and can be turned off; the sound controls and credits are on every style, and the
 // menu buttons make their hover and click sounds unless sounds are off. The map picker's list stays inside the
 // menu in every style, dims maps that cannot host the chosen number of players, and works from the keyboard.
+// How to play opens from its choice and from the "?" in the corner, which covers nothing, and fits a phone.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -10,7 +11,7 @@ import { preview } from "vite";
 const shots = process.env.E2E_SCREENSHOTS;
 const failureShots = process.env.E2E_FAILURE_SCREENSHOTS ?? shots;
 const STYLES = ["War Table", "Atlas", "Banner Hall", "Hex Command"];
-const CHOICES = ["Play on this device", "Play online", "Continue", "Saved games", "Map editor", "Unit gallery", "Test game"];
+const CHOICES = ["Play on this device", "Play online", "Continue", "Saved games", "Map editor", "Unit gallery", "How to play", "Test game"];
 
 function fail(message) {
   throw new Error(message);
@@ -61,8 +62,21 @@ async function fits(page, what) {
           return b.left < sound.right && sound.left < b.right && b.top < sound.bottom && sound.top < b.bottom;
         })
       : [];
-    return { scroll: doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1, out: out.map((el) => el.className), under: under.map((el) => el.className || el.tagName), panel: panel.scrollHeight > panel.clientHeight + 1 };
+    // The "?" in the corner covers nothing either.
+    const help = document.querySelector(".help-fab")?.getBoundingClientRect();
+    const helpOut = !help || help.right > innerWidth + 1 || help.bottom > innerHeight + 1;
+    const helpOver = help
+      ? [...document.querySelectorAll(".menu-title h1, .menu-cmds .mc, .menu-panel button, .menu-styles, .menu-sound, .menu-version")]
+          .filter((el) => {
+            const b = el.getBoundingClientRect();
+            return b.left < help.right && help.left < b.right && b.top < help.bottom && help.top < b.bottom;
+          })
+          .map((el) => el.className || el.textContent)
+      : [];
+    return { scroll: doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1, out: out.map((el) => el.className), under: under.map((el) => el.className || el.tagName), panel: panel.scrollHeight > panel.clientHeight + 1, helpOut, helpOver };
   });
+  if (r.helpOut) fail(`${what}: the "?" button is missing or outside the window`);
+  if (r.helpOver.length) fail(`${what}: the "?" button covers part of the menu: ${r.helpOver.join(", ")}`);
   if (r.scroll) fail(`${what}: the page scrolls`);
   if (r.out.length) fail(`${what}: parts of the menu are outside the window: ${r.out.join(", ")}`);
   if (r.under.length) fail(`${what}: the music controls cover part of the menu: ${r.under.join(", ")}`);
@@ -155,6 +169,28 @@ try {
   await page.getByRole("radio", { name: "War Table" }).click();
   await page.waitForFunction(() => (window.__aoh?.stats().triangles ?? 0) > 20000);
 
+  // How to play opens from the menu, steps through its sections, closes on Escape, and the "?" in the
+  // corner opens it again where it was left.
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "How to play" }).click();
+  const guide = page.getByRole("dialog", { name: "How to play" });
+  await guide.waitFor();
+  const sections = guide.getByRole("navigation", { name: "Guide sections" }).getByRole("button");
+  if ((await sections.count()) < 10) fail(`How to play has ${await sections.count()} sections`);
+  await guide.getByRole("button", { name: "Next: Unit cards" }).click();
+  await guide.getByRole("heading", { name: "Unit cards" }).waitFor();
+  if ((await guide.locator(".rg-card .hex-card").count()) !== 1) fail("How to play shows no example unit card");
+  const inside = await guide.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth;
+  });
+  if (!inside) fail("How to play does not fit the window");
+  await page.keyboard.press("Escape");
+  await guide.waitFor({ state: "detached" });
+  await page.locator(".help-fab").click();
+  await guide.getByRole("heading", { name: "Unit cards" }).waitFor();
+  await guide.getByRole("button", { name: "Close" }).click();
+  await guide.waitFor({ state: "detached" });
+
   // The chosen style is kept.
   await page.getByRole("radio", { name: "Atlas" }).click();
   await page.reload();
@@ -191,6 +227,11 @@ try {
   if (!(await phone.locator(".main-menu.compact").count())) fail("A narrow window should get the one-column menu");
   if ((await phone.evaluate(() => document.querySelector(".main-menu").scrollWidth > innerWidth + 1))) fail("The phone menu scrolls sideways");
   await phone.getByRole("button", { name: "Unit gallery" }).waitFor();
+  // How to play fits a phone too: its sections become a row, and nothing scrolls sideways.
+  await phone.locator(".help-fab").click();
+  await phone.getByRole("dialog", { name: "How to play" }).waitFor();
+  if (await phone.evaluate(() => document.querySelector(".rules-guide").scrollWidth > document.querySelector(".rules-guide").clientWidth + 1)) fail("How to play scrolls sideways on a phone");
+  await phone.keyboard.press("Escape");
   // Each page draws the War Table's board in software: close the ones done with, so the next is not starved.
   await phone.context().close();
   await page.context().close();
@@ -210,7 +251,7 @@ try {
   }
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
-  console.log(`Menu test passed: all ${STYLES.length} styles fit at three window sizes, the chosen style is kept, the music plays and can be turned off, and the menu answers with sounds.`);
+  console.log(`Menu test passed: all ${STYLES.length} styles fit at three window sizes, the chosen style is kept, the music plays and can be turned off, the menu answers with sounds, and How to play opens from the menu and the corner.`);
 } catch (err) {
   if (failureShots && lastPage) await lastPage.screenshot({ path: `${failureShots}/menu-failure.png` }).catch(() => {});
   throw err;

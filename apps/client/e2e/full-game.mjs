@@ -213,10 +213,10 @@ async function boardRests() {
   );
 }
 
-/** The Display button and the Save game and Quit buttons stay inside the window, whatever the cards above them. */
+/** The Display button, the Save game and Quit buttons and the "?" stay inside the window, whatever the cards above them. */
 async function buttonsOnScreen(when) {
   const off = await page.evaluate(() =>
-    [".display-toggle", ".hud-right .menu", ".display-panel"].filter((sel) => {
+    [".display-toggle", ".hud-right .menu", ".display-panel", ".help-round"].filter((sel) => {
       const el = document.querySelector(sel);
       if (!el) return false;
       const b = el.getBoundingClientRect();
@@ -458,6 +458,14 @@ try {
       await page.keyboard.press("t");
       const tokens = await trianglesAfter({ before: models });
       if (tokens === models) fail(`T did not swap the models for tokens (${models} triangles either way)`);
+      // The "?" in the corner opens How to play over the game, and keys pressed in it never reach the board.
+      await page.locator(".help-round").click();
+      const guide = page.getByRole("dialog", { name: "How to play" });
+      await guide.waitFor();
+      await page.keyboard.press("t");
+      await page.keyboard.press("Escape");
+      await guide.waitFor({ state: "detached" });
+      if ((await trianglesAfter({ steady: 2 })) !== tokens) fail("A key pressed in How to play reached the board");
       await page.getByRole("button", { name: "Display" }).click();
       await page.getByRole("radio", { name: "Models" }).click();
       // A game has its own music, and the Display panel has its controls.
