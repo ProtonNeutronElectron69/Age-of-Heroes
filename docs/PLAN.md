@@ -4,33 +4,29 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. See [RULES.md](R
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, a map editor with nine premade maps, hot-seat and online play, and saved games. 831 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect, and a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)); every merge to `main` publishes the game to GitHub Pages.
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, a map editor with nine premade maps, hot-seat and online play, and saved games. 872 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect, and a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)); every merge to `main` publishes the game to GitHub Pages.
 
 ### Next
 Planned, in no set order; each starts when the owner asks:
-- **More premade maps.** Riverbend and Shattered Crown show the quick way: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The map picker lists any number of maps, so a new one needs only its menu picture.
+- **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The map picker lists any number of maps, so a new one needs only its menu picture.
 - **Further content drops:** units, factions and abilities.
 
-On hold (Phase 6): a computer opponent, and a tutorial.
+On hold (Phase 6): a computer opponent, and an interactive tutorial (How to play, #105, explains the rules in words).
 
 Considered and closed as not needed:
 - **Hit zones, further.** A few weapons are built into a model's body, so line of sight counts them as body (the Siege Walker Atlas's gun pods). Giving them the gear role and writing the hit shapes again would change line of sight for little gain.
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 Done lately, newest first (each has its section below):
-- How to play: a rules guide in ten short sections (with an example unit card, its parts numbered), opened from a new main menu choice and from a round "?" in the bottom right corner of the menu, the lobby, the draft and the play screen.
-- Stonecrag Keep: a 4-player map with a walled keep set into a mountain on the north edge, the first premade map with castle walls, a gate and ladders. One gate faces south over a stream with three fords and rolling hills; the mountain round the back climbs in steps of 3 and 4 levels to the back battlements, with ladders down into a 10-hex courtyard.
-- Fuller trees: small trees' leaves reach 1.2 from the trunk, overlapping their neighbours; large trees are 14 levels with leaves filling their block. Line of sight sees each as a trunk and a cone of leaves, as drawn, in new games.
-- Ice slips: each ice hex crossed rolls a d20, and on 10 or less the figure slips, stops on that hex and can do nothing more that turn.
-- The Mesa, bigger and taller: about a quarter more hexes, a plateau of 9 to 11 levels that fills the middle, four steep ramps cut into its cliffs, and narrow flat paths round it.
+- How to play (#105): a rules guide in ten short sections (with an example unit card, its parts numbered), opened from a new main menu choice and from a round "?" in the bottom right corner of the menu, the lobby, the draft and the play screen.
+- Stonecrag Keep (#104): a 4-player map with a walled keep set into a mountain on the north edge, the first premade map with castle walls, a gate and ladders. One gate faces south over a stream with three fords and rolling hills; the mountain round the back climbs in steps of 3 and 4 levels to the back battlements, with ladders down into a 10-hex courtyard.
+- Fuller trees (#103): small trees' leaves reach 1.2 from the trunk, overlapping their neighbours; large trees are 14 levels with leaves filling their block. Line of sight sees each as a trunk and a cone of leaves, as drawn, in new games.
+- Ice slips (#102): each ice hex crossed rolls a d20, and on 10 or less the figure slips, stops on that hex and can do nothing more that turn.
+- The Mesa, bigger and taller (#101): about a quarter more hexes, a plateau of 9 to 11 levels that fills the middle, four steep ramps cut into its cliffs, and narrow flat paths round it.
 - Castles (#100): three new scenery pieces. Castle walls (10 levels, joined hex by hex, with a post every fourth hex and at each end and bend) that figures walk on top of; a two-hex castle gate (Defense 2, Life 10) that lets figures out but not in, can be attacked by anyone, is hurt by area attacks and leaves an open gateway when broken; and upright ladders on cliffs or walls that halve the cost of climbing and let a figure stop on a rung, though not attack from it.
-- Initiative in the dice tray (#98): the d20s are thrown into the same tray as an attack's dice, by the same physics, in each player's colour; the tray is bigger, the dice bouncier and slower to settle, attack dice come in over the left wall and defense dice over the right, and landed dice can be knocked about without changing their faces.
-- Map picker (#96): the menu's Battlefield choice is a styled drop-down list of every map, with maps that cannot host the chosen number of players dimmed.
-- Shattered Crown (#95): a large near-hexagonal map for 4 to 6 players (2 to 6 in all), not symmetric, with six regions that each favour different tactics.
-- Balance pass (#92), done for now: most squads have 2 Life, heroes with 5 or more Life lose 1, four more units reach Range 7, and costs follow the balance model.
-- Earlier: hit zones (#90, #94), better graphics (#82 to #89), more varied abilities, the ledger play screen, the move preview, playtest tweaks (#75, #76), the dice tray (#73), the Sunken Hive (#72), the map gallery, draft filters, test game and moves in pieces (#70), facing (#67 to #69), tokens and glyphs on the table (#68), detailed figure models (#63 to #66), the detailed look, Riverbend, glyphs, more scenery and fixes after v1.0. The game as it stood after Phase 9 is version 1.0.
+- Earlier: initiative in the dice tray (#98), the map picker (#96), Shattered Crown (#95), the balance pass (#92), hit zones (#90, #94), better graphics (#82 to #89), more varied abilities, the ledger play screen, the move preview, playtest tweaks (#75, #76), the dice tray (#73), the Sunken Hive (#72), the map gallery, draft filters, test game and moves in pieces (#70), facing (#67 to #69), tokens and glyphs on the table (#68), detailed figure models (#63 to #66), the detailed look, Riverbend, glyphs, more scenery and fixes after v1.0. The game as it stood after Phase 9 is version 1.0.
 
-Worth knowing before the next change: a save holds its map but only the ids of its cards, so a change to a card's stats or abilities changes how older saves replay; games saved before #92 (Life, Range and costs) or with facing before #69 (the facing rules changed twice after #67) may not replay exactly. New rule options must stay optional fields of the setup (see [CLAUDE.md](../CLAUDE.md)): every new game takes the shared `NEW_GAME_RULES` (nine options), plus `glyphs`, and online `draft` and `initiative`. The dice show only shows rolls the rules have made; its throws are seeded from the roll, so changing the simulation never changes a game. The design pages (`?cards`, `?models`, `?dice`) are the quickest way to look at cards, models and the dice show.
+Worth knowing before the next change: a save holds its map but only the ids of its cards, so a change to a card's stats or abilities changes how older saves replay; games saved before #92 (Life, Range and costs) or with facing before #69 (the facing rules changed twice after #67) may not replay exactly. New rule options must stay optional fields of the setup (see [CLAUDE.md](../CLAUDE.md)): every new game takes the shared `NEW_GAME_RULES` (eleven options), plus `glyphs`, and online `draft` and `initiative`. The dice show only shows rolls the rules have made; its throws are seeded from the roll, so changing the simulation never changes a game. The design pages (`?cards`, `?models`, `?dice`) are the quickest way to look at cards, models and the dice show.
 
 ### How work is delivered
 Each phase or drop is one pull request from a working branch, with CI green before it is merged. The owner asks for each merge. Keep [RULES.md](RULES.md), this file and the other docs up to date in the same pull request as the change.
@@ -145,7 +141,7 @@ Each phase or drop is one pull request from a working branch, with CI green befo
 - [x] Create the Render service and set `GAME_SERVER_URL`: the server runs at `wss://Age-of-Heroes-server.onrender.com/ws` (health page: <https://age-of-heroes-server.onrender.com/health>)
 
 ### Phase 6: Saved games, computer opponent, tutorial
-Saved games are done (#7); the computer opponent and the tutorial are on hold.
+Saved games are done (#7), and How to play (#105) explains the rules; the computer opponent and an interactive tutorial are on hold.
 - [x] Saved games
   - [x] Named saves of hot-seat games in the browser: save from the draft or the battle, then load, download or delete them from the setup screen
   - [x] Save files: download a game and load it on any device
@@ -155,7 +151,8 @@ Saved games are done (#7); the computer opponent and the tutorial are on hold.
   - [x] The client waits up to 90 seconds for a sleeping server to wake, and says so
   - [x] Tests: host-only saving, resuming and claiming armies on the server; browser tests that save, quit, reload and load a hot-seat game three ways, and save an online game mid-battle and resume it in a new room with both players
 - [ ] Computer opponent (on hold)
-- [ ] Tutorial (on hold)
+- [x] How to play: a rules guide from the main menu and the "?" button (#105; see its section below)
+- [ ] An interactive tutorial that walks a new player through a game (on hold)
 
 ### Playtest fixes
 - [x] Eye view must be closed before ending a turn, and it closes itself when a turn ends any other way. Ending a turn in eye view used to crash the play screen to a grey page
@@ -428,28 +425,28 @@ The owner asked for three scenery pieces, inspired by a plastic castle set: cast
 - [x] Ladders, fixed upright to the first face they can reach in the editor: a rung every 2 levels at 1 move each, half the cost of climbing, no Height limit and no falls on the way down; a figure may end its move on a rung, but cannot attack or use its abilities while there
 - [x] Drawn in both looks (`scene/CastleMesh.tsx`): curtain walls and towers with merlons on their open edges, an arch and a studded door that faces out (gone once broken), and wooden ladders. In play, battlements and rungs take clicks as move markers, and a gate in reach shows red markers that attack it
 - [x] Tests: the rules (`packages/rules/test/castle.test.ts`: walls, ladders and holding on, gates one way for figures of every size, broken, attacked and caught in area attacks, sight) and the look (`apps/client/test/castle.test.ts`: posts and battlements)
-- No premade map used them at first (Stonecrag Keep was the first); they are in the editor's Scenery list. Older saves are unchanged: none has castle scenery, and the new state field and command are only used when a map has a gate
+- No premade map used them at first (Stonecrag Keep, #104, was the first); they are in the editor's Scenery list. Older saves are unchanged: none has castle scenery, and the new state field and command are only used when a map has a gate
 
-### The Mesa, bigger and taller
+### The Mesa, bigger and taller (done, #101)
 The owner asked for The Mesa about 25% larger with the same shape, and a taller mesa that still fills the middle, with a few steep ramps most figures can climb slowly and only a few hexes of flat ground round its sides.
 - [x] 27 by 18 hexes (486, was 384), the same 3 to 2 shape, and still point symmetric, so opposite seats see the same map. The six start zones stay 16 hexes each, in the same places
 - [x] The plateau covers 162 hexes in the middle (rows 4 to 13 of 18): a rim at 9 levels, a top at 10 and a raised crown at 11, with ruined walls on top. The flat sand between it and the edge is 4 or 5 hexes wide, with a few lava fissures and boulders
 - [x] Four ramps, two hexes wide, cut into the north, south, east and west cliffs: 3, 5 and 7 levels, then the rim at 9. Every figure (Height 3 and up) can climb them 2 levels a hex without falling on the way down; the cliffs themselves are 8 levels, so only the tallest figures climb them directly. Figures on a 2x2 base cannot fit on a ramp
 - [x] Generated from a height map, with each level split into 3, 2 and 1-hex rows; checked with `buildBoard`, and a content test walks from every start zone to the crown 2 levels at a time. Older saves keep their own copy of the map, so they replay as before
 
-### Ice slips
+### Ice slips (done, #102)
 The owner asked for a d20 for each ice hex crossed, where 10 or less makes the figure slip and end its turn on that hex, with no more movement, attacks or special attacks.
 - [x] A new rule option, `iceSlip: "stop"`, in `NEW_GAME_RULES` and the protocol's `setupSchema`. The terrain's `slip.stopOnOrBelow` (10) is the roll; older saves leave the option out and keep the slide on 1 to 5, so they replay as before
 - [x] A slipped figure goes in `ActiveTurn.slipped`: it cannot move again, turn, attack, blast, swap, use a power or attack a gate that turn. Its passive abilities still work, and the rest of its unit may still act. Multi-hex figures still never slip
 - [x] The hex tooltip describes ice as the game in play has it
 
-### Fuller trees
+### Fuller trees (done, #103)
 The owner found that trees hardly blocked line of sight (a figure ringed by six trees could still be shot from 76 of the 162 hexes 2 to 7 away), compared tree shapes on a 3D preview page, and chose these.
 - [x] Small trees: today's model, 9 levels, with the leaves and trunk widened so the lowest tier reaches 1.2 from the trunk (2.4 across), overlapping the neighbouring trees. Large trees: 14 levels (were 12), the leaves and trunk widened so the lowest tier fills the 2 by 2 block across its narrow width (1.73 from the trunk). Both looks, every map and every game, old saves included
 - [x] A new rule option, `treeShapes: "canopy"`: line of sight sees each tree as a trunk cylinder and a cone of leaves (`canopy` in the scenery data), matching the drawing. A figure ringed by six trees can no longer be seen from any hex 2 to 7 away. Older saves leave the option out and keep the old columns, with large trees at 12 levels (`oldHeight`), so they replay as before
 - [x] A large tree must now fit under 14 levels of headroom; no premade map is affected
 
-### Stonecrag Keep
+### Stonecrag Keep (done, #104)
 The owner asked for a map tuned for 4 players with a castle built into a mountain along one edge, sketched as four corner start zones with the castle in the middle of the top edge: one gate, about 10 hexes inside, a way in from behind over a steep mountain, and start zones at least 12 hexes apart. The owner chose the way in over the battlements, steps of 3 to 4 levels, a board of about 32 by 20, and ladders, a road, cover and a stream. After a first look, the owner asked for more rows to make the board squarer and space out the zones, and for random small pieces at levels 2 and 3 to roll the field.
 - [x] 32 by 26 hexes (832). Four flat start zones of 20 hexes in the corners, every pair at least 19 hexes apart; 2 players use opposite corners, 3 players all but the south-west. Not symmetric: the castle is nearer the two north zones, and the stream lies between it and the two south zones
 - [x] The keep: a ring of 12 castle walls and the gate round a 10-hex sand courtyard, the gate in the middle of the south wall. Two ladders inside run up the back wall, two up the front wall, and two outside up the front wall beside the gate
@@ -458,7 +455,7 @@ The owner asked for a map tuned for 4 players with a castle built into a mountai
 - [x] Rolling hills: 76 pieces of 1 to 4 hexes, placed at random from a fixed seed, raise the field to levels 2 and 3 (19 of them at level 3), mostly in clusters with a few lone rises. The start zones, stream, road, the ground in front of the keep, the foot of the mountain and the ground under scenery bigger than one hex stay flat, so the mountain's steps stay 3 or 4 levels
 - [x] Laid out in code and checked with `buildBoard`; a content test checks the zones' spacing, the single south-facing gate, the walled 10-hex courtyard, the climb from every zone onto the battlements for a Height 3 figure, that every climb onto or up the mountain is at least 3 levels except at the ledges, and the hills
 
-### How to play
+### How to play (done, #105)
 The owner asked for a basic rules and tutorial page, covering how to read the unit cards, setting up (the draft and placing units), what happens before each turn, the turn itself and combat, opened from its own main menu choice and from a small round "?" button in the bottom right corner.
 - [x] `ui/RulesGuide.tsx`: a dialog of ten sections (Quick start, Unit cards, Setting up, Each round, Your turn, Moving, Combat, The battlefield, Winning, Controls) with Back and Next, in plain words from RULES.md. Its numbers and glyph list come from the content data and its key list from the play screen's, so they stay true when rules are tuned
 - [x] Unit cards: a real card (Captain Marisol Vance) with nine numbered marks, each explained beside it; Combat has a worked roll drawn with the game's own dice
