@@ -7,7 +7,7 @@ import { fail } from "./errors";
 import { faceTowardsMiddle } from "./facing";
 import { figureSpots, placementSpots, tuningOf, type Placement } from "./placement";
 import { cardOf, findFigure, findUnit, isUnitAlive, occupancy, statsOf, stepKey } from "./queries";
-import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
+import { checkGameOver, destroyFigure, figureHealed, reviveFigure, woundFigure } from "./rounds";
 import {
   GLYPH_KINDS,
   STAT_GLYPHS,
@@ -93,7 +93,7 @@ export function pickUpGlyphs(state: GameState, unit: UnitState, figure: FigureSt
     const base = { type: "glyphTaken" as const, player: unit.owner, figureId: figure.id, glyphId: glyph.id };
     if (kind === "pit") {
       events.push({ ...base, trap: kind });
-      woundFigure(state, unit, figure, t.pitWounds, statsOf(card).life, "glyph", events);
+      woundFigure(state, unit, figure, t.pitWounds, statsOf(card).life, "glyph", null, events);
     } else if (kind === "curse") {
       events.push({ ...base, trap: kind });
       // The turn it is picked up in does not count.
@@ -118,7 +118,7 @@ export function curseTurnEnded(state: GameState, player: PlayerId, events: GameE
     const hit = findFigure(state, c.figureId);
     if (!hit || hit.figure.destroyed) continue;
     events.push({ type: "curseStruck", figureId: c.figureId });
-    destroyFigure(hit.unit, hit.figure, "glyph", events);
+    destroyFigure(state, hit.unit, hit.figure, "glyph", null, events);
   }
 }
 
@@ -331,6 +331,7 @@ export function useGlyph(
         if (f.destroyed || f.wounds === 0) continue;
         events.push({ type: "figureHealed", figureId: f.id, amount: f.wounds, total: 0 });
         f.wounds = 0;
+        figureHealed(f);
       }
       return;
     case "summon":
@@ -339,8 +340,7 @@ export function useGlyph(
       if (!isUnitAlive(unit)) g.boosts = g.boosts.filter((b) => b.unitId !== unitId);
       for (const f of lostFigures(unit)) {
         const p = placements!.find((x) => x.figureId === f.id)!;
-        f.destroyed = false;
-        f.wounds = 0;
+        reviveFigure(f);
         f.position = { hex: p.hex, elevation: p.elevation, rotation: p.rotation ?? 0 };
         faceTowardsMiddle(state, f, card.footprint, ctx);
         events.push({ type: "figureRevived", figureId: f.id, at: { hex: p.hex, elevation: p.elevation } });
@@ -352,7 +352,7 @@ export function useGlyph(
         if (f.destroyed || !f.position) continue;
         // A squad: a wound on every figure. A hero: half the Life it has left, at least 1.
         const wounds = isSquad(card) ? 1 : Math.max(1, Math.floor((life - f.wounds) / 2));
-        woundFigure(state, unit, f, wounds, life, "glyph", events);
+        woundFigure(state, unit, f, wounds, life, "glyph", player, events);
       }
       checkGameOver(state, events, ctx);
       return;

@@ -202,7 +202,7 @@ export function skipDepartedDeployers(state: GameState): void {
 function finishDeployment(state: GameState, events: GameEvent[], ctx: RulesContext): void {
   events.push({ type: "deploymentEnded" });
   scatterGlyphs(state, events, ctx);
-  startRound(state, events);
+  startRound(state, events, ctx);
 }
 
 /** Spots in a player's start zone where a single-hex figure of the given Height could stand. */

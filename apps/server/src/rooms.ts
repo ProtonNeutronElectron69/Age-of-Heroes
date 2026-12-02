@@ -235,6 +235,7 @@ export class RoomManager {
       code: this.newCode(),
       settings: {
         roundLimit: s.roundLimit ?? null,
+        pointGoal: s.pointGoal ?? null,
         budget: s.budget ?? null,
         factionPure: s.factionPure ?? false,
         glyphs: s.glyphs ?? 0,
@@ -341,6 +342,7 @@ export class RoomManager {
       seed: randomInt(0, 2 ** 31),
       mapId: s.map.id,
       roundLimit: s.roundLimit,
+      pointGoal: s.pointGoal ?? null,
       players: room.members.map((m, i) => ({ id: m.playerId, name: m.name, color: SEAT_COLORS[i]! })),
       budget: s.budget ?? null,
       factionPure: s.factionPure ?? false,
@@ -534,6 +536,7 @@ export class RoomManager {
       code: room.code,
       mapName: s.map.name,
       roundLimit: s.roundLimit,
+      pointGoal: s.pointGoal ?? null,
       budget: s.budget ?? null,
       factionPure: s.factionPure ?? false,
       glyphs: s.glyphs ?? 0,

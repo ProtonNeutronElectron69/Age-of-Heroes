@@ -1,7 +1,8 @@
 import { hexKey } from "../hex";
 import type { UnitCard } from "../schema";
 import { fail } from "./errors";
-import { figureSpots } from "./placement";
+import { figureSpots, tuningOf } from "./placement";
+import { DEFAULT_BATTLE_SCORE } from "../tuning";
 import { BLUFF_TOKEN, NUMBERED_TOKENS, type FigureState, type TokenId, type GameState, type PlayerId, type RulesContext, type Step, type UnitState } from "./types";
 
 /** A card's stats, with its Height alongside. */
@@ -112,10 +113,17 @@ export function spotsOf(unit: UnitState, figure: FigureState, ctx: RulesContext)
 }
 
 /**
- * Score of what a player still has on the board: its point value, with
- * squads counting in proportion to their surviving figures.
+ * A player's score. Battle scoring (`config.scoring`): points won for enemy figures destroyed,
+ * less points lost for their own figures fallen (see `battleTally`), each rounded to a whole number.
+ * Older games: what the player still has on the board, squads counting in proportion to their
+ * surviving figures.
  */
 export function scoreOf(state: GameState, player: PlayerId, ctx: RulesContext): number {
+  if (state.config.scoring === "battle") {
+    const tally = battleTally(state, ctx)[player];
+    // Each side is rounded on its own, so the score always matches the whole points won and lost shown with it.
+    return tally ? Math.round(tally.won) - Math.round(tally.lost) : 0;
+  }
   let score = 0;
   for (const unit of unitsOf(state, player)) {
     const alive = unit.figures.filter((f) => !f.destroyed).length;
@@ -125,4 +133,51 @@ export function scoreOf(state: GameState, player: PlayerId, ctx: RulesContext): 
     if (card) score += Math.floor((card.points * alive) / card.figureCount);
   }
   return score;
+}
+
+/** Battle scoring: what each player has won and lost, before rounding. */
+export interface BattleTally {
+  readonly won: number;
+  readonly lost: number;
+}
+
+/**
+ * Battle scoring, worked out from the figures as they stand, so a figure brought back undoes what
+ * its fall won and lost. Each figure is worth its card's points shared among its figures.
+ * - A fallen figure costs its owner `loss` times its worth.
+ * - Its worth is shared among the players who brought it down, by the wounds each dealt it; any Life
+ *   it had left when it was destroyed outright (lava, Constrict, a curse) goes to whoever destroyed
+ *   it. Wounds from no one (terrain, traps) and from its own side win nothing.
+ * - A unit that had no room to deploy costs nothing.
+ * - A figure taken by mind control costs the player it was taken from `loss` times its worth and
+ *   wins the taker its worth, for as long as the taker holds it.
+ */
+export function battleTally(state: GameState, ctx: RulesContext): Record<PlayerId, BattleTally> {
+  const { kill, loss } = tuningOf(ctx).battleScore ?? DEFAULT_BATTLE_SCORE;
+  const won: Record<PlayerId, number> = Object.fromEntries(state.players.map((p) => [p.id, 0]));
+  const lost: Record<PlayerId, number> = Object.fromEntries(state.players.map((p) => [p.id, 0]));
+  const gain = (player: PlayerId | null, points: number) => {
+    if (player !== null && player in won) won[player]! += points;
+  };
+  for (const unit of state.units) {
+    const card = ctx.cards.get(unit.cardId);
+    if (!card) continue;
+    const worth = card.points / card.figureCount;
+    for (const f of unit.figures) {
+      if (f.takenFrom !== undefined && f.takenFrom !== unit.owner && f.takenFrom in lost) {
+        lost[f.takenFrom]! += loss * worth;
+        gain(unit.owner, kill * worth);
+      }
+      // A unit with no room to deploy sat the game out: it never fell, so it costs nothing.
+      if (!f.destroyed || f.killedBy === undefined) continue;
+      lost[unit.owner]! += loss * worth;
+      const parts = (f.hurtBy ?? []).map((w) => ({ by: w.by, wounds: w.wounds }));
+      const left = card.life - f.wounds;
+      if (left > 0) parts.push({ by: f.killedBy ?? null, wounds: left });
+      const total = parts.reduce((sum, w) => sum + w.wounds, 0);
+      if (total <= 0) continue;
+      for (const w of parts) if (w.by !== unit.owner) gain(w.by, (kill * worth * w.wounds) / total);
+    }
+  }
+  return Object.fromEntries(state.players.map((p) => [p.id, { won: won[p.id]!, lost: lost[p.id]! }]));
 }

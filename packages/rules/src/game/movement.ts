@@ -609,9 +609,10 @@ function unblockable(
   dice: number,
   mover: Mover,
   source: "fall" | "passingStrike",
-  attackerId: string | null,
+  attacker: { readonly figureId: string; readonly owner: PlayerId } | null,
   events: GameEvent[],
 ): void {
+  const attackerId = attacker?.figureId ?? null;
   const attack = rollDice(rng, ATTACK_DIE, dice);
   const hits = countFaces(attack, "skull");
   events.push({
@@ -627,7 +628,7 @@ function unblockable(
     attackBonus: 0,
     defenseBonus: 0,
   });
-  woundFigure(state, mover.unit, mover.figure, hits, mover.stats.life, source, events);
+  woundFigure(state, mover.unit, mover.figure, hits, mover.stats.life, source, attacker?.owner ?? null, events);
 }
 
 export function moveFigure(
@@ -676,7 +677,7 @@ export function moveFigure(
       const destroyed = roll <= t.entryDestroyOnOrBelow;
       after.push({ type: "terrainRoll", figureId, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
       if (destroyed) {
-        destroyFigure(unit, figure, "lava", after);
+        destroyFigure(state, unit, figure, "lava", null, after);
         return true;
       }
     }
@@ -686,7 +687,7 @@ export function moveFigure(
   if (mover.flying) {
     flyTo(state, mover, toPlacement(path[0]!, from, "1"), rng, enemies, after, traversed, lavaRolls, ctx);
     // Wings of Refuge: the carried friend is set down beside where the flyer lands.
-    if (carried && carry && !figure.destroyed) setDown(mover, carried, carry.to, rng, after, ctx);
+    if (carried && carry && !figure.destroyed) setDown(state, mover, carried, carry.to, rng, after, ctx);
     faceMoved(state, mover, traversed);
     if (state.config.glyphPickup !== "turnEnd") pickUpGlyphs(state, unit, figure, after, ctx);
     state.rng = rng.state;
@@ -865,6 +866,7 @@ export function forcedMove(
   unit: UnitState,
   figure: FigureState,
   to: Step,
+  by: PlayerId,
   rng: Rng,
   events: GameEvent[],
   ctx: RulesContext,
@@ -891,7 +893,7 @@ export function forcedMove(
       attackBonus: 0,
       defenseBonus: 0,
     });
-    woundFigure(state, unit, figure, hits, stats.life, "fall", events);
+    woundFigure(state, unit, figure, hits, stats.life, "fall", by, events);
     if (figure.destroyed) return;
   }
   const t = terrainOf(to, ctx);
@@ -899,7 +901,7 @@ export function forcedMove(
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     events.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
-    if (destroyed) destroyFigure(unit, figure, "lava", events);
+    if (destroyed) destroyFigure(state, unit, figure, "lava", by, events);
   }
 }
 
@@ -921,7 +923,7 @@ function passingStrike(state: GameState, rng: Rng, e: Enemy, mover: Mover, from:
   const card = ctx.cards.get(e.unit.cardId);
   const harry = card ? abilityOf(card, "harry") : undefined;
   if (!card || !harry) {
-    unblockable(state, rng, tuningOf(ctx).passingStrikeDice, mover, "passingStrike", e.figure.id, after);
+    unblockable(state, rng, tuningOf(ctx).passingStrikeDice, mover, "passingStrike", { figureId: e.figure.id, owner: e.unit.owner }, after);
     return;
   }
   after.push({ type: "abilityUsed", ability: harry.id, figureId: e.figure.id, targetId: mover.figure.id, detail: `${harry.name}: ${card.name} attacks as ${mover.card.name} pulls away` });
@@ -984,7 +986,7 @@ function blink(state: GameState, active: NonNullable<GameState["active"]>, mover
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     after.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
-    if (destroyed) destroyFigure(unit, figure, "lava", after);
+    if (destroyed) destroyFigure(state, unit, figure, "lava", null, after);
   }
   const traversed = [asPathStep(to, "1")];
   faceMoved(state, mover, traversed);
@@ -1043,7 +1045,7 @@ function carryProblemOrFriend(state: GameState, mover: Mover, landing: Placement
   return { unit: found.unit, figure: found.figure };
 }
 
-function setDown(mover: Mover, carried: { unit: UnitState; figure: FigureState }, to: Step, rng: Rng, after: GameEvent[], ctx: RulesContext): void {
+function setDown(state: GameState, mover: Mover, carried: { unit: UnitState; figure: FigureState }, to: Step, rng: Rng, after: GameEvent[], ctx: RulesContext): void {
   const ability = abilityOf(mover.card, "wings-of-refuge")!;
   const from = carried.figure.position!;
   carried.figure.position = { hex: to.hex, elevation: to.elevation, rotation: 0 };
@@ -1055,6 +1057,6 @@ function setDown(mover: Mover, carried: { unit: UnitState; figure: FigureState }
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     after.push({ type: "terrainRoll", figureId: carried.figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
-    if (destroyed) destroyFigure(carried.unit, carried.figure, "lava", after);
+    if (destroyed) destroyFigure(state, carried.unit, carried.figure, "lava", null, after);
   }
 }

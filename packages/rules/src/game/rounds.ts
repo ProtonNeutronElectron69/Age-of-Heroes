@@ -44,10 +44,16 @@ export function rollOff(state: GameState, rng: Rng, ctx?: RulesContext): { order
 }
 
 /** Begin a new round: everyone places activation tokens in secret. */
-export function startRound(state: GameState, events: GameEvent[]): void {
+export function startRound(state: GameState, events: GameEvent[], ctx: RulesContext): void {
   // Under "half", each player's tokens are fixed as the first round begins: half their army, rounded up.
   if (state.round === 0 && state.config.tokenAllowance === "half") {
     state.tokenCounts = Object.fromEntries(state.players.map((p) => [p.id, Math.ceil(state.units.filter((u) => u.owner === p.id).length / 2)]));
+  }
+  // A point goal is a share of the average army that takes the field (a unit with no room to deploy does not).
+  if (state.round === 0 && state.config.pointGoal) {
+    const fielded = state.units.filter((u) => u.figures.some((f) => !f.destroyed));
+    const points = fielded.reduce((sum, u) => sum + (ctx.cards.get(u.cardId)?.points ?? 0), 0);
+    state.pointGoal = Math.max(1, Math.ceil(((points / state.players.length) * state.config.pointGoal) / 100));
   }
   state.round += 1;
   state.phase = "placeTokens";
@@ -158,15 +164,17 @@ function endRound(state: GameState, events: GameEvent[], ctx: RulesContext): voi
     finish(state, "roundLimit", events, ctx);
     return;
   }
-  startRound(state, events);
+  startRound(state, events, ctx);
 }
 
 // ---------------------------------------------------------------------------
 // Damage
 
 /**
- * Apply wounds to a figure, destroying it if they reach its Life. With the rules context, a
- * hero that would be destroyed may be saved by a friendly Second Wind (once a game).
+ * Apply wounds to a figure, destroying it if they reach its Life. `by` is the player whose
+ * figure or power dealt them (null for no one: terrain, falls, traps), which battle scoring
+ * records. With the rules context, a hero that would be destroyed may be saved by a friendly
+ * Second Wind (once a game).
  */
 export function woundFigure(
   state: GameState,
@@ -175,6 +183,7 @@ export function woundFigure(
   wounds: number,
   life: number,
   cause: DamageSource,
+  by: PlayerId | null,
   events: GameEvent[],
   ctx?: RulesContext,
 ): void {
@@ -184,9 +193,36 @@ export function woundFigure(
     if (saved) wounds = Math.max(0, life - 1 - figure.wounds);
     if (wounds <= 0) return;
   }
+  if (state.config.scoring === "battle") {
+    // Only the wounds that count towards its Life: a killing blow's extra wounds win nothing more.
+    const counted = Math.min(wounds, life - figure.wounds);
+    const hurt = (figure.hurtBy ??= []);
+    const entry = hurt.find((w) => w.by === by);
+    if (entry) entry.wounds += counted;
+    else hurt.push({ by, wounds: counted });
+  }
   figure.wounds += wounds;
   events.push({ type: "figureWounded", figureId: figure.id, wounds, total: figure.wounds });
-  if (figure.wounds >= life) destroyFigure(unit, figure, cause, events);
+  if (figure.wounds >= life) destroyFigure(state, unit, figure, cause, by, events);
+}
+
+/**
+ * A figure has been healed. Battle scoring: once it has no wounds left, the wounds dealt to it
+ * before win nothing if it falls later.
+ */
+export function figureHealed(figure: FigureState): void {
+  if (figure.wounds === 0) delete figure.hurtBy;
+}
+
+/**
+ * Bring a destroyed figure back, unwounded (the caller places it). Under battle scoring this
+ * undoes the points its fall won and lost.
+ */
+export function reviveFigure(figure: FigureState): void {
+  figure.destroyed = false;
+  figure.wounds = 0;
+  delete figure.hurtBy;
+  delete figure.killedBy;
 }
 
 /**
@@ -223,8 +259,17 @@ function secondWind(state: GameState, unit: UnitState, figure: FigureState, ctx:
   return false;
 }
 
-export function destroyFigure(unit: UnitState, figure: FigureState, cause: DamageSource, events: GameEvent[]): void {
+/** Destroy a figure. `by` is the player who destroyed it (null for no one), which battle scoring records. */
+export function destroyFigure(
+  state: GameState,
+  unit: UnitState,
+  figure: FigureState,
+  cause: DamageSource,
+  by: PlayerId | null,
+  events: GameEvent[],
+): void {
   if (figure.destroyed) return;
+  if (state.config.scoring === "battle") figure.killedBy = by;
   figure.destroyed = true;
   figure.position = null;
   events.push({ type: "figureDestroyed", figureId: figure.id, unitId: unit.id, cause });
@@ -261,6 +306,7 @@ export function checkGameOver(state: GameState, events: GameEvent[], ctx: RulesC
   if (state.phase === "turns" && active && state.players.find((p) => p.id === active.player)?.eliminated) {
     events.push({ type: "turnEnded", player: active.player, token: active.token, unitId: active.unitId });
     state.active = null;
+    if (checkPointGoal(state, events, ctx)) return true;
     stepPointer(state);
     advance(state, events, ctx);
   }
@@ -270,12 +316,19 @@ export function checkGameOver(state: GameState, events: GameEvent[], ctx: RulesC
 export function finish(state: GameState, reason: GameResult["reason"], events: GameEvent[], ctx: RulesContext): void {
   const scores = Object.fromEntries(state.players.map((p) => [p.id, scoreOf(state, p.id, ctx)]));
   let winners: PlayerId[];
-  const contenders = activePlayers(state);
-  if (reason === "elimination") {
-    winners = contenders;
-  } else {
+  if (state.config.scoring === "battle") {
+    // However the game ends, the best score wins; a player knocked out keeps theirs, one who conceded cannot win.
+    const contenders = state.players.filter((p) => !p.conceded).map((p) => p.id);
     const best = Math.max(...contenders.map((id) => scores[id]!));
     winners = contenders.filter((id) => scores[id] === best);
+  } else {
+    const contenders = activePlayers(state);
+    if (reason === "elimination") {
+      winners = contenders;
+    } else {
+      const best = Math.max(...contenders.map((id) => scores[id]!));
+      winners = contenders.filter((id) => scores[id] === best);
+    }
   }
   const result: GameResult = { winners, reason, scores };
   state.phase = "gameOver";
@@ -283,4 +336,16 @@ export function finish(state: GameState, reason: GameResult["reason"], events: G
   state.pointer = null;
   state.result = result;
   events.push({ type: "gameOver", result });
+}
+
+/**
+ * A turn has ended: with a point goal, the game ends if any player who has not conceded has
+ * reached it. Returns true if the game ended.
+ */
+export function checkPointGoal(state: GameState, events: GameEvent[], ctx: RulesContext): boolean {
+  const goal = state.pointGoal;
+  if (goal === undefined || state.phase === "gameOver") return false;
+  if (!state.players.some((p) => !p.conceded && scoreOf(state, p.id, ctx) >= goal)) return false;
+  finish(state, "pointGoal", events, ctx);
+  return true;
 }

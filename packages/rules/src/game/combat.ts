@@ -33,7 +33,7 @@ import { fail } from "./errors";
 import { SLIPPED, forcedMove, freeSpotFor } from "./movement";
 import { figureSpots, placementSpots, standingElevation, tuningOf } from "./placement";
 import { cardOf, findFigure, statsOf } from "./queries";
-import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
+import { checkGameOver, destroyFigure, figureHealed, reviveFigure, woundFigure } from "./rounds";
 import { figureInSight, sightBlockers, spotInSight } from "./sight";
 import { canReach, elevationBonus, resolve, tokens } from "./strike";
 import type { ScenerySpot } from "../board";
@@ -469,7 +469,7 @@ export function attack(
       targetId,
       detail: `${pull.name}: ${defender.card.name} is pulled in`,
     });
-    forcedMove(state, defender.unit, defender.figure, spot, rng, events, ctx);
+    forcedMove(state, defender.unit, defender.figure, spot, player, rng, events, ctx);
   } else if (swap) {
     const here = a.figure.position!;
     const there = t.figure.position!;
@@ -488,6 +488,7 @@ export function attack(
     const amount = Math.min(dealt, attacker.figure.wounds);
     if (amount > 0 && !attacker.figure.destroyed) {
       attacker.figure.wounds -= amount;
+      figureHealed(attacker.figure);
       events.push({ type: "figureHealed", figureId, amount, total: attacker.figure.wounds });
       events.push({ type: "abilityUsed", ability: power.id, figureId, detail: `${power.name}: ${amount} wound${amount === 1 ? "" : "s"} removed` });
     }
@@ -496,7 +497,7 @@ export function attack(
     const roll = rng.d20();
     const success = roll >= power.needed;
     events.push({ type: "abilityRoll", ability: power.id, figureId, targetId, roll, needed: power.needed, success });
-    if (success) destroyFigure(defender.unit, defender.figure, "ability", events);
+    if (success) destroyFigure(state, defender.unit, defender.figure, "ability", player, events);
   } else if (power?.kind === "sweep") {
     // Circle Cut: a normal attack on every enemy next to the figure, one after another.
     const victims = sweepTargets(state, figureId, ctx);
@@ -532,7 +533,7 @@ export function attack(
         targetId,
         detail: spot ? `${shove.name}: ${defender.card.name} is shoved back` : `${shove.name}: ${defender.card.name} has nowhere to go`,
       });
-      if (spot) forcedMove(state, defender.unit, defender.figure, spot, rng, events, ctx);
+      if (spot) forcedMove(state, defender.unit, defender.figure, spot, player, rng, events, ctx);
     }
     // Piercing Bolts: the bolt flies on to the next figure behind the target.
     const bolt = abilityOf(attacker.card, "bolt-through");
@@ -711,6 +712,12 @@ export function blastHex(
 function takeControl(state: GameState, player: PlayerId, target: Combatant, events: GameEvent[]): void {
   const from = target.unit;
   from.figures = from.figures.filter((f) => f.id !== target.figure.id);
+  // Battle scoring: the figure counts as taken from the player who first fielded it, while someone else holds it.
+  if (state.config.scoring === "battle") {
+    const first = target.figure.takenFrom ?? from.owner;
+    if (first === player) delete target.figure.takenFrom;
+    else target.figure.takenFrom = first;
+  }
   let n = state.units.filter((u) => u.owner === player).length;
   let id = `${player}:${n}`;
   while (state.units.some((u) => u.id === id)) id = `${player}:${++n}`;
@@ -738,7 +745,7 @@ export function endOfTurnTerrain(state: GameState, unitId: string, events: GameE
       const roll = rng.d20();
       const hurt = roll <= woundOnOrBelow;
       events.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: hurt ? "wounded" : "safe" });
-      if (hurt) woundFigure(state, unit, figure, wounds, stats.life, "swamp", events);
+      if (hurt) woundFigure(state, unit, figure, wounds, stats.life, "swamp", null, events);
       continue;
     }
     const effect = spots
@@ -760,7 +767,7 @@ export function endOfTurnTerrain(state: GameState, unitId: string, events: GameE
       attackBonus: 0,
       defenseBonus: 0,
     });
-    woundFigure(state, unit, figure, roll.wounds, stats.life, "swamp", events);
+    woundFigure(state, unit, figure, roll.wounds, stats.life, "swamp", null, events);
   }
   state.rng = rng.state;
 }
@@ -888,8 +895,8 @@ function hurl(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, p
   const t = findFigure(state, targetId)!;
   const card = cardOf(t.unit, ctx);
   events.push({ type: "abilityUsed", ability: power.id, figureId: actor.figure.id, targetId, detail: `${power.name}: ${card.name} is thrown` });
-  forcedMove(state, t.unit, t.figure, at, rng, events, ctx);
-  if (!t.figure.destroyed) woundFigure(state, t.unit, t.figure, power.wounds, statsOf(card).life, "ability", events, ctx);
+  forcedMove(state, t.unit, t.figure, at, actor.unit.owner, rng, events, ctx);
+  if (!t.figure.destroyed) woundFigure(state, t.unit, t.figure, power.wounds, statsOf(card).life, "ability", actor.unit.owner, events, ctx);
 }
 
 /** Quake Stomp: every other figure next to the stomper rolls defense dice; on no shield it is wounded and cannot move on its next turn. */
@@ -908,7 +915,7 @@ function stomp(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, 
       detail: safe ? `${power.name}: ${c.card.name} keeps its feet` : `${power.name}: ${c.card.name} takes ${power.wounds} wound and cannot move on its next turn`,
     });
     if (safe) continue;
-    woundFigure(state, c.unit, c.figure, power.wounds, statsOf(c.card).life, "ability", events, ctx);
+    woundFigure(state, c.unit, c.figure, power.wounds, statsOf(c.card).life, "ability", actor.unit.owner, events, ctx);
     if (!c.figure.destroyed && !isPinned(state, c.figure.id)) state.pinned = [...(state.pinned ?? []), c.figure.id];
   }
   // A castle gate next to the stomper rolls its defense dice the same way.
@@ -1003,8 +1010,7 @@ function raise(state: GameState, ctx: RulesContext, actor: Combatant, power: Pow
   const card = cardOf(unit, ctx);
   const fallen = unit.figures.find((f) => f.destroyed)!;
   const spot = freeSpotNear(state, ctx, actor.spots, card)!;
-  fallen.destroyed = false;
-  fallen.wounds = 0;
+  reviveFigure(fallen);
   fallen.position = { hex: spot.hex, elevation: spot.elevation, rotation: 0 };
   faceTowardsMiddle(state, fallen, card.footprint, ctx);
   events.push({ type: "figureRevived", figureId: fallen.id, at: spot });

@@ -1636,7 +1636,7 @@ export function PlayScreen({ session }: { session: Session }) {
       <FigureLabels figures={figures} layer={labelLayer} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
-      {state.phase !== "deploy" && state.round > 0 && <RoundBar state={state} names={names} />}
+      {state.phase !== "deploy" && state.round > 0 && <RoundBar state={state} ctx={ctx} names={names} />}
       <OnlineBar session={session} />
 
       <aside className="hud-left">
@@ -2009,6 +2009,7 @@ export function PlayScreen({ session }: { session: Session }) {
       {state.phase === "gameOver" && showResult && (
         <GameOver
           state={state}
+          ctx={ctx}
           names={names}
           onNewGame={isOnline ? closeOnline : endSession}
           onClose={() => setShowResult(false)}

@@ -1,5 +1,6 @@
 import {
   MAX_BUDGET,
+  MAX_POINT_GOAL,
   hexSchema,
   mapSchema,
   type Command,
@@ -87,6 +88,8 @@ export const commandSchema = z.discriminatedUnion("type", [
 
 export const roomSettingsSchema = z.object({
   roundLimit: z.number().int().min(1).max(50).nullable(),
+  /** A score, as a percentage of the average army, that ends the game; null or left out for none. */
+  pointGoal: z.number().int().min(1).max(MAX_POINT_GOAL).nullable().optional(),
   /** Each player's points budget; null means no limit. */
   budget: z.number().int().min(50).max(MAX_BUDGET).nullable().optional(),
   factionPure: z.boolean().optional(),
@@ -110,6 +113,8 @@ const setupSchema = z
     seed: z.number().int(),
     mapId: z.string().min(1),
     roundLimit: z.number().int().nullable().optional(),
+    /** Battle scoring: a score, as a percentage of the average army, that ends the game. Older files leave it out. */
+    pointGoal: z.number().int().nullable().optional(),
     players: z.array(z.object({ id, name: z.string().min(1), color: z.string().min(1) })).min(2).max(6),
     armies: z.record(z.string(), z.array(z.string())).optional(),
     /** Older files: cards per player in a card-count draft. */
@@ -143,6 +148,8 @@ const setupSchema = z
     engagedSpecials: z.boolean().optional(),
     /** New games: line of sight sees each figure's hit shape. Older files leave it out (tokens). */
     hitZones: z.enum(["models"]).optional(),
+    /** New games: points won for kills less points lost. Older files leave it out (points left on the board). */
+    scoring: z.enum(["battle"]).optional(),
   })
   .superRefine((s, ctx) => {
     if (s.mode === "basic") ctx.addIssue({ code: "custom", path: ["mode"], message: BASIC_RULES_GONE });
@@ -219,6 +226,8 @@ export interface RoomInfo {
   readonly code: string;
   readonly mapName: string;
   readonly roundLimit: number | null;
+  /** A score, as a percentage of the average army, that ends the game; null for none. */
+  readonly pointGoal: number | null;
   readonly budget: number | null;
   readonly factionPure: boolean;
   /** Glyphs scattered on the battlefield. */

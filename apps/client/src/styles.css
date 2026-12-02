@@ -445,6 +445,11 @@ legend {
   text-decoration: line-through;
 }
 
+.initiative .score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .revealed {
   display: inline-flex;
   gap: 2px;

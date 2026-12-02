@@ -1,4 +1,4 @@
-import { CARDS, MAPS, buildBoard, contextFor } from "@aoh/content";
+import { CARDS, MAPS, TUNING, buildBoard, contextFor } from "@aoh/content";
 import { MAX_NAME_LENGTH, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
 import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
 import { useMemo, useRef, useState } from "react";
@@ -24,6 +24,8 @@ import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startTestGame } from "../testGame";
 
 const ROUND_LIMITS = [null, 5, 8, 12] as const;
+/** Point goals offered, as percentages of the average army's points (tuning data); null for none. */
+const POINT_GOALS: readonly (number | null)[] = [null, ...(TUNING.battleScore?.goals ?? [])];
 const BUDGETS = [500, 750, 1000, 1500] as const;
 /** A new game starts with 1000 points a side and no round limit. */
 const DEFAULT_BUDGET = 1000;
@@ -71,6 +73,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const [noLimit, setNoLimit] = useState(false);
   const [factionPure, setFactionPure] = useState(false);
   const [roundLimit, setRoundLimit] = useState<number | null>(null);
+  /** With no round limit and no point goal, the game goes on until one army is left. */
+  const [pointGoal, setPointGoal] = useState<number | null>(null);
   /** Glyphs scattered on the battlefield when deployment ends: 0 (none) to one of each kind. */
   const [glyphs, setGlyphs] = useState(4);
   const [mine, setMine] = useState(() => customMaps());
@@ -100,6 +104,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const create = () => {
     const settings: RoomSettings = {
       roundLimit,
+      pointGoal,
       budget: noLimit ? null : budget,
       factionPure,
       glyphs,
@@ -177,6 +182,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
         seed: seedFromString(`${Date.now()}:${Math.random()}`),
         mapId: map.id,
         roundLimit,
+        pointGoal,
         budget: noLimit ? null : budget,
         factionPure,
         ...NEW_GAME_RULES,
@@ -333,36 +339,61 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
 
   const rounds = (
     <section className="mp-sec mp-rounds">
-      <h3 className="mp-label">Round limit</h3>
-      <div className="mp-seg" role="radiogroup" aria-label="Round limit">
-        {ROUND_LIMITS.map((n) => (
-          <button
-            key={String(n)}
-            type="button"
-            role="radio"
-            aria-label={n === null ? "No round limit" : `${n} rounds`}
-            aria-checked={roundLimit === n}
-            className={roundLimit === n ? "on" : ""}
-            onClick={() => setRoundLimit(n)}
-          >
-            {n === null ? "None" : n}
-          </button>
-        ))}
+      {/* Each option's label and control go together, so a style can set the options side by side. */}
+      <div className="mp-opt">
+        <h3 className="mp-label">Round limit</h3>
+        <div className="mp-seg" role="radiogroup" aria-label="Round limit">
+          {ROUND_LIMITS.map((n) => (
+            <button
+              key={String(n)}
+              type="button"
+              role="radio"
+              aria-label={n === null ? "No round limit" : `${n} rounds`}
+              aria-checked={roundLimit === n}
+              className={roundLimit === n ? "on" : ""}
+              onClick={() => setRoundLimit(n)}
+            >
+              {n === null ? "None" : n}
+            </button>
+          ))}
+        </div>
       </div>
-      <h3 className="mp-label">Glyphs</h3>
-      <div className="mp-seg mp-stepper" role="group" aria-label="Glyphs">
-        <button type="button" aria-label="Fewer glyphs" disabled={glyphs <= 0} onClick={() => setGlyphs(Math.max(0, glyphs - 1))}>
-          −
-        </button>
-        <output aria-label="Glyphs on the battlefield">{glyphs === 0 ? "None" : glyphs === GLYPH_KINDS.length ? `All ${glyphs}` : glyphs}</output>
-        <button
-          type="button"
-          aria-label="More glyphs"
-          disabled={glyphs >= GLYPH_KINDS.length}
-          onClick={() => setGlyphs(Math.min(GLYPH_KINDS.length, glyphs + 1))}
-        >
-          +
-        </button>
+      <div className="mp-opt">
+        <h3 className="mp-label" title="Ends the game when a turn ends with a score this share of the average army's points">
+          Point goal
+        </h3>
+        <div className="mp-seg" role="radiogroup" aria-label="Point goal">
+          {POINT_GOALS.map((n) => (
+            <button
+              key={String(n)}
+              type="button"
+              role="radio"
+              aria-label={n === null ? "No point goal" : `Point goal ${n}%`}
+              aria-checked={pointGoal === n}
+              className={pointGoal === n ? "on" : ""}
+              onClick={() => setPointGoal(n)}
+            >
+              {n === null ? "None" : `${n}%`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mp-opt">
+        <h3 className="mp-label">Glyphs</h3>
+        <div className="mp-seg mp-stepper" role="group" aria-label="Glyphs">
+          <button type="button" aria-label="Fewer glyphs" disabled={glyphs <= 0} onClick={() => setGlyphs(Math.max(0, glyphs - 1))}>
+            −
+          </button>
+          <output aria-label="Glyphs on the battlefield">{glyphs === 0 ? "None" : glyphs === GLYPH_KINDS.length ? `All ${glyphs}` : glyphs}</output>
+          <button
+            type="button"
+            aria-label="More glyphs"
+            disabled={glyphs >= GLYPH_KINDS.length}
+            onClick={() => setGlyphs(Math.min(GLYPH_KINDS.length, glyphs + 1))}
+          >
+            +
+          </button>
+        </div>
       </div>
     </section>
   );
