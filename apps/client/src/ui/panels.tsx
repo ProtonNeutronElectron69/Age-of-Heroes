@@ -1,5 +1,6 @@
 import {
   BLUFF_TOKEN,
+  battleTally,
   livingUnitsOf,
   tokenIdsFor,
   tokensToPlace,
@@ -8,6 +9,7 @@ import {
   type GameEvent,
   type GameState,
   type PlayerId,
+  type RulesContext,
   type TokenAssignment,
   type TokenId,
 } from "@aoh/rules";
@@ -137,16 +139,25 @@ export function TokenPanel({
 // ---------------------------------------------------------------------------
 // Round and initiative bar
 
-export function RoundBar({ state, names }: { state: GameState; names: Names }) {
+/** Battle scoring: each player's points won and lost, rounded as their score is. */
+function battlePoints(state: GameState, ctx: RulesContext): Record<PlayerId, { won: number; lost: number }> | null {
+  if (state.config.scoring !== "battle") return null;
+  const tally = battleTally(state, ctx);
+  return Object.fromEntries(Object.entries(tally).map(([id, t]) => [id, { won: Math.round(t.won), lost: Math.round(t.lost) }]));
+}
+
+export function RoundBar({ state, ctx, names }: { state: GameState; ctx: RulesContext; names: Names }) {
   const view = viewFor(state, null);
   const order = state.initiative ?? state.players.filter((p) => !p.eliminated).map((p) => p.id);
   const active = state.active;
+  const points = useMemo(() => battlePoints(state, ctx), [state, ctx]);
   return (
     <div className="panel round-bar" aria-label="Round status">
       <span className="round-label">
         Round {state.round}
         {state.config.roundLimit ? ` of ${state.config.roundLimit}` : ""}
         {active ? `, turn ${active.token}` : ""}
+        {state.pointGoal !== undefined ? `, first to ${state.pointGoal}` : ""}
       </span>
       <ol className="initiative">
         {order.map((id) => {
@@ -156,6 +167,11 @@ export function RoundBar({ state, names }: { state: GameState; names: Names }) {
             <li key={id} className={`${active?.player === id ? "active" : ""} ${p.eliminated ? "out" : ""}`} style={{ "--player": p.color } as CSSProperties}>
               <span className="swatch" style={{ background: p.color }} />
               <span>{names.player(id)}</span>
+              {points?.[id] && (
+                <span className="score" aria-label={`${names.player(id)}'s score`} title={`Won ${points[id].won}, lost ${points[id].lost}`}>
+                  {points[id].won - points[id].lost}
+                </span>
+              )}
               <span className="revealed">
                 {tokenIdsFor(state, id).filter((t) => t !== BLUFF_TOKEN).map((t) => (
                   <span key={t} className={`mini-token ${shown[t] ? "shown" : ""}`} title={shown[t] ? names.unit(shown[t]!) : "Hidden"}>
@@ -363,29 +379,40 @@ export function HotKeys({ online }: { online: boolean }) {
 
 export function GameOver({
   state,
+  ctx,
   names,
   onNewGame,
   onClose,
 }: {
   state: GameState;
+  ctx: RulesContext;
   names: Names;
   onNewGame: () => void;
   onClose: () => void;
 }) {
   const result = state.result!;
   const winners = result.winners.map((w) => names.player(w));
-  const scoreLabel = "Points left";
+  const points = useMemo(() => battlePoints(state, ctx), [state, ctx]);
+  const scoreLabel = points ? "Score" : "Points left";
+  const why =
+    result.reason === "pointGoal"
+      ? `A score reached the point goal of ${state.pointGoal} in round ${state.round}.`
+      : result.reason === "roundLimit"
+        ? `The round limit was reached after round ${state.round}.`
+        : points
+          ? "Only one army is left. The best score wins."
+          : "Last army standing.";
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label="Game over">
       <div className="panel game-over">
         <h2>{winners.length === 0 ? "Nobody wins" : `${winners.join(" and ")} ${winners.length > 1 ? "share the win" : "wins"}!`}</h2>
-        <p className="muted">
-          {result.reason === "elimination" ? "Last army standing." : `The round limit was reached after round ${state.round}.`}
-        </p>
+        <p className="muted">{why}</p>
         <table className="scores">
           <thead>
             <tr>
               <th scope="col">Player</th>
+              {points && <th scope="col">Won</th>}
+              {points && <th scope="col">Lost</th>}
               <th scope="col">{scoreLabel}</th>
             </tr>
           </thead>
@@ -395,6 +422,8 @@ export function GameOver({
                 <td>
                   <span className="swatch" style={{ background: p.color }} /> {p.name}
                 </td>
+                {points && <td>{points[p.id]?.won ?? 0}</td>}
+                {points && <td>{points[p.id]?.lost ?? 0}</td>}
                 <td>{result.scores[p.id]}</td>
               </tr>
             ))}

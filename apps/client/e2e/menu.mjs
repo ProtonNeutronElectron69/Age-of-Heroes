@@ -130,6 +130,12 @@ try {
           fail(`${style}: no "${name}" choice`);
         }
       }
+      // How the game ends: the round limit and the point goal, none of either by default.
+      for (const [group, none] of [["Round limit", "No round limit"], ["Point goal", "No point goal"]]) {
+        const radios = page.getByRole("radiogroup", { name: group });
+        if ((await radios.count()) !== 1) fail(`${style}: no ${group} choice`);
+        if ((await radios.getByRole("radio", { name: none }).getAttribute("aria-checked")) !== "true") fail(`${style}: ${group} is not None by default`);
+      }
       await fits(page, `${style} at ${size}`);
       // Music on or off, its volume and the credits are on every style.
       const sound = page.locator(".menu-sound");

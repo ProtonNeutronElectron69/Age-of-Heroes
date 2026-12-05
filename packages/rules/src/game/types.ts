@@ -65,6 +65,21 @@ export interface FigureState {
    * single-hex figure, along its base for a larger one. See `facing.ts`.
    */
   facing?: number;
+  /**
+   * Battle scoring (`config.scoring`): the wounds each player has dealt the figure (null for no
+   * one: terrain, traps, its own side). Cleared when the figure is healed of every wound or brought back.
+   */
+  hurtBy?: Wounder[];
+  /** Battle scoring: who destroyed the figure, when it fell (null for no one). Its Life left unwounded is theirs. */
+  killedBy?: PlayerId | null;
+  /** Battle scoring: the player the figure was taken from by mind control, while another player holds it. */
+  takenFrom?: PlayerId;
+}
+
+/** Battle scoring: wounds dealt to one figure by one player (null for no one). */
+export interface Wounder {
+  readonly by: PlayerId | null;
+  wounds: number;
 }
 
 export interface UnitState {
@@ -208,12 +223,23 @@ export interface DeployState {
   index: number;
 }
 
-export type VictoryReason = "elimination" | "roundLimit";
+export type VictoryReason = "elimination" | "roundLimit" | "pointGoal";
+
+/**
+ * How a game is scored. "battle": every player starts at 0, gains the points of the enemy
+ * figures they destroy (shared by the wounds each player dealt) and loses a share of the points
+ * of their own figures that fall (see `Tuning.battleScore`). Left out by older games, which
+ * score the points still on the board.
+ */
+export type Scoring = "battle";
 
 export interface GameResult {
   readonly winners: PlayerId[];
   readonly reason: VictoryReason;
-  /** Points still on the board: each surviving figure is worth its share of its card's points. */
+  /**
+   * Battle scoring: points won for enemy figures destroyed, less points lost for figures fallen.
+   * Older games: the points still on the board, each surviving figure worth its share of its card's points.
+   */
   readonly scores: Record<PlayerId, number>;
 }
 
@@ -222,6 +248,13 @@ export interface GameConfig {
   readonly mapId: string;
   /** Game ends after this round; null means play until one army remains. */
   readonly roundLimit: number | null;
+  /**
+   * Battle scoring: the game ends when a turn ends with a player's score at or above this
+   * percentage of the average army's points (`GameState.pointGoal`). Left out for no goal.
+   */
+  readonly pointGoal?: number;
+  /** "battle": score points won less points lost. Left out by older games, which score the points left on the board. */
+  readonly scoring?: Scoring;
   /** Each player's points budget for the draft; null means no limit. */
   readonly budget: number | null;
   /** Every unit in an army must share the faction of its first pick. */
@@ -311,6 +344,8 @@ export interface GameState {
   deploy: DeployState | null;
   /** This round's secret token placements; null until the player places them. */
   tokens: Record<PlayerId, TokenAssignment | null>;
+  /** The score that wins (`config.pointGoal`), set as round 1 begins from the armies on the battlefield. */
+  pointGoal?: number;
   /** How many numbered tokens each player has (`tokenAllowance: "half"`), set as round 1 begins. */
   tokenCounts?: Record<PlayerId, number>;
   /**
@@ -335,7 +370,7 @@ export interface GameState {
    */
   pinned?: string[];
   /** Poisoned figures (Caustic Spores): each rolls at the end of its unit's next `turnsLeft` turns. */
-  poisoned?: { readonly figureId: string; turnsLeft: number; readonly woundOnOrBelow: number }[];
+  poisoned?: { readonly figureId: string; turnsLeft: number; readonly woundOnOrBelow: number; readonly by?: PlayerId }[];
   /** Once-a-game powers already used, as "ability:figureId" (Second Wind). */
   spent?: string[];
   /** Units whose Call to Arms has been used this round, as their unit ids. Cleared as a round begins. */
@@ -360,6 +395,8 @@ export interface GameSetup {
   /** Must match the board in the rules context. */
   readonly mapId: string;
   readonly roundLimit?: number | null;
+  /** Battle scoring: a score, as a percentage of the average army's points, that ends the game. */
+  readonly pointGoal?: number | null;
   /** In seat order (clockwise). 2 to 6 players. The map's layout picks each player's start zone. */
   readonly players: readonly PlayerSetup[];
   /** Skip the draft and use these armies (card ids per player). */
@@ -398,6 +435,8 @@ export interface GameSetup {
   readonly engagedSpecials?: boolean;
   /** New games see figures by their hit shapes; older ones leave it out and see tokens. */
   readonly hitZones?: HitZones;
+  /** New games score points won less points lost; older ones leave it out and score the points left on the board. */
+  readonly scoring?: Scoring;
 }
 
 export interface RulesContext {

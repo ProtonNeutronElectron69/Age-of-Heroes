@@ -19,7 +19,7 @@ import { faceFigure } from "./facing";
 import { curseTurnEnded, pickUpGlyphs, useGlyph } from "./glyphs";
 import { moveFigure } from "./movement";
 import { findUnit, isUnitAlive, tokenIdsFor, tokensToPlace } from "./queries";
-import { advance, checkGameOver, eliminate, maybeStartTurns, stepPointer } from "./rounds";
+import { advance, checkGameOver, checkPointGoal, eliminate, maybeStartTurns, stepPointer } from "./rounds";
 import {
   GLYPH_KINDS,
   type Command,
@@ -67,7 +67,12 @@ export const NEW_GAME_RULES = {
   engagedSpecials: true,
   // Line of sight sees each figure's body and gear, made from its model.
   hitZones: "models",
+  // Players score points won for enemy figures destroyed, less points lost for their own.
+  scoring: "battle",
 } as const satisfies Partial<GameSetup>;
+
+/** The largest point goal, as a percentage of the average army's points. */
+export const MAX_POINT_GOAL = 200;
 
 export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameState; events: GameEvent[] } {
   const n = setup.players.length;
@@ -88,12 +93,20 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
   if (budget !== null && (!Number.isInteger(budget) || budget < 1 || budget > MAX_BUDGET)) {
     throw new RulesError(`The points budget must be a whole number from 1 to ${MAX_BUDGET}`);
   }
+  const pointGoal = setup.pointGoal ?? null;
+  if (pointGoal !== null) {
+    if (!Number.isInteger(pointGoal) || pointGoal < 1 || pointGoal > MAX_POINT_GOAL) {
+      throw new RulesError(`The point goal must be a whole percentage from 1 to ${MAX_POINT_GOAL}`);
+    }
+    if (setup.scoring !== "battle") throw new RulesError("A point goal needs battle scoring");
+  }
   const state: GameState = {
     formatVersion: 1,
     config: {
       seed: setup.seed >>> 0,
       mapId: setup.mapId,
       roundLimit: setup.roundLimit ?? null,
+      ...(pointGoal !== null ? { pointGoal } : {}),
       budget,
       factionPure: setup.factionPure ?? false,
       draft: setup.draft ?? "snake",
@@ -110,6 +123,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),
       ...(setup.engagedSpecials ? { engagedSpecials: true } : {}),
       ...(setup.hitZones ? { hitZones: setup.hitZones } : {}),
+      ...(setup.scoring ? { scoring: setup.scoring } : {}),
     },
     rng: setup.seed >>> 0,
     round: 0,
@@ -335,6 +349,7 @@ function endTurn(state: GameState, player: PlayerId, events: GameEvent[], ctx: R
   const call = calledUnit(state, ctx);
   events.push({ type: "turnEnded", player, token, unitId });
   state.active = null;
+  if (checkPointGoal(state, events, ctx)) return;
   // Call to Arms: the chosen squad takes a turn straight away, then play moves on as it would have.
   if (call) {
     state.called = [...(state.called ?? []), unitId];

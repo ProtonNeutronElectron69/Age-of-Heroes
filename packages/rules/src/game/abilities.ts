@@ -6,7 +6,7 @@ import { isSquad } from "../schema";
 import { faceTowardsMiddle } from "./facing";
 import { figureSpots, placementSpots } from "./placement";
 import type { Occupant } from "./queries";
-import { woundFigure } from "./rounds";
+import { figureHealed, reviveFigure, woundFigure } from "./rounds";
 import type { FigureState, GameEvent, GameState, RulesContext, Step, UnitState } from "./types";
 
 /**
@@ -400,7 +400,12 @@ export function afterAttack(
   const spores = abilityOf(attacker.card, "caustic-spores");
   if (spores && hits > 0 && !defender.figure.destroyed) {
     const turns = param(spores, "turns", 2);
-    const entry = { figureId: defender.figure.id, turnsLeft: turns, woundOnOrBelow: param(spores, "woundOnOrBelow", 7) };
+    const entry = {
+      figureId: defender.figure.id,
+      turnsLeft: turns,
+      woundOnOrBelow: param(spores, "woundOnOrBelow", 7),
+      ...(state.config.scoring === "battle" ? { by: attacker.unit.owner } : {}),
+    };
     state.poisoned = [...(state.poisoned ?? []).filter((p) => p.figureId !== defender.figure.id), entry];
     events.push({
       type: "abilityUsed",
@@ -429,7 +434,7 @@ export function afterAttack(
           targetId: figure.id,
           detail: safe ? `${core.name}: ${card.name} shields itself` : `${core.name}: ${card.name} takes 1 wound`,
         });
-        if (!safe) woundFigure(state, unit, figure, param(core, "wounds", 1), card.life, "ability", events);
+        if (!safe) woundFigure(state, unit, figure, param(core, "wounds", 1), card.life, "ability", defender.unit.owner, events);
       }
     }
   }
@@ -450,8 +455,7 @@ export function afterAttack(
       success: roll >= needed,
     });
     if (roll >= needed) {
-      defender.figure.destroyed = false;
-      defender.figure.wounds = 0;
+      reviveFigure(defender.figure);
       defender.figure.position = { hex: fell.hex, elevation: fell.elevation, rotation: 0 };
       events.push({ type: "figureRevived", figureId: defender.figure.id, at: fell });
     }
@@ -462,6 +466,7 @@ export function afterAttack(
   if (reap && defender.figure.destroyed && !attacker.figure.destroyed && attacker.figure.wounds > 0) {
     const amount = Math.min(attacker.figure.wounds, param(reap, "heal", 1));
     attacker.figure.wounds -= amount;
+    figureHealed(attacker.figure);
     events.push({ type: "figureHealed", figureId: attacker.figure.id, amount, total: attacker.figure.wounds });
     events.push({
       type: "abilityUsed",
@@ -481,7 +486,7 @@ export function afterAttack(
       targetId: attacker.figure.id,
       detail: `${blade.name}: the attacker takes ${param(blade, "wounds", 1)} wound`,
     });
-    woundFigure(state, attacker.unit, attacker.figure, param(blade, "wounds", 1), attacker.card.life, "ability", events);
+    woundFigure(state, attacker.unit, attacker.figure, param(blade, "wounds", 1), attacker.card.life, "ability", defender.unit.owner, events);
   }
 
   // Salvage Protocol: a kill brings a fallen squadmate back.
@@ -491,8 +496,7 @@ export function afterAttack(
     if (fallen) {
       const spot = freeSpotNear(state, ctx, attacker.spots, attacker.card);
       if (spot) {
-        fallen.destroyed = false;
-        fallen.wounds = 0;
+        reviveFigure(fallen);
         fallen.position = { hex: spot.hex, elevation: spot.elevation, rotation: 0 };
         faceTowardsMiddle(state, fallen, attacker.card.footprint, ctx);
         events.push({ type: "figureRevived", figureId: fallen.id, at: spot });
@@ -573,6 +577,7 @@ export function endOfTurnAbilities(state: GameState, unitId: string, ctx: RulesC
     if (!patient) continue;
     const amount = Math.min(patient.figure.wounds, param(dressing, "heal", 1));
     patient.figure.wounds -= amount;
+    figureHealed(patient.figure);
     events.push({ type: "figureHealed", figureId: patient.figure.id, amount, total: patient.figure.wounds });
     events.push({
       type: "abilityUsed",
@@ -600,7 +605,7 @@ function poison(state: GameState, unit: UnitState, card: UnitCard, ctx: RulesCon
     const woundOn = entry.woundOnOrBelow;
     const hurt = roll <= woundOn;
     events.push({ type: "abilityRoll", ability: "caustic-spores", figureId: figure.id, targetId: figure.id, roll, needed: woundOn + 1, success: !hurt });
-    if (hurt) woundFigure(state, unit, figure, 1, card.life, "ability", events, ctx);
+    if (hurt) woundFigure(state, unit, figure, 1, card.life, "ability", entry.by ?? null, events, ctx);
   }
   state.poisoned = state.poisoned.filter((p) => p.turnsLeft > 0 && !unit.figures.some((f) => f.id === p.figureId && f.destroyed));
   if (state.poisoned.length === 0) delete state.poisoned;
@@ -612,6 +617,7 @@ function heal(figure: FigureState, amount: number, ability: Ability, by: string,
   const n = Math.min(figure.wounds, amount);
   if (n <= 0) return;
   figure.wounds -= n;
+  figureHealed(figure);
   events.push({ type: "figureHealed", figureId: figure.id, amount: n, total: figure.wounds });
   events.push({
     type: "abilityUsed",
@@ -676,8 +682,7 @@ function reassemble(state: GameState, unit: UnitState, card: UnitCard, ctx: Rule
   const around = living.flatMap((f) => figureSpots(f, card.footprint, card.height, ctx));
   const spot = freeSpotNear(state, ctx, around, card);
   if (!spot) return;
-  fallen.destroyed = false;
-  fallen.wounds = 0;
+  reviveFigure(fallen);
   fallen.position = { hex: spot.hex, elevation: spot.elevation, rotation: 0 };
   faceTowardsMiddle(state, fallen, card.footprint, ctx);
   events.push({ type: "figureRevived", figureId: fallen.id, at: spot });
@@ -704,8 +709,7 @@ function spawnPool(state: GameState, unit: UnitState, card: UnitCard, ctx: Rules
     const spot = roll >= needed ? freeSpotNear(state, ctx, spots, card) : null;
     events.push({ type: "abilityRoll", ability: ability.id, figureId: roller.id, targetId: fallen.id, roll, needed, success: roll >= needed });
     if (!spot) continue;
-    fallen.destroyed = false;
-    fallen.wounds = 0;
+    reviveFigure(fallen);
     fallen.position = { hex: spot.hex, elevation: spot.elevation, rotation: 0 };
     faceTowardsMiddle(state, fallen, card.footprint, ctx);
     events.push({ type: "figureRevived", figureId: fallen.id, at: spot });
@@ -740,7 +744,7 @@ export function trampleRoll(
     targetId: victim.figure.id,
     detail: safe ? `${ability.name}: dodged` : `${ability.name}: trampled for 1 wound`,
   });
-  if (!safe) woundFigure(state, victim.unit, victim.figure, 1, card.life, "ability", events);
+  if (!safe) woundFigure(state, victim.unit, victim.figure, 1, card.life, "ability", mover.unit.owner, events);
 }
 
 // ---------------------------------------------------------------------------

@@ -22,7 +22,20 @@ export interface Tuning {
   readonly glyphs?: GlyphTuning;
   /** Hit zones: the least share of a target's body the attacker must see, from 0 to 1 (default 0.2). */
   readonly sightShare?: number;
+  /** Battle scoring (defaults in `DEFAULT_BATTLE_SCORE`). */
+  readonly battleScore?: BattleScoreTuning;
 }
+
+export interface BattleScoreTuning {
+  /** What a player gains for each point of enemy figures they destroy. */
+  readonly kill: number;
+  /** What a player loses for each point of their own figures that fall. */
+  readonly loss: number;
+  /** The point goals offered at setup, as percentages of the average army's points. */
+  readonly goals: readonly number[];
+}
+
+export const DEFAULT_BATTLE_SCORE: BattleScoreTuning = { kill: 1, loss: 0.8, goals: [25, 50, 75] };
 
 export interface GlyphTuning {
   /** What each stat glyph adds while its card lives. Initiative is added to its player's initiative rolls. */
@@ -50,4 +63,5 @@ export const DEFAULT_TUNING: Tuning = {
   grownZoneSize: 40,
   glyphs: DEFAULT_GLYPHS,
   sightShare: 0.2,
+  battleScore: DEFAULT_BATTLE_SCORE,
 };

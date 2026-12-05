@@ -9,6 +9,7 @@ Age of Heroes is a turn-based tactics game for 2 to 6 players. Each player comma
 In short:
 - Each unit card has Life, Move, Range, Attack, Defense, Points, traits and abilities.
 - Armies are drafted within a points budget: a snake draft on one device, an open draft online.
+- Players score points for enemy figures they destroy and lose 0.8 of the points of their own that fall; the best score wins when one army is left, at the round limit or at the point goal.
 - Higher ground gives combat bonuses, long drops cause falling damage, and a figure cannot climb a single step taller than its Height.
 - Line of sight is a strict 3D check, and other figures block it. The attacker must see at least a fifth of the target's body; shields and weapons block the view but cannot be hit.
 - Figures next to enemies are engaged and draw passing strikes when they leave, or when they keep moving beside them after one free step (zone of control).
@@ -162,6 +163,7 @@ Game options:
 - **Army points**: a points budget per player (default 1000; the menu offers 500, 750, 1000 and 1500), any whole number from 50 to 9999, or **no limit**. With no limit, players draft until they choose to stop or their start zone is full.
 - **Faction-pure mode** (optional): every unit in an army must share the faction of that player's first pick. There is no extra reward; it is a theme restriction. **Assumption.**
 - **Round limit**: none (the default), or a number of rounds.
+- **Point goal**: none (the default), or 25%, 50% or 75% of the average army's points *(tunable)*. With neither a round limit nor a point goal, the game goes on until only one army is left (see Winning).
 - **Glyphs**: how many glyphs are scattered on the battlefield, from none to all 11 (default 4; see Glyphs).
 
 ### Drafting
@@ -447,14 +449,31 @@ Every squad has 1 special ability and every hero has 2; Flying comes on top and 
 - Pin: Sticky Bile (Ulshae, Brood Tender).
 - Pack Hunt: Swarm Bite (Fen Leapers).
 
-A figure taken by mind control scores its share of its card's points for its new owner.
+A figure taken by mind control counts as taken from its first owner for battle scoring (see Winning).
 
 ## 12. Winning
 
-- **Elimination**: when a player has no figures left, they are out. The last player with figures on the battlefield wins.
-- **Round limit** (optional): when the last round ends, the player with the highest score wins. Ties share the win.
-  - Score: the points of every figure still on the battlefield. Each squad figure is worth its share of the card's points (for example 2 of 3 figures left scores 2/3 of the points, rounded down).
-- A player may **concede** at any time. They are out of the game and their remaining turns are skipped.
+### Score
+New games score **points won less points lost**. Games saved before this rule leave it out and score the points still on the battlefield (see the end of this section).
+- Every player starts at **0**. Each figure is worth its card's points shared among the card's figures (a 3-figure squad of 60 points: 20 each; a hero: its card's points).
+- **Points won**: destroying an enemy figure wins its worth, shared among the players who brought it down by the wounds each dealt it. Only wounds up to its Life count, so a killing blow's extra wounds win nothing more. Life it still had when it was destroyed outright (lava, Constrict, the Glyph of Doom) goes to whoever destroyed it: the player who shoved, pulled or threw it into lava, for example, and no one if it walked in. Wounds from no one (terrain, falls it made itself, traps) and from its own side win nothing.
+- **Points lost**: each of a player's own figures that falls costs them **0.8** of its worth *(tunable)*, so an even trade still gains a little, while a careless loss still hurts. A unit that had no room to deploy never fell and costs nothing.
+- **Who dealt a wound**: an attack, a special action or a power is its figure's player's; a passing strike is the striking enemy's; a fall or lava after a forced move (Shove, Grapple Line, Hurl) is the player who moved it; Answering Blade, Volatile Core and Trample are the player whose figure has the ability; poison is the poisoner's; the Glyph of Blight is the player who used it. Swamp, falls the figure made itself, lava it walked into, the Pit and the Glyph of Doom are no one's.
+- **Revival undoes it**: a figure that comes back (Reboot, Reassemble, Spawning Pool, Salvage Protocol, Bonecall, the Glyph of Resurrection) undoes the points its fall won and lost. If it falls again, only the wounds dealt to it since it came back count.
+- **Healing**: a figure healed of every wound starts afresh, so the wounds dealt to it before win nothing. A figure healed of only some keeps them, and they share its worth with later wounds.
+- **Mind control**: a figure taken by mind control costs the player it was taken from 0.8 of its worth and wins the taker its worth, for as long as the taker holds it. If it falls later, it is scored as the taker's figure.
+- Scores are shown in whole points: points won and points lost are each rounded, and the score is the difference.
+
+### The end
+- **Elimination**: when a player has no figures left, they are out. When at most one player still has figures on the battlefield, the game ends.
+- **Round limit** (optional): the game ends when the last round ends.
+- **Point goal** (optional): the game ends when a turn ends with any player who has not conceded at or above the goal. The goal is the chosen share of the average army's points, worked out as the first round begins from the units on the battlefield, rounded up. It is checked only as a turn ends, so a revival at the end of a turn counts first.
+- However the game ends, the **best score wins**. A player who is out keeps their score and can still win; a player who conceded cannot. Ties share the win.
+- A player may **concede** at any time. They are out of the game, their remaining turns are skipped, and they cannot win.
+- **Point goals** *(tunable)*: in a 2-player game, 25% is about a leader at mid-game (60% of the enemy destroyed for 40% lost), 50% a clear win, and 75% needs a near-total win; it is meant for 3 or more players, who have more armies to score from.
+
+### Older games
+Games saved before battle scoring score the points still on the battlefield: each surviving squad figure is worth its share of the card's points (for example 2 of 3 figures left scores 2/3 of the points, rounded down), and a figure taken by mind control scores its share for its new owner. Elimination's last player standing wins; at the round limit the player with the highest score wins.
 
 ## 13. Point costs
 

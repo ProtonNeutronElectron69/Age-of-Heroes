@@ -3,6 +3,7 @@ import {
   Rng,
   applyCommand,
   attackTargets,
+  battleTally,
   createGame,
   figureSpots,
   hexDistance,
@@ -161,14 +162,38 @@ function checkInvariants(state: GameState): void {
       expect(f.wounds).toBeLessThan(card.life);
     }
   }
+  if (state.config.scoring === "battle") {
+    // Battle scoring: no more is won than the fallen (and taken) figures are worth, and each costs its owner 0.8 of it.
+    let worth = 0;
+    let lost = 0;
+    for (const unit of state.units) {
+      const card = ctx.cards.get(unit.cardId)!;
+      const each = card.points / card.figureCount;
+      for (const f of unit.figures) {
+        const fell = f.destroyed && f.killedBy !== undefined ? 1 : 0;
+        const taken = f.takenFrom !== undefined ? 1 : 0;
+        worth += each * (fell + taken);
+        lost += 0.8 * each * (fell + taken);
+      }
+    }
+    const tally = Object.values(battleTally(state, ctx));
+    expect(tally.reduce((sum, t) => sum + t.won, 0)).toBeLessThanOrEqual(worth + 1e-6);
+    expect(tally.reduce((sum, t) => sum + t.lost, 0)).toBeCloseTo(lost, 6);
+  }
 }
 
-/** `online`: the online game's rules, an open draft and initiative rolled by each player. `hitZones`: line of sight by hit shapes. */
-function playRandomGame(seed: number, players: number, budget: number, online = false, hitZones = false) {
+/**
+ * `online`: the online game's rules, an open draft and initiative rolled by each player. `hitZones`: line of sight by
+ * hit shapes. `pointGoal`: battle scoring with that goal (0 for none, playing on to the last army).
+ */
+function playRandomGame(seed: number, players: number, budget: number, online = false, hitZones = false, pointGoal?: number) {
+  const battle = pointGoal !== undefined;
   const setup: GameSetup = {
     seed,
     mapId: map.id,
-    roundLimit: 12,
+    // Battle-scored games without a goal play on until one army is left.
+    roundLimit: battle && !pointGoal ? null : 12,
+    ...(battle ? { scoring: "battle" as const, ...(pointGoal ? { pointGoal } : {}) } : {}),
     budget,
     players: Array.from({ length: players }, (_, i) => ({ id: `p${i + 1}`, name: `P${i + 1}`, color: "#fff" })),
     ...(online ? { draft: "open" as const, initiative: "players" as const } : {}),
@@ -216,7 +241,7 @@ function playRandomGame(seed: number, players: number, budget: number, online = 
 }
 
 describe("random games on the Proving Grounds", () => {
-  const games: readonly (readonly [number, number, number, boolean, boolean?])[] = [
+  const games: readonly (readonly [number, number, number, boolean, boolean?, number?])[] = [
     [1, 2, 250, false],
     [2, 3, 250, false],
     [3, 4, 250, false],
@@ -229,11 +254,15 @@ describe("random games on the Proving Grounds", () => {
     [10, 4, 250, true],
     [12, 2, 400, false, true],
     [13, 4, 400, true, true],
+    [14, 2, 400, false, true, 0],
+    [15, 3, 400, false, true, 25],
+    [16, 4, 250, true, true, 50],
   ];
-  for (const [seed, players, budget, online, shaped = false] of games) {
-    const rules = `${online ? ", online rules" : ""}${shaped ? ", hit zones" : ""}`;
+  for (const [seed, players, budget, online, shaped = false, goal] of games) {
+    const scored = goal === undefined ? "" : goal ? `, battle scoring to ${goal}%` : ", battle scoring";
+    const rules = `${online ? ", online rules" : ""}${shaped ? ", hit zones" : ""}${scored}`;
     it(`seed ${seed}, ${players} players, ${budget} points${rules}: stays legal to the end and replays exactly`, () => {
-      const game = playRandomGame(seed, players, budget, online, shaped);
+      const game = playRandomGame(seed, players, budget, online, shaped, goal);
       expect(game.state.phase).toBe("gameOver");
       expect(game.moves).toBeGreaterThan(0);
       expect(game.attacks).toBeGreaterThan(0);

@@ -248,6 +248,25 @@ describe("rooms", () => {
     for (const c of [lonely, host.client, others[0]!.client]) await c.close();
   });
 
+  it("starts a battle-scored game with the room's point goal", async () => {
+    const host = await Client.connect();
+    const welcome = host.next("welcome");
+    host.send({ t: "create", name: "Ana", settings: settings({ roundLimit: null, pointGoal: 35 }) });
+    const { code } = await welcome;
+    const guest = await Client.connect();
+    const joined = guest.next("welcome");
+    guest.send({ t: "join", code, name: "Ben" });
+    await joined;
+    const info = await host.seen("room", (m) => m.room.members.length === 2);
+    expect(info.room).toMatchObject({ roundLimit: null, pointGoal: 35 });
+    const started = host.next("game");
+    host.send({ t: "start" });
+    const { view } = (await started) as GameMessage;
+    expect(view.config).toMatchObject({ roundLimit: null, pointGoal: 35, scoring: "battle" });
+    await host.close();
+    await guest.close();
+  });
+
   it("refuses bad requests with readable errors", async () => {
     const c = await Client.connect();
     let e = c.next("error");

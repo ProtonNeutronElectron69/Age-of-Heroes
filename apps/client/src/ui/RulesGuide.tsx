@@ -92,6 +92,10 @@ const GATE = SCENERY_TABLE.get("castle-gate");
 const CASTLE_HEIGHT = SCENERY_TABLE.get("castle-wall")?.height ?? 10;
 const LOW_WALL = SCENERY_TABLE.get("low-wall");
 const SIGHT_SHARE = Math.round((TUNING.sightShare ?? 0.2) * 100);
+/** Battle scoring: what a point of fallen figures costs its owner, and the point goals offered. */
+const LOSS = TUNING.battleScore?.loss ?? 0.8;
+const GOALS = TUNING.battleScore?.goals ?? [];
+const percents = (list: readonly number[]) => list.map((n) => `${n}%`).join(", ").replace(/, ([^,]*)$/, " or $1");
 const dice = (n: number) => `${n} ${n === 1 ? "die" : "dice"}`;
 
 const EXAMPLE = CARD_CATALOG.get("marisol-vance") ?? CARDS[0]!;
@@ -153,7 +157,7 @@ function QuickStart() {
   return (
     <>
       <p className="rg-lead">
-        Age of Heroes is a turn-based tactics game for 2 to 6 players. Each player leads an army of heroes and squads across a 3D battlefield of stacked hexes. The last army with figures on the battlefield wins.
+        Age of Heroes is a turn-based tactics game for 2 to 6 players. Each player leads an army of heroes and squads across a 3D battlefield of stacked hexes. Destroying enemy figures scores points and losing your own costs some; the best score wins when the game ends.
       </p>
       <h3>Your first game</h3>
       <Steps>
@@ -215,7 +219,11 @@ function Setup() {
           <b>Army points:</b> each player's budget for the draft (500, 750, 1000 or 1500, any other number, or no limit).
         </li>
         <li>
-          <b>Round limit:</b> none, or a number of rounds; then the most points left on the battlefield wins.
+          <b>Round limit:</b> none, or a number of rounds; then the best score wins (see Winning).
+        </li>
+        <li>
+          <b>Point goal:</b> none, or a score ({percents(GOALS)} of the average army's points) that wins as soon as a turn ends with a player on it or above.
+          With neither, the game goes on until only one army is left.
         </li>
         <li>
           <b>Glyphs:</b> how many magic tiles lie face down on the battlefield (see The battlefield).
@@ -476,15 +484,38 @@ function Battlefield() {
 function Winning() {
   return (
     <>
+      <h3>Score</h3>
       <ul>
         <li>
-          <b>Last army standing:</b> a player with no figures left is out. The last player with figures on the battlefield wins.
+          Everyone starts at 0. Each figure is worth its card's points, shared among its figures (a 3-figure squad of 60 points: 20 each).
         </li>
         <li>
-          <b>Round limit:</b> when the last round ends, the player with the most points still on the battlefield wins. A squad scores its share for the figures left (2 of 3 figures score two thirds). Ties share the win.
+          <b>Destroying</b> an enemy figure wins its worth, shared by the wounds each player dealt it. Life it still had when destroyed outright (lava after a shove, a crushing grip) goes to whoever did it. Wounds from terrain, traps or its own side win nothing.
         </li>
         <li>
-          <b>Conceding:</b> a player may quit at any time and is out. Online, leaving a game concedes; a dropped connection does not.
+          <b>Losing</b> one of your own figures costs {LOSS} of its worth, so an even trade still gains a little.
+        </li>
+        <li>
+          A figure that <b>comes back</b> (a revival or the Glyph of Resurrection) undoes the points its fall won and lost. One healed of every wound starts afresh.
+        </li>
+        <li>
+          A figure taken by <b>mind control</b> wins its worth for the taker and costs its first owner {LOSS} of it.
+        </li>
+      </ul>
+      <h3>The end</h3>
+      <ul>
+        <li>
+          <b>Last army standing:</b> a player with no figures left is out. When only one army is left the game ends, and the best score wins, even if it belongs to a player who is out.
+        </li>
+        <li>
+          <b>Round limit:</b> when the last round ends, the best score wins.
+        </li>
+        <li>
+          <b>Point goal:</b> when a turn ends with a score at the goal or above, the best score wins.
+        </li>
+        <li>Ties share the win. Games saved before scoring changed still score the points left on the battlefield.</li>
+        <li>
+          <b>Conceding:</b> a player may quit at any time; they are out and cannot win. Online, leaving a game concedes; a dropped connection does not.
         </li>
       </ul>
     </>

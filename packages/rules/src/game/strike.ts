@@ -199,8 +199,9 @@ export function resolve(
     ...(ability ? { ability } : {}),
   });
   const life = statsOf(defender.card).life;
-  if (bearer) woundFigure(state, bearer.unit, bearer.figure, 1, statsOf(bearer.card).life, "attack", events, ctx);
-  woundFigure(state, defender.unit, defender.figure, wounds, life, "attack", events, ctx);
+  const by = attacker.unit.owner;
+  if (bearer) woundFigure(state, bearer.unit, bearer.figure, 1, statsOf(bearer.card).life, "attack", by, events, ctx);
+  woundFigure(state, defender.unit, defender.figure, wounds, life, "attack", by, events, ctx);
   afterAttack(state, ctx, rng, attacker, defender, distance, roll.hits, roll.blocks, wounds, events);
 
   // Last Stand: a destroyed figure strikes back at its attacker as it falls.
