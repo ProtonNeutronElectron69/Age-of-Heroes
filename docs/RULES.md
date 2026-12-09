@@ -28,7 +28,7 @@ Left panel (identity and synergy tags):
   - *Unique Squad*: a named group of figures. At most one copy in a game.
   - *Common Squad*: a generic group of figures. Can be drafted more than once.
 - **Species**, **Class**, **Personality**: tags that abilities can refer to, for example "all friendly Disciplined units get +1 Defense".
-- **Size and Height**: a category (Small, Medium, Large, Huge) and a number (for example Medium 5, Huge 9). Height is the figure's height in terrain levels. It limits climbing, sets falling thresholds, determines how tall the figure's token is for line of sight, and decides engagement across height differences. Size decides immunity to some abilities (for example, a Small figure cannot pick up and throw a Huge one).
+- **Size and Height**: a category (Small, Medium, Large, Huge) and a number (for example Medium 5, Huge 9). Height is the figure's height in terrain levels. It limits climbing, sets falling thresholds, sets the height of its eye for line of sight (and, in games saved before hit zones, how tall the token is that others see), and decides engagement across height differences. Size decides immunity to some abilities (for example, a Small figure cannot pick up and throw a Huge one).
 - **Footprint**: the hexes the figure occupies: 1 hex, 2x1, 3x1 or 2x2.
 
 Right panel (stats):
