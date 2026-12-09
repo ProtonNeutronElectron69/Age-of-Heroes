@@ -4,17 +4,14 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 892 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #107 (battle scoring).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 915 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #110 (undo, turn timer and the log).
 
 ## Next
 
 Planned, in no set order; each starts when the owner asks:
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The map picker lists any number of maps, so a new one needs only its menu picture.
 - **Further content drops:** units, factions and abilities.
-- **Undo in hot-seat.** Take back the last action by replaying every command but the last (`replayGame`). Allow it only up to the last die roll or anything else a player could not see before (initiative, tokens placed in secret); otherwise a player could undo an attack and try another action to see a different roll. Online games leave it out, or ask the other players first.
-- **Battle log.** A panel that lists what happened in plain words ("Archer attacks Knight: 3 hits, 1 block, 2 wounds"), written from the events the rules already return. Clicking a line moves the camera to where it happened. Online, it shows only what the player's view holds.
 - **After-game summary.** A screen after the victory screen: each player's score through the game, the wounds and points each unit dealt, the most valuable unit, and the luckiest and unluckiest rolls. Battle scoring already records who dealt each wound; older saves without it show what they can.
-- **Turn timer and quick chat online.** A turn time chosen in the lobby (off by default). When a turn runs out it must end through a game command, so it is saved and replayed; the timer itself stays on the server. Quick chat is a short list of fixed phrases, sent like pings: a protocol message, rate-limited, never saved or replayed.
 - **More battle effects at High quality:** arrows and bolts that fly to their target, dust when a figure lands from a fall, a short fade when a figure is destroyed before it goes back to its card, and footprints in snow. Each reads `useGraphics()`, is off at Low and in the classic look, and wakes the board only while it runs (CLAUDE.md, Drawing).
 - **A moving menu background.** The camera circles slowly over a premade map chosen at random, behind every menu style. It runs as a decorative loop (`useLoop`), stays still under reduced motion, and must not slow the menu at Low.
 - **A random map generator.** Make a new map in the game from a few choices (size, number of players, how much water, forest, hills and so on) and a seed, so the same seed gives the same map. Start zones are placed fairly (by symmetry, or checked for equal distance to the middle), the map passes `buildBoard`'s checks, and it can be played at once or opened in the map editor to change and save. A save already holds its whole map, so generated maps replay like any other.
@@ -34,6 +31,7 @@ Considered and closed as not needed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Undo, turn timer and the log (#110): three undos per player a game take back moves (not attacks) during a turn; an optional turn timer (5, 10 or 15 minutes) ends a turn when it runs out, hot-seat and online; the log has round headings, player colours, a filter, lines that show where they happened, and a resizable drawer.
 - Battle scoring (#107): every player starts at 0, wins a figure's points for destroying it (shared by the wounds each player dealt) and loses 0.8 of them for each of their own that falls; a revival undoes both. A point goal (25%, 50% or 75% of the average army) joins the round limit; with neither, the game goes on until one army is left, and the best score wins however it ends.
 - How to play (#105): a rules guide in ten short sections (with an example unit card, its parts numbered), opened from a main menu choice and from a round "?" in the corner of the menu, the lobby, the draft and the play screen.
 - Stonecrag Keep (#104): a 4-player map with a walled keep set into a mountain, the first premade map with castle walls, a gate and ladders.
@@ -45,7 +43,7 @@ Newest first; each has its section in [HISTORY.md](HISTORY.md).
 ## Worth knowing before the next change
 
 - **Replays.** A save holds its map but only the ids of its cards, so a change to a card's stats or abilities changes how older saves replay; say so in the pull request. Games saved before #92 (Life, Range and costs) or with facing before #69 may not replay exactly.
-- **Rule options.** New rules are optional fields of the setup (see [CLAUDE.md](../CLAUDE.md)): every new game takes the shared `NEW_GAME_RULES` (twelve options, the latest `scoring`), plus `glyphs` and the chosen end conditions (`roundLimit`, `pointGoal`), and online games `draft` and `initiative`. A save without an option keeps the older rule.
+- **Rule options.** New rules are optional fields of the setup (see [CLAUDE.md](../CLAUDE.md)): every new game takes the shared `NEW_GAME_RULES` (thirteen options, the latest `undos`), plus `glyphs`, the chosen end conditions (`roundLimit`, `pointGoal`) and the `turnTimer`, and online games `draft` and `initiative`. A save without an option keeps the older rule.
 - **Battle scoring** reads who dealt each wound: every new way to wound or destroy a figure must pass the player who did it (`by`), every revival go through `reviveFigure` and every heal call `figureHealed` (CLAUDE.md, Engine rules).
 - **Shows never change the game.** The dice show only shows rolls the rules have made; its throws are seeded from the roll, so changing the simulation never changes a game.
 - **Design pages.** `?cards`, `?models` and `?dice` in the address are the quickest way to look at cards, models and the dice show.

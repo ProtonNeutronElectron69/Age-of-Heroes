@@ -1,6 +1,6 @@
 // Plays a complete 2-player game through the real UI in headless Chromium.
 // The one-off checks (dragging, H, the hover card, eye view, the camera
-// following, the dice) are made in the first round or two; after that the test
+// following, the dice, Undo, the turn timer, the log's lines, filter and grip) are made in the first round or two; after that the test
 // ends each turn at once until the round limit ends the game. The rules tests
 // cover playing many turns.
 // Usage: node e2e/full-game.mjs   (serves the build in apps/client/dist)
@@ -354,6 +354,10 @@ let dragged = false;
 let jumpChecked = false;
 let tipChecked = false;
 let previewChecked = false;
+/** A move was taken back with Undo. */
+let undoChecked = false;
+/** The log's lines were clicked, filtered and resized. */
+let logChecked = false;
 
 /** Middle-clicks a point on the board and returns the hex tooltip's text, then closes it with Escape. */
 async function hexTipAt(x, y) {
@@ -373,6 +377,8 @@ try {
   await page.getByLabel("Points per player").fill(String(POINTS));
   await page.getByLabel("Points per player").blur();
   await page.getByRole("radio", { name: `${ROUNDS} rounds` }).click();
+  // A turn timer long enough never to end a turn of this test.
+  await page.getByRole("radio", { name: "15 minutes a turn" }).click();
   await shot("1-setup");
   // Glyphs: four at first; the stepper goes up to all eleven and back.
   const glyphCount = page.getByLabel("Glyphs on the battlefield");
@@ -512,7 +518,7 @@ try {
   let roundSeen = "";
   /** Every one-off check is done: from here on, turns are ended at once. */
   const checksDone = () =>
-    dragged && jumpChecked && tipChecked && previewChecked && followChecked && hoverChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
+    dragged && jumpChecked && tipChecked && previewChecked && undoChecked && logChecked && followChecked && hoverChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
   for (let step = 0; step < 2000; step++) {
     if (await page.getByRole("dialog", { name: "Game over" }).count()) break;
     // The dice show covers the board: deal with it before anything else.
@@ -558,6 +564,40 @@ try {
       if (await page.locator(".log-lines").isVisible()) fail("The log is still showing under the Glyphs tab");
       await page.getByRole("tab", { name: "Log" }).click();
       await page.locator(".log-lines").waitFor();
+      // The turn timer counts down from 15 minutes.
+      const clock = (await turn.getByRole("timer").innerText()).trim();
+      if (!/^1[45]:\d\d$/.test(clock)) fail(`The turn timer reads "${clock}" at the start of a turn`);
+    }
+    // Once, after the checks of the camera following the acting figure (a click on the log moves the camera
+    // away): a line of the log turns the camera to where it happened; the filter shows only moves; the
+    // drawer's grip makes it larger, and a double click puts it back.
+    if (!logChecked && followChecked && hoverChecked) {
+      logChecked = true;
+      await steadyCamera();
+      const before = await page.evaluate(() => JSON.stringify(window.__aoh.project(0, 0, 0)));
+      const lines = page.locator(".log-lines .log-jump");
+      if ((await lines.count()) === 0) fail("No line of the log shows where it happened");
+      await lines.first().click();
+      await steadyCamera();
+      if ((await page.evaluate(() => JSON.stringify(window.__aoh.project(0, 0, 0)))) === before) fail("Clicking a line of the log did not move the camera");
+      await page.getByRole("radiogroup", { name: "Show in the log" }).getByRole("radio", { name: "Moves" }).click();
+      const shown = await page.locator(".log-lines li:not(.log-round)").allInnerTexts();
+      const stray = shown.filter((t) => !/deploys|moves|takes back|slides|rolls/.test(t));
+      if (shown.length === 0 || stray.length > 0) fail(`The Moves filter shows: ${JSON.stringify(stray.length ? stray : shown)}`);
+      await page.getByRole("radiogroup", { name: "Show in the log" }).getByRole("radio", { name: "All" }).click();
+      const drawer = page.locator(".ledger-drawer");
+      const was = await drawer.boundingBox();
+      const grip = await page.getByRole("separator", { name: "Resize the drawer" }).boundingBox();
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x + 120, grip.y - 60, { steps: 4 });
+      await page.mouse.up();
+      const grown = await drawer.boundingBox();
+      if (grown.width < was.width + 100 || grown.height < was.height + 40) fail(`Dragging the grip did not resize the drawer: ${JSON.stringify(was)} to ${JSON.stringify(grown)}`);
+      await buttonsOnScreen("With the drawer made larger");
+      await page.getByRole("separator", { name: "Resize the drawer" }).dblclick();
+      const back = await drawer.boundingBox();
+      if (Math.abs(back.width - was.width) > 1) fail(`A double click did not put the drawer back: ${JSON.stringify(back)}`);
     }
     const key = await turn.locator(".turn-banner").innerText();
     const round = await page.locator(".round-label").innerText();
@@ -799,6 +839,25 @@ try {
           await checkTurning();
           // The same figure, still chosen with movement left, moves on: the second piece of its move.
           if (!splitChecked && after.selected === ui.selected && after.moves.length > 0) await secondPiece(after);
+          // Once a game (after the move in pieces): Undo takes the move back, leaving the figure where it
+          // was, and one undo fewer. A move that rolled dice cannot be taken back; a later one is tried.
+          else if (!undoChecked && splitChecked) {
+            const undo = turn.getByRole("button", { name: /^Undo/ });
+            if (await undo.isEnabled()) {
+              const label = await undo.innerText();
+              await undo.click();
+              await page.locator(".log-lines li", { hasText: "takes back" }).waitFor();
+              const went = await page
+                .waitForFunction(({ id, at }) => window.__aohUi?.selected === id && JSON.stringify(window.__aohUi.selectedAt) === at, { id: ui.selected, at: JSON.stringify(ui.selectedAt) }, { timeout: 5000 })
+                .then(() => true, () => false);
+              if (!went) {
+                const back = await page.evaluate(() => window.__aohUi);
+                fail(`Undo left ${back.selected} at ${JSON.stringify(back.selectedAt)}, not ${ui.selected} at ${JSON.stringify(ui.selectedAt)}`);
+              }
+              if ((await undo.innerText()) === label) fail(`Undo did not use up an undo: it still reads ${label}`);
+              undoChecked = true;
+            }
+          }
           break;
         }
       }
@@ -886,6 +945,8 @@ try {
   if (!introChecked || !woundsChecked) fail("No attack intro or wound number was seen");
   if (squadMoves > 0 && cycled === 0) fail("Squads never moved on to their next figure after a move");
   if (!splitChecked) fail("No figure moved in two pieces");
+  if (!undoChecked) fail("No move was taken back with Undo");
+  if (!logChecked) fail("The log's lines, filter and grip were never tried");
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
   console.log(`Full game played: ${moves} moves, ${attacks} attacks. Result: ${heading}`);
 } catch (err) {

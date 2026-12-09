@@ -181,6 +181,21 @@ export interface ActiveTurn {
    * a slip on ice); `offBonus` when it left terrain that gives a bonus for staying on it.
    */
   moves?: Record<string, MoveRecord>;
+  /**
+   * Games with undos (`config.undos`): the moves that can still be taken back, oldest first, each
+   * with the whole game as it was just before it. A move that rolled dice or did more than move
+   * figures cannot be taken back, and nor can any move before an attack, a power or a used glyph,
+   * so those clear the list. Never sent to players: views keep only `undoable`.
+   */
+  undo?: UndoPoint[];
+  /** How many moves can be taken back now (the length of `undo`). */
+  undoable?: number;
+}
+
+/** A move that can be taken back: the figure that moved, and the game as it was before. */
+export interface UndoPoint {
+  readonly figureId: string;
+  readonly before: GameState;
 }
 
 export interface MoveRecord {
@@ -321,6 +336,13 @@ export interface GameConfig {
    * weapons, shields and flight stands only block the view. Left out by older games, which use tokens.
    */
   readonly hitZones?: HitZones;
+  /** How many moves each player may take back in the game (see `ActiveTurn.undo`). Left out by older games, which have none. */
+  readonly undos?: number;
+  /**
+   * A turn's time limit in minutes. The rules do not keep time: when it runs out, the screen
+   * (hot-seat) or the server (online) ends the turn with `endTurn` and `timedOut`. Left out for none.
+   */
+  readonly turnTimer?: number;
 }
 
 export type HitZones = "models";
@@ -382,6 +404,8 @@ export interface GameState {
   glyphs?: GlyphState;
   /** Wounds on each castle gate that has been attacked, by its scenery id. A gate broken by its Life is open. */
   gates?: Record<string, number>;
+  /** Games with undos: how many moves each player may still take back this game. */
+  undosLeft?: Record<PlayerId, number>;
 }
 
 export interface PlayerSetup {
@@ -437,6 +461,10 @@ export interface GameSetup {
   readonly hitZones?: HitZones;
   /** New games score points won less points lost; older ones leave it out and score the points left on the board. */
   readonly scoring?: Scoring;
+  /** New games let each player take back this many moves; older ones leave it out and have none. */
+  readonly undos?: number;
+  /** A turn's time limit in minutes; left out for none. */
+  readonly turnTimer?: number;
 }
 
 export interface RulesContext {
@@ -522,7 +550,10 @@ export type Command =
   | { readonly type: "draftPass"; readonly player: PlayerId }
   /** A player rolls for initiative (`initiative: "players"` games). */
   | { readonly type: "rollInitiative"; readonly player: PlayerId }
-  | { readonly type: "endTurn"; readonly player: PlayerId }
+  /** End the turn. `timedOut`: the turn's time ran out (games with `turnTimer`), so the screen or server ended it. */
+  | { readonly type: "endTurn"; readonly player: PlayerId; readonly timedOut?: true }
+  /** Take back the latest move that can be taken back this turn (games with `undos`). */
+  | { readonly type: "undoMove"; readonly player: PlayerId }
   /** Turn a figure that has just moved (games with facing), to one of eight directions in degrees. */
   | { readonly type: "face"; readonly player: PlayerId; readonly figureId: string; readonly facing: number }
   /**
@@ -618,6 +649,10 @@ export type GameEvent =
       readonly cause: DamageSource;
     }
   | { readonly type: "turnEnded"; readonly player: PlayerId; readonly token: NumberedToken; readonly unitId: string }
+  /** The turn's time ran out, so it ends (games with `turnTimer`). */
+  | { readonly type: "turnTimedOut"; readonly player: PlayerId; readonly unitId: string }
+  /** A move was taken back: the game is as it was before it. `undosLeft` is the player's undos still to use. */
+  | { readonly type: "moveUndone"; readonly player: PlayerId; readonly figureId: string; readonly undosLeft: number }
   | { readonly type: "roundEnded"; readonly round: number }
   | { readonly type: "playerConceded"; readonly player: PlayerId }
   | { readonly type: "playerEliminated"; readonly player: PlayerId }

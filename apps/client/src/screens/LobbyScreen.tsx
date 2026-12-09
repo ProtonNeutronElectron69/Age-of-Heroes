@@ -139,7 +139,8 @@ export function LobbyScreen() {
           {room.mapName}, {room.budget !== null ? `${room.budget} points` : "no points limit"}
           {room.factionPure ? ", faction-pure" : ""}, {room.roundLimit === null ? "no round limit" : `${room.roundLimit} rounds`},{" "}
           {room.pointGoal ? `a point goal of ${room.pointGoal}%` : "no point goal"},{" "}
-          {room.glyphs ? `${room.glyphs} ${room.glyphs === 1 ? "glyph" : "glyphs"}` : "no glyphs"}.
+          {room.glyphs ? `${room.glyphs} ${room.glyphs === 1 ? "glyph" : "glyphs"}` : "no glyphs"},{" "}
+          {room.turnTimer ? `${room.turnTimer} minutes a turn` : "no turn timer"}.
         </p>
 
         {online.error && (

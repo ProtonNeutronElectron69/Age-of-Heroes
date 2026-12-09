@@ -69,10 +69,20 @@ export const NEW_GAME_RULES = {
   hitZones: "models",
   // Players score points won for enemy figures destroyed, less points lost for their own.
   scoring: "battle",
+  // Each player may take back three moves a game. The number is kept in each game's setup, so a
+  // change here never changes how an older game replays.
+  undos: 3,
 } as const satisfies Partial<GameSetup>;
 
 /** The largest point goal, as a percentage of the average army's points. */
 export const MAX_POINT_GOAL = 200;
+
+/** The most undos a game can give each player. */
+export const MAX_UNDOS = 9;
+/** The turn time limits offered at setup, in minutes. */
+export const TURN_TIMER_CHOICES: readonly number[] = [5, 10, 15];
+/** The longest turn time limit a game can set, in minutes. */
+export const MAX_TURN_TIMER = 60;
 
 export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameState; events: GameEvent[] } {
   const n = setup.players.length;
@@ -100,6 +110,12 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
     }
     if (setup.scoring !== "battle") throw new RulesError("A point goal needs battle scoring");
   }
+  const undos = setup.undos ?? 0;
+  if (!Number.isInteger(undos) || undos < 0 || undos > MAX_UNDOS) throw new RulesError(`Undos must be a whole number from 0 to ${MAX_UNDOS}`);
+  const turnTimer = setup.turnTimer ?? 0;
+  if (!Number.isInteger(turnTimer) || turnTimer < 0 || turnTimer > MAX_TURN_TIMER) {
+    throw new RulesError(`The turn timer must be a whole number of minutes from 0 to ${MAX_TURN_TIMER}`);
+  }
   const state: GameState = {
     formatVersion: 1,
     config: {
@@ -124,6 +140,8 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.engagedSpecials ? { engagedSpecials: true } : {}),
       ...(setup.hitZones ? { hitZones: setup.hitZones } : {}),
       ...(setup.scoring ? { scoring: setup.scoring } : {}),
+      ...(undos > 0 ? { undos } : {}),
+      ...(turnTimer > 0 ? { turnTimer } : {}),
     },
     rng: setup.seed >>> 0,
     round: 0,
@@ -144,6 +162,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
     pointer: null,
     active: null,
     result: null,
+    ...(undos > 0 ? { undosLeft: Object.fromEntries(setup.players.map((p) => [p.id, undos])) } : {}),
   };
   const events: GameEvent[] = [];
 
@@ -168,7 +187,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
 }
 
 export function applyCommand(state: GameState, command: Command, ctx: RulesContext): CommandResult {
-  const next = deepClone(state);
+  let next = deepClone(state);
   const events: GameEvent[] = [];
   // Gates broken earlier stand open for this command.
   ctx = withGates(state, ctx);
@@ -197,6 +216,7 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         moveFigure(next, command.player, command.figureId, command.path, events, ctx, command.ability, command.carry);
         // Lurk: an enemy in water or swamp strikes at a figure that ends its move beside it.
         if (next.phase === "turns") lurkAttacks(next, command.figureId, events, ctx);
+        noteUndoPoint(state, next, command.figureId, events);
         break;
       case "attackGate":
         attackGate(next, command.player, command.figureId, command.gateId, events, ctx);
@@ -223,7 +243,16 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         );
         break;
       case "endTurn":
+        if (command.timedOut) {
+          if (!next.config.turnTimer) fail("This game has no turn timer");
+          if (next.phase === "turns" && next.active?.player === command.player) {
+            events.push({ type: "turnTimedOut", player: command.player, unitId: next.active.unitId });
+          }
+        }
         endTurn(next, command.player, events, ctx);
+        break;
+      case "undoMove":
+        next = undoMove(next, command.player, events);
         break;
       case "face":
         faceFigure(next, command.player, command.figureId, command.facing, events, ctx);
@@ -238,6 +267,11 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         const unknown: never = command;
         fail(`Unknown command ${JSON.stringify(unknown)}`);
       }
+    }
+    // Only moves (and turning figures) keep earlier moves open to be taken back.
+    if (next.active?.undo && command.type !== "move" && command.type !== "face" && command.type !== "undoMove") {
+      delete next.active.undo;
+      delete next.active.undoable;
     }
     return { ok: true, state: next, events };
   } catch (err) {
@@ -285,6 +319,49 @@ export function waitingOn(state: GameState): PlayerId[] {
 
 // ---------------------------------------------------------------------------
 // Commands
+
+/** What a move that can be taken back may do: move figures, turn them, and use a moving ability (Blink, Wings of Refuge). */
+const UNDOABLE_EVENTS: ReadonlySet<GameEvent["type"]> = new Set(["figureMoved", "figureFaced", "abilityUsed"]);
+
+/**
+ * After a move (games with undos): keep the game as it was before it, so the move can be taken
+ * back. A move that rolled any dice or did anything more than move figures cannot be, and nor
+ * can any move before it: what the dice showed is known.
+ */
+function noteUndoPoint(before: GameState, next: GameState, figureId: string, events: readonly GameEvent[]): void {
+  const active = next.active;
+  if (!next.config.undos || !active || !before.active || before.active.player !== active.player || before.active.unitId !== active.unitId) return;
+  const undoable = before.rng === next.rng && next.phase === "turns" && events.every((e) => UNDOABLE_EVENTS.has(e.type));
+  if (!undoable) {
+    delete active.undo;
+    delete active.undoable;
+    return;
+  }
+  const { undo: earlier, undoable: _count, ...rest } = before.active;
+  // `before` is the command's input, which is never changed, so the point can share it.
+  active.undo = [...(earlier ?? []), { figureId, before: { ...before, active: rest } }];
+  active.undoable = active.undo.length;
+}
+
+/** Take back the latest move that can be taken back this turn: the game goes back to how it was before it. */
+function undoMove(state: GameState, player: PlayerId, events: GameEvent[]): GameState {
+  if (!state.config.undos) fail("This game has no undos");
+  if (state.phase !== "turns" || !state.active) fail("No turn is in progress");
+  if (state.active.player !== player) fail("It is not your turn");
+  const left = state.undosLeft?.[player] ?? 0;
+  if (left <= 0) fail("You have no undos left this game");
+  const points = state.active.undo ?? [];
+  const point = points[points.length - 1] ?? fail("There is no move to take back: attacks, powers, glyphs and moves that rolled dice cannot be undone");
+  const restored = deepClone(point.before);
+  restored.undosLeft = { ...state.undosLeft, [player]: left - 1 };
+  const rest = points.slice(0, -1);
+  if (rest.length > 0 && restored.active) {
+    restored.active.undo = rest;
+    restored.active.undoable = rest.length;
+  }
+  events.push({ type: "moveUndone", player, figureId: point.figureId, undosLeft: left - 1 });
+  return restored;
+}
 
 function placeTokens(
   state: GameState,

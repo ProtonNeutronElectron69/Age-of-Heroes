@@ -130,8 +130,8 @@ try {
           fail(`${style}: no "${name}" choice`);
         }
       }
-      // How the game ends: the round limit and the point goal, none of either by default.
-      for (const [group, none] of [["Round limit", "No round limit"], ["Point goal", "No point goal"]]) {
+      // How the game ends (the round limit and the point goal) and the turn timer: none of any by default.
+      for (const [group, none] of [["Round limit", "No round limit"], ["Point goal", "No point goal"], ["Turn timer", "No turn timer"]]) {
         const radios = page.getByRole("radiogroup", { name: group });
         if ((await radios.count()) !== 1) fail(`${style}: no ${group} choice`);
         if ((await radios.getByRole("radio", { name: none }).getAttribute("aria-checked")) !== "true") fail(`${style}: ${group} is not None by default`);

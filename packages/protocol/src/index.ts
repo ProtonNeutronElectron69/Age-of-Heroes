@@ -1,6 +1,8 @@
 import {
   MAX_BUDGET,
   MAX_POINT_GOAL,
+  MAX_TURN_TIMER,
+  MAX_UNDOS,
   hexSchema,
   mapSchema,
   type Command,
@@ -71,7 +73,8 @@ export const commandSchema = z.discriminatedUnion("type", [
     unitId: id.optional(),
     at: stepSchema.omit({ rotation: true }).optional(),
   }),
-  z.object({ type: z.literal("endTurn"), player: id }),
+  z.object({ type: z.literal("endTurn"), player: id, timedOut: z.literal(true).optional() }),
+  z.object({ type: z.literal("undoMove"), player: id }),
   z.object({ type: z.literal("face"), player: id, figureId: id, facing: z.number().int().min(0).max(359) }),
   z.object({
     type: z.literal("useGlyph"),
@@ -95,6 +98,8 @@ export const roomSettingsSchema = z.object({
   factionPure: z.boolean().optional(),
   /** Glyphs scattered on the battlefield, 0 to 11. */
   glyphs: z.number().int().min(0).max(11).optional(),
+  /** Each turn's time limit in minutes; left out (or 0) for none. */
+  turnTimer: z.number().int().min(0).max(MAX_TURN_TIMER).optional(),
   map: mapSchema,
 });
 export type RoomSettings = z.infer<typeof roomSettingsSchema>;
@@ -150,6 +155,10 @@ const setupSchema = z
     hitZones: z.enum(["models"]).optional(),
     /** New games: points won for kills less points lost. Older files leave it out (points left on the board). */
     scoring: z.enum(["battle"]).optional(),
+    /** New games: moves each player may take back. Older files leave it out (none). */
+    undos: z.number().int().min(0).max(MAX_UNDOS).optional(),
+    /** Each turn's time limit in minutes. Left out for none. */
+    turnTimer: z.number().int().min(0).max(MAX_TURN_TIMER).optional(),
   })
   .superRefine((s, ctx) => {
     if (s.mode === "basic") ctx.addIssue({ code: "custom", path: ["mode"], message: BASIC_RULES_GONE });
@@ -232,6 +241,8 @@ export interface RoomInfo {
   readonly factionPure: boolean;
   /** Glyphs scattered on the battlefield. */
   readonly glyphs: number;
+  /** Each turn's time limit in minutes; 0 for none. */
+  readonly turnTimer: number;
   readonly members: RoomMember[];
   readonly spectators: number;
   readonly started: boolean;
@@ -296,6 +307,11 @@ export type ServerMessage =
        * log so far rather than what one move did.
        */
       readonly snapshot: boolean;
+      /**
+       * Games with a turn timer: how many milliseconds the turn being played has left, as the
+       * server sent this. Left out when no turn is running. Not part of the game.
+       */
+      readonly turnEndsIn?: number;
     }
   /** The host's save of the game (sent only to the host, who asked for it). */
   | { readonly t: "saved"; readonly record: Replay }

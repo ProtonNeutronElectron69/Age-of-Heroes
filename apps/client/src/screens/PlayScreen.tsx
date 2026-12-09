@@ -51,7 +51,7 @@ import {
 } from "@aoh/rules";
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Names } from "../describe";
+import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type CameraFocusRequest, type Marker } from "../scene/BoardScene";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureCarry, type FigureJump, type FigureMotions, type FigurePreview, type FigureReactions, type FigureShake, type FigureView } from "../scene/Figures";
 import { Bursts, Particles } from "../scene/Particles";
@@ -74,7 +74,7 @@ import { GameMenu } from "../ui/GameMenu";
 import { HelpButton } from "../ui/RulesGuide";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
 import { OnlineBar } from "../ui/OnlineBar";
-import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel } from "../ui/panels";
+import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel, TurnClock } from "../ui/panels";
 import { Drawer, Hint, Pills, Ribbon, type Pill } from "../ui/Ledger";
 import { AttackShow, InitiativeShow, attackTitle, initiativeIn } from "../ui/RollShow";
 import { UnitCardView } from "../ui/UnitCardView";
@@ -210,9 +210,15 @@ export function PlayScreen({ session }: { session: Session }) {
 
   const [hoveredFigure, hoverFigure] = useDelayedHover();
   /** The figure the camera last glided to (or a fight, between it and `with`); a new key starts a glide. */
-  const [follow, setFollow] = useState<{ id: string; key: number; with?: string } | null>(null);
+  /** With `at`, a spot to look at instead of the figure; with `look`, a glide the player asked for (a line of the log), made whatever the Display settings. */
+  const [follow, setFollow] = useState<{ id: string; key: number; with?: string; at?: Step; look?: boolean } | null>(null);
   const followFigure = (id: string | null | undefined) => {
     if (id) setFollow((f) => ({ id, key: (f?.key ?? 0) + 1 }));
+  };
+  /** A line of the log was clicked: look at where it happened (a spot, or the first of its figures still on the board). */
+  const lookAt = (look: LogLook) => {
+    const id = look.figures?.find((f) => findFigure(state, f)?.figure.position) ?? "";
+    setFollow((f) => ({ id, key: (f?.key ?? 0) + 1, look: true, ...(look.at ? { at: look.at } : {}) }));
   };
   /** A squad's next figure to follow once the attack scene closes: the scene shows the fight first. */
   const pendingFollow = useRef<string | null>(null);
@@ -396,6 +402,17 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // Pick the first figure that can still act when a turn starts or a figure finishes.
   const turnKey = active ? `${state.round}:${active.token}:${active.player}` : "";
+  // Undos (games with them): the acting player may take back their latest moves, a few times a game.
+  const undosLeft = active && state.config.undos ? (state.undosLeft?.[active.player] ?? 0) : null;
+  const canUndo = !!active && myTurn && !busy && !eyeView && (active.undoable ?? 0) > 0 && (undosLeft ?? 0) > 0;
+  const undoMove = () => {
+    if (active && canUndo) dispatch({ type: "undoMove", player: active.player });
+  };
+  // A move taken back leaves its figure chosen, to move again.
+  useEffect(() => {
+    if (!myTurn) return;
+    for (const e of session.lastEvents) if (e.type === "moveUndone") setSelected(e.figureId);
+  }, [session.lastEvents]);
   // Eye view belongs to one figure's turn; a new turn (or the end of the round) starts outside it.
   useEffect(() => setEyeView(false), [turnKey]);
   // A resurrection being placed belongs to this turn, and ends once its glyph has been used.
@@ -912,6 +929,8 @@ export function PlayScreen({ session }: { session: Session }) {
     } else if (/^[1-4]$/.test(key) && active && activeUnit && myTurn) {
       const figure = activeUnit.figures.filter((f) => !f.destroyed)[Number(key) - 1];
       if (figure && canAct(figure.id)) setSelected(figure.id);
+    } else if (key === "u" && canUndo) {
+      undoMove();
     } else if (key === " " && active && myTurn && !busy) {
       e.preventDefault();
       // A focused button would also take the Space press as a click.
@@ -1495,6 +1514,11 @@ export function PlayScreen({ session }: { session: Session }) {
         z: at.reduce((n, p) => n + p.z, 0) / at.length,
       };
     };
+    if (follow.look) {
+      // Keep the player's angle and zoom; just bring the place into view.
+      const point = follow.at ? { x: hexToWorld(follow.at.hex).x, y: follow.at.elevation * LEVEL_HEIGHT, z: hexToWorld(follow.at.hex).z } : centre(follow.id);
+      return point ? { key: follow.key, point } : null;
+    }
     const point = centre(follow.id);
     if (!point) return null;
     const other = follow.with ? centre(follow.with) : null;
@@ -1715,6 +1739,14 @@ export function PlayScreen({ session }: { session: Session }) {
               eyebrow={`${names.player(active.player)} · ${active.called ? "Called to arms" : `Turn ${active.token}`}`}
               title={names.unit(activeUnit.id)}
             />
+            {session.turnEndsAt !== null && (
+              <TurnClock
+                key={session.clockKey ?? ""}
+                endsAt={session.turnEndsAt}
+                // Hot-seat, the screen ends the turn when its time runs out; online, the server does.
+                onTimeUp={session.kind === "local" ? () => dispatch({ type: "endTurn", player: active.player, timedOut: true }) : undefined}
+              />
+            )}
             {activeUnit.figures.length > 1 && (
               <ul className="figure-list">
                 {activeUnit.figures
@@ -1837,6 +1869,22 @@ export function PlayScreen({ session }: { session: Session }) {
                 >
                   {eyeView ? "Exit eye view" : "Eye view"}
                 </button>
+                {undosLeft !== null && (
+                  <button
+                    type="button"
+                    onClick={undoMove}
+                    disabled={!canUndo}
+                    title={
+                      undosLeft === 0
+                        ? "You have used all your undos this game"
+                        : (active.undoable ?? 0) > 0
+                          ? `Take back the last move (U). ${undosLeft} left this game.`
+                          : "Nothing to take back: attacks and moves that rolled dice cannot be undone"
+                    }
+                  >
+                    Undo ({undosLeft})
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -1894,7 +1942,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
         <Drawer
           tabs={[
-            { id: "log", label: "Log", content: <EventLog events={session.events} names={names} /> },
+            { id: "log", label: "Log", content: <EventLog events={session.events} names={names} state={state} onLook={lookAt} /> },
             ...(glyphsInPlay
               ? [
                   {

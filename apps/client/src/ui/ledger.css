@@ -574,3 +574,144 @@
   margin: 0 0 10px;
 }
 
+
+/* The turn timer: the time the turn being played has left, amber in its last minute and red in its last half minute. */
+.screen.play .turn-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(90, 65, 30, 0.12);
+  border: 1px solid rgba(90, 65, 30, 0.3);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen.play .turn-clock svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.screen.play .turn-clock.short {
+  background: rgba(176, 112, 20, 0.16);
+  border-color: rgba(176, 112, 20, 0.55);
+  color: #6b4208;
+}
+
+.screen.play .turn-clock.low {
+  background: rgba(158, 31, 26, 0.14);
+  border-color: rgba(158, 31, 26, 0.55);
+  color: #7d1d18;
+}
+
+/* ---- The drawer's size: the grip in its top right corner, and the size the player chose ---- */
+
+.screen.play .ledger-drawer.sized {
+  align-self: flex-start;
+  width: min(var(--drawer-w), calc(100vw - 32px));
+}
+
+/* The chosen height, shrinking (and scrolling) where the column has less room left. */
+.screen.play .ledger-drawer.sized .drawer-body {
+  flex: 0 1 min(var(--drawer-h), 65vh);
+  max-height: none;
+}
+
+.screen.play .ledger-drawer.open .drawer-tabs {
+  padding-right: 16px;
+}
+
+.screen.play .drawer-grip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nesw-resize;
+  touch-action: none;
+  opacity: 0.85;
+}
+
+.screen.play .drawer-grip svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--brass-hi);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.screen.play .drawer-grip:hover,
+.screen.play .drawer-grip:focus-visible {
+  opacity: 1;
+  outline: none;
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+/* ---- The log: its filter, round headings and lines in their player's colour ---- */
+
+.screen.play .log-filter {
+  position: sticky;
+  z-index: 1;
+  top: -10px;
+  display: flex;
+  gap: 4px;
+  margin: -10px -14px 8px;
+  padding: 8px 14px 6px;
+  background: linear-gradient(var(--parch), var(--parch) 80%, transparent);
+}
+
+.screen.play .hud-left .log-filter button {
+  flex: 1;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+
+.screen.play .event-log .log-round {
+  margin-top: 4px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(110, 80, 36, 0.38);
+  color: var(--ink);
+  font-family: var(--ledger-title);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.screen.play .event-log .log-line {
+  padding-left: 8px;
+  border-left: 4px solid transparent;
+}
+
+.screen.play .event-log .log-line.by {
+  border-left-color: var(--who);
+}
+
+/* A line with a place on the board reads as text, and turns the camera there when clicked. */
+.screen.play .hud-left .event-log .log-jump {
+  display: inline;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.screen.play .hud-left .event-log .log-jump:hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(90, 65, 30, 0.5);
+}
