@@ -31,8 +31,19 @@ function mapFacts(map: MapDefinition) {
  * number of players picked. The camera turns, pans and zooms as on the board in play, and a
  * middle click on a hex says what it is.
  */
-export function MapGalleryScreen({ initialMapId, onChoose, onClose }: { initialMapId?: string; onChoose: (mapId: string) => void; onClose: () => void }) {
-  const maps = useMemo(() => [...MAPS, ...customMaps()], []);
+export function MapGalleryScreen({
+  initialMapId,
+  random,
+  onChoose,
+  onClose,
+}: {
+  initialMapId?: string;
+  /** The random battlefield chosen on the setup screen, listed first. */
+  random?: MapDefinition;
+  onChoose: (mapId: string) => void;
+  onClose: () => void;
+}) {
+  const maps = useMemo(() => [...(random ? [random] : []), ...MAPS, ...customMaps()], [random]);
   const [mapId, setMapId] = useState(() => (maps.some((m) => m.id === initialMapId) ? initialMapId! : maps[0]!.id));
   const map = maps.find((m) => m.id === mapId) ?? maps[0]!;
   const facts = useMemo(() => mapFacts(map), [map]);
@@ -71,7 +82,7 @@ export function MapGalleryScreen({ initialMapId, onChoose, onClose }: { initialM
             <li key={m.id}>
               <button type="button" className={m.id === map.id ? "on" : ""} aria-pressed={m.id === map.id} data-map={m.id} onClick={() => setMapId(m.id)}>
                 <b>{m.name}</b>
-                <small>{premade(m) ? "Premade" : "My map"}</small>
+                <small>{m === random ? "Random" : premade(m) ? "Premade" : "My map"}</small>
               </button>
             </li>
           ))}

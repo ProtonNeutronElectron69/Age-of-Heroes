@@ -1,4 +1,21 @@
-import { MAPS, SCENERY, SCENERY_TABLE, TERRAIN, TERRAIN_TABLE, buildBoard } from "@aoh/content";
+import {
+  MAPS,
+  MAP_COVERS,
+  MAP_RELIEFS,
+  MAP_SIZES,
+  RANDOM_MAP_PREFIX,
+  SCENERY,
+  SCENERY_TABLE,
+  TERRAIN,
+  TERRAIN_TABLE,
+  buildBoard,
+  generateMap,
+  sizeFits,
+  type MapCover,
+  type MapRelief,
+  type MapSize,
+} from "@aoh/content";
+import { freshSeed } from "../randomMap";
 import {
   HEX_SIZE,
   LEVEL_HEIGHT,
@@ -50,7 +67,7 @@ import { ladderReach } from "../scene/castleLayout";
 import { HEX_GAP, SEAT_COLORS } from "../scene/scale";
 import { TestHook } from "../scene/TestHook";
 
-type Tool = "piece" | "scenery" | "zone" | "erase";
+type Tool = "piece" | "scenery" | "zone" | "erase" | "generate";
 
 interface History {
   past: MapDefinition[];
@@ -63,6 +80,7 @@ const TOOLS: { id: Tool; label: string }[] = [
   { id: "scenery", label: "Scenery" },
   { id: "zone", label: "Start zones" },
   { id: "erase", label: "Erase" },
+  { id: "generate", label: "Generate" },
 ];
 
 /** A copy of a premade map with its own id, or the custom map itself. */
@@ -75,6 +93,8 @@ function editable(map: MapDefinition | null): MapDefinition {
     const name = `${map.name} (copy)`;
     return { ...structuredClone(map), id: newMapId(name), name };
   }
+  // A random battlefield becomes a map of the player's own, with its own id, once it is saved.
+  if (map.id.startsWith(RANDOM_MAP_PREFIX)) return { ...structuredClone(map), id: newMapId(map.name) };
   return structuredClone(map);
 }
 
@@ -319,7 +339,7 @@ const fillRng = () => new Rng(Math.floor(Math.random() * 2 ** 32));
 export function EditorScreen({ initial, onDone }: { initial: MapDefinition | null; onDone: (mapId?: string) => void }) {
   const [history, setHistory] = useState<History>(() => ({ past: [], present: editable(initial), future: [] }));
   const map = history.present;
-  const [saved, setSaved] = useState<MapDefinition | null>(() => (initial && !isPremade(initial.id) ? map : null));
+  const [saved, setSaved] = useState<MapDefinition | null>(() => (initial && !isPremade(initial.id) && !initial.id.startsWith(RANDOM_MAP_PREFIX) ? map : null));
   const [origin, setOrigin] = useState(() => boardCenter(buildBoard(map).board));
   const [tool, setTool] = useState<Tool>("piece");
   const [shape, setShape] = useState<ShapeId>("flower7");
@@ -338,6 +358,8 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
   const [fillLevel, setFillLevel] = useState(2);
   const [problemIndex, setProblemIndex] = useState(-1);
   const [focus, setFocus] = useState<{ point: Vec3; key: number } | null>(null);
+  /** The Generate tool's choices: a random battlefield replaces the map (Undo brings it back). */
+  const [gen, setGen] = useState<{ size: MapSize; relief: MapRelief; cover: MapCover; players: number }>({ size: "medium", relief: "moderate", cover: "medium", players: 4 });
   const [box, setBox] = useState<Box | null>(null);
   const [boxPick, setBoxPick] = useState<{ pieces: Set<string>; scenery: Set<string> } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -898,6 +920,74 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
                 {map.growZones
                   ? "Zones you draw are the starting point; each one grows into nearby free hexes when its army needs more room."
                   : "Zones are used exactly as drawn, and the draft stops each player at what fits in their zone."}
+              </p>
+            </>
+          )}
+
+          {tool === "generate" && (
+            <>
+              <h2>Random battlefield</h2>
+              {(
+                [
+                  ["Size", "size", ["small", "medium", "large"], MAP_SIZES],
+                  ["Ground", "relief", ["flat", "moderate", "mountainous"], MAP_RELIEFS],
+                  ["Cover", "cover", ["low", "medium", "high"], MAP_COVERS],
+                ] as const
+              ).map(([label, key, values, names]) => (
+                <div className="control-row" key={key}>
+                  <span>{label}</span>
+                  <div className="segmented" role="radiogroup" aria-label={`Generate ${label.toLowerCase()}`}>
+                    {values.map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={gen[key] === v}
+                        className={gen[key] === v ? "on" : ""}
+                        disabled={key === "size" && !sizeFits(v as MapSize, gen.players)}
+                        onClick={() => setGen({ ...gen, [key]: v })}
+                      >
+                        {(names as Record<string, { name: string }>)[v]!.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <div className="control-row">
+                <span>Players</span>
+                <div className="segmented" role="radiogroup" aria-label="Generate for players">
+                  {[2, 3, 4, 5, 6].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={gen.players === n}
+                      className={gen.players === n ? "on" : ""}
+                      onClick={() => setGen({ ...gen, players: n, size: sizeFits(gen.size, n) ? gen.size : "medium" })}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="actions">
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    const made = generateMap({ ...gen, seed: freshSeed() });
+                    commit({ ...made, id: newMapId(made.name) });
+                    setSaved(null);
+                    setOrigin(boardCenter(buildBoard(made).board));
+                    setStatus(`Made "${made.name}". Undo brings the last map back.`);
+                  }}
+                >
+                  Generate
+                </button>
+              </div>
+              <p className="muted small">
+                Makes a new battlefield with start zones for up to {gen.players} players, replacing this one. Each click makes another. Change it
+                with the other tools, then save it.
               </p>
             </>
           )}

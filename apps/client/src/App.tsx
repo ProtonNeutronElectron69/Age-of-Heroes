@@ -11,6 +11,7 @@ import { PlayScreen } from "./screens/PlayScreen";
 import { SetupScreen } from "./screens/SetupScreen";
 import { UnitGalleryScreen } from "./screens/UnitGalleryScreen";
 import { MapGalleryScreen } from "./screens/MapGalleryScreen";
+import { RANDOM_MAP_ID } from "./randomMap";
 import { useMusicScene } from "./music";
 import { useSession } from "./session";
 import { useEventSounds } from "./sfx";
@@ -20,7 +21,8 @@ type View =
   | { name: "setup"; mapId?: string }
   | { name: "editor"; map: MapDefinition | null }
   | { name: "units" }
-  | { name: "maps"; mapId?: string };
+  /** `random`: the random battlefield chosen on the setup screen, shown first in the gallery. */
+  | { name: "maps"; mapId?: string; random?: MapDefinition };
 
 export function App() {
   const session = useSession();
@@ -60,14 +62,22 @@ export function App() {
     }
     if (view.name === "units") return <UnitGalleryScreen onClose={() => setView({ name: "setup" })} />;
     if (view.name === "maps") {
-      return <MapGalleryScreen initialMapId={view.mapId} onChoose={(mapId) => setView({ name: "setup", mapId })} onClose={() => setView({ name: "setup", mapId: view.mapId })} />;
+      const random = view.random;
+      return (
+        <MapGalleryScreen
+          initialMapId={random && view.mapId === RANDOM_MAP_ID ? random.id : view.mapId}
+          random={random}
+          onChoose={(mapId) => setView({ name: "setup", mapId: mapId === random?.id ? RANDOM_MAP_ID : mapId })}
+          onClose={() => setView({ name: "setup", mapId: view.mapId })}
+        />
+      );
     }
     return withHelp(
       <SetupScreen
         initialMapId={view.mapId}
         onOpenEditor={(map) => setView({ name: "editor", map })}
         onOpenUnits={() => setView({ name: "units" })}
-        onOpenMaps={(mapId) => setView({ name: "maps", mapId })}
+        onOpenMaps={(mapId, random) => setView({ name: "maps", mapId, ...(random ? { random } : {}) })}
       />,
     );
   }

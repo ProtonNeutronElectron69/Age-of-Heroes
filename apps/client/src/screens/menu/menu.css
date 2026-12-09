@@ -355,6 +355,55 @@
   overflow: hidden;
 }
 
+/* The random battlefield's choices: a short row each, its label beside its buttons. */
+.mp-rand {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-rand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mp-rand-row > .mp-label {
+  flex: none;
+  min-width: 5.2em;
+}
+
+.mp-rand-row .mp-seg button {
+  padding: 3px 7px;
+  font-size: 14px;
+}
+
+/* Where the column is narrow, each label goes above its buttons, so the buttons keep to one line. */
+.mp-rand {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .mp-rand-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .mp-rand-row .mp-seg {
+    flex-wrap: nowrap;
+  }
+
+  .mp-rand-row .mp-seg button {
+    padding: 2px 7px;
+  }
+
+  .ms-atlas .mp-rand-row .mp-seg button {
+    padding: 1px 8px;
+    font-size: 15px;
+  }
+}
+
 .mp-names {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -513,6 +562,11 @@
   .mp-pick-arrow {
     transition: none;
   }
+}
+
+/* The random battlefield: a patchwork of terrain. */
+.m-random {
+  background: conic-gradient(from 30deg, #6aa84f 0 25%, #9b968e 25% 45%, #3d80c8 45% 60%, #e0c97f 60% 75%, #2f6e3a 75%);
 }
 
 .m-proving-grounds {
@@ -1383,7 +1437,17 @@
 }
 
 .ms-banner-hall .mp-play.mp-online {
-  grid-template-columns: 1.3fr 1fr 1fr 1.2fr 190px;
+  /* Online the players column holds a line of text, so the battlefield takes the room its random choices need. */
+  grid-template-columns: 1.3fr 0.7fr 1fr 1.6fr 170px;
+}
+
+/* Online the connection fields take the first row only, so the row under them is long enough for every option. */
+.ms-banner-hall .mp-play.mp-online .mp-conn {
+  grid-row: 1;
+}
+
+.ms-banner-hall .mp-play.mp-online .mp-rounds {
+  grid-column: 1 / -2;
 }
 
 .ms-banner-hall .mp-cols,
