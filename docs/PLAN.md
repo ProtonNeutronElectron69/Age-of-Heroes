@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 915 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #110 (undo, turn timer and the log).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 925 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #111 (random battlefields).
 
 ## Next
 
@@ -14,7 +14,6 @@ Planned, in no set order; each starts when the owner asks:
 - **After-game summary.** A screen after the victory screen: each player's score through the game, the wounds and points each unit dealt, the most valuable unit, and the luckiest and unluckiest rolls. Battle scoring already records who dealt each wound; older saves without it show what they can.
 - **More battle effects at High quality:** arrows and bolts that fly to their target, dust when a figure lands from a fall, a short fade when a figure is destroyed before it goes back to its card, and footprints in snow. Each reads `useGraphics()`, is off at Low and in the classic look, and wakes the board only while it runs (CLAUDE.md, Drawing).
 - **A moving menu background.** The camera circles slowly over a premade map chosen at random, behind every menu style. It runs as a decorative loop (`useLoop`), stays still under reduced motion, and must not slow the menu at Low.
-- **A random map generator.** Make a new map in the game from a few choices (size, number of players, how much water, forest, hills and so on) and a seed, so the same seed gives the same map. Start zones are placed fairly (by symmetry, or checked for equal distance to the middle), the map passes `buildBoard`'s checks, and it can be played at once or opened in the map editor to change and save. A save already holds its whole map, so generated maps replay like any other.
 
 Ideas raised in discussion, not yet asked for:
 - **Team play.** Players on a side share a goal; battle scoring would add up a team's points, and a teammate's figures would count as friends (no points for wounding them). Nothing in the engine knows about teams yet.
@@ -31,6 +30,7 @@ Considered and closed as not needed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Random battlefields (#111): a Random battlefield in the setup screen's map picker, made from a size, ground and cover and a map number, hot-seat and online, with a preview, New map and Edit; and a Generate tool in the map editor.
 - Undo, turn timer and the log (#110): three undos per player a game take back moves (not attacks) during a turn; an optional turn timer (5, 10 or 15 minutes) ends a turn when it runs out, hot-seat and online; the log has round headings, player colours, a filter, lines that show where they happened, and a resizable drawer.
 - Battle scoring (#107): every player starts at 0, wins a figure's points for destroying it (shared by the wounds each player dealt) and loses 0.8 of them for each of their own that falls; a revival undoes both. A point goal (25%, 50% or 75% of the average army) joins the round limit; with neither, the game goes on until one army is left, and the best score wins however it ends.
 - How to play (#105): a rules guide in ten short sections (with an example unit card, its parts numbered), opened from a main menu choice and from a round "?" in the corner of the menu, the lobby, the draft and the play screen.

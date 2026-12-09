@@ -102,7 +102,8 @@ async function mapListWorks(page, what, keys) {
   await page.keyboard.press("Escape");
   await list.waitFor({ state: "detached" });
   if (!keys) return;
-  // The keyboard: the arrows open the list and move through it, Enter chooses, and Home goes back to the first map.
+  // The keyboard: the arrows open the list and move through it, Enter chooses, and Home goes to the first choice,
+  // the random battlefield; the map chosen at first is then chosen again with a click.
   const before = await picker.innerText();
   await picker.focus();
   await page.keyboard.press("ArrowDown");
@@ -114,7 +115,31 @@ async function mapListWorks(page, what, keys) {
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
-  if ((await picker.innerText()) !== before) fail(`${what}: Home and Enter did not go back to the first map`);
+  if (!(await picker.innerText()).includes("Random battlefield")) fail(`${what}: Home and Enter did not choose the random battlefield, first in the list`);
+  await chooseMap(page, before.split("\n")[0]);
+  if ((await picker.innerText()) !== before) fail(`${what}: the first map could not be chosen again`);
+}
+
+/** Choose a map from the picker's list by its name. */
+async function chooseMap(page, name) {
+  await page.getByRole("combobox", { name: "Map", exact: true }).click();
+  await page.getByRole("listbox", { name: "Maps" }).getByRole("option", { name: new RegExp(`^${name}`) }).click();
+}
+
+/** The random battlefield: its size, ground and cover choices fit the menu, here and online; then the first map again. */
+async function randomFits(page, what) {
+  await chooseMap(page, "Random battlefield");
+  for (const group of ["size", "ground", "cover"]) {
+    if ((await page.getByRole("radiogroup", { name: `Random battlefield ${group}` }).count()) !== 1) fail(`${what}: no random battlefield ${group} choice`);
+  }
+  // Six players need at least a medium battlefield.
+  if (!(await page.getByRole("radiogroup", { name: "Random battlefield size" }).getByRole("radio", { name: "Small" }).isDisabled())) fail(`${what}: a small random battlefield is offered for six players`);
+  await fits(page, `${what} with a random battlefield`);
+  await page.getByRole("radio", { name: "Online" }).click();
+  await page.getByRole("button", { name: "Create room" }).waitFor();
+  await fits(page, `${what} online with a random battlefield`);
+  await page.getByRole("radio", { name: "Play on this device" }).click();
+  await chooseMap(page, "Proving Grounds");
 }
 
 try {
@@ -164,6 +189,7 @@ try {
       await page.getByRole("radio", { name: "6", exact: true }).click();
       await fits(page, `${style} with six players at ${size}`);
       await mapListWorks(page, `${style} at ${size}`, size === "1280x720");
+      await randomFits(page, `${style} at ${size}`);
       if (shots && size === "1280x720") await page.screenshot({ path: `${shots}/menu-${id}.png` });
       await page.getByRole("radio", { name: "2", exact: true }).click();
     }

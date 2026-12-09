@@ -8,3 +8,4 @@ export * from "./balance";
 export * from "./players";
 export * from "./glyphs";
 export * from "./hitShapes";
+export * from "./generate";

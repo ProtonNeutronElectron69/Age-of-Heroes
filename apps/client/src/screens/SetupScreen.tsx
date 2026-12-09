@@ -1,4 +1,4 @@
-import { CARDS, MAPS, TUNING, buildBoard, contextFor } from "@aoh/content";
+import { CARDS, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, TUNING, buildBoard, contextFor, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
 import { MAX_NAME_LENGTH, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
 import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
 import { useMemo, useRef, useState } from "react";
@@ -19,6 +19,7 @@ import { SEAT_COLORS, SEAT_COLOR_NAMES } from "../scene/scale";
 import { deleteSave, describeSummary, downloadGameFile, formatSavedAt, listSaves, type SaveSlot } from "../saves";
 import { loadGame, resumeSavedGame, savedGame, startGame } from "../session";
 import { MapPicker, type MapChoice } from "./menu/MapPicker";
+import { RANDOM_MAP_ID, freshSeed, randomMapFor, setRandomChoice, sizeFor, useRandomChoice } from "../randomMap";
 import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startTestGame } from "../testGame";
@@ -47,7 +48,7 @@ interface Props {
   /** Browse every unit card and its figure model. */
   onOpenUnits: () => void;
   /** Open the map gallery, at the map chosen now. */
-  onOpenMaps: (mapId: string) => void;
+  onOpenMaps: (mapId: string, random?: MapDefinition) => void;
 }
 
 type Where = "local" | "online";
@@ -80,15 +81,22 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   /** Each turn's time limit in minutes; 0 for none. */
   const [turnTimer, setTurnTimer] = useState(0);
   const [mine, setMine] = useState(() => customMaps());
-  const [mapId, setMapId] = useState(() => (initialMapId && findMap(initialMapId) ? initialMapId : MAPS[0]!.id));
-  const map = MAPS.find((m) => m.id === mapId) ?? mine.find((m) => m.id === mapId) ?? MAPS[0]!;
-  const counts = useMemo(() => buildBoard(map).board.playerCounts(), [map]);
+  const [mapId, setMapId] = useState(() => (initialMapId && (initialMapId === RANDOM_MAP_ID || findMap(initialMapId)) ? initialMapId : MAPS[0]!.id));
+  // A random battlefield is made for the players chosen here; online, for as many as its size hosts.
+  const random = useRandomChoice();
+  const isRandom = mapId === RANDOM_MAP_ID;
+  const randomPlayers = where === "online" ? MAP_SIZES[random.size].maxPlayers : count;
+  const map = isRandom ? randomMapFor(random, randomPlayers) : (MAPS.find((m) => m.id === mapId) ?? mine.find((m) => m.id === mapId) ?? MAPS[0]!);
+  const mapCounts = useMemo(() => buildBoard(map).board.playerCounts(), [map]);
+  // Any number of players can have a random battlefield: a bigger one is made if the size chosen is too small.
+  const counts = isRandom && where === "local" ? [2, 3, 4, 5, 6] : mapCounts;
   const players = counts.includes(count) ? count : (counts[0] ?? MIN_PLAYERS);
   const saved = savedGame();
   const seat = savedSeat();
   const isCustom = mine.some((m) => m.id === map.id);
   const mapChoices = useMemo<MapChoice[]>(
     () => [
+      { id: RANDOM_MAP_ID, name: "Random battlefield", description: "A new battlefield made from your choices of size, ground and cover.", counts: [2, 3, 4, 5, 6], mine: false },
       ...MAPS.map((m) => ({ id: m.id, name: m.name, description: m.description, counts: PREMADE_COUNTS.get(m.id) ?? [], mine: false })),
       ...mine.map((m) => ({ id: m.id, name: m.name, description: m.description, counts: buildBoard(m).board.playerCounts(), mine: true })),
     ],
@@ -308,17 +316,50 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     </section>
   );
 
+  /** A row of buttons for one of the random battlefield's choices. */
+  const randomRow = <T extends string>(label: string, values: readonly T[], names: Readonly<Record<T, { readonly name: string }>>, now: T, pick: (v: T) => void, off?: (v: T) => string | null) => (
+    <div className="mp-rand-row">
+      <span className="mp-label">{label}</span>
+      <div className="mp-seg" role="radiogroup" aria-label={`Random battlefield ${label.toLowerCase()}`}>
+        {values.map((v) => {
+          const why = off?.(v) ?? null;
+          return (
+            <button key={v} type="button" role="radio" aria-checked={now === v} className={now === v ? "on" : ""} disabled={why !== null} title={why ?? undefined} onClick={() => pick(v)}>
+              {names[v].name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+  const shownSize = where === "online" ? random.size : sizeFor(random.size, count);
+  const randomOptions = (
+    <div className="mp-rand">
+      {randomRow<MapSize>("Size", ["small", "medium", "large"], MAP_SIZES, shownSize, (size) => setRandomChoice({ size }), (v) =>
+        where === "local" && !sizeFits(v, count) ? `A ${v} battlefield is for up to ${MAP_SIZES[v].maxPlayers} players` : null,
+      )}
+      {randomRow<MapRelief>("Ground", ["flat", "moderate", "mountainous"], MAP_RELIEFS, random.relief, (relief) => setRandomChoice({ relief }))}
+      {randomRow<MapCover>("Cover", ["low", "medium", "high"], MAP_COVERS, random.cover, (cover) => setRandomChoice({ cover }))}
+    </div>
+  );
+
   const battlefield = (
     <section className="mp-sec mp-map">
       <h3 className="mp-label">Battlefield</h3>
-      <MapPicker choices={mapChoices} value={map.id} onChange={setMapId} players={where === "online" ? null : count} />
+      <MapPicker choices={mapChoices} value={isRandom ? RANDOM_MAP_ID : map.id} onChange={setMapId} players={where === "online" ? null : count} />
+      {isRandom && randomOptions}
       <div className="mp-row">
-        <button type="button" className="mp-btn" onClick={() => onOpenMaps(map.id)}>
-          Preview maps
+        <button type="button" className="mp-btn" onClick={() => onOpenMaps(isRandom ? RANDOM_MAP_ID : map.id, isRandom ? map : undefined)}>
+          {isRandom ? "Preview" : "Preview maps"}
         </button>
-        <button type="button" className="mp-btn" onClick={() => onOpenEditor(map)}>
-          {isCustom ? "Edit" : "Copy and edit"}
+        <button type="button" className="mp-btn" onClick={() => onOpenEditor(map)} title={isRandom ? "Change this battlefield in the map editor and save it as your own" : undefined}>
+          {isCustom || isRandom ? "Edit" : "Copy and edit"}
         </button>
+        {isRandom && (
+          <button type="button" className="mp-btn" onClick={() => setRandomChoice({ seed: freshSeed() })} title="Make another battlefield with the same choices">
+            New map
+          </button>
+        )}
         {isCustom && (
           <button
             type="button"
@@ -334,10 +375,12 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
           </button>
         )}
       </div>
-      {/* Two lines at most, so the panel fits the menu's stage; the whole text shows on hover. */}
-      <p className="mp-hint mp-desc" title={map.description}>
-        {map.description}
-      </p>
+      {/* Two lines at most, so the panel fits the menu's stage; the whole text shows on hover. A random one has its choices instead. */}
+      {!isRandom && (
+        <p className="mp-hint mp-desc" title={map.description}>
+          {map.description}
+        </p>
+      )}
     </section>
   );
 

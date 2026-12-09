@@ -159,13 +159,22 @@ Glyphs are small hex tiles scattered face down on the battlefield after every un
 
 Game options:
 - **Players**: 2 to 6, each in a seat (default 2). Seat order is also the "to the left" order.
-- **Map** (default Proving Grounds).
+- **Map** (default Proving Grounds): a premade map, one of the player's own, or a **random battlefield** (below).
 - **Army points**: a points budget per player (default 1000; the menu offers 500, 750, 1000 and 1500), any whole number from 50 to 9999, or **no limit**. With no limit, players draft until they choose to stop or their start zone is full.
 - **Faction-pure mode** (optional): every unit in an army must share the faction of that player's first pick. There is no extra reward; it is a theme restriction. **Assumption.**
 - **Round limit**: none (the default), or a number of rounds.
 - **Point goal**: none (the default), or 25%, 50% or 75% of the average army's points *(tunable)*. With neither a round limit nor a point goal, the game goes on until only one army is left (see Winning).
 - **Glyphs**: how many glyphs are scattered on the battlefield, from none to all 11 (default 4; see Glyphs).
 - **Turn timer**: off (the default), or 5, 10 or 15 minutes for each turn. A turn's time starts when the turn begins; when it runs out, the turn ends at once, as if its player had ended it, and the log says so. Taking back a move does not start the time again. Hot-seat, the screen keeps the time; online, the game server does. A game loaded from a save starts the current turn's time again. Games saved before the timer existed have none.
+
+### Random battlefields
+A random battlefield is made from three choices and a map number (the seed), so the same choices and number always make the same battlefield. It is an ordinary map: it plays, saves and replays like any other, and can be changed and saved in the map editor.
+- **Size**: small (22 by 14 hexes, for 2 to 4 players), medium (26 by 19) or large (32 by 25), both for 2 to 6 players. Hot-seat, the battlefield is made for the number of players chosen, and a size too small for them is not offered; online, for as many players as its size hosts.
+- **Ground**: flat (rises of a level at most), moderate (hills up to about 6 levels, climbs of 1 or 2) or mountainous (ridges and peaks up to about 12 levels, with cliffs of up to 4).
+- **Cover**: low, medium or high: about one piece of scenery for every 45, 20 or 10 hexes of open ground. Trees stand in copses, boulders and ruined walls in small groups, and low walls alone or in pairs.
+- **What else it may have**: a river from edge to edge, crossed at sandy fords and, where a road meets it, by a bridge; roads from each start zone to the middle; ponds, ice or swamp, and lava pools on hot hills. The mix of terrain (green, highland, frozen, marshy or sunburnt) comes from the map number.
+- **Start zones** lie at the corners and the middles of the short sides, 18 flat hexes each, with gentle ground round them, and grow at deployment like those of the premade maps. Two players always start at least 12 hexes apart.
+- **Fair and open**: a battlefield is kept only if every start zone can walk to the middle and back with no climb over 3 levels (so the smallest figures can), the slowest zone's walk to the middle is at most about a third longer than the quickest's, no scenery cuts a zone off, and the map has no problems (section 3). Otherwise the next one from the same number is made instead. **Assumption.**
 
 ### Drafting
 Armies are drafted from a shared pool. Hot-seat games use a **snake draft** (online games use an open draft; see Playing online): the pick order reverses each round of picks (seat 1, 2, 3, 3, 2, 1, 1, 2, 3 and so on). The first picker is decided by a d20 roll.

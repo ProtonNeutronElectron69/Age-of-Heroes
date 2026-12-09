@@ -1,5 +1,5 @@
 // Builds a map in the editor through the real UI, round-trips it through a
-// file export and import, then starts a game on it.
+// file export and import, makes a random battlefield and undoes it, then starts a game on it.
 // Usage: pnpm --filter @aoh/client e2e   (serves the build in apps/client/dist)
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -208,6 +208,18 @@ try {
   await page.getByRole("button", { name: "Undo" }).click();
   if (!(await stats()).includes("Playable by 2 to 2 players")) fail(`Undo of the reset: ${await stats()}`);
 
+  // Generate: a small random battlefield for 3 players replaces the map, with no problems; Undo brings the map back.
+  const built = await stats();
+  await page.getByRole("tab", { name: "Generate" }).click();
+  await page.getByRole("radiogroup", { name: "Generate for players" }).getByRole("radio", { name: "3" }).click();
+  await page.getByRole("radiogroup", { name: "Generate size" }).getByRole("radio", { name: "Small" }).click();
+  await page.getByRole("button", { name: "Generate", exact: true }).click();
+  if (!/^Made "/.test(await status())) fail(`Generate: ${await status()}`);
+  if (!(await stats()).includes("308 hexes") || !(await stats()).includes("Playable by 2 to 3 players")) fail(`The random battlefield: ${await stats()}`);
+  if ((await problems()) !== "NO PROBLEMS") fail(`The random battlefield has problems: ${await problems()}`);
+  await page.getByRole("button", { name: "Undo" }).click();
+  if ((await stats()) !== built) fail(`Undo did not bring the map back: ${await stats()}`);
+
   // Save and play: back on the setup screen with the new map chosen, then start a game on it.
   await page.getByRole("button", { name: "Save and play" }).click();
   await page.getByRole("button", { name: "Start draft" }).waitFor();
@@ -219,7 +231,7 @@ try {
   await page.getByRole("heading", { name: "Draft" }).waitFor();
   await page.getByText("There is no points limit").waitFor();
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
-  console.log("Editor test passed: built, validated, exported, imported and played a custom map.");
+  console.log("Editor test passed: built, validated, exported, imported, generated and played a custom map.");
 } catch (err) {
   if (failureShots) await page.screenshot({ path: `${failureShots}/editor-failure.png` }).catch(() => {});
   throw err;

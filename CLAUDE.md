@@ -29,6 +29,7 @@
 - Point costs come from the balance model (`BALANCE_REPORT=1 pnpm test balance --silent=false`).
 - A save holds its map but only its cards' ids, so changing a card's stats or abilities changes how older saves replay; say so in the pull request.
 - The roster keeps heroes and squads, and ranged and melee, within about 60/40 of each other (a guideline, not a hard rule), and every faction has each kind.
+- **Random battlefields** (`packages/content/src/generate.ts`) stay pure and seeded (the rules' `Rng`, never `Math.random`), so a map number always makes the same map. Every map they make must pass the checks the premade maps do; `generate.test.ts` makes one of every choice. A change to their numbers changes the maps each number makes, never a saved game (it holds its map).
 - Tests in `packages/content/test` enforce all of this; update their expected counts when the roster grows, and the card counts in `apps/client/e2e/models.mjs` and `gallery.mjs`.
 
 ## Client rules

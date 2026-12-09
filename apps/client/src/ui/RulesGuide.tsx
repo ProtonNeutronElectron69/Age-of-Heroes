@@ -238,7 +238,9 @@ function Setup() {
           <b>One faction per army:</b> every unit must share the faction of your first pick.
         </li>
         <li>
-          <b>Battlefield:</b> the map. <b>Preview maps</b> shows each one in 3D with its start zones.
+          <b>Battlefield:</b> the map. <b>Preview maps</b> shows each one in 3D with its start zones. A <b>Random battlefield</b> is made from your
+          choice of size, ground (flat, moderate or mountainous) and cover (how much scenery); <b>New map</b> makes another, and <b>Edit</b> opens it in
+          the map editor to change and save.
         </li>
       </ul>
       <h3>The draft</h3>
