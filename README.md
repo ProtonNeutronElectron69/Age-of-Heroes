@@ -12,7 +12,8 @@ A turn-based 3D tactics game for 2 to 6 players in the browser. Heroes and squad
   - height bonuses, falling, engagement and zone of control (a figure beside an enemy gets one free step; every further step there draws a strike);
   - strict 3D line of sight: an attack needs a fifth of the target's body in sight, and shields and weapons block the view but cannot be hit;
   - special abilities on every unit;
-  - glyphs: face-down tiles scattered on the battlefield, picked up by ending a turn on them and used in your turn (stat boosts, healing, resurrection, wounds, cancelling, and two traps).
+  - glyphs: face-down tiles scattered on the battlefield, picked up by ending a turn on them and used in your turn (stat boosts, healing, resurrection, wounds, cancelling, and two traps);
+  - battle scoring: points for the enemy figures you destroy, shared by the wounds each player dealt, less 0.8 of the points of your own that fall. The game ends when one army is left, or at a round limit or point goal if you choose one, and the best score wins.
 - **56 original units** in 7 factions of 8: 25 heroes and 31 squads, 28 ranged and 28 melee. Some figures cover 2 to 4 hexes.
 - **Turns driven by secret tokens:** each player hides numbered activation tokens (one for every two cards in their army, rounded up) and a bluff on their units, rolls for initiative, then takes a turn for each token. The tokens stand on the cards round the table: yours show their numbers, the others' only once revealed.
 - **Facing:** every figure looks one way. An attack needs its target in front of the attacker, a melee unit attacking from behind rolls 2 more dice, and R turns a figure before or after it moves. A figure's move can be made in pieces, until it attacks.
@@ -33,14 +34,15 @@ A turn-based 3D tactics game for 2 to 6 players in the browser. Heroes and squad
 
 **Design pages:** add `?cards` to the address to see every unit card, `?models` to see every figure model lined up on a board, with their fit to their bases, and `?dice` to roll the attack show with any two units and any number of dice, or initiative for 2 to 6 players.
 
-The rules are in [docs/RULES.md](docs/RULES.md). Progress and what's next are in [docs/PLAN.md](docs/PLAN.md).
+The rules are in [docs/RULES.md](docs/RULES.md). Where the game stands and what's next are in [docs/PLAN.md](docs/PLAN.md), and how it got here in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Documentation
 
 | Document | For |
 |---|---|
 | [docs/RULES.md](docs/RULES.md) | The full rules, which the engine implements |
-| [docs/PLAN.md](docs/PLAN.md) | Status, roadmap and design decisions |
+| [docs/PLAN.md](docs/PLAN.md) | Status, what's next, what to know before a change, and design decisions: the hand-off between sessions |
+| [docs/HISTORY.md](docs/HISTORY.md) | What each phase and pull request built, and why |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is organised and how a game flows through it |
 | [docs/CONTENT.md](docs/CONTENT.md) | Adding units, abilities and maps, and the rules the tests enforce |
 | [docs/CREDITS.md](docs/CREDITS.md) | The music and sound effects, their makers and licences |
@@ -79,7 +81,7 @@ Before pushing, run `pnpm check:affected`. CI runs the checks a pull request's c
 | `packages/protocol` | The online message format (checked with schemas) and the game record format used for saves. |
 | `apps/client` | The browser game: main menu, unit gallery, draft, battle, map editor, online lobby and saved games, built with React and Three.js. Figure models are built in code in `src/models`. Browser tests live in `apps/client/e2e`. |
 | `apps/server` | The online game server: rooms, room codes, seats and reconnecting, spectators, and saving and resuming games. It runs the rules engine and sends each player only their own view. |
-| `docs` | Rules, roadmap, architecture, content guide, testing guide and hosting guide. |
+| `docs` | Rules, plan, history, architecture, content guide, testing guide, hosting guide and credits. |
 
 ## Deployment
 

@@ -71,14 +71,11 @@ export const mapSchema = z.object({
 
 export type PlacedPiece = z.infer<typeof placedPieceSchema>;
 export type SceneryPlacement = z.infer<typeof sceneryPlacementSchema>;
-export type StartZone = z.infer<typeof startZoneSchema>;
 export type MapDefinition = z.infer<typeof mapSchema>;
 
 export const unitTypeSchema = z.enum(["uniqueHero", "commonHero", "uniqueSquad", "commonSquad"]);
-export type UnitType = z.infer<typeof unitTypeSchema>;
 
 export const sizeSchema = z.enum(["small", "medium", "large", "huge"]);
-export type SizeCategory = z.infer<typeof sizeSchema>;
 
 export const footprintSchema = z.enum(["1", "2x1", "3x1", "2x2"]);
 

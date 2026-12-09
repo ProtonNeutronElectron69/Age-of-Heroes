@@ -1,11 +1,11 @@
 # Age of Heroes: notes for contributors and agents
 
 ## Start here
-- [docs/PLAN.md](docs/PLAN.md) has the current status, what is next and what is on hold. [docs/RULES.md](docs/RULES.md) has the rules the engine implements.
+- [docs/PLAN.md](docs/PLAN.md) is the hand-off between sessions: the current status, what is next and on hold, what to know before a change, and how to start a session. [docs/HISTORY.md](docs/HISTORY.md) has what each pull request built and why. [docs/RULES.md](docs/RULES.md) has the rules the engine implements.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code; its "Client feature notes" say what each client feature does and where.
 - [docs/CONTENT.md](docs/CONTENT.md) explains how to add units, abilities and maps.
 - [docs/TESTING.md](docs/TESTING.md) explains which checks each kind of change runs, what each browser test covers and how to write one.
-- Keep the docs current: change RULES, PLAN and the other docs in the same pull request as the behaviour they describe.
+- Keep the docs current: change RULES, PLAN and the other docs in the same pull request as the behaviour they describe, and add the pull request's section to HISTORY and a line to PLAN's "Done lately".
 
 ## Engine rules
 - `packages/rules` must stay pure and deterministic: no DOM, no Node APIs, no `Math.random`. All randomness goes through the seeded `Rng` stored in `GameState.rng`, so `replayGame(setup, commands)` reproduces any game. Saves and online resume depend on it.
