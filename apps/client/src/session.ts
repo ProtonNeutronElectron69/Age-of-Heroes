@@ -4,6 +4,7 @@ import {
   applyCommand,
   createGame,
   replayGame,
+  turnKey,
   type Command,
   type GameEvent,
   type GameSetup,
@@ -38,6 +39,28 @@ export interface Session {
   readonly error: string | null;
   /** Online: a command was sent and the server has not answered yet. Always false locally. */
   readonly pending: boolean;
+  /**
+   * Games with a turn timer: when the turn being played runs out of time, by this device's clock
+   * (`Date.now()`), or null when no turn is timed. Hot-seat, the screen ends the turn then; online,
+   * the server does. Not part of the game: a game loaded again starts the turn's time afresh.
+   */
+  readonly turnEndsAt: number | null;
+  /** Which turn `turnEndsAt` belongs to (`turnKey`). */
+  readonly clockKey: string | null;
+}
+
+/** Hot-seat: the turn's time runs from when the turn began here, and starts again with each new turn. */
+function localClock(previous: Session | null, state: GameState): Pick<Session, "turnEndsAt" | "clockKey"> {
+  const minutes = state.config.turnTimer;
+  const key = minutes ? turnKey(state) : null;
+  if (!key) return { turnEndsAt: null, clockKey: null };
+  if (previous?.clockKey === key && previous.turnEndsAt !== null) return { turnEndsAt: previous.turnEndsAt, clockKey: key };
+  return { turnEndsAt: Date.now() + minutes! * 60_000, clockKey: key };
+}
+
+/** Online: the server says how long the turn has left when it sends the game. */
+function serverClock(state: GameState, turnEndsIn: number | undefined): Pick<Session, "turnEndsAt" | "clockKey"> {
+  return turnEndsIn === undefined ? { turnEndsAt: null, clockKey: null } : { turnEndsAt: Date.now() + turnEndsIn, clockKey: turnKey(state) };
 }
 
 const SAVE_KEY = "age-of-heroes:save:v2";
@@ -83,6 +106,7 @@ export function startGame(setup: GameSetup, map: MapDefinition): void {
     lastEvents: events,
     error: null,
     pending: false,
+    ...localClock(null, state),
   };
   save();
   emit();
@@ -108,6 +132,7 @@ export function applyServerGame(
   view: PlayerView,
   events: GameEvent[],
   snapshot = false,
+  turnEndsIn?: number,
 ): void {
   const state = stateFromView(view);
   if (!session || session.kind !== "online") {
@@ -131,6 +156,7 @@ export function applyServerGame(
       lastEvents: snapshot ? [] : events,
       error: null,
       pending: false,
+      ...serverClock(state, turnEndsIn),
     };
   } else {
     session = {
@@ -141,6 +167,7 @@ export function applyServerGame(
       lastEvents: snapshot ? [] : events,
       error: null,
       pending: false,
+      ...serverClock(state, turnEndsIn),
     };
   }
   emit();
@@ -189,6 +216,7 @@ export function dispatch(command: Command): boolean {
     events: [...session.events, ...result.events],
     lastEvents: result.events,
     error: null,
+    ...localClock(session, result.state),
   };
   save();
   emit();
@@ -277,6 +305,7 @@ export function loadGame(given: { setup: GameSetup; map: MapDefinition; commands
       lastEvents: [],
       error: null,
       pending: false,
+      ...localClock(null, state),
     };
     save();
     emit();

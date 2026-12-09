@@ -1,5 +1,5 @@
 import { GLYPHS, glyphEffect } from "@aoh/content";
-import { findFigure, gateById, type GameConfig, type GameEvent, type GameState, type RulesContext, type TerrainRules, type UnitCard } from "@aoh/rules";
+import { findFigure, gateById, type GameConfig, type GameEvent, type GameState, type PlayerId, type RulesContext, type Step, type TerrainRules, type UnitCard } from "@aoh/rules";
 
 /** Human-readable names for players, units and figures. */
 export class Names {
@@ -155,6 +155,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
       return `${names.figure(e.figureId)} is destroyed.`;
     case "turnEnded":
       return null;
+    case "turnTimedOut":
+      return `${names.player(e.player)}'s time runs out: the turn of ${names.unit(e.unitId)} ends.`;
+    case "moveUndone":
+      return `${names.player(e.player)} takes back ${names.figure(e.figureId)}'s move (${plural(e.undosLeft, "undo")} left).`;
     case "roundEnded":
       return `Round ${e.round} is over.`;
     case "playerConceded":
@@ -206,6 +210,85 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
       return winners ? `${winners} ${e.result.winners.length > 1 ? "share the win" : "wins"}!` : "Nobody wins.";
     }
   }
+}
+
+/** Where the camera looks for a line of the log: a spot, or the first of these figures still on the board. */
+export interface LogLook {
+  readonly at?: Step;
+  readonly figures?: readonly string[];
+}
+
+/** What a line of the log is about, for the log's filter. */
+export type LogKind = "attack" | "move" | "other";
+
+/** One entry of the game log: a round's heading, or a line in its player's colour that may show where it happened. */
+export type LogEntry =
+  | { readonly kind: "round"; readonly text: string }
+  | { readonly kind: LogKind; readonly text: string; readonly player: PlayerId | null; readonly look: LogLook | null };
+
+/** The figure an event is mostly about: the one that acted, or the one it happened to. */
+function eventFigure(e: GameEvent): string | null {
+  switch (e.type) {
+    case "figureMoved":
+    case "figureSlid":
+    case "terrainRoll":
+    case "figureWounded":
+    case "figureDestroyed":
+    case "figureHealed":
+    case "figureRevived":
+    case "figureFaced":
+    case "figureControlled":
+    case "curseStruck":
+    case "glyphTaken":
+    case "abilityUsed":
+    case "abilityRoll":
+    case "moveUndone":
+      return e.figureId;
+    case "attackRolled":
+      return e.attackerId ?? e.targetId;
+    case "gateBroken":
+      return e.attackerId;
+    default:
+      return null;
+  }
+}
+
+const ATTACKS: ReadonlySet<GameEvent["type"]> = new Set(["attackRolled", "abilityRoll", "gateWounded", "gateBroken", "figureDestroyed", "curseStruck"]);
+const MOVES: ReadonlySet<GameEvent["type"]> = new Set(["figureMoved", "figureSlid", "terrainRoll", "moveUndone", "unitDeployed"]);
+
+/** Where an event happened, for the camera. */
+function eventLook(e: GameEvent): LogLook | null {
+  switch (e.type) {
+    case "figureMoved":
+      return { at: e.path[e.path.length - 1] ?? e.from, figures: [e.figureId] };
+    case "figureSlid":
+      return { at: e.to, figures: [e.figureId] };
+    case "figureRevived":
+      return { at: e.at, figures: [e.figureId] };
+    case "unitDeployed":
+      return e.placements[0] ? { at: e.placements[0] } : null;
+    case "attackRolled":
+      // A gate's id is no figure: look at its attacker.
+      return e.gate ? (e.attackerId ? { figures: [e.attackerId] } : null) : { figures: [e.targetId, ...(e.attackerId ? [e.attackerId] : [])] };
+    case "abilityRoll":
+      return { figures: [e.targetId, e.figureId] };
+    case "abilityUsed":
+      return { figures: [...(e.targetId ? [e.targetId] : []), e.figureId] };
+    default: {
+      const figure = eventFigure(e);
+      return figure ? { figures: [figure] } : null;
+    }
+  }
+}
+
+/** The game log's entry for an event, or null for events not worth showing. */
+export function logEntry(e: GameEvent, names: Names): LogEntry | null {
+  if (e.type === "roundStarted") return { kind: "round", text: `Round ${e.round}` };
+  const text = describeEvent(e, names);
+  if (text === null) return null;
+  const figure = eventFigure(e);
+  const player = "player" in e && typeof e.player === "string" ? e.player : figure ? (names.unitOf(figure)?.owner ?? null) : null;
+  return { kind: ATTACKS.has(e.type) ? "attack" : MOVES.has(e.type) ? "move" : "other", text, player, look: eventLook(e) };
 }
 
 /**

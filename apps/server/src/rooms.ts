@@ -15,6 +15,7 @@ import {
   createGame,
   eventsFor,
   replayGame,
+  turnKey,
   viewFor,
   type Command,
   type GameEvent,
@@ -70,6 +71,12 @@ interface Room {
    * hold the next move until everyone has finished or skipped it. Not part of the game.
    */
   show: { readonly key: number; readonly waiting: Set<string> } | null;
+  /**
+   * Games with a turn timer: the turn being played (`turnKey`) and when its time runs out. When
+   * it does, `tick` ends the turn for its player. Not part of the game: a resumed game starts
+   * the turn's time again.
+   */
+  clock: { readonly key: string; readonly endsAt: number } | null;
 }
 
 interface Seat {
@@ -208,6 +215,7 @@ export class RoomManager {
       resume: null,
       lastActive: this.now(),
       show: null,
+      clock: null,
     };
     this.rooms.set(room.code, room);
     const member = this.addMember(room, conn, name);
@@ -239,6 +247,7 @@ export class RoomManager {
         budget: s.budget ?? null,
         factionPure: s.factionPure ?? false,
         glyphs: s.glyphs ?? 0,
+        turnTimer: s.turnTimer ?? 0,
         map: record.map,
       },
       ctx,
@@ -254,6 +263,7 @@ export class RoomManager {
       resume: { record, state: replayed.state, events: replayed.events },
       lastActive: this.now(),
       show: null,
+      clock: null,
     };
     this.rooms.set(room.code, room);
     const member = this.seatArmy(room, conn, army.id, army.name);
@@ -351,12 +361,14 @@ export class RoomManager {
       draft: "open",
       initiative: "players",
       glyphs: s.glyphs ?? 0,
+      ...(s.turnTimer ? { turnTimer: s.turnTimer } : {}),
     };
     const { state, events } = createGame(setup, room.ctx);
     room.setup = setup;
     room.state = state;
     room.events = [...events];
     room.lastActive = this.now();
+    this.windClock(room);
     this.broadcastRoom(room);
     this.broadcastGame(room, events, true);
   }
@@ -374,6 +386,7 @@ export class RoomManager {
     room.events = [...events];
     room.resume = null;
     room.lastActive = this.now();
+    this.windClock(room);
     this.broadcastRoom(room);
     this.broadcastGame(room, room.events, true);
   }
@@ -383,14 +396,55 @@ export class RoomManager {
     if (!playerId) throw new Error("Spectators cannot play");
     if (!room.state) throw new Error("The game has not started");
     if (command.player !== playerId) throw new Error("You can only act for yourself");
-    const result = applyCommand(room.state, command, room.ctx);
+    // Only the server ends a turn for running out of time.
+    if (command.type === "endTurn" && command.timedOut) throw new Error("Only the server can end a turn for its time");
+    this.play(room, command);
+  }
+
+  /** Apply a command to the game and tell everyone. Throws if the rules refuse it. */
+  private play(room: Room, command: Command): void {
+    const result = applyCommand(room.state!, command, room.ctx);
     if (!result.ok) throw new Error(result.error);
     room.state = result.state;
     room.commands.push(command);
     room.events.push(...result.events);
     room.lastActive = this.now();
+    this.windClock(room);
     this.broadcastGame(room, result.events, false);
     this.openShow(room, result.events);
+  }
+
+  /**
+   * End every turn whose time has run out (games with a turn timer). The server calls this
+   * about once a second; the ended turn is a command like any other, so it is saved and replayed.
+   */
+  tick(): void {
+    const now = this.now();
+    for (const room of this.rooms.values()) {
+      const active = room.state?.active;
+      if (!room.clock || !active || now < room.clock.endsAt) continue;
+      try {
+        this.play(room, { type: "endTurn", player: active.player, timedOut: true });
+      } catch {
+        room.clock = null; // the rules refused (cannot happen); stop the clock rather than retry each second
+      }
+    }
+  }
+
+  /** Start the turn's time when a new turn begins, and stop it when no turn is running. */
+  private windClock(room: Room): void {
+    const minutes = room.state?.config.turnTimer;
+    const key = minutes ? turnKey(room.state!) : null;
+    if (!key) {
+      room.clock = null;
+      return;
+    }
+    if (room.clock?.key !== key) room.clock = { key, endsAt: this.now() + minutes! * 60_000 };
+  }
+
+  /** How long the turn being played has left, for the screens' countdowns. */
+  private turnEndsIn(room: Room): { turnEndsIn?: number } {
+    return room.clock ? { turnEndsIn: Math.max(0, room.clock.endsAt - this.now()) } : {};
   }
 
   /**
@@ -470,6 +524,7 @@ export class RoomManager {
             room.state = result.state;
             room.commands.push({ type: "concede", player: playerId });
             room.events.push(...result.events);
+            this.windClock(room);
             this.broadcastGame(room, result.events, false);
           }
         }
@@ -540,6 +595,7 @@ export class RoomManager {
       budget: s.budget ?? null,
       factionPure: s.factionPure ?? false,
       glyphs: s.glyphs ?? 0,
+      turnTimer: s.turnTimer ?? 0,
       members: room.members.map((m, i) => {
         const setupPlayers = (room.setup ?? room.resume?.record.setup)?.players;
         const seat = setupPlayers ? setupPlayers.findIndex((p) => p.id === m.playerId) : i;
@@ -585,7 +641,7 @@ export class RoomManager {
     if (room.state) {
       // A catch-up: the game as this person may see it, and the log so far.
       const viewer = member?.playerId ?? null;
-      conn.send({ t: "game", view: viewFor(room.state, viewer), events: eventsFor(room.events, viewer), snapshot: true });
+      conn.send({ t: "game", view: viewFor(room.state, viewer), events: eventsFor(room.events, viewer), snapshot: true, ...this.turnEndsIn(room) });
     }
   }
 
@@ -603,8 +659,9 @@ export class RoomManager {
 
   /** Everyone gets the game as they may see it: their own tokens, nobody else's, and no dice secrets. */
   private broadcastGame(room: Room, events: GameEvent[], snapshot: boolean): void {
+    const clock = this.turnEndsIn(room);
     for (const { conn, viewer } of this.recipients(room)) {
-      conn.send({ t: "game", view: viewFor(room.state!, viewer), events: eventsFor(events, viewer), snapshot });
+      conn.send({ t: "game", view: viewFor(room.state!, viewer), events: eventsFor(events, viewer), snapshot, ...clock });
     }
   }
 
@@ -617,3 +674,4 @@ export class RoomManager {
     conn.send({ t: "error", message });
   }
 }
+

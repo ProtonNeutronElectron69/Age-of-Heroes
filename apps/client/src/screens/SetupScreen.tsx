@@ -1,6 +1,6 @@
 import { CARDS, MAPS, TUNING, buildBoard, contextFor } from "@aoh/content";
 import { MAX_NAME_LENGTH, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
-import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
+import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
 import { useMemo, useRef, useState } from "react";
 import { customMaps, deleteCustomMap, findMap } from "../maps";
 import {
@@ -77,6 +77,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const [pointGoal, setPointGoal] = useState<number | null>(null);
   /** Glyphs scattered on the battlefield when deployment ends: 0 (none) to one of each kind. */
   const [glyphs, setGlyphs] = useState(4);
+  /** Each turn's time limit in minutes; 0 for none. */
+  const [turnTimer, setTurnTimer] = useState(0);
   const [mine, setMine] = useState(() => customMaps());
   const [mapId, setMapId] = useState(() => (initialMapId && findMap(initialMapId) ? initialMapId : MAPS[0]!.id));
   const map = MAPS.find((m) => m.id === mapId) ?? mine.find((m) => m.id === mapId) ?? MAPS[0]!;
@@ -108,6 +110,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       budget: noLimit ? null : budget,
       factionPure,
       glyphs,
+      turnTimer,
       map,
     };
     createRoom(serverUrl, myName.trim(), settings);
@@ -187,6 +190,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
         factionPure,
         ...NEW_GAME_RULES,
         glyphs,
+        ...(turnTimer > 0 ? { turnTimer } : {}),
         players: Array.from({ length: players }, (_, i) => ({
           id: `p${i + 1}`,
           name: names[i]!.trim() || `Player ${i + 1}`,
@@ -393,6 +397,26 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
           >
             +
           </button>
+        </div>
+      </div>
+      <div className="mp-opt">
+        <h3 className="mp-label" title="When a player's turn time runs out, their turn ends">
+          Turn timer
+        </h3>
+        <div className="mp-seg" role="radiogroup" aria-label="Turn timer">
+          {[0, ...TURN_TIMER_CHOICES].map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-label={n === 0 ? "No turn timer" : `${n} minutes a turn`}
+              aria-checked={turnTimer === n}
+              className={turnTimer === n ? "on" : ""}
+              onClick={() => setTurnTimer(n)}
+            >
+              {n === 0 ? "Off" : `${n} min`}
+            </button>
+          ))}
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { CARD_CATALOG, CARDS, GLYPHS, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
+import { NEW_GAME_RULES, TURN_TIMER_CHOICES } from "@aoh/rules";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { HexCard } from "./HexCard";
@@ -97,6 +98,8 @@ const LOSS = TUNING.battleScore?.loss ?? 0.8;
 const GOALS = TUNING.battleScore?.goals ?? [];
 const percents = (list: readonly number[]) => list.map((n) => `${n}%`).join(", ").replace(/, ([^,]*)$/, " or $1");
 const dice = (n: number) => `${n} ${n === 1 ? "die" : "dice"}`;
+const UNDOS = NEW_GAME_RULES.undos;
+const TIMERS = TURN_TIMER_CHOICES.map((n) => `${n}`).join(", ").replace(/, ([^,]*)$/, " or $1");
 
 const EXAMPLE = CARD_CATALOG.get("marisol-vance") ?? CARDS[0]!;
 
@@ -229,6 +232,9 @@ function Setup() {
           <b>Glyphs:</b> how many magic tiles lie face down on the battlefield (see The battlefield).
         </li>
         <li>
+          <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there.
+        </li>
+        <li>
           <b>One faction per army:</b> every unit must share the faction of your first pick.
         </li>
         <li>
@@ -297,6 +303,12 @@ function Turn() {
         <li>A squad's figures act in any order: one can move, a second move and attack, then the first attack.</li>
         <li>A move can be made in pieces (3 hexes, then 2 more) until the figure attacks.</li>
         <li>Glyphs you hold can be used at any time during your turn.</li>
+        <li>
+          <b>Undo:</b> each player may take back {UNDOS} moves a game, at any time during their turn. Undo takes back the last move, putting the figure where
+          it was to move again; used again, it takes back the move before. Attacks cannot be undone, and nor can a move that rolled dice (lava, ice, a fall
+          or a passing strike) or any move made before one of these.
+        </li>
+        <li>With a turn timer, the time left shows on the turn sheet; when it runs out, the turn ends.</li>
       </ul>
       <h3>On screen</h3>
       <Steps>
@@ -309,10 +321,10 @@ function Turn() {
         </li>
         <li>R turns the figure to face another way; turning is free until it attacks.</li>
         <li>
-          Press <b>End turn</b> (Space) when you are done.
+          Press <b>End turn</b> (Space) when you are done, or <b>Undo</b> (U) to take back a move.
         </li>
       </Steps>
-      <Tip>The help line on the turn sheet always says what you can do next.</Tip>
+      <Tip>The help line on the turn sheet always says what you can do next. Click a line of the log to see where it happened.</Tip>
     </>
   );
 }

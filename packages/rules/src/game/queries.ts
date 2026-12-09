@@ -181,3 +181,13 @@ export function battleTally(state: GameState, ctx: RulesContext): Record<PlayerI
   }
   return Object.fromEntries(state.players.map((p) => [p.id, { won: won[p.id]!, lost: lost[p.id]! }]));
 }
+
+/**
+ * Which turn is being played, or null when none is. A new key means a new turn (turn timers
+ * start the turn's time again); taking back a move keeps the key.
+ */
+export function turnKey(state: GameState): string | null {
+  const a = state.active;
+  if (state.phase !== "turns" || !a) return null;
+  return [state.round, state.pointer?.token, state.pointer?.orderIndex, a.player, a.unitId, a.called ? "called" : ""].join(":");
+}

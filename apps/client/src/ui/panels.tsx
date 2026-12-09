@@ -1,6 +1,7 @@
 import {
   BLUFF_TOKEN,
   battleTally,
+  findFigure,
   livingUnitsOf,
   tokenIdsFor,
   tokensToPlace,
@@ -14,7 +15,7 @@ import {
   type TokenId,
 } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { describeEvent, type Names } from "../describe";
+import { logEntry, type LogEntry, type LogKind, type LogLook, type Names } from "../describe";
 
 // ---------------------------------------------------------------------------
 // Pass-the-device screen
@@ -313,26 +314,134 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
 // ---------------------------------------------------------------------------
 // Game log
 
-export function EventLog({ events, names }: { events: readonly GameEvent[]; names: Names }) {
-  const lines = useMemo(
-    () => events.map((e) => describeEvent(e, names)).filter((l): l is string => l !== null).slice(-80),
-    [events, names],
-  );
+/** The most lines the log shows; older ones scroll away. */
+const LOG_LINES = 80;
+/** What the log can show: everything, or only attacks or moves. Round headings always show. */
+const LOG_FILTERS: readonly { readonly id: LogKind | "all"; readonly label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "attack", label: "Attacks" },
+  { id: "move", label: "Moves" },
+];
+
+/**
+ * The game log: a heading for each round, then a line for each thing that happened, marked in
+ * its player's colour. A line with a place on the board is a button that turns the camera there.
+ */
+export function EventLog({
+  events,
+  names,
+  state,
+  onLook,
+}: {
+  events: readonly GameEvent[];
+  names: Names;
+  state: GameState;
+  onLook?: (look: LogLook) => void;
+}) {
+  const [filter, setFilter] = useState<LogKind | "all">("all");
+  const entries = useMemo(() => {
+    const all: { entry: LogEntry; key: number }[] = [];
+    events.forEach((e, key) => {
+      const entry = logEntry(e, names);
+      if (entry && (filter === "all" || entry.kind === "round" || entry.kind === filter)) all.push({ entry, key });
+    });
+    return all.slice(-LOG_LINES);
+  }, [events, names, filter]);
   const end = useRef<HTMLLIElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [lines.length]);
+  }, [entries.length, filter]);
+  // Made taller or shorter (the drawer's grip, or a smaller window), the log still ends on its newest line.
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const box = list.current?.closest(".drawer-body");
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => end.current?.scrollIntoView({ block: "end" }));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  /** A line can show its place while it has a spot, or one of its figures is still on the board. */
+  const canLook = (look: LogLook | null): look is LogLook => !!look && (!!look.at || !!look.figures?.some((id) => findFigure(state, id)?.figure.position));
   return (
     <section className="panel event-log" aria-label="Game log">
       <h2>Log</h2>
-      <ol className="log-lines">
-        {lines.map((l, i) => (
-          <li key={i} ref={i === lines.length - 1 ? end : undefined}>
-            {l}
-          </li>
+      <div className="segmented log-filter" role="radiogroup" aria-label="Show in the log">
+        {LOG_FILTERS.map((f) => (
+          <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "on" : ""} onClick={() => setFilter(f.id)}>
+            {f.label}
+          </button>
         ))}
+      </div>
+      <ol className="log-lines" ref={list}>
+        {entries.map(({ entry, key }, i) => {
+          const last = i === entries.length - 1 ? end : undefined;
+          if (entry.kind === "round") {
+            return (
+              <li key={key} ref={last} className="log-round">
+                {entry.text}
+              </li>
+            );
+          }
+          const style = entry.player ? ({ "--who": names.playerColor(entry.player) } as CSSProperties) : undefined;
+          return (
+            <li key={key} ref={last} className={`log-line${entry.player ? " by" : ""}`} style={style}>
+              {onLook && canLook(entry.look) ? (
+                <button type="button" className="log-jump" title="Show where this happened" onClick={() => onLook(entry.look!)}>
+                  {entry.text}
+                </button>
+              ) : (
+                entry.text
+              )}
+            </li>
+          );
+        })}
       </ol>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Turn timer
+
+/** Minutes and seconds, as "4:05". */
+export function formatClock(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The time the turn being played has left (games with a turn timer). `onTimeUp` is called once
+ * when it reaches 0 (hot-seat, to end the turn; online the server ends it).
+ */
+export function TurnClock({ endsAt, onTimeUp }: { endsAt: number; onTimeUp?: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const fired = useRef(false);
+  const timeUp = useRef(onTimeUp);
+  timeUp.current = onTimeUp;
+  useEffect(() => {
+    fired.current = false;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= endsAt && !fired.current) {
+        fired.current = true;
+        timeUp.current?.();
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [endsAt]);
+  const left = endsAt - now;
+  const tone = left <= 30_000 ? " low" : left <= 60_000 ? " short" : "";
+  return (
+    <p className={`turn-clock${tone}`} role="timer" aria-label="Time left this turn" title="Time left this turn; when it runs out the turn ends">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l3 2M10 3h4" />
+      </svg>
+      <span>{formatClock(left)}</span>
+    </p>
   );
 }
 
@@ -352,6 +461,7 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["E", "Eye view (arrows look)"],
     ["H", "Find the chosen figure"],
     ["Space", "End the turn"],
+    ["U", "Undo the last move"],
     ["C", "Show or hide the unit card"],
     ["T", "Models or tokens"],
     ["B", "Detailed or classic look"],

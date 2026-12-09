@@ -72,6 +72,9 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
 
   const sweeper = setInterval(() => rooms.sweep(), 60 * 1000);
   sweeper.unref();
+  // Turn timers: end any turn whose time has run out.
+  const clock = setInterval(() => rooms.tick(), 1000);
+  clock.unref();
 
   return new Promise((resolve) => {
     http.listen(options.port, options.host ?? "0.0.0.0", () => {
@@ -83,6 +86,7 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
         close: () =>
           new Promise<void>((done) => {
             clearInterval(sweeper);
+            clearInterval(clock);
             for (const client of wss.clients) client.terminate();
             wss.close();
             http.close(() => done());

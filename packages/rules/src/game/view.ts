@@ -20,7 +20,10 @@ export interface PlayerView extends Omit<GameState, "tokens" | "rng" | "hiddenTo
 }
 
 export function viewFor(state: GameState, viewer: PlayerId | null): PlayerView {
-  const { tokens, rng: _rng, ...rest } = deepClone(state);
+  // Moves that can be taken back keep the whole game as it was, secrets and all: only their count is shown.
+  const shown = state.active?.undo ? { ...state, active: { ...state.active, undo: undefined } } : state;
+  const { tokens, rng: _rng, ...rest } = deepClone(shown);
+  if (rest.active) delete rest.active.undo;
   const visible: Record<PlayerId, Partial<TokenAssignment>> = {};
   const placed: Record<PlayerId, boolean> = {};
   const hidden: Record<PlayerId, string[]> = {};
