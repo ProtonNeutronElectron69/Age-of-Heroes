@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { burst, burstSeconds, landingBurst, particleAt, type BurstKind, type ParticleNow } from "../src/scene/particles";
-import { REACTION_SECONDS, REST, TOPPLE_TILT, reactionPose, type ReactionKind } from "../src/scene/reactions";
+import { BURST_KINDS, burst, burstSeconds, landingBurst, particleAt, type ParticleNow } from "../src/scene/particles";
+import { REACTION_SECONDS, REST, SINK_SECONDS, TOPPLE_DOWN, TOPPLE_TILT, reactionPose, type ReactionKind } from "../src/scene/reactions";
 
 /**
  * The effects at high graphics quality: particle bursts and the figures' reactions in a fight.
@@ -8,7 +8,7 @@ import { REACTION_SECONDS, REST, TOPPLE_TILT, reactionPose, type ReactionKind } 
  * ground and end on time, and that reactions start and end at rest without jumps.
  */
 
-const KINDS: BurstKind[] = ["sparks", "glint", "dust", "splash", "embers", "shatter", "heal"];
+const KINDS = BURST_KINDS;
 const AT = { x: 2, y: 0.6, z: -1 };
 const now = (): ParticleNow => ({ x: 0, y: 0, z: 0, size: 0, alpha: 0 });
 
@@ -47,12 +47,10 @@ describe("particle bursts", () => {
     expect(Math.abs(even.reduce((n, p) => n + p.vx, 0) / even.length)).toBeLessThan(0.5);
   });
 
-  it("grow with the figure, and take a colour or a tint when given one", () => {
-    expect(burst("shatter", AT, 5, { scale: 2 }).length).toBeGreaterThan(burst("shatter", AT, 5).length);
+  it("grow with the figure, and take a colour when given one", () => {
+    expect(burst("dust", AT, 5, { scale: 2 }).length).toBeGreaterThan(burst("dust", AT, 5).length);
     const snow = burst("dust", AT, 5, { colors: ["#ffffff"] });
     expect(snow.every((p) => p.r === 1 && p.g === 1 && p.b === 1)).toBe(true);
-    const chips = burst("shatter", AT, 5, { tint: "#ff0000" });
-    expect(chips.some((p) => p.r === 1 && p.g === 0 && p.b === 0)).toBe(true);
   });
 
   it("splash in water and swamp, throw embers on lava and raise dust elsewhere", () => {
@@ -99,9 +97,14 @@ describe("figure reactions", () => {
     expect(reactionPose("recoil", 0.07).push).toBeGreaterThan(0.15);
   });
 
-  it("topple to lie on its side and stay down", () => {
-    const down = reactionPose("topple", REACTION_SECONDS.topple);
+  it("topple to lie on its side, then sink out of sight and stay there", () => {
+    const down = reactionPose("topple", TOPPLE_DOWN);
     expect(down.tilt).toBeGreaterThan(TOPPLE_TILT - 0.05);
-    expect(reactionPose("topple", 5)).toEqual({ push: 0, lift: 0, tilt: TOPPLE_TILT });
+    expect(down.lift).toBeCloseTo(0);
+    expect(reactionPose("topple", TOPPLE_DOWN + SINK_SECONDS / 2, 1.5).lift).toBeCloseTo(-0.75);
+    const sunk = reactionPose("topple", REACTION_SECONDS.topple, 1.5);
+    expect(sunk.lift).toBeCloseTo(-1.5);
+    expect(sunk.tilt).toBeCloseTo(TOPPLE_TILT, 4);
+    expect(reactionPose("topple", 5, 1.5)).toEqual({ push: 0, lift: -1.5, tilt: TOPPLE_TILT });
   });
 });

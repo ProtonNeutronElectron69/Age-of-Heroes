@@ -45,6 +45,15 @@ export function DisplayMenu() {
             />
             Outline glow in player colours
           </label>
+          <label className="check" title="Shots flying to their target, blasts and flames, sparks, dust and the figures' reactions in a fight">
+            <input
+              type="checkbox"
+              checked={display.battleEffects}
+              disabled={display.graphics !== "high"}
+              onChange={(e) => setDisplay({ battleEffects: e.target.checked })}
+            />
+            Battle effects
+          </label>
           <h2>Figures</h2>
           <div className="segmented" role="radiogroup" aria-label="Figures">
             {(["models", "tokens"] as const).map((v) => (

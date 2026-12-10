@@ -32,6 +32,7 @@ import {
   eyePoint,
   figureSpots,
   findFigure,
+  hexKey,
   specialActions,
   hexToWorld,
   DIRECTIONS,
@@ -55,6 +56,8 @@ import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type CameraFocusRequest, type Marker } from "../scene/BoardScene";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureCarry, type FigureJump, type FigureMotions, type FigurePreview, type FigureReactions, type FigureShake, type FigureView } from "../scene/Figures";
 import { Bursts, Particles } from "../scene/Particles";
+import { INTRO_SECONDS, fightEffect } from "../scene/shots";
+import { REACTION_SECONDS, TOPPLE_DOWN } from "../scene/reactions";
 import { landingBurst } from "../scene/particles";
 import { useReducedMotion } from "../motion";
 import { ATTACK_RED, FightIntro, WoundNumbers, anchorOf, type FigureAnchor, type WoundNumber } from "../scene/FightFx";
@@ -134,12 +137,14 @@ function useDelayedHover(): [string | null, (id: string | null) => void] {
   return [shown, onHover];
 }
 
+/** A figure taken by mind control: purple motes rise round it. */
+const MIND_COLORS = ["#ffffff", "#e2d2ff", "#b48cff", "#8a5cf0"] as const;
 /** The view the camera glides to when it follows the acting figure: from the south, looking down at about 50 degrees. */
 const FOLLOW_FRAME = { from: { x: 0, y: 1, z: 0.85 }, distance: 18 } as const;
 /** The closest the camera frames a fight for the attack scene. */
 const FIGHT_DISTANCE = 15;
 /** How long the attack intro (auras, arrow, icon) plays before the dice roll. */
-const INTRO_MS = 2000;
+const INTRO_MS = INTRO_SECONDS * 1000;
 /**
  * Online, the player whose turn it is waits for everyone to finish watching an attack; but no
  * longer than this after their own show has ended, so a player who has gone quiet cannot stall the game.
@@ -506,14 +511,13 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- Effects at high graphics quality: particle bursts and the figures' reactions in a fight ----
   const reducedMotion = useReducedMotion();
-  const fx = useGraphics() === "high" && !reducedMotion;
+  // Battle effects (High quality, and on under Display): the shots, bursts and reactions in a fight.
+  const fx = useGraphics() === "high" && !reducedMotion && display.battleEffects;
   const bursts = useMemo(() => new Bursts(), []);
   const [reactions, setReactions] = useState<FigureReactions | null>(null);
   const react = (list: FigureReactions["list"]) => {
     if (fx && list.length > 0) setReactions((r) => ({ key: (r?.key ?? 0) + 1, list }));
   };
-  /** Which way each destroyed figure fell, so its burst rises where it lies. */
-  const toppled = useRef(new Map<string, { x: number; z: number }>());
   /** The figure that attacked this one in a command, if any. */
   const attackerOf = (events: readonly GameEvent[], figureId: string) => attackRollsIn(events).find((r) => r.targetId === figureId)?.attackerId ?? null;
   /** Away from the figure's attacker, across the board. */
@@ -548,12 +552,17 @@ export function PlayScreen({ session }: { session: Session }) {
     const marks = woundMarksIn(events);
     if (marks.some((m) => (m.wounds ?? 0) > 0)) playSound("wounds");
     if (marks.length > 0) setBatches((list) => [...list.filter((b) => b.stamp !== stamp), { stamp, marks, events }]);
-    // A figure healed, or back from the dead, glows as green motes rise round it.
+    // A figure healed, or back from the dead, glows as green motes rise round it. A figure poisoned
+    // (or bitten by its poison) gives off a small green cloud; one taken by mind control, purple motes.
     if (!fx) return;
     for (const e of events) {
-      if (e.type !== "figureHealed" && e.type !== "figureRevived") continue;
-      const a = anchorFor(e.figureId);
-      if (a) bursts.spawn("heal", { x: a.x, y: a.base, z: a.z }, { scale: a.radius / 0.62 });
+      const poisoned = e.type === "abilityUsed" && e.ability === "caustic-spores" ? e.targetId : e.type === "abilityRoll" && e.ability === "caustic-spores" ? e.figureId : null;
+      const id = e.type === "figureHealed" || e.type === "figureRevived" || e.type === "figureControlled" ? e.figureId : poisoned;
+      const a = id ? anchorFor(id) : null;
+      if (!a) continue;
+      if (poisoned) bursts.spawn("poison", { x: a.x, y: a.base + (a.top - a.base) * 0.4, z: a.z }, { scale: a.radius / 0.62 });
+      else if (e.type === "figureControlled") bursts.spawn("heal", { x: a.x, y: a.base, z: a.z }, { scale: a.radius / 0.62, colors: MIND_COLORS });
+      else bursts.spawn("heal", { x: a.x, y: a.base, z: a.z }, { scale: a.radius / 0.62 });
     }
   };
   /** As the wound numbers rise: sparks fly from each wound (a glint off a blocked blow) and the wounded reel back. */
@@ -565,6 +574,17 @@ export function PlayScreen({ session }: { session: Session }) {
       if (!a) continue;
       const dir = awayFrom(b.events, m.figureId, a);
       const at = { x: a.x, y: a.base + (a.top - a.base) * 0.55, z: a.z };
+      // A castle gate: splinters fly where it is struck, and a broken door bursts into planks and dust.
+      if (gateById(ctx, m.figureId)) {
+        const broken = b.events.some((e) => e.type === "gateBroken" && e.gateId === m.figureId);
+        if ((m.wounds ?? 0) > 0 || broken) bursts.spawn("splinters", at, dir ? { toward: { x: -dir.x, z: -dir.z } } : {});
+        else bursts.spawn("glint", at);
+        if (broken) {
+          bursts.spawn("planks", { x: a.x, y: a.base + 0.1, z: a.z }, { scale: a.radius / 0.62 });
+          bursts.spawn("dust", { x: a.x, y: a.base + 0.1, z: a.z }, { scale: 2.2 });
+        }
+        continue;
+      }
       if ((m.wounds ?? 0) > 0) {
         bursts.spawn("sparks", at, { scale: Math.min(2, 0.75 + m.wounds! * 0.25), ...(dir ? { toward: dir } : {}) });
         if (dir) recoils.push({ id: m.figureId, kind: "recoil", dir });
@@ -578,11 +598,17 @@ export function PlayScreen({ session }: { session: Session }) {
     if (ids.length === 0) return;
     playSound("destroyed");
     if (!fx) return setShake((x) => ({ key: (x?.key ?? 0) + 1, ids }));
-    // At high quality a destroyed figure topples away from its attacker instead of shaking.
+    // At high quality a destroyed figure topples away from its attacker instead of shaking, then
+    // sinks into the ground where it lies, raising a little dust as it goes.
     const falls = ids.map((id) => {
       const a = anchorFor(id);
       const dir = (a && awayFrom(b.events, id, a)) || anyWay(id);
-      toppled.current.set(id, dir);
+      if (a) {
+        const length = Math.hypot(dir.x, dir.z) || 1;
+        const lie = (a.top - a.base) * 0.45;
+        const at = { x: a.x + (dir.x / length) * lie, y: a.base + 0.08, z: a.z + (dir.z / length) * lie };
+        window.setTimeout(() => bursts.spawn("dust", at, { scale: 1.4 * (a.radius / 0.62) }), TOPPLE_DOWN * 1000);
+      }
       return { id, kind: "topple" as const, dir };
     });
     react(falls);
@@ -591,19 +617,6 @@ export function PlayScreen({ session }: { session: Session }) {
     setBatches((list) => list.filter((x) => x.stamp !== b.stamp));
     if (followAfter.current?.stamp === b.stamp) followFigure(followAfter.current.id);
     followAfter.current = null;
-    // At high quality a toppled figure goes in a burst of dust and chips where it lies.
-    for (const id of fx ? destroyedIn(b) : []) {
-      const a = anchorFor(id);
-      if (!a) continue;
-      const dir = toppled.current.get(id) ?? { x: 0, z: 0 };
-      const length = Math.hypot(dir.x, dir.z) || 1;
-      const lie = (a.top - a.base) * 0.45;
-      const color = figures.find((f) => f.id === id)?.color;
-      const at = { x: a.x + (dir.x / length) * lie, y: a.base, z: a.z + (dir.z / length) * lie };
-      bursts.spawn("shatter", at, { scale: a.radius / 0.62, ...(color ? { tint: color } : {}) });
-      bursts.spawn("dust", at, { scale: 1.6 * (a.radius / 0.62) });
-      toppled.current.delete(id);
-    }
     const gone = destroyedIn(b).map((id) => ghostKey({ stamp: b.stamp, id }));
     if (gone.length === 0) return;
     setRetired((r) => new Set([...r, ...gone]));
@@ -1413,16 +1426,42 @@ export function PlayScreen({ session }: { session: Session }) {
     }),
     [session.lastEvents],
   );
+  /** Falls that rolled dice in the last command: each figure and the spot it dropped onto (a hard landing). */
+  const hardLandings = useRef(new Set<string>());
+  hardLandings.current = useMemo(() => {
+    const out = new Set<string>();
+    for (const e of session.lastEvents) {
+      if (e.type !== "attackRolled" || e.source !== "fall") continue;
+      const move = session.lastEvents.find((m): m is Extract<GameEvent, { type: "figureMoved" }> => m.type === "figureMoved" && m.figureId === e.targetId);
+      if (!move) continue;
+      // The step with the biggest drop is where it fell.
+      let prev = move.from;
+      let drop = 0;
+      let spot: Step | null = null;
+      for (const step of move.path) {
+        if (prev.elevation - step.elevation > drop) {
+          drop = prev.elevation - step.elevation;
+          spot = step;
+        }
+        prev = step;
+      }
+      if (spot) out.add(`${e.targetId}@${hexKey(spot.hex)}@${spot.elevation}`);
+    }
+    return out;
+  }, [session.lastEvents]);
   /** A hop's sound depends on what the figure lands on: water and swamp splash, lava flares. */
   const land = useCallback(
-    (_id: string, step: Step) => {
+    (id: string, step: Step) => {
       const terrain = ctx.board.surfaceAt(step.hex, step.elevation)?.terrain;
       playSound(landingSound(terrain));
-      // At high quality it also kicks up dust, splashes or embers.
+      // At high quality it also kicks up dust, splashes or embers; a hard landing from a fall, a big cloud and bits of rock.
       if (!fx) return;
       const { x, z } = hexToWorld(step.hex);
       const { kind, colors } = landingBurst(terrain);
-      bursts.spawn(kind, { x, y: step.elevation * LEVEL_HEIGHT, z }, colors ? { colors } : {});
+      const at = { x, y: step.elevation * LEVEL_HEIGHT, z };
+      const hard = hardLandings.current.has(`${id}@${hexKey(step.hex)}@${step.elevation}`);
+      bursts.spawn(kind, hard ? { ...at, y: at.y + 0.06 } : at, { ...(colors ? { colors } : {}), ...(hard ? { scale: 2.6 } : {}) });
+      if (hard) bursts.spawn("rocks", { ...at, y: at.y + 0.06 });
     },
     [ctx, fx, bursts],
   );
@@ -1567,6 +1606,16 @@ export function PlayScreen({ session }: { session: Session }) {
         }
       : null;
   const firstRoll = beat ? attackRollsIn(beat.events)[0] : undefined;
+  // Battle effects: what plays after the red arc, the attacker's shot or its ability's own effect.
+  const introEffect = useMemo(() => {
+    const pair = fight?.pairs[0];
+    if (!fx || !beat || !fight || !pair) return null;
+    const hit = findFigure(seen.current.before, pair.attackerId);
+    const card = hit ? ctx.cards.get(hit.unit.cardId) : undefined;
+    const effect = card ? fightEffect(card, attackRollsIn(beat.events)[0]?.ability, pair.ranged) : null;
+    if (!effect) return null;
+    return { effect, others: fight.targets.filter((id) => id !== pair.targetId).flatMap((id) => anchorFor(id) ?? []), bursts };
+  }, [beat?.stamp, fx]);
   // A blast names its first target "and 2 more".
   const fightTitle = firstRoll ? `${attackTitle(firstRoll, names)}${fight && fight.targets.length > 1 ? ` and ${fight.targets.length - 1} more` : ""}` : "";
   /** What the bottom line of the intro and the dice says: how to skip, or who the skip waits for. */
@@ -1610,13 +1659,13 @@ export function PlayScreen({ session }: { session: Session }) {
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
-          {intro && <FightIntro key={beat!.stamp} pairs={intro.pairs} attackers={intro.attackers} targets={intro.targets} center={center} />}
+          {intro && <FightIntro key={beat!.stamp} pairs={intro.pairs} attackers={intro.attackers} targets={intro.targets} center={center} effect={introEffect} />}
           {batches.map((b) => (
             <WoundNumbers
               key={b.stamp}
               numbers={numbersOf(b)}
               center={center}
-              then={destroyedIn(b).length > 0 ? SHAKE_SECONDS : 0}
+              then={destroyedIn(b).length > 0 ? (fx ? REACTION_SECONDS.topple : SHAKE_SECONDS) : 0}
               onStart={() => batchStarted(b)}
               onFloated={() => batchFloated(b)}
               onDone={() => batchDone(b)}

@@ -18,6 +18,9 @@ import {
 import { useReducedMotion } from "../motion";
 import { useBoardActivity } from "./activity";
 import type { FigureView } from "./Figures";
+import type { Bursts } from "./Particles";
+import { ShotFx } from "./ShotFx";
+import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, SHOT_START, attackArc, shotPoint, type FightEffect } from "./shots";
 import { useWake } from "./wake";
 
 /**
@@ -52,7 +55,7 @@ export function anchorOf(f: Pick<FigureView, "spots" | "height">): FigureAnchor 
 
 /** Effects keep about the same size on screen however far the camera is (like pings). */
 const SCALE_DISTANCE = 14;
-function screenScale(camera: { position: Vector3 }, at: Vector3, center: { x: number; z: number }): number {
+export function screenScale(camera: { position: Vector3 }, at: Vector3, center: { x: number; z: number }): number {
   const eye = scratchEye.copy(camera.position);
   eye.x += center.x;
   eye.z += center.z;
@@ -214,8 +217,8 @@ function numberTexture(wounds: number): CanvasTexture {
 
 /** How the intro unfolds, in seconds: the auras rise, then the arrow arcs over, then the icon pops up. */
 const AURA_RISE = 0.35;
-const ARROW_START = 0.2;
-const ARROW_FLIGHT = 0.7;
+const ARROW_START = ARC_START;
+const ARROW_FLIGHT = ARC_FLIGHT;
 const ICON_START = 0.5;
 const ICON_POP = 0.25;
 /** Rings that climb each aura, one every this many seconds. */
@@ -283,17 +286,21 @@ function Aura({ anchor, color, born, reduced }: { anchor: FigureAnchor; color: s
 const TUBE_SEGMENTS = 48;
 const TUBE_SIDES = 8;
 
-/** A red arrow arcing from the attacker's chest to the target's, drawn out along its path. */
-function AttackArrow({ from, to, born, reduced, center }: { from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number } }) {
+/**
+ * A red arrow arcing from the attacker's chest to the target's, drawn out along its path. With
+ * battle effects, `fadeAt` (seconds into the intro) is when the shot sets off along it: the arrow
+ * then fades to a faint line the shot follows.
+ */
+function AttackArrow({ from, to, born, reduced, center, fadeAt }: { from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
   const camera = useThree((s) => s.camera);
   const head = useRef<Mesh>(null);
   const tube = useRef<Mesh>(null);
+  const paint = useRef<MeshBasicMaterial>(null);
+  const headPaint = useRef<MeshBasicMaterial>(null);
   const { curve, geometry, width } = useMemo(() => {
-    const start = new Vector3(from.x, from.base + (from.top - from.base) * 0.65, from.z);
-    const end = new Vector3(to.x, to.base + (to.top - to.base) * 0.6, to.z);
-    const apart = start.distanceTo(end);
-    const mid = start.clone().lerp(end, 0.5);
-    mid.y = Math.max(start.y, end.y) + 0.6 + apart * 0.35;
+    // The same arc the shot follows (`attackArc` in shots.ts).
+    const arc = attackArc(from, to);
+    const [start, mid, end] = [arc.start, arc.mid, arc.end].map((p) => new Vector3(p.x, p.y, p.z)) as [Vector3, Vector3, Vector3];
     const c = new QuadraticBezierCurve3(start, mid, end);
     // Thicker from further away, so the arc reads at any zoom.
     const w = 0.06 * HEX_SIZE * screenScale(camera, mid, center);
@@ -318,26 +325,33 @@ function AttackArrow({ from, to, born, reduced, center }: { from: FigureAnchor; 
       h.position.copy(at);
       h.quaternion.setFromUnitVectors(UP, tangent);
       // Once it lands the head beats, like a pulse.
-      const beat = u >= 1 && !reduced ? 1 + 0.18 * Math.max(0, Math.sin((t - ARROW_START - ARROW_FLIGHT) * 9)) : 1;
+      const beat = u >= 1 && !reduced && fadeAt === undefined ? 1 + 0.18 * Math.max(0, Math.sin((t - ARROW_START - ARROW_FLIGHT) * 9)) : 1;
       h.scale.setScalar(beat);
+    }
+    if (fadeAt !== undefined) {
+      const opacity = t < fadeAt ? 1 : Math.max(ARC_FAINT, 1 - ((t - fadeAt) / ARC_FADE) * (1 - ARC_FAINT));
+      for (const m of [paint.current, headPaint.current]) if (m) m.opacity = opacity;
     }
   });
   return (
     <>
       <mesh ref={tube} geometry={geometry} raycast={() => null} visible={false}>
-        <meshBasicMaterial color={ATTACK_RED} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={paint} color={ATTACK_RED} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
       <mesh ref={head} raycast={() => null} visible={false}>
         <coneGeometry args={[width * 3.2, width * 8, 16]} />
-        <meshBasicMaterial color={ATTACK_RED} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={headPaint} color={ATTACK_RED} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
     </>
   );
 }
 const UP = new Vector3(0, 1, 0);
 
-/** The bow, or the sword and shield, floating over the middle of a fight. */
-function FightIcon({ from, to, ranged, born, reduced, center }: { from: FigureAnchor; to: FigureAnchor; ranged: boolean; born: number; reduced: boolean; center: { x: number; z: number } }) {
+/**
+ * The bow, or the sword and shield, floating over the middle of a fight. `clear` is the height
+ * a battle effect's shot climbs to: the icon floats above it, so it never hides the shot.
+ */
+function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity }: { from: FigureAnchor; to: FigureAnchor; ranged: boolean; born: number; reduced: boolean; center: { x: number; z: number }; clear?: number }) {
   const camera = useThree((s) => s.camera);
   const sprite = useRef<Sprite>(null);
   const spot = useMemo(
@@ -353,7 +367,7 @@ function FightIcon({ from, to, ranged, born, reduced, center }: { from: FigureAn
     const grow = pop < 1 ? pop * (1.25 - 0.25 * pop) : 1;
     const size = 1.1 * HEX_SIZE * screenScale(camera, spot, center) * grow;
     s.scale.set(size, size, 1);
-    s.position.set(spot.x, spot.y + (reduced ? 0 : 0.08 * Math.sin(t * 4)), spot.z);
+    s.position.set(spot.x, Math.max(spot.y, clear + size * 0.65) + (reduced ? 0 : 0.08 * Math.sin(t * 4)), spot.z);
     s.visible = pop > 0;
   });
   return (
@@ -369,15 +383,28 @@ export interface FightIntroProps {
   readonly targets: readonly FigureAnchor[];
   /** Where the board's centre sits in the scene: the scene is moved by minus this. */
   readonly center: { x: number; z: number };
+  /**
+   * Battle effects: what plays after the red arc (a shot following it, a blast, flames, a stomp),
+   * for the first pair, and the other figures it hits. Left out at low quality or with them off.
+   */
+  readonly effect?: { readonly effect: FightEffect; readonly others: readonly FigureAnchor[]; readonly bursts: Bursts } | null;
 }
 
 /** The attack intro. It plays for as long as it is drawn; the play screen times it. */
-export function FightIntro({ pairs, attackers, targets, center }: FightIntroProps) {
+export function FightIntro({ pairs, attackers, targets, center, effect = null }: FightIntroProps) {
   const reduced = useReducedMotion();
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
   const born = useMemo(() => performance.now(), []);
   useEffect(() => wake(), [wake]);
+  const first = pairs[0];
+  const clear = useMemo(() => {
+    if (effect?.effect.kind !== "shot" || !first) return -Infinity;
+    const arc = attackArc(first.from, first.to);
+    let top = -Infinity;
+    for (let i = 0; i <= 20; i++) top = Math.max(top, shotPoint(effect.effect.look.kind, arc, i / 20).y);
+    return top;
+  }, [effect, first]);
   // Animated throughout (the rings climb and the icon bobs); it is on screen for only two seconds.
   useFrame(() => {
     if (!reduced || performance.now() - born < 100) invalidate();
@@ -391,10 +418,13 @@ export function FightIntro({ pairs, attackers, targets, center }: FightIntroProp
         <Aura key={`t${i}`} anchor={a} color={DEFENSE_BLUE} born={born} reduced={reduced} />
       ))}
       {pairs.map((p, i) => (
-        <AttackArrow key={`r${i}`} from={p.from} to={p.to} born={born} reduced={reduced} center={center} />
+        <AttackArrow key={`r${i}`} from={p.from} to={p.to} born={born} reduced={reduced} center={center} {...(effect && i === 0 ? { fadeAt: SHOT_START } : {})} />
       ))}
+      {effect && pairs[0] && (
+        <ShotFx effect={effect.effect} from={pairs[0].from} to={pairs[0].to} others={effect.others} born={born} bursts={effect.bursts} center={center} />
+      )}
       {pairs.map((p, i) => (
-        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} born={born} reduced={reduced} center={center} />
+        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} born={born} reduced={reduced} center={center} {...(i === 0 ? { clear } : {})} />
       ))}
     </>
   );

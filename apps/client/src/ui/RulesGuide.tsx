@@ -550,7 +550,7 @@ function Controls() {
           </div>
         ))}
       </dl>
-      <Tip>Display, in the play screen's corner, sets graphics quality, the dice show, camera follow, music and sound.</Tip>
+      <Tip>Display, in the play screen's corner, sets graphics quality, the dice show, camera follow, music and sound. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
     </>
   );
 }

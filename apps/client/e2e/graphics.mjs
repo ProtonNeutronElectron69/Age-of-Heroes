@@ -4,7 +4,8 @@
 // drawing, and the Graphics choice under Display switches the shadows and edge lights off and on
 // again. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
 // move kicks up a particle burst where it lands, the water on Twin Fords moves, and **Moving water
-// and lava** under Display stops it. It runs only when graphics code changes (scripts/affected.mjs).
+// and lava** under Display stops it; with **Battle effects** off, the move taken back and made again
+// kicks up nothing. It runs only when graphics code changes (scripts/affected.mjs).
 // With E2E_SCREENSHOTS it saves the board at high and at low.
 // Usage: node e2e/graphics.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
@@ -188,8 +189,26 @@ try {
   await page.getByRole("button", { name: "Display" }).click();
   await page.waitForFunction(() => !window.__aoh.graphics().flowing, null, { timeout: 15000 });
 
+  // With Battle effects switched off, the move is taken back (U) and made again: it kicks up nothing.
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByLabel("Battle effects").uncheck();
+  await page.getByRole("button", { name: "Display" }).click();
+  const movedTo = await page.evaluate(() => window.__aohUi.selectedAt);
+  await page.keyboard.press("u");
+  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) !== JSON.stringify(to), movedTo, { timeout: 15000 });
+  await steadyCamera();
+  const quiet = await page.evaluate(() => window.__aoh.graphics().bursts);
+  const again = await page.evaluate((to) => window.__aoh.project(to.hex.q, to.hex.r, to.elevation), movedTo);
+  await page.mouse.click(again.x, again.y);
+  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) === JSON.stringify(to), movedTo, { timeout: 15000 });
+  // Once the figure has landed (its last hop is where the burst would come).
+  await page.waitForFunction(() => window.__aoh.graphics().hopping === 0, null, { timeout: 15000 });
+  await steadyCamera();
+  const after = await page.evaluate(() => window.__aoh.graphics().bursts);
+  if (after !== quiet) fail(`With Battle effects off a move still kicked up ${after - quiet} bursts`);
+
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
-  console.log(`Graphics test passed: shadows from ${high.casters} meshes at high quality in ${calls} draw calls, none at low, the outline glow switches off and on, the board rests, a move kicks up a burst, and the water moves until switched off.`);
+  console.log(`Graphics test passed: shadows from ${high.casters} meshes at high quality in ${calls} draw calls, none at low, the outline glow switches off and on, the board rests, a move kicks up a burst, the water moves until switched off, and with Battle effects off a move kicks up nothing.`);
 } catch (err) {
   if (failureShots) await page.screenshot({ path: `${failureShots}/graphics-failure.png` }).catch(() => {});
   throw err;

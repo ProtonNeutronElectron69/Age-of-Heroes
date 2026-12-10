@@ -25,6 +25,11 @@ export interface DisplaySettings {
   readonly flow: boolean;
   /** At high quality, in the detailed look, figures' outlines glow softly in their player's colour. */
   readonly outlineGlow: boolean;
+  /**
+   * At high quality, the effects in a fight: shots flying along the red arc, blasts, flames, sparks
+   * and glints, the figures' reactions, dust where figures land, and a destroyed figure sinking away.
+   */
+  readonly battleEffects: boolean;
   /** The play screen's camera follows the acting figure: moving to it, turning to face the board, and zooming. */
   readonly autoPan: boolean;
   readonly autoRotate: boolean;
@@ -92,6 +97,7 @@ const DEFAULTS: DisplaySettings = {
   graphics: "high",
   flow: true,
   outlineGlow: true,
+  battleEffects: true,
   autoPan: true,
   autoRotate: true,
   autoZoom: true,
@@ -114,6 +120,7 @@ function load(): DisplaySettings {
       graphics: saved.graphics === "low" ? "low" : "high",
       flow: saved.flow !== false,
       outlineGlow: saved.outlineGlow !== false,
+      battleEffects: saved.battleEffects !== false,
       autoPan: saved.autoPan !== false,
       autoRotate: saved.autoRotate !== false,
       autoZoom: saved.autoZoom !== false,
