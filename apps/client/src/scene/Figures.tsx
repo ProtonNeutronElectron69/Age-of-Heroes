@@ -387,12 +387,13 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
     if (r) {
       r.t += delta;
       reacting = r.t < REACTION_SECONDS[r.kind] + delta;
-      const pose = reactionPose(r.kind, r.t);
       // Tipped about a line on the ground through the middle of its base (a topple: its edge).
       const cells = f.spots.map((s) => hexToWorld(s.hex, HEX_SIZE));
       const cx = cells.reduce((n, c) => n + c.x, 0) / cells.length;
       const cz = cells.reduce((n, c) => n + c.z, 0) / cells.length;
       const edge = r.kind === "topple" ? Math.max(0, ...cells.map((c) => Math.hypot(c.x - cx, c.z - cz))) + BASE_RADIUS : 0;
+      // A toppled figure then sinks deep enough to go out of sight under the ground it lies on.
+      const pose = reactionPose(r.kind, r.t, edge * 2 + 0.1 * f.height * LEVEL_HEIGHT + 0.25);
       const pivot = scratch.set(cx + r.dx * edge, Math.max(...f.spots.map((s) => s.elevation)) * LEVEL_HEIGHT, cz + r.dz * edge);
       tiltAxis.set(r.dz, 0, -r.dx);
       g.quaternion.setFromAxisAngle(tiltAxis, pose.tilt);

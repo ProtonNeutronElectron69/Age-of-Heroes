@@ -21,9 +21,9 @@ declare global {
       /**
        * What the board draws with, for the graphics test: whether shadows are on, how many meshes
        * cast one, how many particle bursts and figure reactions it has played, whether water
-       * and lava are moving, and how many figures have an edge light.
+       * and lava are moving, how many figures have an edge light, and how many are hopping now.
        */
-      graphics: () => { shadows: boolean; casters: number; bursts: number; reactions: number; flowing: boolean; edgeLit: number };
+      graphics: () => { shadows: boolean; casters: number; bursts: number; reactions: number; flowing: boolean; edgeLit: number; hopping: number };
       /** How many wound numbers have floated up from figures on this board. */
       woundsShown: () => number;
       /**
@@ -86,7 +86,7 @@ export function TestHook({ offset }: { offset: { x: number; z: number } }) {
           if (mesh.isMesh && o.castShadow) casters++;
           if (mesh.isMesh && mesh.material?.userData?.edgeLight) edgeLit++;
         });
-        return { shadows: gl.shadowMap.enabled, casters, bursts: activity.bursts, reactions: activity.reactions, flowing: activity.flowing, edgeLit };
+        return { shadows: gl.shadowMap.enabled, casters, bursts: activity.bursts, reactions: activity.reactions, flowing: activity.flowing, edgeLit, hopping: activity.hopping.size };
       },
       woundsShown: () => activity.woundsShown,
       canvas: gl.domElement,

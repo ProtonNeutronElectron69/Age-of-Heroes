@@ -1,7 +1,8 @@
 /**
  * Short reactions a figure's drawing makes in a fight, at high graphics quality: the attacker's
  * lunge (a blow in melee) or kick (a shot from range) as the attack begins, a recoil when wounds
- * land, and a destroyed figure toppling before it leaves the board. Presentation only: the rules
+ * land, and a destroyed figure toppling, then sinking into the ground as it leaves the board.
+ * Presentation only: the rules
  * have already settled the fight, and a figure's click target never moves.
  *
  * Pure (no DOM, no three.js): a pose at any moment, along a direction across the board.
@@ -18,12 +19,16 @@ export interface Pose {
 
 export const REST: Pose = { push: 0, lift: 0, tilt: 0 };
 
-/** How long each reaction takes, in seconds. A topple ends lying down, until the figure leaves. */
+/** How long a topple takes to lie the figure down; it then sinks into the ground for `SINK_SECONDS`. */
+export const TOPPLE_DOWN = 0.6;
+export const SINK_SECONDS = 0.6;
+
+/** How long each reaction takes, in seconds. A topple ends sunk out of sight, as the figure leaves. */
 export const REACTION_SECONDS: Record<ReactionKind, number> = {
   lunge: 0.8,
   kick: 0.7,
   recoil: 0.6,
-  topple: 0.6,
+  topple: TOPPLE_DOWN + SINK_SECONDS,
 };
 
 /** How far a topple tips: just short of flat, so a figure seems to land on its side. */
@@ -42,9 +47,10 @@ function ease(t: number, t0: number, t1: number, a: number, b: number): number {
 /**
  * The pose `t` seconds into a reaction. The direction is the caller's: toward the target for a
  * lunge or a kick, away from the attacker for a recoil or a topple. Every reaction but the topple
- * ends where it began.
+ * ends where it began; a topple ends lying down and sunk `depth` into the ground (deep enough to
+ * hide the figure, which leaves the board then).
  */
-export function reactionPose(kind: ReactionKind, t: number): Pose {
+export function reactionPose(kind: ReactionKind, t: number, depth = 1): Pose {
   if (t <= 0) return REST;
   const end = REACTION_SECONDS[kind];
   if (kind === "topple") {
@@ -56,7 +62,7 @@ export function reactionPose(kind: ReactionKind, t: number): Pose {
     }
     const after = t - fall;
     const bounce = 0.12 * Math.exp(-after * 14) * Math.abs(Math.sin(after * 22));
-    return { push: 0, lift: 0, tilt: TOPPLE_TILT - bounce };
+    return { push: 0, lift: -depth * smooth((t - TOPPLE_DOWN) / SINK_SECONDS), tilt: TOPPLE_TILT - bounce };
   }
   if (t >= end) return REST;
   if (kind === "lunge") {
