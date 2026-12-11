@@ -648,7 +648,11 @@ export type GameEvent =
       readonly unitId: string;
       readonly cause: DamageSource;
     }
-  | { readonly type: "turnEnded"; readonly player: PlayerId; readonly token: NumberedToken; readonly unitId: string }
+  /**
+   * A turn is over. `scores` is every player's score as it ends (see `scoreOf`), so the after-game
+   * summary can chart the game from its events alone. Events are not saved, so older saves get it too.
+   */
+  | { readonly type: "turnEnded"; readonly player: PlayerId; readonly token: NumberedToken; readonly unitId: string; readonly scores: Record<PlayerId, number> }
   /** The turn's time ran out, so it ends (games with `turnTimer`). */
   | { readonly type: "turnTimedOut"; readonly player: PlayerId; readonly unitId: string }
   /** A move was taken back: the game is as it was before it. `undosLeft` is the player's undos still to use. */

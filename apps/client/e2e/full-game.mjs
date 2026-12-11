@@ -931,6 +931,29 @@ try {
   if (unheard.length) fail(`No sound for: ${unheard.join(", ")} (${JSON.stringify(sfx)})`);
   const heading = await over.getByRole("heading").innerText();
   if (!/wins|share the win|Nobody/.test(heading)) fail(`Unexpected result: ${heading}`);
+
+  // The battle summary: a line per player through every turn, award cards, a row per unit, and the
+  // chart's tip on hover; a column heading sorts the table, and Escape goes back to the panel.
+  phase("battle summary");
+  await over.getByRole("button", { name: "Battle summary" }).click();
+  const summary = page.getByRole("dialog", { name: "Battle summary" });
+  await summary.waitFor();
+  const lines = await summary.locator(".score-line").count();
+  if (lines !== 2) fail(`The score chart has ${lines} lines, not one per player`);
+  const turnsCharted = await summary.locator(".score-line").first().evaluate((l) => l.getAttribute("points").trim().split(" ").length);
+  const turnsFact = Number(await summary.locator(".summary-facts dt", { hasText: "Turns" }).locator("xpath=following-sibling::dd[1]").innerText());
+  if (turnsCharted < turnsFact + 1) fail(`The chart has ${turnsCharted} points for ${turnsFact} turns`);
+  if (attacks > 0 && (await summary.locator(".summary-award").count()) === 0) fail("No award cards after a game with attacks");
+  const unitRows = await summary.locator(".summary-units tbody tr").count();
+  if (unitRows < 2) fail(`The unit table has ${unitRows} rows`);
+  const plot = await summary.locator(".summary-fig").boundingBox();
+  await page.mouse.move(plot.x + plot.width / 2, plot.y + plot.height / 2);
+  await summary.locator(".summary-tip").waitFor({ timeout: 5000 });
+  await summary.getByRole("button", { name: "Wounds taken" }).click();
+  if ((await summary.locator('th[aria-sort="descending"]').innerText()) !== "Wounds taken") fail("A column heading did not sort the unit table");
+  await shot("8-battle-summary");
+  await page.keyboard.press("Escape");
+  await over.waitFor({ timeout: 5000 });
   if (moves === 0) fail("No figure moved during the game");
   if (!turnChecked) fail("No figure that had moved was turned with R");
   if (!dragged) fail("No figure was ever moved by dragging it");

@@ -1,0 +1,551 @@
+/*
+ * The after-game summary (ui/BattleSummary.tsx): a parchment report sheet over the table, in the
+ * play screen's ledger look (its colours and fonts come from .screen.play in ledger.css).
+ */
+
+.overlay.summary-overlay {
+  place-items: start center;
+  overflow-y: auto;
+  background: rgba(20, 12, 5, 0.78);
+}
+
+.summary-sheet {
+  --line: rgba(110, 80, 36, 0.32);
+  width: 100%;
+  max-width: 1180px;
+  margin: 8px auto 24px;
+  border-radius: 5px;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--ledger-body);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+  background:
+    radial-gradient(ellipse at 15% 5%, rgba(255, 255, 255, 0.45), transparent 50%),
+    radial-gradient(ellipse at 90% 100%, rgba(150, 110, 50, 0.25), transparent 60%),
+    linear-gradient(var(--parch), var(--parch-dark));
+  box-shadow: inset 0 0 0 1px rgba(120, 85, 30, 0.35), inset 0 0 40px rgba(120, 85, 30, 0.28), 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+
+.summary-sheet * {
+  min-width: 0;
+}
+
+.summary-sheet .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.summary-sheet .muted {
+  color: var(--ink-soft);
+}
+
+.summary-sheet button {
+  border: 0;
+  border-radius: 7px;
+  color: #3a2608;
+  cursor: pointer;
+  font-family: var(--ledger-body);
+  font-weight: 700;
+  background: linear-gradient(180deg, #e2d3ae, #b9a57c 55%, #86724f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.summary-sheet button.primary,
+.summary-sheet .segmented button.on {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo));
+  color: #3a2608;
+}
+
+.summary-sheet button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.summary-sheet .sw {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.summary-sheet section {
+  padding: 16px clamp(14px, 3vw, 28px) 4px;
+}
+
+.summary-sheet h3 {
+  margin: 0 0 10px;
+  font: 700 14px var(--ledger-title);
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  text-transform: none;
+}
+
+/* ---- The result ---- */
+
+.summary-ribbon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 24px;
+  align-items: center;
+  padding: 18px clamp(14px, 3vw, 28px);
+  color: #fff8e6;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.18)), var(--win);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+}
+
+.summary-ribbon h2 {
+  margin: 0;
+  font: 700 clamp(24px, 3.2vw, 36px) / 1.05 var(--ledger-title);
+  color: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.summary-ribbon p {
+  margin: 6px 0 0;
+  font-size: 16px;
+}
+
+.summary-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.summary-buttons button {
+  min-height: 42px;
+  padding: 9px 18px;
+  font-family: var(--ledger-title);
+  letter-spacing: 0.04em;
+}
+
+.summary-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px clamp(14px, 3vw, 28px) 0;
+}
+
+.summary-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(255, 250, 235, 0.55);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.summary-chip.winner {
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+
+.summary-chip .big {
+  font: 700 22px var(--ledger-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-chip small {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ---- Award cards ---- */
+
+.summary-awards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.summary-award {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 3px 12px;
+  align-content: start;
+  padding: 12px 12px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fbf4e2, #efe0bb);
+  box-shadow: inset 0 0 0 1px var(--line), 0 3px 8px rgba(80, 50, 15, 0.22);
+}
+
+.summary-award svg {
+  grid-row: 1 / span 4;
+  width: 48px;
+  height: 48px;
+}
+
+.summary-award > :not(svg) {
+  grid-column: 2;
+}
+
+.summary-award h4 {
+  margin: 0;
+  font: 700 12px var(--ledger-title);
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.summary-award .who {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.summary-award .player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.summary-award .stat {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* ---- Chart, luck and facts ---- */
+
+.summary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .summary-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(255, 250, 235, 0.5);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.summary-luck + h3 {
+  margin-top: 10px;
+}
+
+.summary-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.summary-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.summary-fig {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  touch-action: pan-y;
+}
+
+.summary-fig svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.summary-fig .axis {
+  font-size: 12px;
+  fill: var(--ink-soft);
+}
+
+.summary-fig .grid {
+  stroke: rgba(110, 80, 36, 0.18);
+}
+
+.summary-fig .zero {
+  stroke: rgba(60, 40, 15, 0.55);
+  stroke-width: 1.5;
+}
+
+.summary-fig .goal line {
+  stroke: var(--brass-lo);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+
+.summary-fig .goal text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--brass-lo);
+}
+
+.summary-fig .fell {
+  stroke: rgba(0, 0, 0, 0.35);
+}
+
+.summary-fig .score-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.summary-fig .guide {
+  stroke: var(--ink);
+  opacity: 0.5;
+}
+
+.summary-fig .dot {
+  stroke: #fff8e6;
+  stroke-width: 2;
+}
+
+.summary-tip {
+  position: absolute;
+  top: 8px;
+  z-index: 2;
+  width: 250px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #fff8e6;
+  background: rgba(43, 32, 20, 0.94);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.summary-tip b {
+  font-family: var(--ledger-title);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.summary-tip .s {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-tip i {
+  display: block;
+  font-style: normal;
+  color: var(--brass-hi);
+}
+
+.summary-luck {
+  margin-bottom: 10px;
+}
+
+.summary-luck .who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.summary-meter {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 48px;
+  gap: 2px 8px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.summary-meter .track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(110, 80, 36, 0.15);
+}
+
+.summary-meter .track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--ink-soft);
+  opacity: 0.6;
+}
+
+.summary-meter .bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+}
+
+.summary-meter .bar.up {
+  background: #4f7d3a;
+}
+
+.summary-meter .bar.down {
+  background: #a1442f;
+}
+
+.summary-meter .v {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-meter .n {
+  grid-column: 2 / 4;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.summary-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.summary-facts dt {
+  color: var(--ink-soft);
+}
+
+.summary-facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary-facts .per-player + .per-player {
+  margin-left: 10px;
+}
+
+/* ---- Units ---- */
+
+.summary-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.summary-tools h3 {
+  margin: 0;
+}
+
+.summary-tools .segmented {
+  gap: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.summary-tools .segmented button {
+  border-radius: 0;
+  box-shadow: none;
+  padding: 6px 12px;
+}
+
+.summary-scroll {
+  overflow-x: auto;
+  padding-bottom: 18px;
+}
+
+.summary-units {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.summary-units th {
+  padding: 0;
+  text-align: left;
+  border-bottom: 2px solid var(--line);
+}
+
+.summary-sheet .summary-units th button {
+  all: unset;
+  display: block;
+  padding: 7px 8px;
+  cursor: pointer;
+  font: 700 12px var(--ledger-title);
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.summary-sheet .summary-units th button:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.summary-units th[aria-sort="descending"] button::after {
+  content: " \25BE";
+}
+
+.summary-units th[aria-sort="ascending"] button::after {
+  content: " \25B4";
+}
+
+.summary-units th.n button,
+.summary-units td.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-units td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.summary-units tbody tr:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.summary-units .unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.summary-units .unit small {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.summary-units .fate {
+  white-space: nowrap;
+}
+
+.summary-units .fate.lost {
+  color: #8a2b1f;
+}
+
+@media (max-width: 600px) {
+  .summary-ribbon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-fig {
+    min-height: 220px;
+  }
+}

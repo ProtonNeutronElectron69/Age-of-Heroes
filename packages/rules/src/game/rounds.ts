@@ -304,7 +304,7 @@ export function checkGameOver(state: GameState, events: GameEvent[], ctx: RulesC
   }
   const active = state.active;
   if (state.phase === "turns" && active && state.players.find((p) => p.id === active.player)?.eliminated) {
-    events.push({ type: "turnEnded", player: active.player, token: active.token, unitId: active.unitId });
+    events.push({ type: "turnEnded", player: active.player, token: active.token, unitId: active.unitId, scores: scoresNow(state, ctx) });
     state.active = null;
     if (checkPointGoal(state, events, ctx)) return true;
     stepPointer(state);
@@ -313,8 +313,13 @@ export function checkGameOver(state: GameState, events: GameEvent[], ctx: RulesC
   return false;
 }
 
+/** Every player's score now. */
+export function scoresNow(state: GameState, ctx: RulesContext): Record<PlayerId, number> {
+  return Object.fromEntries(state.players.map((p) => [p.id, scoreOf(state, p.id, ctx)]));
+}
+
 export function finish(state: GameState, reason: GameResult["reason"], events: GameEvent[], ctx: RulesContext): void {
-  const scores = Object.fromEntries(state.players.map((p) => [p.id, scoreOf(state, p.id, ctx)]));
+  const scores = scoresNow(state, ctx);
   let winners: PlayerId[];
   if (state.config.scoring === "battle") {
     // However the game ends, the best score wins; a player knocked out keeps theirs, one who conceded cannot win.

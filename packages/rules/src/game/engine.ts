@@ -19,7 +19,7 @@ import { faceFigure } from "./facing";
 import { curseTurnEnded, pickUpGlyphs, useGlyph } from "./glyphs";
 import { moveFigure } from "./movement";
 import { findUnit, isUnitAlive, tokenIdsFor, tokensToPlace } from "./queries";
-import { advance, checkGameOver, checkPointGoal, eliminate, maybeStartTurns, stepPointer } from "./rounds";
+import { advance, checkGameOver, checkPointGoal, eliminate, maybeStartTurns, scoresNow, stepPointer } from "./rounds";
 import {
   GLYPH_KINDS,
   type Command,
@@ -424,7 +424,7 @@ function endTurn(state: GameState, player: PlayerId, events: GameEvent[], ctx: R
   if (checkGameOver(state, events, ctx)) return;
   if (state.active !== active) return; // the player was knocked out and play has moved on
   const call = calledUnit(state, ctx);
-  events.push({ type: "turnEnded", player, token, unitId });
+  events.push({ type: "turnEnded", player, token, unitId, scores: scoresNow(state, ctx) });
   state.active = null;
   if (checkPointGoal(state, events, ctx)) return;
   // Call to Arms: the chosen squad takes a turn straight away, then play moves on as it would have.

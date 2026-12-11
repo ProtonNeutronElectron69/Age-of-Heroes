@@ -77,6 +77,7 @@ import { GameMenu } from "../ui/GameMenu";
 import { HelpButton } from "../ui/RulesGuide";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
 import { OnlineBar } from "../ui/OnlineBar";
+import { BattleSummary } from "../ui/BattleSummary";
 import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel, TurnClock } from "../ui/panels";
 import { Drawer, Hint, Pills, Ribbon, type Pill } from "../ui/Ledger";
 import { AttackShow, InitiativeShow, attackTitle, initiativeIn } from "../ui/RollShow";
@@ -251,6 +252,9 @@ export function PlayScreen({ session }: { session: Session }) {
   const [carryId, setCarryId] = useState<string | null>(null);
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(true);
+  /** The after-game summary is open over the game over panel; Back returns to the panel. */
+  const [showSummary, setShowSummary] = useState(false);
+  const backFromSummary = useCallback(() => setShowSummary(false), []);
   /** Keep the selected figure's unit card on screen (a viewer preference, kept in the browser). */
   const [showCard, setShowCard] = useState(() => readFlag(CARD_KEY, true));
   const toggleCard = () =>
@@ -2103,13 +2107,24 @@ export function PlayScreen({ session }: { session: Session }) {
         />
       )}
 
-      {state.phase === "gameOver" && showResult && (
+      {state.phase === "gameOver" && showResult && !showSummary && (
         <GameOver
           state={state}
           ctx={ctx}
           names={names}
           onNewGame={isOnline ? closeOnline : endSession}
+          onSummary={() => setShowSummary(true)}
           onClose={() => setShowResult(false)}
+        />
+      )}
+      {state.phase === "gameOver" && showResult && showSummary && (
+        <BattleSummary
+          state={state}
+          events={session.events}
+          ctx={ctx}
+          names={names}
+          onBack={backFromSummary}
+          onNewGame={isOnline ? closeOnline : endSession}
         />
       )}
     </div>

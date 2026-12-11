@@ -189,6 +189,8 @@ describe("winning on points", () => {
     const end = apply(kill, { type: "endTurn", player: "p1" }, ctx);
     expect(end.state.result).toEqual({ winners: ["p1"], reason: "pointGoal", scores: { p1: 20, p2: -16 } });
     expect(end.events.map((e: GameEvent) => e.type).slice(-2)).toEqual(["turnEnded", "gameOver"]);
+    // Each turn's end says every score then, for the after-game summary's chart.
+    expect(end.events.find((e) => e.type === "turnEnded")).toMatchObject({ scores: { p1: 20, p2: -16 } });
   });
 
   it("scores the round limit on points won and lost", () => {
