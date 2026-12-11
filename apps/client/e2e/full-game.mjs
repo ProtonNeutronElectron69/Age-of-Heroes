@@ -679,11 +679,26 @@ try {
     if (ui?.selected && ui.targets.length > 0 && !handled.has(`a:${ui.selected}`)) {
       handled.add(`a:${ui.selected}`);
       const t = ui.targets[0];
-      const p = await screenPoint(t.hex.q, t.hex.r, t.elevation + t.height / 2);
-      if (p) {
+      // Points up the target's height: big figures crowded together can stand in front of one
+      // another, so a click on one point may land on another figure (the attacker, say).
+      const spots = [];
+      for (const k of [0.5, 0.85, 0.2]) {
+        const s = await screenPoint(t.hex.q, t.hex.r, t.elevation + t.height * k);
+        if (s) spots.push(s);
+      }
+      if (spots.length) {
         const shownBefore = await page.evaluate(() => window.__aoh.woundsShown());
-        await page.mouse.click(p.x, p.y);
-        // Every attack opens with its intro on the board, whatever Dice rolls says.
+        let opened = false;
+        for (const p of spots) {
+          await page.mouse.click(p.x, p.y);
+          // Every attack opens with its intro on the board, whatever Dice rolls says.
+          opened = await page.getByRole("dialog", { name: "Attack begins" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+          if (opened) break;
+          // The click chose another figure: leave this attack to the loop.
+          if ((await page.evaluate(() => window.__aohUi?.selected)) !== ui.selected) break;
+        }
+        // No spot took the click: try another figure. The end of the game fails if no intro was ever seen.
+        if (!opened) continue;
         await handleAttackIntro();
         // The attack show comes up next, until dice rolls are switched off.
         if (!diceOnlyChecked && (await page.getByRole("dialog", { name: "Attack" }).waitFor({ timeout: 5000 }).then(() => true, () => false))) {
