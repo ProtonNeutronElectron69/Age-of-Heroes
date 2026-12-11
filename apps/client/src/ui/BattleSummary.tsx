@@ -1,5 +1,5 @@
 import { battleTally, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Names } from "../describe";
 import { battleSummary, oneIn, type Award, type BattleSummary as Summary, type Roll, type UnitRecord } from "../summary";
 import "./summary.css";
@@ -290,10 +290,13 @@ function LuckMeter({ label, dice, rolled }: { label: string; dice: number; rolle
 function useSize<T extends Element>(): [React.RefObject<T | null>, { width: number; height: number }] {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
+  // Measured before the first paint, so the chart draws as the summary opens; then on every resize.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setSize({ width: el.clientWidth, height: el.clientHeight }));
+    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);

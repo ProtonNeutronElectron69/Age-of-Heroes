@@ -955,6 +955,8 @@ try {
   await over.getByRole("button", { name: "Battle summary" }).click();
   const summary = page.getByRole("dialog", { name: "Battle summary" });
   await summary.waitFor();
+  // The chart draws once its box has a size.
+  await summary.locator(".score-line").first().waitFor({ state: "attached", timeout: 10000 });
   const lines = await summary.locator(".score-line").count();
   if (lines !== 2) fail(`The score chart has ${lines} lines, not one per player`);
   const turnsCharted = await summary.locator(".score-line").first().evaluate((l) => l.getAttribute("points").trim().split(" ").length);

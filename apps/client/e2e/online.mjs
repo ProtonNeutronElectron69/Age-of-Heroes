@@ -472,6 +472,7 @@ try {
   await over.getByRole("button", { name: "Battle summary" }).click();
   const summary = alice.page.getByRole("dialog", { name: "Battle summary" });
   await summary.waitFor();
+  await summary.locator(".score-line").first().waitFor({ state: "attached", timeout: 10000 });
   if ((await summary.locator(".score-line").count()) !== 2) fail("The online battle summary has no line for each player");
   await summary.getByRole("button", { name: "Back" }).click();
   await over.waitFor({ timeout: 5000 });
