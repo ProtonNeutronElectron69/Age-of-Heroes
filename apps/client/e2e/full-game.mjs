@@ -821,7 +821,9 @@ try {
               return v && v.to.hex.q === q && v.to.hex.r === r ? v : null;
             }, m.hex, { timeout: 5000 })
             .then((h) => h.jsonValue(), () => null);
-          if (!preview) fail(`Hovering a hex the figure may move to shows no preview: ${JSON.stringify(await page.evaluate(() => window.__aohUi?.preview))}`);
+          // Another figure's model can stand over the hex (big cavalry crowded together) and take the
+          // pointer, so no preview shows: try the next hex. The end of the game fails if none ever did.
+          if (!preview) continue;
         }
         await page.mouse.click(p.x, p.y);
         await page.waitForTimeout(120);
