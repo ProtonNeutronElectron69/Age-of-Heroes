@@ -468,6 +468,15 @@ try {
   // Replays are gone: the game over screen offers none.
   if ((await over.getByRole("button", { name: /replay/i }).count()) > 0) fail("The game over screen still offers a replay");
 
+  // The battle summary works online too, from the events the server sent; Back returns to the panel.
+  await over.getByRole("button", { name: "Battle summary" }).click();
+  const summary = alice.page.getByRole("dialog", { name: "Battle summary" });
+  await summary.waitFor();
+  await summary.locator(".score-line").first().waitFor({ state: "attached", timeout: 10000 });
+  if ((await summary.locator(".score-line").count()) !== 2) fail("The online battle summary has no line for each player");
+  await summary.getByRole("button", { name: "Back" }).click();
+  await over.waitFor({ timeout: 5000 });
+
   // ---- Resume the saved game in a new room --------------------------------
   phase("resuming");
   await clickSceneChange(alice.page.getByRole("button", { name: "New game" }));

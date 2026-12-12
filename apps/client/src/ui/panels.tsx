@@ -492,12 +492,15 @@ export function GameOver({
   ctx,
   names,
   onNewGame,
+  onSummary,
   onClose,
 }: {
   state: GameState;
   ctx: RulesContext;
   names: Names;
   onNewGame: () => void;
+  /** Opens the after-game summary (`BattleSummary`). */
+  onSummary: () => void;
   onClose: () => void;
 }) {
   const result = state.result!;
@@ -540,7 +543,10 @@ export function GameOver({
           </tbody>
         </table>
         <div className="actions">
-          <button type="button" className="primary" onClick={onNewGame}>
+          <button type="button" className="primary" onClick={onSummary}>
+            Battle summary
+          </button>
+          <button type="button" onClick={onNewGame}>
             New game
           </button>
           <button type="button" onClick={onClose}>

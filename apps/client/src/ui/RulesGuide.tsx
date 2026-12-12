@@ -532,6 +532,7 @@ function Winning() {
           <b>Conceding:</b> a player may quit at any time; they are out and cannot win. Online, leaving a game concedes; a dropped connection does not.
         </li>
       </ul>
+      <Tip>When the game ends, Battle summary shows the score through every turn, award cards for the standout units and rolls, each side's dice luck and every unit's record.</Tip>
     </>
   );
 }

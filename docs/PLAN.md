@@ -4,14 +4,13 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 931 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #112 (battle effects).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #113 (the after-game summary).
 
 ## Next
 
 Planned, in no set order; each starts when the owner asks:
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The map picker lists any number of maps, so a new one needs only its menu picture.
 - **Further content drops:** units, factions and abilities.
-- **After-game summary.** A screen after the victory screen: each player's score through the game, the wounds and points each unit dealt, the most valuable unit, and the luckiest and unluckiest rolls. Battle scoring already records who dealt each wound; older saves without it show what they can.
 - **A moving menu background.** The camera circles slowly over a premade map chosen at random, behind every menu style. It runs as a decorative loop (`useLoop`), stays still under reduced motion, and must not slow the menu at Low.
 
 Ideas raised in discussion, not yet asked for:
@@ -30,6 +29,7 @@ Considered and closed as not needed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- After-game summary (#113): Battle summary on the game over panel opens a report of the battle: the score after every turn as a chart, award cards (most valuable unit, deadliest attack, toughest, luckiest and unluckiest roll), dice luck, game facts and a sortable table of every unit's record. Hot-seat, online and for loaded saves.
 - Battle effects (#112): at High, a shot follows the attack's red arc to its target (arrows, bolts, gunshots, lobbed shells, spells in the faction's colour, lightning, beams, thrown blades), the specials have a blast, flames or a dust ring, a destroyed figure topples and sinks out of sight, gates splinter and break, hard landings throw up rocks, and poison and mind control puff; all within the existing timings, and a **Battle effects** switch under Display turns them off.
 - Random battlefields (#111): a Random battlefield in the setup screen's map picker, made from a size, ground and cover and a map number, hot-seat and online, with a preview, New map and Edit; and a Generate tool in the map editor.
 - Undo, turn timer and the log (#110): three undos per player a game take back moves (not attacks) during a turn; an optional turn timer (5, 10 or 15 minutes) ends a turn when it runs out, hot-seat and online; the log has round headings, player colours, a filter, lines that show where they happened, and a resizable drawer.

@@ -679,11 +679,26 @@ try {
     if (ui?.selected && ui.targets.length > 0 && !handled.has(`a:${ui.selected}`)) {
       handled.add(`a:${ui.selected}`);
       const t = ui.targets[0];
-      const p = await screenPoint(t.hex.q, t.hex.r, t.elevation + t.height / 2);
-      if (p) {
+      // Points up the target's height: big figures crowded together can stand in front of one
+      // another, so a click on one point may land on another figure (the attacker, say).
+      const spots = [];
+      for (const k of [0.5, 0.85, 0.2]) {
+        const s = await screenPoint(t.hex.q, t.hex.r, t.elevation + t.height * k);
+        if (s) spots.push(s);
+      }
+      if (spots.length) {
         const shownBefore = await page.evaluate(() => window.__aoh.woundsShown());
-        await page.mouse.click(p.x, p.y);
-        // Every attack opens with its intro on the board, whatever Dice rolls says.
+        let opened = false;
+        for (const p of spots) {
+          await page.mouse.click(p.x, p.y);
+          // Every attack opens with its intro on the board, whatever Dice rolls says.
+          opened = await page.getByRole("dialog", { name: "Attack begins" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+          if (opened) break;
+          // The click chose another figure: leave this attack to the loop.
+          if ((await page.evaluate(() => window.__aohUi?.selected)) !== ui.selected) break;
+        }
+        // No spot took the click: try another figure. The end of the game fails if no intro was ever seen.
+        if (!opened) continue;
         await handleAttackIntro();
         // The attack show comes up next, until dice rolls are switched off.
         if (!diceOnlyChecked && (await page.getByRole("dialog", { name: "Attack" }).waitFor({ timeout: 5000 }).then(() => true, () => false))) {
@@ -821,7 +836,9 @@ try {
               return v && v.to.hex.q === q && v.to.hex.r === r ? v : null;
             }, m.hex, { timeout: 5000 })
             .then((h) => h.jsonValue(), () => null);
-          if (!preview) fail(`Hovering a hex the figure may move to shows no preview: ${JSON.stringify(await page.evaluate(() => window.__aohUi?.preview))}`);
+          // Another figure's model can stand over the hex (big cavalry crowded together) and take the
+          // pointer, so no preview shows: try the next hex. The end of the game fails if none ever did.
+          if (!preview) continue;
         }
         await page.mouse.click(p.x, p.y);
         await page.waitForTimeout(120);
@@ -931,6 +948,31 @@ try {
   if (unheard.length) fail(`No sound for: ${unheard.join(", ")} (${JSON.stringify(sfx)})`);
   const heading = await over.getByRole("heading").innerText();
   if (!/wins|share the win|Nobody/.test(heading)) fail(`Unexpected result: ${heading}`);
+
+  // The battle summary: a line per player through every turn, award cards, a row per unit, and the
+  // chart's tip on hover; a column heading sorts the table, and Escape goes back to the panel.
+  phase("battle summary");
+  await over.getByRole("button", { name: "Battle summary" }).click();
+  const summary = page.getByRole("dialog", { name: "Battle summary" });
+  await summary.waitFor();
+  // The chart draws once its box has a size.
+  await summary.locator(".score-line").first().waitFor({ state: "attached", timeout: 10000 });
+  const lines = await summary.locator(".score-line").count();
+  if (lines !== 2) fail(`The score chart has ${lines} lines, not one per player`);
+  const turnsCharted = await summary.locator(".score-line").first().evaluate((l) => l.getAttribute("points").trim().split(" ").length);
+  const turnsFact = Number(await summary.locator(".summary-facts dt", { hasText: "Turns" }).locator("xpath=following-sibling::dd[1]").innerText());
+  if (turnsCharted < turnsFact + 1) fail(`The chart has ${turnsCharted} points for ${turnsFact} turns`);
+  if (attacks > 0 && (await summary.locator(".summary-award").count()) === 0) fail("No award cards after a game with attacks");
+  const unitRows = await summary.locator(".summary-units tbody tr").count();
+  if (unitRows < 2) fail(`The unit table has ${unitRows} rows`);
+  const plot = await summary.locator(".summary-fig").boundingBox();
+  await page.mouse.move(plot.x + plot.width / 2, plot.y + plot.height / 2);
+  await summary.locator(".summary-tip").waitFor({ timeout: 5000 });
+  await summary.getByRole("button", { name: "Wounds taken" }).click();
+  if ((await summary.locator('th[aria-sort="descending"]').innerText()) !== "Wounds taken") fail("A column heading did not sort the unit table");
+  await shot("8-battle-summary");
+  await page.keyboard.press("Escape");
+  await over.waitFor({ timeout: 5000 });
   if (moves === 0) fail("No figure moved during the game");
   if (!turnChecked) fail("No figure that had moved was turned with R");
   if (!dragged) fail("No figure was ever moved by dragging it");
