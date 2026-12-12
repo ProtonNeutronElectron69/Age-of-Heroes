@@ -56,7 +56,7 @@ What each client feature does, and the code that holds it, is in "Client feature
 - **How to play** (`ui/RulesGuide.tsx`) explains RULES.md in plain words: change it in the same pull request as a rule it describes, and read tuned numbers from the content data rather than writing them in.
 
 ### Menu, music and sounds
-- **Main menu:** a new choice or setting goes in all four styles and fits the 1280 by 720 stage without scrolling (`e2e/menu.mjs` checks). Maps are chosen in the map picker (`screens/menu/MapPicker.tsx`), whose list opens on the stage, so new maps need no room in the panel.
+- **Main menu:** a new choice or setting goes in all four styles (Hex Command keeps its seven hexes: How to play is only its "?") and fits the 1280 by 720 stage without scrolling (`e2e/menu.mjs` checks). Maps are chosen in the map picker (`screens/menu/MapPicker.tsx`), whose list opens on the stage, so new maps need no room in the panel.
 - **Music and sound effects:** CC0 or CC-BY only, never share-alike or non-commercial. A new track or sound goes in `musicTracks.ts` or `soundEffects.ts`, [docs/CREDITS.md](docs/CREDITS.md) and the test that matches the list to the files. Keep `jukebox.ts` free of timers and the DOM.
 - **Version:** change `version` in `apps/client/package.json` only when the owner asks.
 

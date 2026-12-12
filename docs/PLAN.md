@@ -4,14 +4,13 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #113 (the after-game summary).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #114 (the menu styles).
 
 ## Next
 
 Planned, in no set order; each starts when the owner asks:
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The map picker lists any number of maps, so a new one needs only its menu picture.
 - **Further content drops:** units, factions and abilities.
-- **A moving menu background.** The camera circles slowly over a premade map chosen at random, behind every menu style. It runs as a decorative loop (`useLoop`), stays still under reduced motion, and must not slow the menu at Low.
 
 Ideas raised in discussion, not yet asked for:
 - **Team play.** Players on a side share a goal; battle scoring would add up a team's points, and a teammate's figures would count as friends (no points for wounding them). Nothing in the engine knows about teams yet.
@@ -24,11 +23,13 @@ On hold (Phase 6): a computer opponent, and an interactive tutorial (How to play
 Considered and closed as not needed:
 - **Hit zones, further.** A few weapons are built into a model's body, so line of sight counts them as body (the Siege Walker Atlas's gun pods). Giving them the gear role and writing the hit shapes again would change line of sight for little gain.
 - **More battle effects.** Footprints in snow, flares on ice and lava, camera shake and slash streaks on melee blows were left out of the battle effects (#112) to keep the feel of a tabletop game, with effects that are short and seldom.
+- **A moving board behind every menu style.** The owner chose to keep the live board for War Table only, and to make the other three styles more beautiful in their own way instead (#114).
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Menu styles (#114): Atlas has realistic parchment in a leather binding, a ribbon marker and a wax seal button; Banner Hall has cloth banners with tassels that sway and billow, real torches with flames and embers, and a stone wall; Hex Command has the game's own tiles behind seven hexes that tilt and glint, and small buttons in high relief. War Table keeps its live board.
 - After-game summary (#113): Battle summary on the game over panel opens a report of the battle: the score after every turn as a chart, award cards (most valuable unit, deadliest attack, toughest, luckiest and unluckiest roll), dice luck, game facts and a sortable table of every unit's record. Hot-seat, online and for loaded saves.
 - Battle effects (#112): at High, a shot follows the attack's red arc to its target (arrows, bolts, gunshots, lobbed shells, spells in the faction's colour, lightning, beams, thrown blades), the specials have a blast, flames or a dust ring, a destroyed figure topples and sinks out of sight, gates splinter and break, hard landings throw up rocks, and poison and mind control puff; all within the existing timings, and a **Battle effects** switch under Display turns them off.
 - Random battlefields (#111): a Random battlefield in the setup screen's map picker, made from a size, ground and cover and a map number, hot-seat and online, with a preview, New map and Edit; and a Generate tool in the map editor.

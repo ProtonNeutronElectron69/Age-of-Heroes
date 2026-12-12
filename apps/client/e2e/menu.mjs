@@ -3,7 +3,8 @@
 // menu music plays and can be turned off; the sound controls and credits are on every style, and the
 // menu buttons make their hover and click sounds unless sounds are off. The map picker's list stays inside the
 // menu in every style, dims maps that cannot host the chosen number of players, and works from the keyboard.
-// How to play opens from its choice and from the "?" in the corner, which covers nothing, and fits a phone.
+// How to play opens from its choice (in every style but Hex Command, whose seven hexes leave it to the "?")
+// and from the "?" in the corner, which covers nothing, and fits a phone.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -150,9 +151,11 @@ try {
       await page.getByRole("radiogroup", { name: "Menu style" }).getByRole("radio", { name: style }).click();
       const id = style.toLowerCase().replace(/ /g, "-");
       await page.locator(`[data-menu-style="${id}"]`).waitFor();
+      // Hex Command keeps its seven hexes: How to play is the "?" in the corner there (every style has it).
       for (const name of CHOICES) {
-        if ((await page.getByRole("navigation", { name: "Main menu" }).getByRole(name.startsWith("Play") ? "radio" : "button", { name, exact: true }).count()) !== 1) {
-          fail(`${style}: no "${name}" choice`);
+        const want = style === "Hex Command" && name === "How to play" ? 0 : 1;
+        if ((await page.getByRole("navigation", { name: "Main menu" }).getByRole(name.startsWith("Play") ? "radio" : "button", { name, exact: true }).count()) !== want) {
+          fail(want ? `${style}: no "${name}" choice` : `${style}: a "${name}" hex as well as the "?"`);
         }
       }
       // How the game ends (the round limit and the point goal) and the turn timer: none of any by default.

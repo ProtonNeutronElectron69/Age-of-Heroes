@@ -3,11 +3,12 @@ import "@fontsource/im-fell-english/latin-400.css";
 import "@fontsource/im-fell-english/latin-400-italic.css";
 import "@fontsource/im-fell-english-sc/latin-400.css";
 import "@fontsource/marcellus-sc/latin-400.css";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type PointerEvent, type ReactNode } from "react";
 import { CreditsButton, SoundControls } from "../../ui/MusicControl";
-import { MENU_STYLES, setDisplay, useDisplay, type MenuStyle } from "../../settings";
+import { MENU_STYLES, setDisplay, useDisplay, useGraphics, type MenuStyle } from "../../settings";
 import { GAME_VERSION, LAST_UPDATED } from "../../version";
 import { CompassRose, Icon, type IconName } from "./icons";
+import { HexTiles } from "./HexTiles";
 import { MenuBoard } from "./MenuBoard";
 import "./menu.css";
 
@@ -73,7 +74,19 @@ function measure(): { compact: boolean; scale: number } {
   return { compact, scale: Math.min(w / STAGE_W, h / STAGE_H) };
 }
 
-function CommandButton({ c }: { c: MenuCommand }) {
+/** Where the pointer is over a button, from -0.5 to 0.5 across and down: styles may tilt it or light it there. */
+function tilt(e: PointerEvent<HTMLButtonElement>) {
+  const b = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", ((e.clientX - b.left) / b.width - 0.5).toFixed(3));
+  e.currentTarget.style.setProperty("--my", ((e.clientY - b.top) / b.height - 0.5).toFixed(3));
+}
+
+function untilt(e: PointerEvent<HTMLButtonElement>) {
+  e.currentTarget.style.setProperty("--mx", "0");
+  e.currentTarget.style.setProperty("--my", "0");
+}
+
+function CommandButton({ c, index }: { c: MenuCommand; index: number }) {
   const subId = useId();
   const [colour, shade] = COLOURS[c.id];
   const radio = c.id === "local" || c.id === "online";
@@ -81,8 +94,10 @@ function CommandButton({ c }: { c: MenuCommand }) {
     <button
       type="button"
       className={`mc mc-${c.id}${c.on ? " on" : ""}`}
-      style={{ "--c": colour, "--c2": shade } as React.CSSProperties}
+      style={{ "--c": colour, "--c2": shade, "--i": index } as React.CSSProperties}
       onClick={c.onClick}
+      onPointerMove={tilt}
+      onPointerLeave={untilt}
       disabled={c.disabled}
       aria-label={c.label}
       aria-describedby={c.sub ? subId : undefined}
@@ -99,6 +114,39 @@ function CommandButton({ c }: { c: MenuCommand }) {
         </span>
       </span>
     </button>
+  );
+}
+
+/** A torch in an iron sconce on the hall's wall: three tongues of flame that flicker, and embers rising. */
+function Torch({ side }: { side: "l" | "r" }) {
+  const flame = "M20 2C25 17 35 28 34 45C33 59 27 68 20 68C13 68 7 59 6 45C5 28 15 17 20 2Z";
+  return (
+    <span className={`hall-torch ${side}`}>
+      <span className="torch-plate" />
+      <span className="torch-arm" />
+      <span className="torch-stick" />
+      <span className="torch-glow" />
+      <svg className="torch-flame" viewBox="0 0 40 70">
+        <defs>
+          <radialGradient id={`flame-${side}`} cx="50%" cy="75%" r="70%">
+            <stop offset="0" stopColor="#fff6c8" />
+            <stop offset="0.35" stopColor="#ffc25a" />
+            <stop offset="0.75" stopColor="#ff6a1e" />
+            <stop offset="1" stopColor="#b8240c" stopOpacity="0.2" />
+          </radialGradient>
+        </defs>
+        <path className="f1" d={flame} fill={`url(#flame-${side})`} />
+        <path className="f2" d={flame} fill="#ffd36e" />
+        <path className="f3" d={flame} fill="#fffbe6" />
+      </svg>
+      <span className="torch-embers">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+    </span>
   );
 }
 
@@ -130,12 +178,16 @@ function StylePicker({ style }: { style: MenuStyle }) {
  */
 export function MenuFrame({ commands, heading, sub, children, extras }: Props) {
   const { menu: style } = useDisplay();
+  const low = useGraphics() === "low";
   const { compact, scale } = useFit();
-  const where = commands.filter((c) => c.id === "local" || c.id === "online");
-  const rest = commands.filter((c) => c.id !== "local" && c.id !== "online");
+  // Hex Command keeps its seven hexes: How to play is the "?" in the corner there, as in every style.
+  const shown = style === "hex-command" ? commands.filter((c) => c.id !== "rules") : commands;
+  const where = shown.filter((c) => c.id === "local" || c.id === "online");
+  const rest = shown.filter((c) => c.id !== "local" && c.id !== "online");
+  const order = (c: MenuCommand) => shown.indexOf(c);
 
   return (
-    <div className={`screen main-menu ms-${style}${compact ? " compact" : ""}`} data-menu-style={style}>
+    <div className={`screen main-menu ms-${style}${compact ? " compact" : ""}${low ? " low" : ""}`} data-menu-style={style}>
       {style === "war-table" && <MenuBoard />}
       <div className="menu-fit">
         <div
@@ -149,21 +201,27 @@ export function MenuFrame({ commands, heading, sub, children, extras }: Props) {
                   <span className="atlas-page l" />
                   <span className="atlas-page r" />
                 </span>
+                <span className="atlas-ribbon" />
                 <span className="atlas-grid" />
                 <CompassRose className="atlas-rose" />
               </>
             )}
             {style === "banner-hall" && (
               <>
-                <span className="hall-bricks" />
-                <span className="hall-torch l" />
-                <span className="hall-torch r" />
-                <span className="hall-rod" />
+                <span className="hall-wall" />
+                <span className="hall-light l" />
+                <span className="hall-light r" />
+                <Torch side="l" />
+                <Torch side="r" />
+                <span className="hall-rod">
+                  <i className="finial l" />
+                  <i className="finial r" />
+                </span>
               </>
             )}
             {style === "hex-command" && (
               <>
-                <span className="hex-lattice" />
+                {!compact && <HexTiles />}
                 <span className="hex-glow" />
               </>
             )}
@@ -178,11 +236,11 @@ export function MenuFrame({ commands, heading, sub, children, extras }: Props) {
           <nav className="menu-cmds" aria-label="Main menu">
             <div role="radiogroup" aria-label="Where to play" className="mc-where">
               {where.map((c) => (
-                <CommandButton key={c.id} c={c} />
+                <CommandButton key={c.id} c={c} index={order(c)} />
               ))}
             </div>
             {rest.map((c) => (
-              <CommandButton key={c.id} c={c} />
+              <CommandButton key={c.id} c={c} index={order(c)} />
             ))}
           </nav>
           <section className="menu-panel" aria-label={heading}>
