@@ -96,6 +96,47 @@ describe("random maps", () => {
     expect(top("mountainous")).toBeGreaterThanOrEqual(top("moderate") + 3);
   });
 
+  it("raise moderate hills to 5 or 6 levels on most maps", () => {
+    const tops = Array.from({ length: 10 }, (_, k) => buildBoard(generateMap({ size: "medium", relief: "moderate", cover: "medium", players: 6, seed: 500 + k })).board.maxElevation());
+    expect(tops.filter((t) => t >= 5).length).toBeGreaterThanOrEqual(7);
+    expect(Math.max(...tops)).toBeLessThanOrEqual(6);
+  });
+
+  it("mix grounds across the land, with rock in outcrops and only a little sand by the water", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const { board } = buildBoard(generateMap({ size: "medium", relief: "moderate", cover: "medium", players: 6, seed }));
+      const tops = new Map<string, number>();
+      for (const h of board.hexes()) {
+        const t = board.topSurface(h)!.terrain;
+        tops.set(t, (tops.get(t) ?? 0) + 1);
+      }
+      const share = (t: string) => (tops.get(t) ?? 0) / board.hexes().length;
+      // No one ground covers the land: a second ground has its patches.
+      const grounds = ["grass", "sand", "snow"].map(share).sort((a, b) => b - a);
+      expect(grounds[0]!, `seed ${seed}`).toBeLessThan(0.8);
+      expect(grounds[1]!, `seed ${seed}`).toBeGreaterThanOrEqual(0.04);
+      // Rock is outcrops, not every hill.
+      expect(share("rock"), `seed ${seed}`).toBeLessThan(0.2);
+    }
+  });
+
+  it("dress the sides of raised ground in its own ground near the top, rock only deep down", () => {
+    let checked = 0;
+    for (const { map, options } of made) {
+      const { board } = buildBoard(map);
+      for (const h of board.hexes()) {
+        const column = [...board.column(h)].sort((a, b) => a.layer - b.layer);
+        const top = column.at(-1)!;
+        if (top.terrain === "rock" || top.terrain === "lava") continue;
+        // The three layers under the top (a bridge's water aside) are not rock.
+        const under = column.filter((c) => c.layer >= top.layer - 3 && c.layer < top.layer && c.terrain !== "water");
+        expect(under.map((c) => c.terrain).includes("rock"), `${JSON.stringify(options)} ${JSON.stringify(h)}`).toBe(false);
+        checked += under.length;
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
+  });
+
   it("build bridges that stand over the water, with room under them", () => {
     const bridged = made.map((m) => m.map).find((map) => map.pieces.some((p) => p.terrain === "road" && p.layer === 2));
     expect(bridged).toBeDefined();
