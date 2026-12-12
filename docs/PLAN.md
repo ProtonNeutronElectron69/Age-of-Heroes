@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #115 (Regenerate in the map preview).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #116 (random battlefields with more variety).
 
 ## Next
 
@@ -29,6 +29,7 @@ Considered and closed as not needed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Random battlefield variety (#116): each map mixes two or three grounds in patches, rock comes in scattered outcrops and on the heights, the tallest peaks have snow caps, hillsides show their own ground, there is less sand by the water, and moderate hills reach 5 or 6 levels on most maps.
 - Regenerate in the map preview (#115): previewing the random battlefield, Regenerate makes another with the same size, ground and cover in its place, as many times as wanted, before choosing it.
 - Menu styles (#114): Atlas has realistic parchment in a leather binding, a ribbon marker and a wax seal button; Banner Hall has cloth banners with tassels that sway and billow, real torches with flames and embers, and a stone wall; Hex Command has the game's own tiles behind seven hexes that tilt and glint, and small buttons in high relief. War Table keeps its live board.
 - After-game summary (#113): Battle summary on the game over panel opens a report of the battle: the score after every turn as a chart, award cards (most valuable unit, deadliest attack, toughest, luckiest and unluckiest roll), dice luck, game facts and a sortable table of every unit's record. Hot-seat, online and for loaded saves.

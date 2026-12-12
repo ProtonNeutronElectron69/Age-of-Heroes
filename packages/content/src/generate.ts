@@ -87,24 +87,39 @@ interface Relief {
   readonly river: number;
   /** Least share of the open ground that must be reachable on foot. */
   readonly reach: number;
+  /** At and above these heights the ground is bare rock, and the peaks are capped with snow. */
+  readonly rockFrom: number;
+  readonly capFrom: number;
 }
 
 const RELIEFS: Readonly<Record<MapRelief, Relief>> = {
-  flat: { top: 2, step: 1, hills: 1 / 110, height: [0.6, 1.3], spread: [1.6, 3.5], ridges: [0, 0], rise: 1, river: 0.75, reach: 0.9 },
-  moderate: { top: 6, step: 2, hills: 1 / 60, height: [1.4, 3.8], spread: [2, 4.5], ridges: [0, 1], rise: 1, river: 0.6, reach: 0.85 },
-  mountainous: { top: 12, step: 4, hills: 1 / 55, height: [2, 5], spread: [2, 4], ridges: [1, 3], rise: 1.5, river: 0.45, reach: 0.7 },
+  flat: { top: 2, step: 1, hills: 1 / 110, height: [0.6, 1.3], spread: [1.6, 3.5], ridges: [0, 0], rise: 1, river: 0.75, reach: 0.9, rockFrom: 99, capFrom: 99 },
+  moderate: { top: 6, step: 2, hills: 1 / 60, height: [2.4, 5.4], spread: [2, 4.5], ridges: [0, 1], rise: 1, river: 0.6, reach: 0.85, rockFrom: 99, capFrom: 6 },
+  mountainous: { top: 12, step: 4, hills: 1 / 55, height: [2, 5], spread: [2, 4], ridges: [1, 3], rise: 1.5, river: 0.45, reach: 0.7, rockFrom: 8, capFrom: 10 },
 };
 
 /** The mixes of terrain a map may have, chosen from the seed. */
 type Climate = "temperate" | "highland" | "winter" | "marsh" | "arid";
 
+/** A second ground in patches across the land: dry sand in a green land, grass where the snow has gone. */
+interface GroundMix {
+  readonly terrain: "grass" | "snow" | "sand";
+  /** About this share of the open ground (outside the start zones). */
+  readonly share: number;
+  /** Only on low ground (heights 1 and 2). */
+  readonly low?: boolean;
+}
+
 interface ClimateLook {
   readonly name: string;
-  /** Ground on the low land, and under the top of a hill. */
+  /** The main ground, and the ground of the start zones. */
   readonly ground: "grass" | "snow" | "sand";
-  /** At and above these heights the ground turns to rock, then snow. */
-  readonly rockFrom: number;
-  readonly snowFrom: number;
+  /** Other grounds in patches across the land. */
+  readonly mix: readonly GroundMix[];
+  /** Share of the open ground that is rock outcrops, most of them on high and steep ground. */
+  readonly outcrops: number;
+  /** The highest peaks are capped with snow (else bare rock). */
+  readonly caps: boolean;
   /** Share of low ground that is forest. */
   readonly forest: number;
   /** Ponds: how many for each 100 hexes, and what they are. */
@@ -121,11 +136,11 @@ interface ClimateLook {
 }
 
 const CLIMATES: Readonly<Record<Climate, ClimateLook>> = {
-  temperate: { name: "Green", ground: "grass", rockFrom: 6, snowFrom: 10, forest: 0.16, ponds: 0.4, pond: "water", swamp: 0, lava: 0, scenery: [5, 2, 2, 2], places: ["Fields", "Downs", "Vale", "Meadows"] },
-  highland: { name: "Highland", ground: "grass", rockFrom: 3, snowFrom: 8, forest: 0.08, ponds: 0.3, pond: "water", swamp: 0, lava: 0, scenery: [3, 4, 2, 1], places: ["Heights", "Tors", "Crags", "Moor"] },
-  winter: { name: "Frozen", ground: "snow", rockFrom: 6, snowFrom: 99, forest: 0.08, ponds: 0.4, pond: "ice", swamp: 0, lava: 0, scenery: [4, 4, 2, 0], places: ["Wastes", "Reach", "Pass", "Drifts"] },
-  marsh: { name: "Sunken", ground: "grass", rockFrom: 6, snowFrom: 11, forest: 0.24, ponds: 0.7, pond: "water", swamp: 0.5, lava: 0, scenery: [6, 1, 2, 1], places: ["Fen", "Mire", "Marsh", "Bog"] },
-  arid: { name: "Sunburnt", ground: "sand", rockFrom: 3, snowFrom: 99, forest: 0.03, ponds: 0.15, pond: "water", swamp: 0, lava: 0.5, scenery: [1, 4, 4, 2], places: ["Dunes", "Badlands", "Barrens", "Flats"] },
+  temperate: { name: "Green", ground: "grass", mix: [{ terrain: "sand", share: 0.07, low: true }], outcrops: 0.05, caps: true, forest: 0.16, ponds: 0.4, pond: "water", swamp: 0, lava: 0, scenery: [5, 2, 2, 2], places: ["Fields", "Downs", "Vale", "Meadows"] },
+  highland: { name: "Highland", ground: "grass", mix: [{ terrain: "sand", share: 0.04, low: true }], outcrops: 0.12, caps: true, forest: 0.08, ponds: 0.3, pond: "water", swamp: 0, lava: 0, scenery: [3, 4, 2, 1], places: ["Heights", "Tors", "Crags", "Moor"] },
+  winter: { name: "Frozen", ground: "snow", mix: [{ terrain: "grass", share: 0.16, low: true }], outcrops: 0.06, caps: true, forest: 0.08, ponds: 0.4, pond: "ice", swamp: 0, lava: 0, scenery: [4, 4, 2, 0], places: ["Wastes", "Reach", "Pass", "Drifts"] },
+  marsh: { name: "Sunken", ground: "grass", mix: [{ terrain: "sand", share: 0.04, low: true }], outcrops: 0.02, caps: true, forest: 0.24, ponds: 0.7, pond: "water", swamp: 0.5, lava: 0, scenery: [6, 1, 2, 1], places: ["Fen", "Mire", "Marsh", "Bog"] },
+  arid: { name: "Sunburnt", ground: "sand", mix: [{ terrain: "grass", share: 0.15, low: true }], outcrops: 0.1, caps: false, forest: 0.03, ponds: 0.15, pond: "water", swamp: 0, lava: 0.5, scenery: [1, 4, 4, 2], places: ["Dunes", "Badlands", "Barrens", "Flats"] },
 };
 
 /** Terrain no scenery stands on, and no start zone is near. */
@@ -175,6 +190,8 @@ interface Cell {
   readonly next: number[];
   elev: number;
   terrain: string;
+  /** The ground under the top: what the sides of a raised hex show near its top. */
+  ground: string;
   zone: number;
   river: boolean;
   road: boolean;
@@ -200,7 +217,7 @@ class Grid {
         const h = hex(col - Math.floor(row / 2), row);
         const { x, z } = hexToWorld(h);
         this.byKey.set(hexKey(h), this.cells.length);
-        this.cells.push({ i: this.cells.length, hex: h, col, row, x, z, next: [], elev: 1, terrain: "grass", zone: -1, river: false, road: false, ford: false, deck: false, pinned: false, scenery: false });
+        this.cells.push({ i: this.cells.length, hex: h, col, row, x, z, next: [], elev: 1, terrain: "grass", ground: "grass", zone: -1, river: false, road: false, ford: false, deck: false, pinned: false, scenery: false });
       }
     }
     for (const c of this.cells) {
@@ -341,7 +358,7 @@ function attemptMap(o: RandomMapOptions, rng: Rng, gentle: number): MapDefinitio
   openPasses(grid, zones, middle, relief.step);
   if (rng.float() < (o.relief === "mountainous" ? 0.5 : 0.65)) buildRoads(grid, zones, middle, relief.step);
   addPonds(grid, look, nearZone, rng);
-  paint(grid, look, nearZone, rng);
+  paint(grid, look, relief, nearZone, rng);
 
   // Before scenery: every start zone must reach the middle and back, about as quickly as the others.
   if (!fairAndOpen(grid, zones, middle, relief.reach)) return null;
@@ -686,10 +703,25 @@ function addPonds(grid: Grid, look: ClimateLook, nearZone: readonly number[], rn
   if (look.lava > 0 && grid.cells.some((c) => c.elev >= 3)) pool(Math.round(area * look.lava * rng.float()), "lava", false);
 }
 
-/** The top of each hex: ground, rock and snow by height, forest patches, sand by the water, swamp in a marsh. */
-function paint(grid: Grid, look: ClimateLook, nearZone: readonly number[], rng: Rng): void {
+/**
+ * The top of each hex. The climate's ground, with other grounds in patches across the land (a
+ * smooth noise field picks where); rock outcrops, most of them on high and steep ground; bare rock
+ * and snow caps on the heights; forest patches; a little sand by the water; swamp in a marsh.
+ */
+function paint(grid: Grid, look: ClimateLook, relief: Relief, nearZone: readonly number[], rng: Rng): void {
   const patches = blobs(grid, rng, look.forest);
   const marsh = blobs(grid, rng, look.swamp * 0.3);
+  const open = (c: Cell) => c.zone < 0 && !c.river && !c.road && !(HAZARD.has(c.terrain) && c.pinned);
+  // The ground: the climate's own, then each other ground where its field is highest.
+  for (const c of grid.cells) c.ground = look.ground;
+  for (const m of look.mix) {
+    const f = field(grid, rng, 6);
+    for (const i of highest(grid.cells.filter((c) => open(c) && (!m.low || c.elev <= 2)), (c) => f[c.i]!, m.share * grid.cells.length)) grid.cells[i]!.ground = m.terrain;
+  }
+  // Rock outcrops: a field of their own, leaning to high and steep ground.
+  const rough = field(grid, rng, 4);
+  const steep = (c: Cell) => Math.max(0, ...grid.neighbours(c).map((n) => Math.abs(n.elev - c.elev)));
+  const crops = highest(grid.cells.filter(open), (c) => rough[c.i]! + 0.03 * c.elev + 0.07 * steep(c), look.outcrops * grid.cells.length);
   for (const c of grid.cells) {
     if (c.river) {
       c.terrain = c.ford ? "sand" : "water";
@@ -700,13 +732,12 @@ function paint(grid: Grid, look: ClimateLook, nearZone: readonly number[], rng: 
       continue;
     }
     if (HAZARD.has(c.terrain) && c.pinned) continue; // a pond or pool
-    let t: string = look.ground;
-    if (c.elev >= look.snowFrom) t = "snow";
-    else if (c.elev >= look.rockFrom) t = "rock";
-    else if (c.zone < 0 && patches[c.i]) t = "forest";
-    if (c.zone < 0 && c.elev <= 2 && t === look.ground && grid.neighbours(c).some((n) => WET.has(n.terrain) || n.river) && rng.float() < 0.5) {
-      t = look.ground === "snow" ? "snow" : "sand";
-    }
+    let t: string = c.ground;
+    if (c.elev >= relief.capFrom) t = look.caps ? "snow" : "rock";
+    else if (c.elev >= relief.rockFrom || crops.has(c.i)) t = "rock";
+    else if (c.zone < 0 && patches[c.i] && c.ground !== "sand") t = "forest";
+    // Now and then a sandy shore by the water (not in the snow).
+    if (c.zone < 0 && c.elev <= 2 && t === c.ground && t !== "snow" && grid.neighbours(c).some((n) => WET.has(n.terrain) || n.river) && rng.float() < 0.18) t = "sand";
     if (c.zone < 0 && nearZone[c.i]! >= 3 && c.elev <= 2 && marsh[c.i]) t = "swamp";
     c.terrain = t;
   }
@@ -767,6 +798,37 @@ function blobs(grid: Grid, rng: Rng, share: number): boolean[] {
     }
   }
   return mask;
+}
+
+/** A smooth field over the board from 0 to 1: value noise with features about `scale` hexes across, and finer ones on top. */
+function field(grid: Grid, rng: Rng, scale: number): number[] {
+  const layer = (size: number) => {
+    const w = Math.ceil(grid.cols / size) + 2;
+    const h = Math.ceil(grid.rows / size) + 2;
+    const lattice = Array.from({ length: w * h }, () => rng.float());
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    return grid.cells.map((c) => {
+      const fx = c.col / size;
+      const fz = c.row / size;
+      const x = Math.floor(fx);
+      const z = Math.floor(fz);
+      const tx = ease(fx - x);
+      const tz = ease(fz - z);
+      const v = (a: number, b: number) => lattice[b * w + a]!;
+      const top = v(x, z) + (v(x + 1, z) - v(x, z)) * tx;
+      const bottom = v(x, z + 1) + (v(x + 1, z + 1) - v(x, z + 1)) * tx;
+      return top + (bottom - top) * tz;
+    });
+  };
+  const coarse = layer(scale);
+  const fine = layer(scale / 2.5);
+  return coarse.map((v, i) => v * 0.7 + fine[i]! * 0.3);
+}
+
+/** The `count` cells of `cells` that score highest (ties by their place on the board). */
+function highest(cells: readonly Cell[], score: (c: Cell) => number, count: number): Set<number> {
+  const n = Math.max(0, Math.min(cells.length, Math.round(count)));
+  return new Set([...cells].sort((a, b) => score(b) - score(a) || a.i - b.i).slice(0, n).map((c) => c.i));
 }
 
 /** Every zone reaches the middle and back, the walks are about as long, and most ground can be reached. */
@@ -854,7 +916,7 @@ const COVERING: readonly [ShapeId, readonly number[]][] = [
 ];
 
 function toMap(grid: Grid, zones: readonly Cell[][], o: RandomMapOptions, look: ClimateLook, rng: Rng): MapDefinition {
-  // Each column is solid up to its top: the top piece in its terrain, those under it in the ground or rock.
+  // Each column is solid up to its top.
   const layers = new Map<string, Hex[]>();
   const add = (layer: number, terrain: string, h: Hex) => {
     const key = `${layer}|${terrain}`;
@@ -865,7 +927,9 @@ function toMap(grid: Grid, zones: readonly Cell[][], o: RandomMapOptions, look: 
   for (const c of grid.cells) {
     for (let layer = 0; layer < c.elev; layer++) {
       const top = layer === c.elev - 1;
-      add(layer, top ? c.terrain : layer >= c.elev - 3 && !HAZARD.has(c.terrain) && c.terrain !== "rock" && c.terrain !== "snow" ? look.ground : "rock", c.hex);
+      // The top in its terrain; the three layers under it in the hex's own ground (rock under rock and
+      // lava); rock deeper down.
+      add(layer, top ? c.terrain : layer >= c.elev - 4 && c.terrain !== "rock" && c.terrain !== "lava" ? c.ground : "rock", c.hex);
     }
   }
   const pieces: PlacedPiece[] = [];

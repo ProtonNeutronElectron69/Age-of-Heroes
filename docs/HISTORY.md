@@ -475,3 +475,13 @@ The owner asked for a Regenerate button on the random battlefield that makes a n
 - [x] The map gallery's panel shows **Regenerate** while the random battlefield is shown: it makes another with the same size, ground and cover, for as many players as the first, in its place (`regenerateRandomMap` in `randomMap.ts`, a new seed kept as the choice). Play on this map takes it back to the menu, and Back keeps it too
 - [x] Tests: `gallery` (the random battlefield regenerated in place, one random battlefield listed, no Regenerate on a premade map, chosen for play and kept by the menu)
 
+### Random battlefield variety (done, #116)
+The owner found the random battlefields lacking variety: they seemed to favour sand for the base and rock for height. Fifteen maps (five of each size, moderate ground and cover) and a sample of a hundred showed why: each map was one ground over about 75% of it; sunburnt and highland maps turned every hill to rock from 3 levels; frozen hills showed rock on every side; half the ground by the water was sand; and moderate hills rarely passed 4 or 5 levels (one map in a hundred reached 6). The owner asked for all five fixes proposed.
+- [x] Mixed ground: each climate has other grounds in patches across the land, placed where a smooth noise field is highest (`field`, `highest` in `generate.ts`): dry sand in green and highland lands, grass on the low ground of frozen ones, scrub and oases in the desert. The main ground now covers about two thirds
+- [x] Rock as outcrops: a share of the open ground for each climate (most for highland, least for marsh), leaning to high and steep ground but scattered; bare rock and snow caps by height now belong to the ground chosen (moderate: snow on the highest peaks, at 6, bare rock in the desert; mountainous: rock from 8, snow from 10), not the climate
+- [x] Hillsides: the three layers under a hex's top are its own ground (snow under snow, grass under grass and forest), with rock only deeper and under rock and lava
+- [x] Shores: 18% of the ground by the water turns to sand instead of half, and none in the snow
+- [x] Taller moderate hills: 79% of moderate maps reach 5 or 6 levels (28% reach 6), against 39% and 1%; every map is still made in under a tenth of a second, and the start zones, fairness and reach checks are unchanged
+- [x] A map number now makes a different battlefield than before; saved games keep their maps, so none changes
+- [x] Tests: `generate.test.ts` (moderate hills reach 5 or 6 on most maps; no ground covers 80% of a map and a second covers at least 4%; rock under 20%; the three layers under every top are not rock unless the top is rock or lava); all three fail on the old generator
+
