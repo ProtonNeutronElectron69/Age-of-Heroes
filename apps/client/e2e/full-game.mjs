@@ -283,13 +283,16 @@ async function handleAttackIntro() {
   }
   if (!introChecked) {
     introChecked = true;
-    // The battle music comes in with the attack.
-    await page.waitForFunction(() => window.__aohMusic?.().mood === "battle", null, { timeout: 3000 }).catch(() => fail("An attack did not bring in the battle music"));
+    // Read the intro first: it lasts two seconds, and in software rendering waiting on the music
+    // could outlast it.
     woundsBefore = await page.evaluate(() => window.__aoh.woundsShown());
     const kind = await intro.getAttribute("data-kind");
-    if (kind !== "melee" && kind !== "ranged") fail(`The intro shows no melee or ranged icon: ${kind}`);
-    if (!/attacks|strikes|:/.test(await intro.locator(".fight-title").innerText())) fail("The intro does not say who attacks whom");
+    const title = await intro.locator(".fight-title").innerText();
     await shot("6a-attack-intro");
+    if (kind !== "melee" && kind !== "ranged") fail(`The intro shows no melee or ranged icon: ${kind}`);
+    if (!/attacks|strikes|:/.test(title)) fail("The intro does not say who attacks whom");
+    // The battle music comes in with the attack.
+    await page.waitForFunction(() => window.__aohMusic?.().mood === "battle", null, { timeout: 3000 }).catch(() => fail("An attack did not bring in the battle music"));
   } else if (diceOnlyChecked && !introSkipped) {
     // A click skips it, judged by the play screen's count of skips, not by the clock. The click is
     // sent to the intro itself: Playwright would first wait for two steady animation frames, and drawn
