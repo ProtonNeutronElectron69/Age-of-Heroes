@@ -11,7 +11,7 @@ import { PlayScreen } from "./screens/PlayScreen";
 import { SetupScreen } from "./screens/SetupScreen";
 import { UnitGalleryScreen } from "./screens/UnitGalleryScreen";
 import { MapGalleryScreen } from "./screens/MapGalleryScreen";
-import { RANDOM_MAP_ID } from "./randomMap";
+import { RANDOM_MAP_ID, regenerateRandomMap } from "./randomMap";
 import { useMusicScene } from "./music";
 import { useSession } from "./session";
 import { useEventSounds } from "./sfx";
@@ -21,8 +21,11 @@ type View =
   | { name: "setup"; mapId?: string }
   | { name: "editor"; map: MapDefinition | null }
   | { name: "units" }
-  /** `random`: the random battlefield chosen on the setup screen, shown first in the gallery. */
-  | { name: "maps"; mapId?: string; random?: MapDefinition };
+  /**
+   * `random`: the random battlefield chosen on the setup screen, shown first in the gallery, and
+   * the most players it is made for (Regenerate makes another for as many).
+   */
+  | { name: "maps"; mapId?: string; random?: { readonly map: MapDefinition; readonly players: number } };
 
 export function App() {
   const session = useSession();
@@ -62,11 +65,17 @@ export function App() {
     }
     if (view.name === "units") return <UnitGalleryScreen onClose={() => setView({ name: "setup" })} />;
     if (view.name === "maps") {
-      const random = view.random;
+      const random = view.random?.map;
+      const players = view.random?.players ?? 2;
       return (
         <MapGalleryScreen
           initialMapId={random && view.mapId === RANDOM_MAP_ID ? random.id : view.mapId}
           random={random}
+          onRegenerate={() => {
+            const next = regenerateRandomMap(players);
+            setView({ name: "maps", mapId: RANDOM_MAP_ID, random: { map: next, players } });
+            return next;
+          }}
           onChoose={(mapId) => setView({ name: "setup", mapId: mapId === random?.id ? RANDOM_MAP_ID : mapId })}
           onClose={() => setView({ name: "setup", mapId: view.mapId })}
         />

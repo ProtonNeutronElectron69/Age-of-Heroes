@@ -72,6 +72,15 @@ export function sizeFor(size: MapSize, players: number): MapSize {
   return SIZES.find((s) => sizeFits(s, players)) ?? "large";
 }
 
+/**
+ * Another random battlefield with the same size, ground and cover: a new seed, kept as the choice
+ * (so the setup screen offers it too), and the map it makes for up to `players` players.
+ */
+export function regenerateRandomMap(players: number): MapDefinition {
+  setRandomChoice({ seed: freshSeed() });
+  return randomMapFor(choice, players);
+}
+
 let made: { key: string; map: MapDefinition } | null = null;
 
 /** The random battlefield for these choices and up to `players` players (made once, then kept). */

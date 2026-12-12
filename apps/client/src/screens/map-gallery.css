@@ -123,6 +123,15 @@
   margin-top: auto;
 }
 
+/* The random battlefield: Regenerate sits just above Play on this map, at the foot of the panel. */
+.mg-info .mg-regenerate {
+  margin-top: auto;
+}
+
+.mg-info .mg-regenerate + .primary {
+  margin-top: 0;
+}
+
 @media (max-width: 900px) {
   .map-gallery {
     grid-template-columns: 1fr;

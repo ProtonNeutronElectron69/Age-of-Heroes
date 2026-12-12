@@ -34,12 +34,15 @@ function mapFacts(map: MapDefinition) {
 export function MapGalleryScreen({
   initialMapId,
   random,
+  onRegenerate,
   onChoose,
   onClose,
 }: {
   initialMapId?: string;
   /** The random battlefield chosen on the setup screen, listed first. */
   random?: MapDefinition;
+  /** Make another random battlefield with the same choices, and return it: it takes the first one's place. */
+  onRegenerate?: () => MapDefinition;
   onChoose: (mapId: string) => void;
   onClose: () => void;
 }) {
@@ -126,6 +129,11 @@ export function MapGalleryScreen({
               ))}
             </ul>
           </div>
+        )}
+        {map === random && onRegenerate && (
+          <button type="button" className="mg-regenerate" onClick={() => setMapId(onRegenerate().id)} title="Make another battlefield with the same size, ground and cover">
+            Regenerate
+          </button>
         )}
         <button type="button" className="primary" onClick={() => onChoose(map.id)}>
           Play on this map

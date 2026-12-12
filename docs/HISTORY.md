@@ -470,3 +470,8 @@ The owner liked that the four menu backgrounds are distinct, so chose to keep th
 - [x] The idle animations stop at Low graphics quality and under reduced motion; the one-column menu for narrow windows shows none of the new backdrops
 - [x] Tests: `menu` (Hex Command has no How to play hex; every style still fits at three window sizes, online, with six players and with a random battlefield)
 
+### Regenerate in the map preview (done, #115)
+The owner asked for a Regenerate button on the random battlefield that makes a new map with the same choices. The setup screen already had one (New map), but the setup screen does not show the map, so pressing it looked like nothing happened, and the map preview had no way to make another. Asked, the owner chose to add Regenerate to the preview only, keeping the setup screen as it is.
+- [x] The map gallery's panel shows **Regenerate** while the random battlefield is shown: it makes another with the same size, ground and cover, for as many players as the first, in its place (`regenerateRandomMap` in `randomMap.ts`, a new seed kept as the choice). Play on this map takes it back to the menu, and Back keeps it too
+- [x] Tests: `gallery` (the random battlefield regenerated in place, one random battlefield listed, no Regenerate on a premade map, chosen for play and kept by the menu)
+

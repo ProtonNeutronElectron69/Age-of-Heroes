@@ -143,8 +143,38 @@ try {
   await picker.waitFor();
   if (!(await picker.innerText()).includes("Riverbend")) fail("Play on this map did not choose Riverbend in the menu");
 
+  // The random battlefield: Preview shows it first, Regenerate makes another with the same choices in
+  // its place, and Play on this map takes the new one back to the menu.
+  await picker.click();
+  await page.getByRole("listbox", { name: "Maps" }).getByRole("option", { name: /^Random battlefield/ }).click();
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("heading", { name: "Maps", exact: true }).waitFor();
+  const randomEntry = page.getByRole("navigation", { name: "Maps" }).locator('[data-map^="random-"]');
+  const firstRandom = await randomEntry.getAttribute("data-map");
+  if ((await randomEntry.getAttribute("aria-pressed")) !== "true") fail("Preview did not open at the random battlefield");
+  await page.getByRole("button", { name: "Regenerate" }).click();
+  await page.waitForFunction((was) => {
+    const b = document.querySelector('.mg-list [data-map^="random-"]');
+    return b && b.getAttribute("data-map") !== was && b.getAttribute("aria-pressed") === "true";
+  }, firstRandom);
+  const regenerated = await randomEntry.getAttribute("data-map");
+  if ((await page.getByRole("navigation", { name: "Maps" }).locator('[data-map^="random-"]').count()) !== 1) fail("Regenerate left two random battlefields in the list");
+  await drawn(1000);
+  // Another map's panel has no Regenerate.
+  await page.locator('[data-map="riverbend"]').click();
+  await page.getByRole("heading", { name: "Riverbend", level: 2 }).waitFor();
+  if (await page.getByRole("button", { name: "Regenerate" }).count()) fail("A premade map offers Regenerate");
+  await randomEntry.click();
+  await page.getByRole("button", { name: "Play on this map" }).click();
+  await picker.waitFor();
+  if (!(await picker.innerText()).includes("Random battlefield")) fail("Play on this map did not choose the random battlefield in the menu");
+  // The menu offers the regenerated map: previewing it again opens at the same one.
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("heading", { name: "Maps", exact: true }).waitFor();
+  if ((await randomEntry.getAttribute("data-map")) !== regenerated) fail("The menu did not keep the regenerated battlefield");
+
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
-  console.log(`Gallery test passed: ${total} cards filtered, sorted and resized, figure models viewed, and the map gallery looked round.`);
+  console.log(`Gallery test passed: ${total} cards filtered, sorted and resized, figure models viewed, the map gallery looked round, and the random battlefield regenerated in its preview.`);
 } catch (err) {
   if (failureShots) await page.screenshot({ path: `${failureShots}/gallery-failure.png` }).catch(() => {});
   throw err;
