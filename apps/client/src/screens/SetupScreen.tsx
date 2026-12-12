@@ -47,8 +47,11 @@ interface Props {
   initialMapId?: string;
   /** Browse every unit card and its figure model. */
   onOpenUnits: () => void;
-  /** Open the map gallery, at the map chosen now. */
-  onOpenMaps: (mapId: string, random?: MapDefinition) => void;
+  /**
+   * Open the map gallery, at the map chosen now. `random` is the random battlefield and the most
+   * players it was made for, so the gallery can make another like it.
+   */
+  onOpenMaps: (mapId: string, random?: { readonly map: MapDefinition; readonly players: number }) => void;
 }
 
 type Where = "local" | "online";
@@ -349,7 +352,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       <MapPicker choices={mapChoices} value={isRandom ? RANDOM_MAP_ID : map.id} onChange={setMapId} players={where === "online" ? null : count} />
       {isRandom && randomOptions}
       <div className="mp-row">
-        <button type="button" className="mp-btn" onClick={() => onOpenMaps(isRandom ? RANDOM_MAP_ID : map.id, isRandom ? map : undefined)}>
+        <button type="button" className="mp-btn" onClick={() => onOpenMaps(isRandom ? RANDOM_MAP_ID : map.id, isRandom ? { map, players: randomPlayers } : undefined)}>
           {isRandom ? "Preview" : "Preview maps"}
         </button>
         <button type="button" className="mp-btn" onClick={() => onOpenEditor(map)} title={isRandom ? "Change this battlefield in the map editor and save it as your own" : undefined}>
