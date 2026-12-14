@@ -2,7 +2,7 @@ import { MAPS, contextFor } from "@aoh/content";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@aoh/rules";
 import { boardBounds, tokensOnCards } from "../src/scene/tableData";
-import { TABLE_CARD, TAVERN_DECOR, cardBox, cardSlot, layoutTable, placeDecor, type Bounds, type TablePlayer } from "../src/scene/tableLayout";
+import { FELT_DECOR, TABLE_CARD, TAVERN_DECOR, cardBox, cardSlot, layoutTable, placeDecor, type Bounds, type TablePlayer } from "../src/scene/tableLayout";
 
 const BOARD: Bounds = { minX: -15, maxX: 15, minZ: -12, maxZ: 12 };
 /** A row of cards and the clear table round it: the least band on any side. */
@@ -99,30 +99,34 @@ describe("the gaming table", () => {
     }
   });
 
-  it("places the decorations only where they fit: never on the board, a card or each other, always with the rulebook", () => {
+  it("places each style's decorations only where they fit: never on the board, a card or each other, always with the rulebook", () => {
     const boards = [BOARD, { minX: -8, maxX: 8, minZ: -20, maxZ: 20 }, ...MAPS.map((m) => boardBounds(contextFor(m).ctx.board))];
     for (const board of boards) {
       for (const count of [2, 3, 4, 5, 6]) {
         for (const units of [3, 8]) {
           const layout = layoutTable(board, players(count, units, []));
-          const decor = placeDecor(layout, TAVERN_DECOR);
-          const what = `${JSON.stringify(board)} ${count} players, ${units} units`;
-          expect(decor.some((d) => d.id === "rulebook"), what).toBe(true);
-          for (const d of decor) {
-            expect(inside(d.box, layout.table), `${d.id} ${what}`).toBe(true);
-            expect(overlap(d.box, board), `${d.id} on the board, ${what}`).toBe(false);
-            for (const c of layout.cards) expect(overlap(d.box, box(c)), `${d.id} on a card, ${what}`).toBe(false);
-            for (const e of decor) if (e !== d) expect(overlap(d.box, e.box), `${d.id} on ${e.id}, ${what}`).toBe(false);
+          for (const [style, items] of [["tavern", TAVERN_DECOR], ["felt", FELT_DECOR]] as const) {
+            const decor = placeDecor(layout, items);
+            const what = `${style}: ${JSON.stringify(board)} ${count} players, ${units} units`;
+            expect(decor.some((d) => d.id === "rulebook"), what).toBe(true);
+            for (const d of decor) {
+              expect(inside(d.box, layout.table), `${d.id} ${what}`).toBe(true);
+              expect(overlap(d.box, board), `${d.id} on the board, ${what}`).toBe(false);
+              for (const c of layout.cards) expect(overlap(d.box, box(c)), `${d.id} on a card, ${what}`).toBe(false);
+              for (const e of decor) if (e !== d) expect(overlap(d.box, e.box), `${d.id} on ${e.id}, ${what}`).toBe(false);
+            }
           }
         }
       }
     }
     // With four players' cards round the table, the corners still hold every decoration.
     const four = layoutTable(BOARD, players(4, 4, []));
-    expect(placeDecor(four, TAVERN_DECOR).map((d) => d.id)).toEqual(TAVERN_DECOR.map((d) => d.id));
-    // The same table always places them the same.
-    expect(placeDecor(four, TAVERN_DECOR)).toEqual(placeDecor(four, TAVERN_DECOR));
-  }, 60000);
+    for (const items of [TAVERN_DECOR, FELT_DECOR]) {
+      expect(placeDecor(four, items).map((d) => d.id)).toEqual(items.map((d) => d.id));
+      // The same table always places them the same.
+      expect(placeDecor(four, items)).toEqual(placeDecor(four, items));
+    }
+  }, 120000);
 
   it("grows with the board, which stays in the middle", () => {
     const small = layoutTable(BOARD, players(2, 3, []));
