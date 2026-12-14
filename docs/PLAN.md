@@ -28,7 +28,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- The tavern's glows (#119): the fire shows in an open fireplace, and each wall lantern has a halo and a pool of light on the stone behind it.
+- The tavern's glows (#119): the fire shows in an open fireplace, and each wall lantern has a halo and a pool of light on the stone behind it; each wall has one lantern fewer.
 - The tavern (#118): at High, the Tavern oak table stands in a tavern (stone walls, a flickering fire, wall lanterns, barrels, a shelf and a rug), with an oak table and decorations placed only where they fit (the rulebook always); every table is now a rectangle the shape of the board; **Table light** under Display sets how bright the board's light is.
 - The roadmap closed (#117): the owner put splitting the play screen's code on hold, beside the computer opponent and the tutorial, and closed every other planned item and idea.
 - Random battlefield variety (#116): each map mixes two or three grounds in patches, rock comes in scattered outcrops and on the heights, the tallest peaks have snow caps, hillsides show their own ground, there is less sand by the water, and moderate hills reach 5 or 6 levels on most maps.

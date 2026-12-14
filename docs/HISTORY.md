@@ -500,5 +500,6 @@ The owner found the gaming table and the room round it plain and empty, and aske
 ### The tavern's fire and lantern glows (done, #119)
 The owner saw that the lanterns' and the fireplace's glows were not working.
 - [x] The fire was hidden: the fireplace's opening was a solid black box, and the flames, the logs and the embers were inside it. The chimney breast now has two stone sides and a lintel round an open firebox, sooty inside, and the embers rise only as far as the lintel
-- [x] The lantern halos were drawn about as wide as the lanterns, so the lanterns hid them: three.js measures a point against the view's height, not in world units. Their size now comes from the camera's angle of view (`LANTERN_GLOW`, 15 board units), just in front of the glass
+- [x] The lantern halos were drawn about as wide as the lanterns, so the lanterns hid them: three.js measures a point against the view's height, not in world units. Their size now comes from the camera's angle of view (`LANTERN_GLOW`, 19 board units), just in front of the glass
 - [x] Each lantern also throws a soft pool of light on the stone behind it (one more draw call for all of them)
+- [x] On the owner's word, each wall has one lantern fewer, still spread evenly, and their halos and pools of light are about a quarter wider

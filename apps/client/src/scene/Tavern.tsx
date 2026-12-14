@@ -56,7 +56,7 @@ const FLICKER_FRAME_MS = 50;
 const LANTERN_SPACING = 55;
 const LANTERN_HEIGHT = 54;
 /** How wide a lantern's halo is, in board units. */
-const LANTERN_GLOW = 15;
+const LANTERN_GLOW = 19;
 /** The fire's light (one for its five flames). */
 const FIRE_LIGHT = 1100;
 
@@ -532,10 +532,28 @@ function Decor({ layout, flames }: { layout: TableLayout; flames: React.MutableR
 
 // ---- The room -------------------------------------------------------------------------------
 
-/** Spots spread evenly along a wall `length` long, clear of its ends and of the stretches `clear` rules out. */
+/**
+ * Lantern spots along a wall `length` long, clear of its ends and of the stretches `clear` rules out:
+ * one fewer than fit at LANTERN_SPACING, spread evenly, each moved to the nearest free spot if it
+ * landed on a ruled-out one.
+ */
 function along(length: number, clear: (at: number) => boolean): number[] {
+  const free = (v: number) => Math.abs(v) < length / 2 - 14 && !clear(v);
   const n = Math.max(2, Math.round(length / LANTERN_SPACING));
-  return Array.from({ length: n }, (_, k) => -length / 2 + (length * (k + 0.5)) / n).filter((v) => Math.abs(v) < length / 2 - 14 && !clear(v));
+  const count = Array.from({ length: n }, (_, k) => -length / 2 + (length * (k + 0.5)) / n).filter(free).length - 1;
+  const spots: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const even = -length / 2 + (length * (k + 0.5)) / count;
+    const fits = (v: number) => free(v) && (spots.length === 0 || v - spots[spots.length - 1]! >= 20);
+    for (let d = 0; d < length; d += 0.5) {
+      const v = fits(even + d) ? even + d : fits(even - d) ? even - d : null;
+      if (v !== null) {
+        spots.push(v);
+        break;
+      }
+    }
+  }
+  return spots;
 }
 
 function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRefObject<Flame[]> }) {
@@ -614,7 +632,7 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
       // A halo just in front of the glass, and a pool of its light on the stone behind.
       const [gx, gz] = out(7.5);
       glows.push(gx, y + 1.5, gz);
-      parts.add("wallGlow", new PlaneGeometry(30, 34), [...withY(out(0.3), y + 2)], [0, ry, 0]);
+      parts.add("wallGlow", new PlaneGeometry(38, 43), [...withY(out(0.3), y + 2)], [0, ry, 0]);
     }
     const glowGeometry = new BufferGeometry();
     glowGeometry.setAttribute("position", new Float32BufferAttribute(glows, 3));
