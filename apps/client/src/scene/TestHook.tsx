@@ -21,9 +21,10 @@ declare global {
       /**
        * What the board draws with, for the graphics test: whether shadows are on, how many meshes
        * cast one, how many particle bursts and figure reactions it has played, whether water
-       * and lava are moving, how many figures have an edge light, and how many are hopping now.
+       * and lava are moving, how many figures have an edge light, how many are hopping now, and
+       * how bright the board's sun lights are together (Table light under Display scales them).
        */
-      graphics: () => { shadows: boolean; casters: number; bursts: number; reactions: number; flowing: boolean; edgeLit: number; hopping: number };
+      graphics: () => { shadows: boolean; casters: number; bursts: number; reactions: number; flowing: boolean; edgeLit: number; hopping: number; sun: number };
       /** How many wound numbers have floated up from figures on this board. */
       woundsShown: () => number;
       /**
@@ -81,12 +82,15 @@ export function TestHook({ offset }: { offset: { x: number; z: number } }) {
       graphics() {
         let casters = 0;
         let edgeLit = 0;
+        let sun = 0;
         scene.traverse((o) => {
           const mesh = o as { isMesh?: boolean; material?: { userData?: { edgeLight?: boolean } } };
           if (mesh.isMesh && o.castShadow) casters++;
           if (mesh.isMesh && mesh.material?.userData?.edgeLight) edgeLit++;
+          const light = o as { isDirectionalLight?: boolean; intensity?: number };
+          if (light.isDirectionalLight) sun += light.intensity ?? 0;
         });
-        return { shadows: gl.shadowMap.enabled, casters, bursts: activity.bursts, reactions: activity.reactions, flowing: activity.flowing, edgeLit, hopping: activity.hopping.size };
+        return { shadows: gl.shadowMap.enabled, casters, bursts: activity.bursts, reactions: activity.reactions, flowing: activity.flowing, edgeLit, hopping: activity.hopping.size, sun };
       },
       woundsShown: () => activity.woundsShown,
       canvas: gl.domElement,

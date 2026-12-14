@@ -21,6 +21,11 @@ export interface DisplaySettings {
   readonly dice: DiceShow;
   /** Graphics quality: high turns every effect on (shadows, warmer light); low is the plainest and quickest. */
   readonly graphics: GraphicsQuality;
+  /**
+   * How bright the light over the board and the table is, from half to one and a half times the
+   * usual (1). Turned down, the board's colours stand out more against a bright table.
+   */
+  readonly tableLight: number;
   /** At high quality, water ripples and lava flows; the board then keeps drawing while either is in sight. */
   readonly flow: boolean;
   /** At high quality, in the detailed look, figures' outlines glow softly in their player's colour. */
@@ -62,6 +67,9 @@ export const GRAPHICS_QUALITIES: readonly { readonly id: GraphicsQuality; readon
   { id: "low", name: "Low" },
 ];
 
+/** The Table light slider's range and step (as a share of the usual light). */
+export const TABLE_LIGHT = { min: 0.5, max: 1.5, step: 0.05 } as const;
+
 /** The two looks of the board's tiles. */
 export type TileLook = "detailed" | "classic";
 export const TILE_LOOKS: readonly { readonly id: TileLook; readonly name: string }[] = [
@@ -95,6 +103,7 @@ const DEFAULTS: DisplaySettings = {
   tiles: "detailed",
   dice: "scene",
   graphics: "high",
+  tableLight: 1,
   flow: true,
   outlineGlow: true,
   battleEffects: true,
@@ -118,6 +127,8 @@ function load(): DisplaySettings {
       tiles: saved.tiles === "classic" ? "classic" : "detailed",
       dice: DICE_SHOWS.some((d) => d.id === saved.dice) ? saved.dice! : DEFAULTS.dice,
       graphics: saved.graphics === "low" ? "low" : "high",
+      tableLight:
+        typeof saved.tableLight === "number" && saved.tableLight >= TABLE_LIGHT.min && saved.tableLight <= TABLE_LIGHT.max ? saved.tableLight : DEFAULTS.tableLight,
       flow: saved.flow !== false,
       outlineGlow: saved.outlineGlow !== false,
       battleEffects: saved.battleEffects !== false,

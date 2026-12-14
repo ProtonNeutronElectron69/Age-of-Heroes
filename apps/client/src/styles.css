@@ -1796,3 +1796,13 @@ p.bad {
   padding: 2px 8px;
   font-size: 12px;
 }
+
+/* The Table light slider under Display: its label and percentage over a full-width slider. */
+.field.table-light span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.field.table-light input[type="range"] {
+  width: 100%;
+}

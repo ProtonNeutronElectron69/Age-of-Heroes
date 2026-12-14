@@ -2,9 +2,11 @@ import { MAPS, contextFor } from "@aoh/content";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@aoh/rules";
 import { boardBounds, tokensOnCards } from "../src/scene/tableData";
-import { TABLE_CARD, cardSlot, layoutTable, type Bounds, type CardSpot, type TablePlayer } from "../src/scene/tableLayout";
+import { TABLE_CARD, TAVERN_DECOR, cardBox, cardSlot, layoutTable, placeDecor, type Bounds, type TablePlayer } from "../src/scene/tableLayout";
 
 const BOARD: Bounds = { minX: -15, maxX: 15, minZ: -12, maxZ: 12 };
+/** A row of cards and the clear table round it: the least band on any side. */
+const TABLE_CARD_ROW = TABLE_CARD.depth + 1.2;
 
 function players(count: number, units: number, homes: readonly ({ x: number; z: number } | null)[]): TablePlayer[] {
   return Array.from({ length: count }, (_, p) => ({
@@ -14,13 +16,7 @@ function players(count: number, units: number, homes: readonly ({ x: number; z: 
   }));
 }
 
-/** The box a card covers on the table; a card on the east or west side lies turned. */
-function box(c: CardSpot): Bounds {
-  const turned = c.side === "east" || c.side === "west";
-  const w = (turned ? TABLE_CARD.depth : TABLE_CARD.width) / 2;
-  const d = (turned ? TABLE_CARD.width : TABLE_CARD.depth) / 2;
-  return { minX: c.x - w, maxX: c.x + w, minZ: c.z - d, maxZ: c.z + d };
-}
+const box = cardBox;
 
 const overlap = (a: Bounds, b: Bounds) => a.minX < b.maxX - 1e-6 && b.minX < a.maxX - 1e-6 && a.minZ < b.maxZ - 1e-6 && b.minZ < a.maxZ - 1e-6;
 const inside = (a: Bounds, b: Bounds) => a.minX >= b.minX - 1e-6 && a.maxX <= b.maxX + 1e-6 && a.minZ >= b.minZ - 1e-6 && a.maxZ <= b.maxZ + 1e-6;
@@ -86,12 +82,47 @@ describe("the gaming table", () => {
     }
   });
 
-  it("is square", () => {
-    for (const board of [BOARD, { minX: -8, maxX: 8, minZ: -20, maxZ: 20 }]) {
-      const { table } = layoutTable(board, players(3, 4, []));
-      expect(table.maxX - table.minX).toBeCloseTo(table.maxZ - table.minZ);
+  it("is a rectangle the shape of the board, with a band at least a row of cards deep on every side", () => {
+    for (const board of [BOARD, { minX: -8, maxX: 8, minZ: -20, maxZ: 20 }, { minX: -30, maxX: 30, minZ: -10, maxZ: 10 }]) {
+      for (const count of [2, 3, 4, 6]) {
+        const { table, mat } = layoutTable(board, players(count, 4, []));
+        const bands = [mat.minX - table.minX, table.maxX - mat.maxX, mat.minZ - table.minZ, table.maxZ - mat.maxZ];
+        for (const band of bands) expect(band).toBeGreaterThanOrEqual(TABLE_CARD_ROW - 1e-9);
+        // Opposite sides match, so the board is in the middle.
+        expect(bands[0]).toBeCloseTo(bands[1]!);
+        expect(bands[2]).toBeCloseTo(bands[3]!);
+        // With a row of cards a side, the band is even all round: the table is the board's shape.
+        if (board === BOARD && count <= 4) {
+          for (const band of bands) expect(band).toBeCloseTo(TABLE_CARD_ROW);
+        }
+      }
     }
   });
+
+  it("places the decorations only where they fit: never on the board, a card or each other, always with the rulebook", () => {
+    const boards = [BOARD, { minX: -8, maxX: 8, minZ: -20, maxZ: 20 }, ...MAPS.map((m) => boardBounds(contextFor(m).ctx.board))];
+    for (const board of boards) {
+      for (const count of [2, 3, 4, 5, 6]) {
+        for (const units of [3, 8]) {
+          const layout = layoutTable(board, players(count, units, []));
+          const decor = placeDecor(layout, TAVERN_DECOR);
+          const what = `${JSON.stringify(board)} ${count} players, ${units} units`;
+          expect(decor.some((d) => d.id === "rulebook"), what).toBe(true);
+          for (const d of decor) {
+            expect(inside(d.box, layout.table), `${d.id} ${what}`).toBe(true);
+            expect(overlap(d.box, board), `${d.id} on the board, ${what}`).toBe(false);
+            for (const c of layout.cards) expect(overlap(d.box, box(c)), `${d.id} on a card, ${what}`).toBe(false);
+            for (const e of decor) if (e !== d) expect(overlap(d.box, e.box), `${d.id} on ${e.id}, ${what}`).toBe(false);
+          }
+        }
+      }
+    }
+    // With four players' cards round the table, the corners still hold every decoration.
+    const four = layoutTable(BOARD, players(4, 4, []));
+    expect(placeDecor(four, TAVERN_DECOR).map((d) => d.id)).toEqual(TAVERN_DECOR.map((d) => d.id));
+    // The same table always places them the same.
+    expect(placeDecor(four, TAVERN_DECOR)).toEqual(placeDecor(four, TAVERN_DECOR));
+  }, 60000);
 
   it("grows with the board, which stays in the middle", () => {
     const small = layoutTable(BOARD, players(2, 3, []));

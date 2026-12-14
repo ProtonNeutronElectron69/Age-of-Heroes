@@ -2,7 +2,7 @@
 // others draw at low in test mode): the key light casts shadows and the figures and scenery throw
 // them, figures have an edge light, draw calls stay within a budget, a resting board still stops
 // drawing, and the Graphics choice under Display switches the shadows and edge lights off and on
-// again. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
+// again; Table light under Display halves the board's light and brings it back. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
 // move kicks up a particle burst where it lands, the water on Twin Fords moves, and **Moving water
 // and lava** under Display stops it; with **Battle effects** off, the move taken back and made again
 // kicks up nothing. It runs only when graphics code changes (scripts/affected.mjs).
@@ -147,6 +147,12 @@ try {
   await page.getByLabel("Outline glow in player colours").uncheck();
   await page.waitForFunction(() => window.__aoh.graphics().edgeLit === 0, null, { timeout: 15000 });
   await page.getByLabel("Outline glow in player colours").check();
+  // Table light turns the board's light down to half, and back up.
+  const sun = await page.evaluate(() => window.__aoh.graphics().sun);
+  await page.getByLabel("Table light").fill("0.5");
+  await page.waitForFunction((full) => Math.abs(window.__aoh.graphics().sun - full / 2) < 0.01, sun, { timeout: 15000 });
+  await page.getByLabel("Table light").fill("1");
+  await page.waitForFunction((full) => Math.abs(window.__aoh.graphics().sun - full) < 0.01, sun, { timeout: 15000 });
   await page.getByRole("button", { name: "Display" }).click();
   await page.waitForFunction(() => window.__aoh.graphics().edgeLit >= 8, null, { timeout: 15000 });
 

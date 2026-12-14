@@ -240,6 +240,16 @@ function playRandomGame(seed: number, players: number, budget: number, online = 
   return { setup, state, commands, moves, attacks, abilityEvents };
 }
 
+// Each game is played once: the abilities check reuses the games the legality checks played,
+// which keeps it well inside the test time limit on a slow runner.
+const playedGames = new Map<string, ReturnType<typeof playRandomGame>>();
+function playedGame(seed: number, players: number, budget: number, online = false, hitZones = false, pointGoal?: number) {
+  const key = `${seed}/${players}/${budget}/${online}/${hitZones}/${pointGoal}`;
+  let game = playedGames.get(key);
+  if (!game) playedGames.set(key, (game = playRandomGame(seed, players, budget, online, hitZones, pointGoal)));
+  return game;
+}
+
 describe("random games on the Proving Grounds", () => {
   const games: readonly (readonly [number, number, number, boolean, boolean?, number?])[] = [
     [1, 2, 250, false],
@@ -262,7 +272,7 @@ describe("random games on the Proving Grounds", () => {
     const scored = goal === undefined ? "" : goal ? `, battle scoring to ${goal}%` : ", battle scoring";
     const rules = `${online ? ", online rules" : ""}${shaped ? ", hit zones" : ""}${scored}`;
     it(`seed ${seed}, ${players} players, ${budget} points${rules}: stays legal to the end and replays exactly`, () => {
-      const game = playRandomGame(seed, players, budget, online, shaped, goal);
+      const game = playedGame(seed, players, budget, online, shaped, goal);
       expect(game.state.phase).toBe("gameOver");
       expect(game.moves).toBeGreaterThan(0);
       expect(game.attacks).toBeGreaterThan(0);
@@ -279,7 +289,7 @@ describe("random games on the Proving Grounds", () => {
       [7, 4],
       [8, 6],
     ] as const) {
-      for (const a of playRandomGame(seed, players, 400).abilityEvents) used.add(a);
+      for (const a of playedGame(seed, players, 400).abilityEvents) used.add(a);
     }
     if ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SIM_REPORT) {
       (globalThis as { console?: { log: (s: string) => void } }).console?.log([...used].sort().join(", "));

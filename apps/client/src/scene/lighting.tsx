@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { PCFShadowMap, type Material, type Mesh, type Object3D } from "three";
-import { useGraphics } from "../settings";
+import { useDisplay, useGraphics } from "../settings";
 
 /**
  * The board's light, by graphics quality. Low keeps the plain light the board always had: a sky
@@ -11,6 +11,8 @@ import { useGraphics } from "../settings";
  */
 export function BoardLights({ span }: { span: number }) {
   const high = useGraphics() === "high";
+  // Table light under Display: the player's brightness for every light here.
+  const k = useDisplay().tableLight;
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
@@ -40,8 +42,8 @@ export function BoardLights({ span }: { span: number }) {
   if (!high) {
     return (
       <>
-        <hemisphereLight key="low-sky" args={["#dfe9ff", "#3a3128", 0.9]} />
-        <directionalLight key="low-sun" position={[12, 24, 10]} intensity={1.6} />
+        <hemisphereLight key="low-sky" args={["#dfe9ff", "#3a3128"]} intensity={0.9 * k} />
+        <directionalLight key="low-sun" position={[12, 24, 10]} intensity={1.6 * k} />
       </>
     );
   }
@@ -50,11 +52,11 @@ export function BoardLights({ span }: { span: number }) {
   const reach = span * 0.78;
   return (
     <>
-      <hemisphereLight key="high-sky" args={["#e6edff", "#3b3026", 0.45]} />
+      <hemisphereLight key="high-sky" args={["#e6edff", "#3b3026"]} intensity={0.45 * k} />
       <directionalLight
         key="high-key"
         position={[span * 0.75, span * 0.875, span * 0.5]}
-        intensity={2.4}
+        intensity={2.4 * k}
         color="#fff0db"
         castShadow
         shadow-mapSize-width={SHADOW_MAP}
@@ -68,7 +70,7 @@ export function BoardLights({ span }: { span: number }) {
         shadow-camera-near={1}
         shadow-camera-far={span * 3}
       />
-      <directionalLight key="high-fill" position={[-span * 0.5, span * 0.6, -span * 0.4]} intensity={0.35} color="#b9c8ff" />
+      <directionalLight key="high-fill" position={[-span * 0.5, span * 0.6, -span * 0.4]} intensity={0.35 * k} color="#b9c8ff" />
     </>
   );
 }

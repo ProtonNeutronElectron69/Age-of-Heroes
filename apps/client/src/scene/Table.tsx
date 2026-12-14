@@ -4,13 +4,14 @@ import { GLYPHS } from "@aoh/content";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CanvasTexture, CircleGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, Vector3, type Group, type Texture } from "three";
-import type { TableStyle } from "../settings";
+import { useGraphics, type TableStyle } from "../settings";
 import { TEST_MODE } from "../testMode";
 import { factionTheme } from "../ui/factionThemes";
 import { drawGlyphArt, glyphShortName } from "../ui/glyphArt";
 import { CARD_BOX, cardTexture } from "./cardTexture";
 import { CardFigure } from "./Figures";
 import { TABLE_CARD, cardSlot, type Bounds, type CardSpot, type TableLayout } from "./tableLayout";
+import { Tavern } from "./Tavern";
 
 /**
  * The gaming table the board stands on, in the player's choice of three
@@ -144,9 +145,9 @@ interface Look {
 }
 
 const LOOKS: Record<TableStyle, Look> = {
-  // A heavy oak table in a warm, dark room.
+  // A heavy oak table in a warm, dark room (at High, the tavern: Tavern.tsx).
   tavern: {
-    room: "#120d0a",
+    room: "#0c0806",
     floor: ["#4a3626", "#120d0a"],
     top: () => planks("#8a5c30", "rgba(28,14,4,0.75)", 4, 11),
     tile: 14,
@@ -212,8 +213,18 @@ function grow(b: Bounds, by: number): Bounds {
   return { minX: b.minX - by, maxX: b.maxX + by, minZ: b.minZ - by, maxZ: b.maxZ + by };
 }
 
-/** The table, its legs and the floor under it. Nothing here takes clicks. */
+/**
+ * The table, its legs and the floor under it. Nothing here takes clicks. The Tavern oak table at
+ * High graphics quality is the tavern (`Tavern.tsx`): an oak table with decorations in a room.
+ */
 export function GamingTable({ layout, style }: { layout: TableLayout; style: TableStyle }) {
+  const high = useGraphics() === "high";
+  if (style === "tavern" && high && !TEST_MODE) return <Tavern layout={layout} />;
+  return <PlainTable layout={layout} style={style} />;
+}
+
+/** The table as every style draws it at Low (and in browser tests): a top, an edge, legs and a floor. */
+function PlainTable({ layout, style }: { layout: TableLayout; style: TableStyle }) {
   const look = LOOKS[style];
   const top = useMemo(() => look.top(), [look]);
   const floor = useMemo(() => (TEST_MODE ? null : pool(look.floor[0], look.floor[1])), [look]);
