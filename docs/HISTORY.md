@@ -503,3 +503,8 @@ The owner saw that the lanterns' and the fireplace's glows were not working.
 - [x] The lantern halos were drawn about as wide as the lanterns, so the lanterns hid them: three.js measures a point against the view's height, not in world units. Their size now comes from the camera's angle of view (`LANTERN_GLOW`, 19 board units), just in front of the glass
 - [x] Each lantern also throws a soft pool of light on the stone behind it (one more draw call for all of them)
 - [x] On the owner's word, each wall has one lantern fewer, still spread evenly, and their halos and pools of light are about a quarter wider
+
+### The tavern's lanterns flicker (done, #120)
+The owner saw that the lanterns stood still while the fire and the candle flickered.
+- [x] Each lantern's halo and its pool of light on the wall rise and fall together, out of step with the other lanterns, a little slower than the open fire (`LANTERN_FLICKER_PACE`) and a little deeper (`LANTERN_FLICKER_DEPTH`). The halos and pools carry a colour on every corner that each drawn frame sets, so they stay one draw call each
+- [x] Under reduced motion they keep still, as the fire and the candle do; the board draws no more frames than before, since the fire already keeps it drawing
