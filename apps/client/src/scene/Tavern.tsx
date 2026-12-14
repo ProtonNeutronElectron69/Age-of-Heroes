@@ -41,7 +41,7 @@ import { TAVERN_DECOR, placeDecor, type DecorSpot, type TableLayout } from "./ta
  * hangs over the table, so nothing comes between the camera and the board, and the room is as
  * big as the camera may pull back (`furthestCamera`), its ceiling above the highest view.
  *
- * The fire and the candle flicker, so while this is shown the board draws about 20 frames a
+ * The fire, the candle and the lanterns flicker, so while this is shown the board draws about 20 frames a
  * second (`FLICKER_FRAME_MS`), like moving water; under reduced motion they keep still and a
  * resting board draws nothing. Low quality, other table styles and browser tests (test mode)
  * never draw it. The room's parts are merged into a few meshes by material, and none of it casts
@@ -57,6 +57,10 @@ const LANTERN_SPACING = 55;
 const LANTERN_HEIGHT = 54;
 /** How wide a lantern's halo is, in board units. */
 const LANTERN_GLOW = 19;
+/** How much slower a lantern's flame flickers than the open fire's. */
+const LANTERN_FLICKER_PACE = 0.7;
+/** How strongly a lantern's glow rises and falls, against the open fire's. */
+const LANTERN_FLICKER_DEPTH = 1.5;
 /** The fire's light (one for its five flames). */
 const FIRE_LIGHT = 1100;
 
@@ -632,11 +636,12 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
       // A halo just in front of the glass, and a pool of its light on the stone behind.
       const [gx, gz] = out(7.5);
       glows.push(gx, y + 1.5, gz);
-      parts.add("wallGlow", new PlaneGeometry(38, 43), [...withY(out(0.3), y + 2)], [0, ry, 0]);
+      parts.add("wallGlow", lit(new PlaneGeometry(38, 43)), [...withY(out(0.3), y + 2)], [0, ry, 0]);
     }
     const glowGeometry = new BufferGeometry();
     glowGeometry.setAttribute("position", new Float32BufferAttribute(glows, 3));
-    const glowPoints = new Points(glowGeometry, new PointsMaterial({ map: a.glow, size: LANTERN_GLOW, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.6 }));
+    lit(glowGeometry);
+    const glowPoints = new Points(glowGeometry, new PointsMaterial({ map: a.glow, size: LANTERN_GLOW, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.6, vertexColors: true }));
     const materials = {
       floor: new MeshStandardMaterial({ map: a.floor, roughness: 0.8 }),
       rug: new MeshStandardMaterial({ map: a.rug, roughness: 1 }),
@@ -653,7 +658,7 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
       bottle: new MeshStandardMaterial({ color: "#2f5d34", roughness: 0.15 }),
       pewter: new MeshStandardMaterial({ color: "#8d8f92", metalness: 0.85, roughness: 0.35 }),
       lantern: new MeshStandardMaterial({ color: "#ffcf8a", emissive: "#ffb050", emissiveIntensity: 1.3 }),
-      wallGlow: new MeshBasicMaterial({ map: a.glow, transparent: true, opacity: 0.4, depthWrite: false, blending: AdditiveBlending }),
+      wallGlow: new MeshBasicMaterial({ map: a.glow, transparent: true, opacity: 0.4, depthWrite: false, blending: AdditiveBlending, vertexColors: true }),
     };
     // The fire: five flames on the logs (one light between them) and embers rising.
     const fire = [[-4, 7], [0, 10], [4, 7.5], [-1.5, 5.5], [2, 6]].map(([x, size], k) => ({ ...makeFlame(size!, 0, 0, k * 2.1), at: [fx + x!, FLOOR + 3 + size! * 0.45, fz + 6] as [number, number, number] }));
@@ -665,7 +670,7 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
     const embers = new Points(emberGeometry, new PointsMaterial({ color: "#ffb15a", size: 0.7, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
     embers.position.set(fx, FLOOR, fz + 6);
     const emberLife = Array.from({ length: emberCount }, () => random());
-    return { geometries: parts.merged(), materials, glowPoints, fire, fireLight, embers, emberLife };
+    return { geometries: parts.merged(), materials, glowPoints, lanternCount: lanterns.length, fire, fireLight, embers, emberLife };
   }, [tw, td, reach]);
   useEffect(() => {
     const list: Flame[] = [...made.fire.map((f) => f.flame), { light: made.fireLight, size: 0, base: FIRE_LIGHT, phase: 3 }];
@@ -688,6 +693,17 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
     const view = (camera as { fov?: number }).fov;
     if (view) (made.glowPoints.material as PointsMaterial).size = LANTERN_GLOW / Math.tan((view * Math.PI) / 360);
     if (reduced) return;
+    // Each lantern's halo and the light it throws on the wall flicker together, out of step with the others.
+    const halos = made.glowPoints.geometry.getAttribute("color");
+    const pools = made.geometries.get("wallGlow")?.getAttribute("color");
+    const now = performance.now() / 1000;
+    for (let i = 0; i < made.lanternCount; i++) {
+      const b = 1 + LANTERN_FLICKER_DEPTH * (flicker(now * LANTERN_FLICKER_PACE, 1.9 + i * 2.3) / 0.82 - 1);
+      halos.setXYZ(i, b, b, b);
+      for (let v = 0; v < 4; v++) pools?.setXYZ(i * 4 + v, b, b, b);
+    }
+    halos.needsUpdate = true;
+    if (pools) pools.needsUpdate = true;
     const pos = made.embers.geometry.getAttribute("position");
     const t = performance.now() / 1000;
     for (let i = 0; i < made.emberLife.length; i++) {
@@ -719,9 +735,16 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
 
 const withY = ([x, z]: [number, number], y: number): [number, number, number] => [x, y, z];
 
+/** Gives a geometry a white colour on every corner, for the lanterns' flicker to change. */
+function lit<G extends BufferGeometry>(g: G): G {
+  const count = g.getAttribute("position").count;
+  g.setAttribute("color", new Float32BufferAttribute(new Float32Array(count * 3).fill(1), 3));
+  return g;
+}
+
 // ---- The whole tavern -----------------------------------------------------------------------
 
-/** The tavern: its table, the decorations and the room, with the fire and the candle flickering. */
+/** The tavern: its table, the decorations and the room, with the fire, the candle and the lanterns flickering. */
 export function Tavern({ layout }: { layout: TableLayout }) {
   const flames = useRef<Flame[]>([]);
   const invalidate = useThree((s) => s.invalidate);
