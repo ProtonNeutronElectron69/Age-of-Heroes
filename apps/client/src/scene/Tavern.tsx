@@ -55,6 +55,8 @@ const FLICKER_FRAME_MS = 50;
 /** Lanterns along the walls: about one for each so much wall, and their height over the floor. */
 const LANTERN_SPACING = 55;
 const LANTERN_HEIGHT = 54;
+/** How wide a lantern's halo is, in board units. */
+const LANTERN_GLOW = 15;
 /** The fire's light (one for its five flames). */
 const FIRE_LIGHT = 1100;
 
@@ -564,8 +566,12 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
     // The fireplace, on the far wall.
     const fx = -RX * 0.15;
     const fz = -RZ;
-    parts.add("hearthStone", repeatUv(new BoxGeometry(56, 40, 10), 1.5, 1.2), [fx, FLOOR + 20, fz + 5]);
-    parts.add("soot", new BoxGeometry(30, 24, 11), [fx, FLOOR + 12, fz + 5.2]);
+    // A chimney breast with an open firebox: two stone sides and a lintel, sooty inside.
+    for (const side of [-1, 1]) parts.add("hearthStone", repeatUv(new BoxGeometry(13, 40, 10), 0.35, 1.2), [fx + side * 21.5, FLOOR + 20, fz + 5]);
+    parts.add("hearthStone", repeatUv(new BoxGeometry(30, 16, 10), 0.8, 0.48), [fx, FLOOR + 32, fz + 5]);
+    parts.add("soot", new BoxGeometry(30, 24, 1), [fx, FLOOR + 12, fz + 0.5]);
+    for (const side of [-1, 1]) parts.add("soot", new BoxGeometry(1, 24, 10), [fx + side * 14.5, FLOOR + 12, fz + 5]);
+    parts.add("soot", new BoxGeometry(30, 1, 10), [fx, FLOOR + 23.5, fz + 5]);
     parts.add("timber", new BoxGeometry(62, 4, 14), [fx, FLOOR + 40, fz + 6]);
     parts.add("hearth", new BoxGeometry(44, 1.5, 12), [fx, FLOOR + 0.75, fz + 14]);
     for (const [x, rz] of [[-3, 0.3], [3, -0.4], [0, 1.3]] as const) parts.add("logs", new CylinderGeometry(1.4, 1.6, 16, 10), [fx + x, FLOOR + 2.6, fz + 6], [Math.PI / 2, 0, rz]);
@@ -605,12 +611,14 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
         parts.add("iron", new BoxGeometry(0.35, 6, 0.35), [px, y + 1.5, pz]);
       }
       parts.add("iron", new ConeGeometry(3.4, 2.4, 4), [...withY(out(5), y + 5.2)], [0, ry + Math.PI / 4, 0]);
-      const [gx, gz] = out(6);
+      // A halo just in front of the glass, and a pool of its light on the stone behind.
+      const [gx, gz] = out(7.5);
       glows.push(gx, y + 1.5, gz);
+      parts.add("wallGlow", new PlaneGeometry(30, 34), [...withY(out(0.3), y + 2)], [0, ry, 0]);
     }
     const glowGeometry = new BufferGeometry();
     glowGeometry.setAttribute("position", new Float32BufferAttribute(glows, 3));
-    const glowPoints = new Points(glowGeometry, new PointsMaterial({ map: a.glow, size: 16, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55 }));
+    const glowPoints = new Points(glowGeometry, new PointsMaterial({ map: a.glow, size: LANTERN_GLOW, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.6 }));
     const materials = {
       floor: new MeshStandardMaterial({ map: a.floor, roughness: 0.8 }),
       rug: new MeshStandardMaterial({ map: a.rug, roughness: 1 }),
@@ -627,6 +635,7 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
       bottle: new MeshStandardMaterial({ color: "#2f5d34", roughness: 0.15 }),
       pewter: new MeshStandardMaterial({ color: "#8d8f92", metalness: 0.85, roughness: 0.35 }),
       lantern: new MeshStandardMaterial({ color: "#ffcf8a", emissive: "#ffb050", emissiveIntensity: 1.3 }),
+      wallGlow: new MeshBasicMaterial({ map: a.glow, transparent: true, opacity: 0.4, depthWrite: false, blending: AdditiveBlending }),
     };
     // The fire: five flames on the logs (one light between them) and embers rising.
     const fire = [[-4, 7], [0, 10], [4, 7.5], [-1.5, 5.5], [2, 6]].map(([x, size], k) => ({ ...makeFlame(size!, 0, 0, k * 2.1), at: [fx + x!, FLOOR + 3 + size! * 0.45, fz + 6] as [number, number, number] }));
@@ -652,9 +661,14 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
       (made.embers.material as PointsMaterial).dispose();
     };
   }, [made, flames]);
+  // A point's size is measured against the view's height, not in world units: this makes the
+  // lantern halos LANTERN_GLOW wide whatever the camera's angle of view.
+  const camera = useThree((s) => s.camera);
   // Embers drift up from the fire while it flickers.
   const reduced = useReducedMotion();
   useFrame((_, delta) => {
+    const view = (camera as { fov?: number }).fov;
+    if (view) (made.glowPoints.material as PointsMaterial).size = LANTERN_GLOW / Math.tan((view * Math.PI) / 360);
     if (reduced) return;
     const pos = made.embers.geometry.getAttribute("position");
     const t = performance.now() / 1000;
@@ -662,7 +676,7 @@ function Room({ layout, flames }: { layout: TableLayout; flames: React.MutableRe
       made.emberLife[i] = (made.emberLife[i]! + Math.min(delta, 0.1) * 0.35) % 1;
       const l = made.emberLife[i]!;
       const a = i * 2.39;
-      pos.setXYZ(i, Math.sin(a) * 8 * (1 - l) + Math.sin(t + a) * 2 * l, 4 + l * 34, Math.cos(a) * 3);
+      pos.setXYZ(i, Math.sin(a) * 8 * (1 - l) + Math.sin(t + a) * 2 * l, 4 + l * 19, Math.cos(a) * 3);
     }
     pos.needsUpdate = true;
   });

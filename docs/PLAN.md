@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #118 (the tavern).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #119 (the tavern's fire and lantern glows).
 
 ## Next
 
@@ -28,6 +28,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- The tavern's glows (#119): the fire shows in an open fireplace, and each wall lantern has a halo and a pool of light on the stone behind it.
 - The tavern (#118): at High, the Tavern oak table stands in a tavern (stone walls, a flickering fire, wall lanterns, barrels, a shelf and a rug), with an oak table and decorations placed only where they fit (the rulebook always); every table is now a rectangle the shape of the board; **Table light** under Display sets how bright the board's light is.
 - The roadmap closed (#117): the owner put splitting the play screen's code on hold, beside the computer opponent and the tutorial, and closed every other planned item and idea.
 - Random battlefield variety (#116): each map mixes two or three grounds in patches, rock comes in scattered outcrops and on the heights, the tallest peaks have snow caps, hillsides show their own ground, there is less sand by the water, and moderate hills reach 5 or 6 levels on most maps.
