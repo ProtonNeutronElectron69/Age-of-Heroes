@@ -536,6 +536,11 @@ function surfaceForCell(board: Board, cell: Cell): Step | null {
   return s ? { hex: cell.hex, elevation: s.elevation } : null;
 }
 
+/** How far the camera may pull back from a board of this span (the tavern's room is built round it). */
+export function furthestCamera(span: number): number {
+  return Math.max(span * CAMERA_FURTHEST_SPANS, CAMERA_FURTHEST_LEAST);
+}
+
 export function boardCenter(board: Board): { x: number; z: number; span: number } {
   let minX = Infinity;
   let maxX = -Infinity;
@@ -1185,7 +1190,7 @@ export function BoardScene({
         maxPolarAngle={Math.PI / 2.15}
         minDistance={CAMERA_NEAREST}
         // The editor can pull back far enough to see its whole grid.
-        maxDistance={ground ? 260 : Math.max(fitted.span * CAMERA_FURTHEST_SPANS, CAMERA_FURTHEST_LEAST)}
+        maxDistance={ground ? 260 : furthestCamera(fitted.span)}
         mouseButtons={
           leftButton === "select"
             ? { LEFT: -1 as MOUSE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }

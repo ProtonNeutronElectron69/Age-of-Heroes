@@ -2,7 +2,7 @@ import { useState } from "react";
 import { COLOR_SCHEMES, type ColorScheme } from "../models";
 import { CornerIcon } from "./Ledger";
 import { SoundControls } from "./MusicControl";
-import { DICE_SHOWS, GRAPHICS_QUALITIES, TABLE_STYLES, TILE_LOOKS, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
+import { DICE_SHOWS, GRAPHICS_QUALITIES, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
 
 /**
  * How this screen draws the game: figure models or tokens, the colour scheme
@@ -111,6 +111,20 @@ export function DisplayMenu() {
               ))}
             </select>
           </label>
+          <div className="field table-light" title="How bright the light over the board and the table is">
+            <span>
+              Table light <output aria-hidden="true">{Math.round(display.tableLight * 100)}%</output>
+            </span>
+            <input
+              type="range"
+              aria-label="Table light"
+              min={TABLE_LIGHT.min}
+              max={TABLE_LIGHT.max}
+              step={TABLE_LIGHT.step}
+              value={display.tableLight}
+              onChange={(e) => setDisplay({ tableLight: Number(e.target.value) })}
+            />
+          </div>
           <label className="field">
             <span>Dice rolls</span>
             <select aria-label="Dice rolls" value={display.dice} onChange={(e) => setDisplay({ dice: e.target.value as DiceShow })}>
