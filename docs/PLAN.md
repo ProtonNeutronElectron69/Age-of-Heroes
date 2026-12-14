@@ -4,23 +4,22 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #116 (random battlefields with more variety).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #117 (the roadmap closed).
 
 ## Next
 
-Planned, in no set order; each starts when the owner asks:
-- **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The map picker lists any number of maps, so a new one needs only its menu picture.
-- **Further content drops:** units, factions and abilities.
+Nothing is planned. New work starts when the owner asks.
 
-Ideas raised in discussion, not yet asked for:
-- **Team play.** Players on a side share a goal; battle scoring would add up a team's points, and a teammate's figures would count as friends (no points for wounding them). Nothing in the engine knows about teams yet.
-- **Scenarios with objectives**, such as holding a spot or carrying a glyph, as well as the three ways a game ends now.
-- **An originality review of a few abilities.** A comparison with an older board game found some abilities close to its powers: Spawning Pool (a d20 at the end of a turn with no attack, needing less on water), Mind Tether and Lantern Gaze (mind control on a d20), Answering Blade (a parry that wounds), Phase Walk (moving through figures; the name is close too) and Fire Breath (a line of fire). Mechanics are not names or card text, but the content rule asks for original work, so the owner may want them renamed or reworked.
-- **Split `PlayScreen.tsx`** (about 2,000 lines, one component) into hooks by section: deployment, token placement, turn actions, the attack show, and wounds and effects (the sections are marked in the file; see ARCHITECTURE.md, "The play screen's sections"). Organisation only; every browser test passes through it, so run them all.
+On hold:
+- **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
+- **Split `PlayScreen.tsx`** (about 2,100 lines, one component) into hooks by section: deployment, token placement, turn actions, the attack show, and wounds and effects (the sections are marked in the file; see ARCHITECTURE.md, "The play screen's sections"). Organisation only; every browser test passes through it, so run them all. Worth doing before the next large play screen feature (such as team play or a computer opponent), starting with the attack show and the wounds, the most tangled sections.
 
-On hold (Phase 6): a computer opponent, and an interactive tutorial (How to play, #105, explains the rules in words).
-
-Considered and closed as not needed:
+Considered and closed:
+- **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
+- **Further content drops** (units, factions and abilities). The owner decided against it.
+- **Team play.** Players on a side would share a goal, battle scoring would add up a team's points, and a teammate's figures would count as friends. The owner decided against it.
+- **Scenarios with objectives**, such as holding a spot or carrying a glyph. The owner decided against it.
+- **An originality review of a few abilities.** A comparison with an older board game found some abilities close to its powers: Spawning Pool, Mind Tether and Lantern Gaze, Answering Blade, Phase Walk and Fire Breath. Mechanics are not names or card text; the owner decided to keep them as they are.
 - **Hit zones, further.** A few weapons are built into a model's body, so line of sight counts them as body (the Siege Walker Atlas's gun pods). Giving them the gear role and writing the hit shapes again would change line of sight for little gain.
 - **More battle effects.** Footprints in snow, flares on ice and lava, camera shake and slash streaks on melee blows were left out of the battle effects (#112) to keep the feel of a tabletop game, with effects that are short and seldom.
 - **A moving board behind every menu style.** The owner chose to keep the live board for War Table only, and to make the other three styles more beautiful in their own way instead (#114).
@@ -29,6 +28,7 @@ Considered and closed as not needed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- The roadmap closed (#117): the owner put splitting the play screen's code on hold, beside the computer opponent and the tutorial, and closed every other planned item and idea.
 - Random battlefield variety (#116): each map mixes two or three grounds in patches, rock comes in scattered outcrops and on the heights, the tallest peaks have snow caps, hillsides show their own ground, there is less sand by the water, and moderate hills reach 5 or 6 levels on most maps.
 - Regenerate in the map preview (#115): previewing the random battlefield, Regenerate makes another with the same size, ground and cover in its place, as many times as wanted, before choosing it.
 - Menu styles (#114): Atlas has realistic parchment in a leather binding, a ribbon marker and a wax seal button; Banner Hall has cloth banners with tassels that sway and billow, real torches with flames and embers, and a stone wall; Hex Command has the game's own tiles behind seven hexes that tilt and glint, and small buttons in high relief. War Table keeps its live board.

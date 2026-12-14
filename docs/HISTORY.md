@@ -485,3 +485,6 @@ The owner found the random battlefields lacking variety: they seemed to favour s
 - [x] A map number now makes a different battlefield than before; saved games keep their maps, so none changes
 - [x] Tests: `generate.test.ts` (moderate hills reach 5 or 6 on most maps; no ground covers 80% of a map and a second covers at least 4%; rock under 20%; the three layers under every top are not rock unless the top is rock or lava); all three fail on the old generator
 
+### The roadmap closed (done, #117)
+Docs only. The owner put splitting `PlayScreen.tsx` into hooks on hold (worth doing before the next large play screen feature), kept the computer opponent and the interactive tutorial on hold, and closed everything else on the roadmap: more premade maps, further content drops, team play, scenarios with objectives and the originality review of a few abilities. PLAN's Next section now plans nothing.
+
