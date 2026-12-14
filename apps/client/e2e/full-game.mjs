@@ -500,12 +500,12 @@ try {
       const tables = new Set([back]);
       let last = back;
       for (const table of ["felt", "mat"]) {
-        await page.getByLabel("Table").selectOption(table);
+        await page.getByLabel("Table", { exact: true }).selectOption(table);
         last = await trianglesAfter({ before: last });
         tables.add(last);
       }
       if (tables.size !== 3) fail(`The three tables should differ, but drew ${[...tables].join(", ")} triangles`);
-      await page.getByLabel("Table").selectOption("tavern");
+      await page.getByLabel("Table", { exact: true }).selectOption("tavern");
       if ((await trianglesAfter({ expect: back })) !== back) fail("The first table did not come back");
       await page.getByRole("button", { name: "Display" }).click();
       // The board is drawn only when something changes: with reduced motion, once its short animations end, it rests.
