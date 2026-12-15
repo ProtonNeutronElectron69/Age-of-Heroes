@@ -216,6 +216,16 @@ export const TAVERN_DECOR: readonly DecorItem[] = [
   { id: "dice", width: 2.6, depth: 2 },
 ];
 
+/** The felt gaming table's decorations, most wanted first: the rulebook is always there. */
+export const FELT_DECOR: readonly DecorItem[] = [
+  { id: "rulebook", width: 5.2, depth: 7, always: true },
+  { id: "diceTower", width: 4.2, depth: 4.2 },
+  { id: "hexTray", width: 6, depth: 6 },
+  { id: "mug", width: 3.8, depth: 3 },
+  { id: "tokens", width: 3.4, depth: 3.4 },
+  { id: "scorePad", width: 4.6, depth: 6.4 },
+];
+
 /** Where a decoration stands: its middle, whether it is turned a quarter, and its size (1, or less for the rulebook). */
 export interface DecorSpot {
   readonly id: string;
