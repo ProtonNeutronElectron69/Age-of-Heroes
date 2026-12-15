@@ -11,6 +11,7 @@ import { drawGlyphArt, glyphShortName } from "../ui/glyphArt";
 import { CARD_BOX, cardTexture } from "./cardTexture";
 import { CardFigure } from "./Figures";
 import { TABLE_CARD, cardSlot, type Bounds, type CardSpot, type TableLayout } from "./tableLayout";
+import { BenchRoom } from "./BenchRoom";
 import { FeltRoom } from "./FeltRoom";
 import { Tavern } from "./Tavern";
 
@@ -216,13 +217,15 @@ function grow(b: Bounds, by: number): Bounds {
 
 /**
  * The table, its legs and the floor under it. Nothing here takes clicks. At High graphics quality the
- * Tavern oak table is the tavern (`Tavern.tsx`), and the felt gaming table is a walnut gaming table
- * in a game room (`FeltRoom.tsx`): each a table with decorations in a room.
+ * Tavern oak table is the tavern (`Tavern.tsx`), the felt gaming table is a walnut gaming table in a
+ * game room (`FeltRoom.tsx`), and the play mat lies on a workbench in a workshop (`BenchRoom.tsx`):
+ * each a table with decorations in a room.
  */
 export function GamingTable({ layout, style }: { layout: TableLayout; style: TableStyle }) {
   const high = useGraphics() === "high";
   if (style === "tavern" && high && !TEST_MODE) return <Tavern layout={layout} />;
   if (style === "felt" && high && !TEST_MODE) return <FeltRoom layout={layout} />;
+  if (style === "mat" && high && !TEST_MODE) return <BenchRoom layout={layout} />;
   return <PlainTable layout={layout} style={style} />;
 }
 

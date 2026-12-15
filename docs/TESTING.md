@@ -45,7 +45,7 @@ The first matching row decides for each file; a change runs everything its files
 | The unit gallery (`UnitGalleryScreen`, `unit-gallery.css`) | yes | none | gallery |
 | The map gallery (`MapGalleryScreen`, `map-gallery.css`) | yes | none | gallery |
 | The test game (`testGame.ts`) | yes | none | menu |
-| Graphics: how the board, table and figures are drawn, lit and animated in a fight (`scene/BoardScene`, `CastleMesh`, `castleLayout`, `Figures`, `Table`, `lighting`, `tileArt`, `tileMaterials`, `sceneryArt`, `Glyphs`, `FightFx`, `ShotFx`, `shots`, `Particles`, `particles`, `reactions`, `Tavern`, `FeltRoom`, `roomKit`, the figure models in `models/`, and `settings.ts`) | yes | client | all |
+| Graphics: how the board, table and figures are drawn, lit and animated in a fight (`scene/BoardScene`, `CastleMesh`, `castleLayout`, `Figures`, `Table`, `lighting`, `tileArt`, `tileMaterials`, `sceneryArt`, `Glyphs`, `FightFx`, `ShotFx`, `shots`, `Particles`, `particles`, `reactions`, `Tavern`, `FeltRoom`, `BenchRoom`, `RoomMeshes`, `roomKit`, the figure models in `models/`, and `settings.ts`) | yes | client | all |
 | Any other client file | yes | client | all but graphics |
 | A browser test script | yes | none | that script |
 | Shared setup: `package.json`, the lockfile, `tsconfig.base.json`, `vitest.config.ts`, `ci.yml`, `scripts/` | yes | all | all |

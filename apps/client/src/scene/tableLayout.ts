@@ -226,6 +226,16 @@ export const FELT_DECOR: readonly DecorItem[] = [
   { id: "scorePad", width: 4.6, depth: 6.4 },
 ];
 
+/** The workbench's decorations, most wanted first: the rulebook is always there. */
+export const BENCH_DECOR: readonly DecorItem[] = [
+  { id: "rulebook", width: 5.2, depth: 7, always: true },
+  { id: "cuttingMat", width: 7.5, depth: 5.5 },
+  { id: "paintRack", width: 6.2, depth: 3.4 },
+  { id: "brushJar", width: 2.6, depth: 2.6 },
+  { id: "mug", width: 3.6, depth: 3 },
+  { id: "partsBox", width: 5, depth: 3.6 },
+];
+
 /** Where a decoration stands: its middle, whether it is turned a quarter, and its size (1, or less for the rulebook). */
 export interface DecorSpot {
   readonly id: string;
