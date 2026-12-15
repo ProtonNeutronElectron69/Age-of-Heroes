@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #122 (the workbench's workshop).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #123 (the play screen split into hooks).
 
 ## Next
 
@@ -12,7 +12,6 @@ Nothing is planned. New work starts when the owner asks.
 
 On hold:
 - **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
-- **Split `PlayScreen.tsx`** (about 2,100 lines, one component) into hooks by section: deployment, token placement, turn actions, the attack show, and wounds and effects (the sections are marked in the file; see ARCHITECTURE.md, "The play screen's sections"). Organisation only; every browser test passes through it, so run them all. Worth doing before the next large play screen feature (such as team play or a computer opponent), starting with the attack show and the wounds, the most tangled sections.
 
 Considered and closed:
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
@@ -28,6 +27,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- The play screen split into hooks (#123): `PlayScreen.tsx` went from about 2,100 lines to about 1,100, its sections now hooks in `screens/play/`; organisation only, nothing plays differently.
 - The workshop (#122): at High, the play mat is a stitched cloth mat on a butcher-block workbench with a steel frame and a shelf, with hobby decorations where they fit (the rulebook always), in a workshop of pegboard tools, shelving and a second bench, lit by two shop lights above the camera's furthest view.
 - The game room (#121): at High, the felt gaming table is a walnut gaming table with recessed felt, padded armrests and cup holders, with decorations where they fit (the rulebook always), in a game room of shelved games, a miniatures cabinet, posters and a city window, lit by one brass chandelier above the camera's furthest view.
 - The lanterns flicker (#120): each tavern lantern's halo and pool of light flicker together, out of step with the other lanterns.

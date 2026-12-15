@@ -41,7 +41,7 @@ What each client feature does, and the code that holds it, is in "Client feature
 - **Not game commands:** pings (P) and the `watched`/`watching` messages are protocol messages; the server rate-limits pings and never logs, saves or replays any of them.
 
 ### Drawing
-- **Graphics quality:** every new effect reads `useGraphics()` and is off at Low; Low must stay as quick as it is. A new fight effect also follows the **Battle effects** switch (`battleEffects` in `settings.ts`, read as `fx` in `PlayScreen.tsx`) and keeps within the attack's existing timings, so a fight takes no longer. The classic look (B) keeps its plain figures and flat colours at any quality. A new display choice goes in `settings.ts` and the Display panel.
+- **Graphics quality:** every new effect reads `useGraphics()` and is off at Low; Low must stay as quick as it is. A new fight effect also follows the **Battle effects** switch (`battleEffects` in `settings.ts`, read as `fx` from `screens/play/useFightEffects.ts`) and keeps within the attack's existing timings, so a fight takes no longer. The classic look (B) keeps its plain figures and flat colours at any quality. A new display choice goes in `settings.ts` and the Display panel.
 - **Draw on demand:** the board uses `frameloop="demand"`. Start an animation with `useWake()` and call `invalidate()` each frame while it runs, plus one frame after. A resting board draws nothing (`full-game` checks); only decorative loops (`useLoop`), moving water and lava, and the tavern's fire, candle and lanterns (`scene/Tavern.tsx`, at High) keep drawing, and they stop under reduced motion.
 - **Budgets:** the board stays within 300 draw calls at Low (`full-game`) and 600 at High with shadows (`graphics`).
 - **Figure models** (`apps/client/src/models`, see [docs/CONTENT.md](docs/CONTENT.md)): as tall as the card's Height with the base, on its footprint, within the overhang limits and 3,000 triangles (`TRIANGLE_BUDGET`, High's parts and ground included). A new unit needs a classic and a detailed model. Anything a figure holds is `gear`. When a model's parts change, write the hit shapes again (`hitShapes.json`), which changes that unit's line of sight: say so in the pull request. Keep the card drawing's gear (`held()` parts) matching the model's, so the hit zone picture stays true.
@@ -51,7 +51,8 @@ What each client feature does, and the code that holds it, is in "Client feature
 
 ### Play screen
 - **The dice show** only shows rolls the rules have made and never changes the game, except that online the initiative show's button sends the player's `rollInitiative`. Keep the dice simulation (`scene/diceRoll.ts`) pure; `test/dice.test.ts` checks every throw lands on the rolled faces.
-- **The help line** (`turnHint` in `PlayScreen.tsx`) stays one short line; key lists go in the Keys tab.
+- **The help line** (`turnHint` in `screens/play/useTurnSheet.ts`) stays one short line; key lists go in the Keys tab.
+- **The play screen's hooks** (`screens/play/`) are called in `PlayScreen.tsx` in the order of its sections, and their effects run in that order: keep it when adding one, and run every browser test after changing them.
 - **The right panel** keeps its Save, Quit, Display and "?" buttons on screen at any window height (`full-game` checks).
 - **How to play** (`ui/RulesGuide.tsx`) explains RULES.md in plain words: change it in the same pull request as a rule it describes, and read tuned numbers from the content data rather than writing them in.
 
