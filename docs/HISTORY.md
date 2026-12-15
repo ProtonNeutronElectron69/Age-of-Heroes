@@ -528,3 +528,11 @@ The owner asked for the play mat on a workbench to get the same upgrade as the o
 - [x] Nothing moves, so a resting board still draws nothing; the room neither casts nor takes shadows. A test game at High drew 414 to 435 calls a frame (the limit is 600). Low quality and the browser tests draw the plain table
 - [x] `tinted` moved into `scene/roomKit.ts` and `Merged` into `scene/RoomMeshes.tsx`, shared by the game room and the workshop
 - [x] Tests: `table.test.ts` checks all three styles' decorations; the test routing sends `BenchRoom.tsx` and `RoomMeshes.tsx` to the graphics checks
+
+### The play screen split into hooks (done, #123)
+The owner took splitting the play screen's code off hold. Organisation only: nothing plays, looks or saves differently.
+- [x] `PlayScreen.tsx` went from about 2,130 lines in one component to about 1,100. Its sections are now hooks and functions in `screens/play/`: `useBeat`, `useDeployment`, `useTokens`, `useGlyphPickups`, `useTurn` and `useTurnSelection`, `useResurrection`, `useFightEffects`, `useWounds`, `useAttackShow`, `useMoves`, `boardFigures`, `useTurnSheet`, `useMoving`, `useCameraFocus` and `useFightScene`, with the types they share in `play/types.ts`, `useDelayedHover` and the unit card preference in `play/prefs.ts`
+- [x] The hooks are called in the order of the old sections, so their effects run in the same order as before (the glyph pickups read the board before it is updated; the wounds' ghosts are recorded before the attack show starts; a dragged figure's landing sound is played before its move is forgotten)
+- [x] The wounds and the attack show need each figure's place on the board, known only once the figures are built: they read it through a ref (`anchors`) that the screen sets after `boardFigures`, instead of a function declared further down the component
+- [x] The screen keeps its shared state, the keys, pings, eye view, markers, clicks and layout; ARCHITECTURE.md's "The play screen's sections" lists what is where, and CLAUDE.md says to keep the hooks' order
+- [x] Checks: the typecheck, the client's unit tests and every browser test, the graphics test included
