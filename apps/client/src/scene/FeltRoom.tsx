@@ -29,7 +29,8 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { furthestCamera } from "./BoardScene";
-import { FLOOR, Parts, boards, dieGeometry, disposeAll, lathe, noise, painted, repeatUv, sharedArt } from "./roomKit";
+import { FLOOR, Parts, boards, dieGeometry, disposeAll, lathe, noise, painted, repeatUv, sharedArt, tinted } from "./roomKit";
+import { Merged } from "./RoomMeshes";
 import { FELT_DECOR, placeDecor, type DecorSpot, type TableLayout } from "./tableLayout";
 
 /**
@@ -335,27 +336,6 @@ function paintAll() {
   };
 }
 const art = () => (painting ??= paintAll());
-
-/** Gives every corner of a geometry one colour, so differently coloured parts can share a mesh. */
-function tinted(g: BufferGeometry, colour: string): BufferGeometry {
-  const c = new Color(colour);
-  const count = g.getAttribute("position").count;
-  const colours = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) c.toArray(colours, i * 3);
-  g.setAttribute("color", new Float32BufferAttribute(colours, 3));
-  return g;
-}
-
-/** The meshes of merged parts, each with its material; `shadows` lets them cast and take shadows. */
-function Merged({ geometries, materials, shadows }: { geometries: Map<string, BufferGeometry>; materials: Record<string, MeshStandardMaterial | MeshBasicMaterial>; shadows: boolean }) {
-  return (
-    <>
-      {[...geometries].map(([key, g]) => (
-        <mesh key={key} geometry={g} material={materials[key]} raycast={() => null} userData={shadows ? undefined : { noShadow: true }} />
-      ))}
-    </>
-  );
-}
 
 // ---- The table ------------------------------------------------------------------------------
 

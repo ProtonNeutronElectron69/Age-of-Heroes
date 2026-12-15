@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, CanvasTexture, Euler, LatheGeometry, Matrix4, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3 } from "three";
+import { BoxGeometry, BufferGeometry, CanvasTexture, Color, Euler, Float32BufferAttribute, LatheGeometry, Matrix4, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
@@ -198,4 +198,14 @@ export function dieGeometry(size: number): BufferGeometry {
 export function disposeAll(made: { geometries: Map<string, BufferGeometry>; materials: Record<string, { dispose(): void }> }): void {
   for (const g of made.geometries.values()) g.dispose();
   for (const m of Object.values(made.materials)) m.dispose();
+}
+
+/** Gives every corner of a geometry one colour, so differently coloured parts can share a mesh. */
+export function tinted(g: BufferGeometry, colour: string): BufferGeometry {
+  const c = new Color(colour);
+  const count = g.getAttribute("position").count;
+  const colours = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) c.toArray(colours, i * 3);
+  g.setAttribute("color", new Float32BufferAttribute(colours, 3));
+  return g;
 }

@@ -2,7 +2,7 @@ import { MAPS, contextFor } from "@aoh/content";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@aoh/rules";
 import { boardBounds, tokensOnCards } from "../src/scene/tableData";
-import { FELT_DECOR, TABLE_CARD, TAVERN_DECOR, cardBox, cardSlot, layoutTable, placeDecor, type Bounds, type TablePlayer } from "../src/scene/tableLayout";
+import { BENCH_DECOR, FELT_DECOR, TABLE_CARD, TAVERN_DECOR, cardBox, cardSlot, layoutTable, placeDecor, type Bounds, type TablePlayer } from "../src/scene/tableLayout";
 
 const BOARD: Bounds = { minX: -15, maxX: 15, minZ: -12, maxZ: 12 };
 /** A row of cards and the clear table round it: the least band on any side. */
@@ -105,7 +105,7 @@ describe("the gaming table", () => {
       for (const count of [2, 3, 4, 5, 6]) {
         for (const units of [3, 8]) {
           const layout = layoutTable(board, players(count, units, []));
-          for (const [style, items] of [["tavern", TAVERN_DECOR], ["felt", FELT_DECOR]] as const) {
+          for (const [style, items] of [["tavern", TAVERN_DECOR], ["felt", FELT_DECOR], ["bench", BENCH_DECOR]] as const) {
             const decor = placeDecor(layout, items);
             const what = `${style}: ${JSON.stringify(board)} ${count} players, ${units} units`;
             expect(decor.some((d) => d.id === "rulebook"), what).toBe(true);
@@ -121,12 +121,12 @@ describe("the gaming table", () => {
     }
     // With four players' cards round the table, the corners still hold every decoration.
     const four = layoutTable(BOARD, players(4, 4, []));
-    for (const items of [TAVERN_DECOR, FELT_DECOR]) {
+    for (const items of [TAVERN_DECOR, FELT_DECOR, BENCH_DECOR]) {
       expect(placeDecor(four, items).map((d) => d.id)).toEqual(items.map((d) => d.id));
       // The same table always places them the same.
       expect(placeDecor(four, items)).toEqual(placeDecor(four, items));
     }
-  }, 120000);
+  }, 180000);
 
   it("grows with the board, which stays in the middle", () => {
     const small = layoutTable(BOARD, players(2, 3, []));
