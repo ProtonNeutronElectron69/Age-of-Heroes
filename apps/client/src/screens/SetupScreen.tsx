@@ -20,6 +20,7 @@ import { deleteSave, describeSummary, downloadGameFile, formatSavedAt, listSaves
 import { loadGame, resumeSavedGame, savedGame, startGame } from "../session";
 import { MapPicker, type MapChoice } from "./menu/MapPicker";
 import { RANDOM_MAP_ID, freshSeed, randomMapFor, setRandomChoice, sizeFor, useRandomChoice } from "../randomMap";
+import { confirmChoice } from "../ui/ConfirmDialog";
 import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startTestGame } from "../testGame";
@@ -136,17 +137,19 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   };
 
   /** Loading replaces the unfinished game kept from last time, so check first. */
-  const mayReplaceCurrent = () =>
+  const mayReplaceCurrent = async () =>
     !saved ||
-    window.confirm(
-      `Loading replaces your unfinished game${saved.summary ? ` (${describeSummary(saved.summary)})` : ""}. Save it first if you want to keep it. Load anyway?`,
-    );
+    confirmChoice({
+      title: "Replace your unfinished game?",
+      message: `Loading replaces your unfinished game${saved.summary ? ` (${describeSummary(saved.summary)})` : ""}. Save it first if you want to keep it.`,
+      confirm: "Load anyway",
+    });
 
   const openSave = async (file: File) => {
     setLoadError(null);
     try {
       const record = await readGameFile(file);
-      if (!mayReplaceCurrent()) return;
+      if (!(await mayReplaceCurrent())) return;
       const problem = loadGame(record);
       if (problem) setLoadError(problem);
     } catch (e) {
@@ -183,9 +186,9 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     }
   };
 
-  const loadSlot = (slot: SaveSlot) => {
+  const loadSlot = async (slot: SaveSlot) => {
     setLoadError(null);
-    if (!mayReplaceCurrent()) return;
+    if (!(await mayReplaceCurrent())) return;
     const problem = loadGame(slot.record);
     if (problem) setLoadError(problem);
   };
@@ -367,8 +370,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
           <button
             type="button"
             className="mp-btn"
-            onClick={() => {
-              if (!window.confirm(`Delete "${map.name}" from this browser?`)) return;
+            onClick={async () => {
+              if (!(await confirmChoice({ title: `Delete "${map.name}"?`, message: "The map is removed from this browser.", confirm: "Delete", danger: true }))) return;
               deleteCustomMap(map.id);
               setMine(customMaps());
               setMapId(MAPS[0]!.id);
@@ -642,8 +645,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
                   type="button"
                   className="mp-btn"
                   aria-label={`Delete ${slot.name}`}
-                  onClick={() => {
-                    if (!window.confirm(`Delete the save "${slot.name}"?`)) return;
+                  onClick={async () => {
+                    if (!(await confirmChoice({ title: `Delete "${slot.name}"?`, message: "The save is removed from this browser.", confirm: "Delete", danger: true }))) return;
                     deleteSave(slot.id);
                     setSaves(listSaves());
                   }}

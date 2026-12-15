@@ -166,7 +166,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const { seen, fallen, ghosts, batches, shake, batchStarted, batchFloated, batchDone, destroyedIn, numbersOf } = wounds;
 
   // ---- The attack intro and the dice show, and the initiative d20s (`useAttackShow`) ----
-  const { show, beatPlayed, skipBeat, introsSkipped, together, closeShow, initiativeEvent, initiativeOpen } = useAttackShow({
+  const { show, beatPlayed, skipBeat, introsSkipped, together, closeShow, initiativeEvent, initiativeOpen, held } = useAttackShow({
     session,
     state,
     ctx,
@@ -180,6 +180,10 @@ export function PlayScreen({ session }: { session: Session }) {
     followFigure,
     setFollow,
   });
+  // While the last command's show plays, what it did is kept back: the log, Life, scores, unit cards and
+  // the game over panel show the game as it was before it (`shown`), so nothing gives the result away.
+  const shown = held ? seen.current.before : state;
+  const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
   useEffect(() => {
     const f = activeUnit?.figures.find((x) => x.id === selected);
@@ -340,7 +344,7 @@ export function PlayScreen({ session }: { session: Session }) {
   }, [eyeView, selected, activeUnit, activeCard, pinnedFigure, targets, state, ctx]);
 
   // ---- Board contents (`boardFigures`) ----
-  const figures = boardFigures({ state, ctx, names, turn, selected, targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
+  const figures = boardFigures({ state, shown, ctx, names, turn, selected, targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
   /** The chosen figure as the hovered move would leave it: where it ends and which way it faces. */
   const selectedView = figures.find((f) => f.id === selected);
   const preview: FigurePreview | null =
@@ -594,15 +598,19 @@ export function PlayScreen({ session }: { session: Session }) {
   const otherFound = otherId ? findFigure(state, otherId) : undefined;
   const actingUnitId = deployUnit?.id ?? activeUnit?.id;
   const otherCard = otherFound && otherFound.unit.id !== actingUnitId && otherFound.unit.id !== mainCard?.unit.id ? otherFound : undefined;
-  const cardView = (hit: NonNullable<typeof mainCard>) => (
-    <UnitCardView
-      key={hit.unit.id}
-      card={ctx.cards.get(hit.unit.cardId)!}
-      color={names.playerColor(hit.unit.owner)}
-      alive={hit.unit.figures.filter((f) => !f.destroyed).length}
-      wounds={hit.figure.wounds}
-    />
-  );
+  const cardView = (now: NonNullable<typeof mainCard>) => {
+    // Figures and wounds as they were before an attack whose show is still playing.
+    const hit = findFigure(shown, now.figure.id) ?? now;
+    return (
+      <UnitCardView
+        key={hit.unit.id}
+        card={ctx.cards.get(hit.unit.cardId)!}
+        color={names.playerColor(hit.unit.owner)}
+        alive={hit.unit.figures.filter((f) => !f.destroyed).length}
+        wounds={hit.figure.wounds}
+      />
+    );
+  };
 
   // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`) ----
   const focusRequest = useCameraFocus(follow, state, ctx, fallen, display);
@@ -698,7 +706,7 @@ export function PlayScreen({ session }: { session: Session }) {
       <FigureLabels figures={figures} layer={labelLayer} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
-      {state.phase !== "deploy" && state.round > 0 && <RoundBar state={state} ctx={ctx} names={names} />}
+      {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} />}
       <OnlineBar session={session} />
 
       <aside className="hud-left">
@@ -769,7 +777,7 @@ export function PlayScreen({ session }: { session: Session }) {
           </section>
         )}
 
-        {active && activeUnit && activeCard && (
+        {active && activeUnit && activeCard && !(held && initiativeOpen) && (
           <section className="panel ledger-sheet" aria-label="Current turn">
             <Ribbon
               color={names.playerColor(active.player)}
@@ -980,7 +988,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
         <Drawer
           tabs={[
-            { id: "log", label: "Log", content: <EventLog events={session.events} names={names} state={state} onLook={lookAt} /> },
+            { id: "log", label: "Log", content: <EventLog events={logEvents} names={names} state={state} onLook={lookAt} /> },
             ...(glyphsInPlay
               ? [
                   {
@@ -1039,7 +1047,7 @@ export function PlayScreen({ session }: { session: Session }) {
       )}
 
       {/* While the attack or the dice show plays, the dice panel waits; it keeps the result afterwards. */}
-      {!show && !beat && <DiceOverlay events={session.lastEvents} names={names} stamp={session.events.length} />}
+      {!show && !beat && !held && <DiceOverlay events={session.lastEvents} names={names} stamp={session.events.length} />}
       {beat?.part === "intro" && (
         <div
           className="fight-intro"
@@ -1059,7 +1067,8 @@ export function PlayScreen({ session }: { session: Session }) {
           key={beat.stamp}
           rolls={attackRollsIn(beat.events)}
           mode={display.dice}
-          state={state}
+          // The cards and figures as they stood before the attack: its wounds are dealt once the dice have landed.
+          state={shown}
           ctx={ctx}
           names={names}
           onClose={beatPlayed}
@@ -1079,7 +1088,8 @@ export function PlayScreen({ session }: { session: Session }) {
           onRoll={together ? (player) => dispatch({ type: "rollInitiative", player }) : undefined}
           busy={busy}
           names={names}
-          mayRoll={(p) => session.kind !== "online" || p === session.me}
+          // Online each player clicks to roll their own d20; on one device every die is thrown by itself.
+          mayRoll={(p) => session.kind === "online" && p === session.me}
           onClose={closeShow}
         />
       )}
@@ -1092,7 +1102,7 @@ export function PlayScreen({ session }: { session: Session }) {
         />
       )}
 
-      {state.phase === "gameOver" && showResult && !showSummary && (
+      {state.phase === "gameOver" && !held && showResult && !showSummary && (
         <GameOver
           state={state}
           ctx={ctx}
@@ -1102,7 +1112,7 @@ export function PlayScreen({ session }: { session: Session }) {
           onClose={() => setShowResult(false)}
         />
       )}
-      {state.phase === "gameOver" && showResult && showSummary && (
+      {state.phase === "gameOver" && !held && showResult && showSummary && (
         <BattleSummary
           state={state}
           events={session.events}

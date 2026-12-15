@@ -51,6 +51,8 @@ What each client feature does, and the code that holds it, is in "Client feature
 
 ### Play screen
 - **The dice show** only shows rolls the rules have made and never changes the game, except that online the initiative show's button sends the player's `rollInitiative`. Keep the dice simulation (`scene/diceRoll.ts`) pure; `test/dice.test.ts` checks every throw lands on the rolled faces.
+- **Results kept back:** while a command's show plays (`held` from `useAttackShow`), nothing gives its result away: a new place that shows Life, scores, cards or log lines reads `shown` (the game before the command) in `PlayScreen.tsx`, not `state`.
+- **Dialogs** use the sheet look (`ui/sheet.css`, `.panel.sheet`) and ask with `confirmChoice` (`ui/ConfirmDialog.tsx`), never `window.confirm` or `alert`.
 - **The help line** (`turnHint` in `screens/play/useTurnSheet.ts`) stays one short line; key lists go in the Keys tab.
 - **The play screen's hooks** (`screens/play/`) are called in `PlayScreen.tsx` in the order of its sections, and their effects run in that order: keep it when adding one, and run every browser test after changing them.
 - **The right panel** keeps its Save, Quit, Display and "?" buttons on screen at any window height (`full-game` checks).

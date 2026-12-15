@@ -1,0 +1,263 @@
+/*
+ * The sheet: the parchment look every dialog shares, matching the play screen's ledger (ledger.css).
+ * The pass screen, initiative, the attack's dice, the dice panel, game over, save, confirm and the
+ * credits are all `.panel.sheet`. The draft screen uses the same colours (draft.css).
+ *
+ * styles.css loads after this file, so the base rule names two classes to win over `.panel` and
+ * each dialog's own rules there.
+ */
+
+.panel.sheet,
+.toast.notice.sheet,
+.attack-show.dice-only.sheet {
+  --ink: #2b2014;
+  --ink-soft: #5c4a32;
+  --parch: #efe2c2;
+  --parch-dark: #dcc79a;
+  --brass-hi: #f2d27a;
+  --brass: #c79a3c;
+  --brass-lo: #7d5a1c;
+  --text: var(--ink);
+  --muted: var(--ink-soft);
+  --border: rgba(110, 80, 36, 0.38);
+  --accent: #8a5a12;
+  --accent-text: #fff8e6;
+  --danger: #a3261c;
+  --scroll-thumb: rgba(110, 72, 32, 0.45);
+  --scroll-thumb-hover: rgba(110, 72, 32, 0.75);
+  color: var(--ink);
+  font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  border: 0;
+  border-radius: 6px;
+  backdrop-filter: none;
+  background:
+    radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 0.45), transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(150, 110, 50, 0.25), transparent 60%),
+    linear-gradient(var(--parch), var(--parch-dark));
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 85, 30, 0.35),
+    inset 0 0 26px rgba(120, 85, 30, 0.3),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* Small headings: engraved capitals. */
+.sheet h2 {
+  font-family: "Cinzel", "Trajan Pro", Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+
+/* The dialog's own title, larger and in ink. */
+.sheet .sheet-title {
+  margin: 0 0 6px;
+  font-family: "Cinzel", "Trajan Pro", Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.sheet h3 {
+  font-family: "Cinzel", "Trajan Pro", Georgia, serif;
+  color: var(--ink);
+}
+
+.sheet .muted {
+  color: var(--ink-soft);
+}
+
+.sheet a {
+  color: #7a4a10;
+}
+
+/* Brass buttons: the main action bright, the rest dull. */
+.sheet button {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 16px;
+  color: #3a2608;
+  background: linear-gradient(180deg, #e2d3ae, #b9a57c 55%, #86724f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.3);
+  font-family: "Cinzel", "Trajan Pro", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sheet button.primary {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo));
+  color: #3a2608;
+}
+
+/* A choice that cannot be taken back (delete, quit, concede). */
+.sheet button.danger {
+  background: linear-gradient(180deg, #d9786c, #a3382c 55%, #6e1f17);
+  color: #fff4ea;
+}
+
+.sheet button:focus-visible,
+.sheet input:focus-visible,
+.sheet select:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sheet input,
+.sheet select {
+  background: #fbf4e2;
+  color: var(--ink);
+  border: 1px solid rgba(110, 80, 36, 0.45);
+}
+
+/* A thin rule under a dialog's title. */
+.sheet .sheet-rule {
+  height: 1px;
+  margin: 10px 0 12px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgba(110, 80, 36, 0.5), transparent);
+}
+
+/* ---- Confirm (ui/ConfirmDialog.tsx) ---- */
+
+.confirm-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px 20px;
+  text-align: center;
+}
+
+.confirm-dialog p {
+  margin: 0 0 16px;
+  line-height: 1.4;
+}
+
+.confirm-dialog .actions {
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ---- The pass screen: the next player's colour across the top ---- */
+
+.sheet.pass-card {
+  border-top: 8px solid var(--player);
+  min-width: min(360px, calc(100vw - 32px));
+}
+
+.sheet .pass-name {
+  color: var(--ink);
+}
+
+.sheet .pass-name .swatch {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border-radius: 4px;
+  vertical-align: 2px;
+}
+
+/* ---- Game over ---- */
+
+.sheet.game-over h2.sheet-title {
+  font-size: 26px;
+  color: var(--ink);
+}
+
+.sheet .scores th {
+  font-family: "Cinzel", "Trajan Pro", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  border-bottom: 1px solid rgba(110, 80, 36, 0.4);
+}
+
+.sheet .scores td:not(:first-child),
+.sheet .scores th:not(:first-child) {
+  text-align: right;
+}
+
+.sheet .scores tr.winner td {
+  color: #6a3f06;
+  font-weight: 700;
+}
+
+/* ---- The dice: the panel that keeps the last roll, and the show's dice only ---- */
+
+.sheet.dice-overlay {
+  border: 0;
+}
+
+.sheet .roll-result.hit strong,
+.sheet .scene-result.hit,
+.sheet .scene-result .result-hits {
+  color: var(--danger);
+}
+
+.sheet .scene-result .result-blocks {
+  color: #22579a;
+}
+
+.sheet .scene-result .result-wounds {
+  color: #a34d00;
+}
+
+.sheet .d20 {
+  background: #fff9ea;
+  box-shadow: inset 0 0 0 1px rgba(110, 80, 36, 0.4);
+}
+
+.sheet .dice-close {
+  padding: 0;
+  font-family: inherit;
+}
+
+/* ---- Initiative ---- */
+
+.sheet.initiative-panel h2 {
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.sheet .initiative-stage .scene-canvas {
+  box-shadow: 0 0 0 1px rgba(110, 80, 36, 0.4), 0 6px 14px rgba(60, 35, 10, 0.35);
+}
+
+/* The bar that runs down while the result stays up, before the show closes by itself. */
+.initiative-linger {
+  width: min(240px, 60%);
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(110, 80, 36, 0.2);
+  overflow: hidden;
+}
+
+.initiative-linger span {
+  display: block;
+  height: 100%;
+  background: var(--brass);
+  transform-origin: left;
+  animation: linger-run var(--linger) linear forwards;
+}
+
+@keyframes linger-run {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .initiative-linger span {
+    animation: none;
+  }
+}
+
+/* ---- The save dialog's notice ---- */
+
+.toast.notice.sheet {
+  border: 0;
+  padding: 10px 18px;
+}

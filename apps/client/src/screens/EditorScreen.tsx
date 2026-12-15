@@ -66,6 +66,7 @@ import { BoardScene, SceneryMesh, boardCenter, type Marker } from "../scene/Boar
 import { ladderReach } from "../scene/castleLayout";
 import { HEX_GAP, SEAT_COLORS } from "../scene/scale";
 import { TestHook } from "../scene/TestHook";
+import { confirmChoice } from "../ui/ConfirmDialog";
 
 type Tool = "piece" | "scenery" | "zone" | "erase" | "generate";
 
@@ -652,11 +653,12 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
     }
   };
 
-  const confirmDiscard = () => !unsaved || window.confirm("Discard the changes you have not saved?");
+  const confirmDiscard = async () =>
+    !unsaved || confirmChoice({ title: "Discard your changes?", message: "The changes you have not saved will be lost.", confirm: "Discard", danger: true });
 
-  const openMap = (id: string) => {
+  const openMap = async (id: string) => {
     const source = MAPS.find((m) => m.id === id) ?? customMaps().find((m) => m.id === id);
-    if (!source || !confirmDiscard()) return;
+    if (!source || !(await confirmDiscard())) return;
     const next = editable(source);
     replace(next);
     setSaved(isPremade(source.id) ? null : next);
@@ -1111,7 +1113,7 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
             aria-label="Open a map"
             value=""
             onChange={(e) => {
-              if (e.target.value) openMap(e.target.value);
+              if (e.target.value) void openMap(e.target.value);
             }}
           >
             <option value="">Open a map...</option>
@@ -1142,8 +1144,8 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (!confirmDiscard()) return;
+              onClick={async () => {
+                if (!(await confirmDiscard())) return;
                 replace(editable(null));
                 setSaved(null);
               }}
@@ -1180,8 +1182,8 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (confirmDiscard()) onDone();
+              onClick={async () => {
+                if (await confirmDiscard()) onDone();
               }}
             >
               Back

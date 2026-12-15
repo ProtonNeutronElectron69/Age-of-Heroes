@@ -23,9 +23,10 @@ import { logEntry, type LogEntry, type LogKind, type LogLook, type Names } from 
 export function PassScreen({ name, color, onReady }: { name: string; color: string; onReady: () => void }) {
   return (
     <div className="overlay pass-screen" role="dialog" aria-modal="true" aria-label={`Pass to ${name}`}>
-      <div className="panel pass-card" style={{ borderColor: color }}>
+      <div className="panel sheet pass-card" style={{ "--player": color } as CSSProperties}>
         <p className="muted">Pass the device to</p>
-        <h2 className="pass-name" style={{ color }}>
+        <h2 className="sheet-title pass-name">
+          <span className="swatch" style={{ background: color }} />
           {name}
         </h2>
         <p className="muted small">Everyone else, look away while {name} places their activation tokens.</p>
@@ -221,7 +222,7 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
   if (rolls.length === 0 || dismissed === stamp) return null;
 
   return (
-    <div className="panel dice-overlay" role="status" aria-label="Dice">
+    <div className="panel sheet dice-overlay" role="status" aria-label="Dice">
       <button type="button" className="dice-close" aria-label="Close dice" onClick={() => setDismissed(stamp)}>
         ×
       </button>
@@ -517,8 +518,8 @@ export function GameOver({
           : "Last army standing.";
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label="Game over">
-      <div className="panel game-over">
-        <h2>{winners.length === 0 ? "Nobody wins" : `${winners.join(" and ")} ${winners.length > 1 ? "share the win" : "wins"}!`}</h2>
+      <div className="panel sheet game-over">
+        <h2 className="sheet-title">{winners.length === 0 ? "Nobody wins" : `${winners.join(" and ")} ${winners.length > 1 ? "share the win" : "wins"}!`}</h2>
         <p className="muted">{why}</p>
         <table className="scores">
           <thead>

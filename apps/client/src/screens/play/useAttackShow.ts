@@ -50,6 +50,8 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
   const [show, setShow] = useState<{ stamp: number; kind: "initiative"; events: readonly GameEvent[] } | null>(null);
   /** Online: the show this device has told the others it is done with, so it tells them once. */
   const reported = useRef(-1);
+  /** The event count of the last command whose show has ended; until it ends, what the command did is held back (`held`). */
+  const [doneStamp, setDoneStamp] = useState(-1);
   /** How many attack intros a click has skipped, for the browser tests (`__aohUi.introsSkipped`). */
   const introsSkipped = useRef(0);
   const reportWatched = (stamp: number) => {
@@ -63,6 +65,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     if (!b) return null;
     beatRef.current = null;
     setBeat(null);
+    setDoneStamp((d) => Math.max(d, b.stamp));
     release(b.stamp, b.events);
     return b;
   };
@@ -181,6 +184,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
   const closedInitiative = useRef(-1);
   const closeShow = () => {
     closedInitiative.current = session.events.length;
+    setDoneStamp((d) => Math.max(d, session.events.length));
     setShow(null);
     if (pendingFollow.current) followFigure(pendingFollow.current);
     pendingFollow.current = null;
@@ -196,5 +200,14 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
   const freshInitiative = together && closedInitiative.current !== session.events.length ? initiativeIn(session.lastEvents) : null;
   const initiativeEvent = show?.kind === "initiative" ? initiativeIn(show.events) : freshInitiative;
   const initiativeOpen = dice !== "none" && (together ? state.phase === "initiative" || initiativeEvent !== null : show?.kind === "initiative");
-  return { show, beatPlayed, skipBeat, introsSkipped, together, closeShow, initiativeEvent, initiativeOpen };
+  /**
+   * The last command has a show (an attack, or initiative with Dice rolls on) that has not ended yet.
+   * Until it ends the screen keeps back what the command did (its log lines, Life, scores), so
+   * nothing gives the result away before the dice land. Read from the command itself, so it holds
+   * from the first frame, before the show's effect has started it.
+   */
+  const stamp = session.events.length;
+  const hasShow = attackRollsIn(session.lastEvents).length > 0 || (dice !== "none" && initiativeIn(session.lastEvents) !== null);
+  const held = hasShow && doneStamp < stamp;
+  return { show, beatPlayed, skipBeat, introsSkipped, together, closeShow, initiativeEvent, initiativeOpen, held };
 }

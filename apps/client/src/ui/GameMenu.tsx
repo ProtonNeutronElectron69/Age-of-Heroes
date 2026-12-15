@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { closeOnline, isOnlineHost, leaveOnline, requestSave, useOnline } from "../online";
 import { endSession, recordOf, type Session } from "../session";
+import { confirmChoice } from "./ConfirmDialog";
 import { CornerIcon } from "./Ledger";
 import { Notice, SaveDialog } from "./SaveDialog";
 
@@ -25,12 +26,13 @@ export function GameMenu({ session, className = "", round = false }: { session: 
   const canSave = !over && (!isOnline || isOnlineHost(online));
   const getRecord = () => (isOnline ? requestSave() : Promise.resolve(recordOf(session)));
   const quitLabel = over ? "Back to menu" : watching ? "Stop watching" : isOnline ? "Leave game" : "Quit game";
-  const quit = () => {
+  const quit = async () => {
     if (!isOnline) {
-      if (over || window.confirm("Quit this game? Unless you saved it, it cannot be resumed.")) endSession();
+      if (over || (await confirmChoice({ title: "Quit this game?", message: "Unless you saved it, it cannot be resumed.", confirm: "Quit game", danger: true })))
+        endSession();
     } else if (over || watching) {
       closeOnline();
-    } else if (window.confirm("Leave this game? You concede, and your army is removed.")) {
+    } else if (await confirmChoice({ title: "Leave this game?", message: "You concede, and your army is removed.", confirm: "Leave game", danger: true })) {
       leaveOnline();
     }
   };

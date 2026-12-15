@@ -1,6 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import { LEVEL_HEIGHT, findFigure, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Names } from "../describe";
 import type { AttackRoll } from "../fight";
 import { useReducedMotion } from "../motion";
@@ -30,6 +30,8 @@ export function initiativeIn(events: readonly GameEvent[]): InitiativeRoll | nul
 
 /** How long a finished attack stays on screen before the show moves on or closes (a click closes it sooner). */
 const LINGER_MS = 3900;
+/** How long the initiative result stays up once every die has landed, before the show closes by itself. */
+const INITIATIVE_LINGER_MS = 2600;
 
 /** How much of the board's size a figure is drawn at by the tray: tall enough to see, whatever its Height. */
 function figureScale(height: number, footprint: string): number {
@@ -159,7 +161,7 @@ export function AttackShow({
   const tallest = Math.max(attacker?.height ?? 0, defender?.height ?? 0, 1);
   return (
     <div
-      className={`roll-show attack-show ${full ? "full" : "dice-only"}`}
+      className={`roll-show attack-show ${full ? "full" : "dice-only sheet"}`}
       role="dialog"
       aria-label="Attack"
       data-done={done ? "true" : undefined}
@@ -223,7 +225,8 @@ interface D20Toss {
 }
 
 /**
- * Initiative: a d20 for each player, who clicks to roll it. The dice are thrown into the same tray
+ * Initiative: a d20 for each player. On one device the dice are thrown by themselves, one by one;
+ * online each player clicks to roll their own (`onRoll`). The dice are thrown into the same tray
  * as an attack's, each in its player's colour, from the left and the right in turn by seat, and
  * land on the values the rules rolled; a tie throws the tied dice again.
  *
@@ -256,7 +259,7 @@ export function InitiativeShow({
   /** A roll is on its way to the server. */
   busy?: boolean;
   names: Names;
-  /** Whether this device rolls for the player (hot-seat: everyone; online: only its own player). */
+  /** Whether the player clicks to roll here (online: this device's own player); everyone else's die is thrown by itself. */
   mayRoll: (player: PlayerId) => boolean;
   onClose: () => void;
 }) {
@@ -305,7 +308,7 @@ export function InitiativeShow({
     };
   };
 
-  // Hot-seat: the rules have rolled already, and other devices' players (if any) roll by themselves.
+  // Hot-seat: the rules have rolled already, and the dice are thrown by themselves, in seat order.
   useEffect(() => {
     if (together) return;
     const timers = rolls.flatMap((r, i) => (mayRoll(r.player) ? [] : [window.setTimeout(() => roll(i), 700 + i * 400)]));
@@ -328,6 +331,14 @@ export function InitiativeShow({
     const due = rolls.map((_, i) => i).filter((i) => stage[i]! >= 0 && thrownStage(i) < stage[i]!);
     if (due.length) setTosses((t) => [...t, toss(t, due, due.map((i) => stage[i]!), false)]);
   }, [stage, flying, skipped, event]);
+  // Once every die has landed the result stays up a moment, then the show closes by itself.
+  const closeLatest = useRef(onClose);
+  closeLatest.current = onClose;
+  useEffect(() => {
+    if (!allDone) return;
+    const timer = window.setTimeout(() => closeLatest.current(), INITIATIVE_LINGER_MS);
+    return () => window.clearTimeout(timer);
+  }, [allDone]);
   // A tie throws the tied dice again a moment after the tray comes to rest.
   useEffect(() => {
     if (flying || skipped) return;
@@ -357,7 +368,7 @@ export function InitiativeShow({
   const lastToss = rolls.map((_, i) => tosses.findLastIndex((t) => t.owners.includes(i)));
   return (
     <div className="roll-show initiative-show" role="dialog" aria-label="Initiative" data-done={allDone ? "true" : undefined} onClick={allDone ? onClose : undefined}>
-      <div className="panel initiative-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="panel sheet initiative-panel" onClick={(e) => e.stopPropagation()}>
         <h2>Initiative</h2>
         <p className="muted small">Each player rolls a d20; the highest goes first.</p>
         <div className="initiative-stage">
@@ -418,6 +429,9 @@ export function InitiativeShow({
               <strong>{names.player(event!.order[0]!)}</strong> goes first
               {event!.order.length > 2 ? `, then ${event!.order.slice(1).map((p) => names.player(p)).join(", then ")}` : ""}.
             </p>
+            <div className="initiative-linger" aria-hidden="true">
+              <span style={{ "--linger": `${INITIATIVE_LINGER_MS}ms` } as CSSProperties} />
+            </div>
             <button type="button" className="primary" onClick={onClose}>
               Continue
             </button>
