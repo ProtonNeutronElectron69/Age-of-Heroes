@@ -536,3 +536,11 @@ The owner took splitting the play screen's code off hold. Organisation only: not
 - [x] The wounds and the attack show need each figure's place on the board, known only once the figures are built: they read it through a ref (`anchors`) that the screen sets after `boardFigures`, instead of a function declared further down the component
 - [x] The screen keeps its shared state, the keys, pings, eye view, markers, clicks and layout; ARCHITECTURE.md's "The play screen's sections" lists what is where, and CLAUDE.md says to keep the hooks' order
 - [x] Checks: the typecheck, the client's unit tests and every browser test, the graphics test included
+
+### A cleanup (done, #124)
+The owner asked for a cleanup of the docs, CLAUDE.md and the code before more game updates.
+- [x] Checked: every file and code name the docs mention exists; no to-do notes, debug logging, stray or orphan files are left in the code; one unused type (`AwardKind` in `summary.ts`) is gone
+- [x] PLAN.md: the status gives the current test count (941) and says the same as TESTING.md about how long the checks take (about 5 minutes side by side in CI, about 20 one after another locally); "Done lately" keeps the recent changes and leaves the rest to this page
+- [x] ARCHITECTURE.md: the client section has a heading for each part (state, screens, the play screen, the draft, the main menu, scene, moving figures, the table and its rooms, UI, figure models, browser storage), and its longest paragraphs are split where their subject changes; nothing in them is reworded. `turnHint` is placed in `useTurnSheet.ts`, where #123 moved it
+- [x] README.md: the gaming table bullet names the three rooms
+

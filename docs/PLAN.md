@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 937 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect; a full run takes about 5 minutes, most of it `full-game` ([TESTING.md](TESTING.md)). Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #123 (the play screen split into hooks).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 941 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #124 (a cleanup of the docs).
 
 ## Next
 
@@ -27,27 +27,16 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- A cleanup (#124): the docs checked against the code and brought up to date, ARCHITECTURE.md's client section given headings, and this list kept to the recent changes.
 - The play screen split into hooks (#123): `PlayScreen.tsx` went from about 2,100 lines to about 1,100, its sections now hooks in `screens/play/`; organisation only, nothing plays differently.
 - The workshop (#122): at High, the play mat is a stitched cloth mat on a butcher-block workbench with a steel frame and a shelf, with hobby decorations where they fit (the rulebook always), in a workshop of pegboard tools, shelving and a second bench, lit by two shop lights above the camera's furthest view.
-- The game room (#121): at High, the felt gaming table is a walnut gaming table with recessed felt, padded armrests and cup holders, with decorations where they fit (the rulebook always), in a game room of shelved games, a miniatures cabinet, posters and a city window, lit by one brass chandelier above the camera's furthest view.
-- The lanterns flicker (#120): each tavern lantern's halo and pool of light flicker together, out of step with the other lanterns.
-- The tavern's glows (#119): the fire shows in an open fireplace, and each wall lantern has a halo and a pool of light on the stone behind it; each wall has one lantern fewer.
-- The tavern (#118): at High, the Tavern oak table stands in a tavern (stone walls, a flickering fire, wall lanterns, barrels, a shelf and a rug), with an oak table and decorations placed only where they fit (the rulebook always); every table is now a rectangle the shape of the board; **Table light** under Display sets how bright the board's light is.
-- The roadmap closed (#117): the owner put splitting the play screen's code on hold, beside the computer opponent and the tutorial, and closed every other planned item and idea.
-- Random battlefield variety (#116): each map mixes two or three grounds in patches, rock comes in scattered outcrops and on the heights, the tallest peaks have snow caps, hillsides show their own ground, there is less sand by the water, and moderate hills reach 5 or 6 levels on most maps.
-- Regenerate in the map preview (#115): previewing the random battlefield, Regenerate makes another with the same size, ground and cover in its place, as many times as wanted, before choosing it.
-- Menu styles (#114): Atlas has realistic parchment in a leather binding, a ribbon marker and a wax seal button; Banner Hall has cloth banners with tassels that sway and billow, real torches with flames and embers, and a stone wall; Hex Command has the game's own tiles behind seven hexes that tilt and glint, and small buttons in high relief. War Table keeps its live board.
-- After-game summary (#113): Battle summary on the game over panel opens a report of the battle: the score after every turn as a chart, award cards (most valuable unit, deadliest attack, toughest, luckiest and unluckiest roll), dice luck, game facts and a sortable table of every unit's record. Hot-seat, online and for loaded saves.
-- Battle effects (#112): at High, a shot follows the attack's red arc to its target (arrows, bolts, gunshots, lobbed shells, spells in the faction's colour, lightning, beams, thrown blades), the specials have a blast, flames or a dust ring, a destroyed figure topples and sinks out of sight, gates splinter and break, hard landings throw up rocks, and poison and mind control puff; all within the existing timings, and a **Battle effects** switch under Display turns them off.
-- Random battlefields (#111): a Random battlefield in the setup screen's map picker, made from a size, ground and cover and a map number, hot-seat and online, with a preview, New map and Edit; and a Generate tool in the map editor.
-- Undo, turn timer and the log (#110): three undos per player a game take back moves (not attacks) during a turn; an optional turn timer (5, 10 or 15 minutes) ends a turn when it runs out, hot-seat and online; the log has round headings, player colours, a filter, lines that show where they happened, and a resizable drawer.
-- Battle scoring (#107): every player starts at 0, wins a figure's points for destroying it (shared by the wounds each player dealt) and loses 0.8 of them for each of their own that falls; a revival undoes both. A point goal (25%, 50% or 75% of the average army) joins the round limit; with neither, the game goes on until one army is left, and the best score wins however it ends.
-- How to play (#105): a rules guide in ten short sections (with an example unit card, its parts numbered), opened from a main menu choice and from a round "?" in the corner of the menu, the lobby, the draft and the play screen.
-- Stonecrag Keep (#104): a 4-player map with a walled keep set into a mountain, the first premade map with castle walls, a gate and ladders.
-- Fuller trees (#103): leaves that overlap their neighbours, and line of sight that sees each tree as a trunk and a cone of leaves, as drawn.
-- Ice slips (#102): each ice hex crossed rolls a d20; on 10 or less the figure slips and can do nothing more that turn.
-- The Mesa, bigger and taller (#101), and castles (#100): walls to walk on, a one-way gate that can be broken, and ladders.
-- Earlier: see [HISTORY.md](HISTORY.md). The game as it stood after Phase 9 is version 1.0.
+- The game room (#121): at High, the felt gaming table is a walnut gaming table with recessed felt, padded armrests and cup holders, with decorations where they fit, in a game room of shelved games, a miniatures cabinet, posters and a city window, lit by one brass chandelier above the camera's furthest view.
+- The tavern (#118, with its glows in #119 and flickering lanterns in #120): at High, the Tavern oak table stands in a tavern (stone walls, an open fireplace, wall lanterns, barrels, a shelf and a rug), with decorations placed only where they fit; every table is a rectangle the shape of the board; **Table light** under Display sets how bright the board's light is.
+- The roadmap closed (#117): the owner kept the computer opponent and the tutorial on hold and closed every other planned item and idea.
+- Random battlefields, better (#115, #116): Regenerate in the map preview, and maps that mix two or three grounds, with rock outcrops, snow caps, their own hillsides, less sand and taller hills.
+- Menu styles (#114): Atlas parchment with a wax seal, Banner Hall's swaying banners and torches, Hex Command's game tiles and seven hexes; War Table keeps its live board.
+- After-game summary (#113): the score after every turn as a chart, award cards, dice luck, game facts and every unit's record.
+- Earlier: see [HISTORY.md](HISTORY.md), from battle effects (#112) back to Phase 1. The game as it stood after Phase 9 is version 1.0.
 
 ## Worth knowing before the next change
 

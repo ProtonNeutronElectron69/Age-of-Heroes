@@ -66,8 +66,6 @@ export interface UnitRecord {
   lostRound: number | null;
 }
 
-export type AwardKind = "mvp" | "deadly" | "tough" | "lucky" | "unlucky";
-
 export type Award =
   | { readonly kind: "mvp"; readonly unitId: string }
   | { readonly kind: "tough"; readonly unitId: string }
