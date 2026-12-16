@@ -37,15 +37,26 @@ export function glowing(color: ColorRepresentation, glow: number): Color {
 /** Bloom: how strong, how wide and from how bright (linear light; white is 1). */
 const BLOOM = { strength: 0.45, radius: 0.35, threshold: 1.05 } as const;
 /** Ambient occlusion: how far it reaches (world units; a hex is 2 across) and how dark it gets. */
-const AO = { radius: 0.5, thickness: 1, distanceExponent: 1.5, samples: 12, blend: 0.85 } as const;
+const AO = { radius: 0.5, thickness: 1, distanceExponent: 1.5, samples: 8, blend: 0.85 } as const;
+
+/**
+ * Ambient occlusion worked out at half the screen's resolution and smoothed back up when it is
+ * blended in: it is soft anyway, and that makes it about four times cheaper, which matters most
+ * where the graphics card is slow or missing.
+ */
+class HalfGTAOPass extends GTAOPass {
+  override setSize(width: number, height: number): void {
+    super.setSize(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)));
+  }
+}
 
 /**
  * Takes over drawing the board (a frame callback with priority 1): the scene goes into an
- * anti-aliased half-float target with a depth texture, ambient occlusion works from that depth
- * (normals rebuilt from it, so the scene is not drawn twice), bloom adds its glow, and the output
+ * anti-aliased half-float target with a depth texture, ambient occlusion works from that depth at
+ * half resolution (normals rebuilt from it, so the scene is not drawn twice), bloom adds its glow, and the output
  * pass tone maps the result onto the screen. Each drawn frame adds about fifteen full-screen
- * passes and no scene draws. `renderer.info` counts the whole frame, so the draw call budget and
- * the resting board's frame count stay true.
+ * passes and no scene draws. `renderer.info` counts the whole frame's draw calls, so the budget
+ * stays true; its frame number goes up once a pass, so the test hook counts frames itself.
  */
 export function PostEffects() {
   const gl = useThree((s) => s.gl);
@@ -59,7 +70,7 @@ export function PostEffects() {
     // The scene is drawn into the composer's read buffer; ambient occlusion reads that buffer's depth.
     const drawn = composer.renderTarget2;
     composer.addPass(new RenderPass(scene, camera));
-    const ao = new GTAOPass(scene, camera, 1, 1, { depthTexture: drawn.depthTexture ?? undefined });
+    const ao = new HalfGTAOPass(scene, camera, 1, 1, { depthTexture: drawn.depthTexture ?? undefined });
     ao.updateGtaoMaterial({ radius: AO.radius, thickness: AO.thickness, distanceExponent: AO.distanceExponent, samples: AO.samples, scale: 1 });
     ao.blendIntensity = AO.blend;
     composer.addPass(ao);

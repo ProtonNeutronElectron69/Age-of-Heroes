@@ -13,6 +13,11 @@ import { preview } from "vite";
 
 const shots = process.env.E2E_SCREENSHOTS;
 const failureShots = process.env.E2E_FAILURE_SCREENSHOTS ?? shots;
+/**
+ * How long to wait for a figure's move to play out at High: with ambient occlusion and bloom, CI's
+ * software rendering draws only a frame or two a second, and a move's hops take a few dozen frames.
+ */
+const MOVE_TIMEOUT = 60000;
 /** Draw calls a frame may take at high quality, the shadow pass included (low holds the board to 300). */
 const HIGH_CALL_BUDGET = 600;
 
@@ -193,7 +198,7 @@ try {
   );
   if (!at) fail("No move to a hex in sight");
   await page.mouse.click(at.x, at.y);
-  await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: 15000 });
+  await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: MOVE_TIMEOUT });
   const { calls: burstCalls } = await page.evaluate(() => window.__aoh.stats());
   if (burstCalls > HIGH_CALL_BUDGET) fail(`A burst took the board to ${burstCalls} draw calls (budget ${HIGH_CALL_BUDGET})`);
   if (shots) await page.screenshot({ path: `${shots}/graphics-burst.png` });
@@ -213,14 +218,14 @@ try {
   await page.getByRole("button", { name: "Display" }).click();
   const movedTo = await page.evaluate(() => window.__aohUi.selectedAt);
   await page.keyboard.press("u");
-  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) !== JSON.stringify(to), movedTo, { timeout: 15000 });
+  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) !== JSON.stringify(to), movedTo, { timeout: MOVE_TIMEOUT });
   await steadyCamera();
   const quiet = await page.evaluate(() => window.__aoh.graphics().bursts);
   const again = await page.evaluate((to) => window.__aoh.project(to.hex.q, to.hex.r, to.elevation), movedTo);
   await page.mouse.click(again.x, again.y);
-  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) === JSON.stringify(to), movedTo, { timeout: 15000 });
+  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) === JSON.stringify(to), movedTo, { timeout: MOVE_TIMEOUT });
   // Once the figure has landed (its last hop is where the burst would come).
-  await page.waitForFunction(() => window.__aoh.graphics().hopping === 0, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__aoh.graphics().hopping === 0, null, { timeout: MOVE_TIMEOUT });
   await steadyCamera();
   const after = await page.evaluate(() => window.__aoh.graphics().bursts);
   if (after !== quiet) fail(`With Battle effects off a move still kicked up ${after - quiet} bursts`);
