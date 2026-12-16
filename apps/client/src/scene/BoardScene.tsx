@@ -36,7 +36,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { useReducedMotion } from "../motion";
-import { useDisplay, useGraphics } from "../settings";
+import { useDisplay, useGraphics, type TileOutlines } from "../settings";
 import { TEST_MODE } from "../testMode";
 import { boulderGeometry, sceneryMaterial, worldUV, type SceneryFinish } from "./sceneryArt";
 import { CastleMesh } from "./CastleMesh";
@@ -46,6 +46,9 @@ import { HEX_GAP } from "./scale";
 import { useBoardActivity } from "./activity";
 import { useWake } from "./wake";
 import { BoardLights } from "./lighting";
+import { tileShade } from "./tileDetail";
+import { TileDecals } from "./TileDecals";
+import { PostEffects, usePostEffects } from "./PostEffects";
 
 export interface Marker {
   readonly step: Step;
@@ -965,12 +968,15 @@ function TerrainCells({
   onCellPointer,
   dragging,
   center,
+  shaded = false,
 }: CellHandlers & {
   board: Board;
   cells: readonly Cell[];
   geometry: BufferGeometry;
   material: Material | Material[];
   center: { x: number; z: number };
+  /** Each tile a little lighter or darker, warmer or cooler than the next (`tileShade`). */
+  shaded?: boolean;
 }) {
   const mesh = useRef<InstancedMesh>(null);
   const hovered = useRef<number | null>(null);
@@ -979,15 +985,18 @@ function TerrainCells({
     if (!m) return;
     const matrix = new Matrix4();
     const at = new Vector3();
+    const shade = new Color();
     cells.forEach((cell, i) => {
       const { x, z } = hexToWorld(cell.hex, HEX_SIZE);
       at.set(x, cell.layer * LEVEL_HEIGHT + LEVEL_HEIGHT / 2, z);
       m.setMatrixAt(i, matrix.compose(at, turnOf(cell), board.isSpanPiece(cell.pieceId) ? SPAN_SCALE : NO_SCALE));
+      if (shaded) m.setColorAt(i, shade.setRGB(...tileShade(cell)));
     });
     m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
     m.computeBoundingBox();
-  }, [cells, board]);
+  }, [cells, board, shaded]);
   const cellAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : cells[e.instanceId]);
   return (
     <instancedMesh
@@ -1024,14 +1033,18 @@ function TerrainCells({
   );
 }
 
-/** How wide the detailed look's outlines are, in world units (a hex is 2 across). */
-const BOLD_EDGE = 0.05;
+/** The detailed look's outlines: how wide, in world units (a hex is 2 across), and in what colour. */
+const EDGE_STYLES = {
+  bold: { width: 0.05, color: 0x0b0b0b, opacity: 1 },
+  soft: { width: 0.032, color: 0x3b2a1a, opacity: 0.6 },
+} as const;
 
 /**
- * The outline of every cell, as one set of line segments. The detailed look draws them bold,
- * as wide lines that scale with the board, so the levels of a stack are easy to count.
+ * The outline of every cell, as one set of line segments. The detailed look draws them as wide
+ * lines that scale with the board (`wide`): bold and black, so the levels of a stack are easy to
+ * count, or soft and brown, the player's choice under Display.
  */
-function CellEdges({ cells, geometry, bold }: { cells: readonly Cell[]; geometry: BufferGeometry; bold: boolean }) {
+function CellEdges({ cells, geometry, wide: style }: { cells: readonly Cell[]; geometry: BufferGeometry; wide: TileOutlines | null }) {
   const lines = useMemo(() => {
     const edges = new EdgesGeometry(geometry, 20);
     const src = edges.getAttribute("position").array;
@@ -1053,14 +1066,15 @@ function CellEdges({ cells, geometry, bold }: { cells: readonly Cell[]; geometry
   }, [cells, geometry]);
   useEffect(() => () => lines.dispose(), [lines]);
   const wide = useMemo(() => {
-    if (!bold) return null;
+    if (!style) return null;
+    const look = EDGE_STYLES[style];
     const g = new LineSegmentsGeometry();
     g.setPositions(lines.getAttribute("position").array as Float32Array);
-    const m = new LineMaterial({ color: 0x0b0b0b, linewidth: BOLD_EDGE, worldUnits: true });
+    const m = new LineMaterial({ color: look.color, linewidth: look.width, worldUnits: true, transparent: look.opacity < 1, opacity: look.opacity });
     const l = new LineSegments2(g, m);
     l.raycast = () => {};
     return l;
-  }, [bold, lines]);
+  }, [style, lines]);
   useEffect(
     () => () => {
       wide?.geometry.dispose();
@@ -1151,6 +1165,7 @@ export function BoardScene({
   const high = useGraphics() === "high";
   const reduced = useReducedMotion();
   const flowing = high && detailed && display.flow && !reduced && cellsByTerrain.some(([id]) => FLOWING_TERRAIN.has(id));
+  const post = usePostEffects();
   const anisotropy = useThree((s) => s.gl.capabilities.getMaxAnisotropy());
   const markerGeometry = useMemo(() => new CylinderGeometry(HEX_SIZE * 0.82, HEX_SIZE * 0.82, 0.03, 6), []);
   const materials = useMemo(() => {
@@ -1206,9 +1221,11 @@ export function BoardScene({
             onCellPointer={onCellPointer}
             dragging={dragging}
             center={center}
+            shaded={high && detailed}
           />
         ))}
-        <CellEdges cells={cells} geometry={geometry} bold={detailed} />
+        {high && detailed && <TileDecals board={board} />}
+        <CellEdges cells={cells} geometry={geometry} wide={detailed ? display.outlines : null} />
         {scenery.map((spot) => (
           <SceneryMesh
             key={spot.placement.id}
@@ -1257,6 +1274,7 @@ export function BoardScene({
       {!still && <DepthRange eye={!!eyeView} />}
       {focus && !eyeView && !still && <CameraFocus focus={focus} center={center} />}
       {inset && !still && <ViewInset inset={inset} span={fitted.span} />}
+      {post && !still && <PostEffects />}
       {onInspect && !still && <MiddleClickInspect board={board} onInspect={onInspect} />}
       {!still && <OrbitControls
         makeDefault

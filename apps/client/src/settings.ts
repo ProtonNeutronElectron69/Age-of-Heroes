@@ -17,8 +17,10 @@ export interface DisplaySettings {
   readonly menu: MenuStyle;
   /** The gaming table the board stands on. */
   readonly table: TableStyle;
-  /** The look: detailed (textured tiles with bold outlines, textured scenery, painted figures where a unit has one) or classic (flat colours, plain figures). */
+  /** The look: detailed (textured tiles with outlines, textured scenery, painted figures where a unit has one) or classic (flat colours, plain figures). */
   readonly tiles: TileLook;
+  /** In the detailed look, the tiles' outlines: bold and black, so the levels are easy to count, or soft and brown. */
+  readonly outlines: TileOutlines;
   /** How attacks and initiative show their dice. */
   readonly dice: DiceShow;
   /** Graphics quality: high turns every effect on (shadows, warmer light); low is the plainest and quickest. */
@@ -87,6 +89,13 @@ export const TILE_LOOKS: readonly { readonly id: TileLook; readonly name: string
   { id: "classic", name: "Classic" },
 ];
 
+/** The detailed look's tile outlines. */
+export type TileOutlines = "bold" | "soft";
+export const TILE_OUTLINES: readonly { readonly id: TileOutlines; readonly name: string }[] = [
+  { id: "bold", name: "Bold" },
+  { id: "soft", name: "Soft" },
+];
+
 /** The three gaming tables. */
 export type TableStyle = "tavern" | "felt" | "mat";
 export const TABLE_STYLES: readonly { readonly id: TableStyle; readonly name: string }[] = [
@@ -112,6 +121,7 @@ const DEFAULTS: DisplaySettings = {
   menu: "war-table",
   table: "tavern",
   tiles: "detailed",
+  outlines: "bold",
   dice: "scene",
   graphics: "high",
   tableLight: 1,
@@ -137,6 +147,7 @@ function load(): DisplaySettings {
       menu: MENU_STYLES.some((m) => m.id === saved.menu) ? saved.menu! : DEFAULTS.menu,
       table: TABLE_STYLES.some((t) => t.id === saved.table) ? saved.table! : DEFAULTS.table,
       tiles: saved.tiles === "classic" ? "classic" : "detailed",
+      outlines: saved.outlines === "soft" ? "soft" : "bold",
       dice: DICE_SHOWS.some((d) => d.id === saved.dice) ? saved.dice! : DEFAULTS.dice,
       graphics: saved.graphics === "low" ? "low" : "high",
       tableLight:

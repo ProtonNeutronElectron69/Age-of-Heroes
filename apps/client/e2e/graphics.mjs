@@ -2,7 +2,7 @@
 // others draw at low in test mode): the key light casts shadows and the figures and scenery throw
 // them, figures have an edge light, draw calls stay within a budget, a resting board still stops
 // drawing, and the Graphics choice under Display switches the shadows and edge lights off and on
-// again; Table light under Display halves the board's light and brings it back. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
+// again; soft tile outlines draw within the budget; Table light under Display halves the board's light and brings it back. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
 // move kicks up a particle burst where it lands, the water on Twin Fords moves, and **Moving water
 // and lava** under Display stops it; with **Battle effects** off, the move taken back and made again
 // kicks up nothing. It runs only when graphics code changes (scripts/affected.mjs).
@@ -133,6 +133,18 @@ try {
   if (await page.evaluate(() => window.__aoh.graphics().flowing)) fail("Water and lava moved under reduced motion");
   if (!(await boardRests())) fail("The board kept drawing at high quality while nothing moved");
   if (shots) await page.screenshot({ path: `${shots}/graphics-high.png` });
+
+  // Soft tile outlines draw without trouble and within the budget, then back to bold.
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("radiogroup", { name: "Tile outlines" }).getByRole("radio", { name: "Soft" }).click();
+  await page.getByRole("button", { name: "Display" }).click();
+  await steadyCamera();
+  const { calls: softCalls } = await page.evaluate(() => window.__aoh.stats());
+  if (softCalls > HIGH_CALL_BUDGET) fail(`Soft outlines took the board to ${softCalls} draw calls (budget ${HIGH_CALL_BUDGET})`);
+  if (shots) await page.screenshot({ path: `${shots}/graphics-soft-outlines.png` });
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("radiogroup", { name: "Tile outlines" }).getByRole("radio", { name: "Bold" }).click();
+  await page.getByRole("button", { name: "Display" }).click();
 
   // Low: no shadows at all; and back to high.
   await chooseGraphics("Low", false);

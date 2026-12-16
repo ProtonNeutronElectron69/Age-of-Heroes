@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { BASE_COLOR, BASE_RADIUS, UNIT_MODELS, baseFrame, baseGeometry, bakedGeometry, figureColors, seedOf, unitModel, withGround, type BakedFigure, type FigureModel, type PaintContext } from "../models";
 import { useReducedMotion } from "../motion";
 import { useDisplay, useGraphics, type NameTags } from "../settings";
+import { glowing, useGlow } from "./PostEffects";
 import { useBoardActivity } from "./activity";
 import { REACTION_SECONDS, reactionPose, type ReactionKind } from "./reactions";
 import { useWake } from "./wake";
@@ -131,6 +132,16 @@ const RING: Record<FigureView["status"], string | null> = {
   target: "#ff3b30",
 };
 
+/**
+ * The colour to paint a figure's ring with: the chosen figure's and a target's are drawn brighter
+ * than white while the board blooms (`useGlow`), so they glow; a ready ring stays plain.
+ */
+function useRingPaint(status: FigureView["status"]): Color | string | null {
+  const glow = useGlow();
+  const color = RING[status];
+  return useMemo(() => (color && glow > 1 && (status === "selected" || status === "target") ? glowing(color, glow) : color), [color, glow, status]);
+}
+
 /** Gap between the top of a token and the tip of its selection arrow, leaving room for the name tag. */
 const ARROW_GAP = 0.8;
 /**
@@ -165,6 +176,8 @@ function useRingPulse(status: FigureView["status"]): (time: number) => number | 
 /** A red arrow that bobs and spins above a figure, pointing down at it. */
 function SelectionArrow({ top }: { top: number }) {
   const arrow = useRef<Group>(null);
+  // Brighter while the board blooms, so the arrow glows.
+  const shine = useGlow() > 1 ? 4 : 1;
   const { running, next } = useLoop(true);
   useFrame(({ clock }) => {
     if (!arrow.current) return;
@@ -182,12 +195,12 @@ function SelectionArrow({ top }: { top: number }) {
       {/* Head: a four-sided point, so the spin shows */}
       <mesh position={[0, 0.2, 0]} rotation={[Math.PI, 0, 0]} raycast={() => null}>
         <coneGeometry args={[0.32, 0.4, 4]} />
-        <meshStandardMaterial color="#e53935" emissive="#7f0000" flatShading />
+        <meshStandardMaterial color="#e53935" emissive="#7f0000" emissiveIntensity={shine} flatShading />
       </mesh>
       {/* Shaft */}
       <mesh position={[0, 0.6, 0]} raycast={() => null}>
         <boxGeometry args={[0.14, 0.42, 0.14]} />
-        <meshStandardMaterial color="#e53935" emissive="#7f0000" flatShading />
+        <meshStandardMaterial color="#e53935" emissive="#7f0000" emissiveIntensity={shine} flatShading />
       </mesh>
     </group>
   );
@@ -498,6 +511,7 @@ function BigToken({ f, handlers }: { f: FigureView; handlers: object }) {
     [geometries],
   );
   const ringColor = RING[f.status];
+  const ringPaint = useRingPaint(f.status);
   const pulse = useRingPulse(f.status);
   useFrame(({ clock }) => {
     const p = pulse(clock.elapsedTime);
@@ -528,7 +542,7 @@ function BigToken({ f, handlers }: { f: FigureView; handlers: object }) {
       </mesh>
       {ringColor && (
         <mesh geometry={geometries.ringGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} raycast={() => null}>
-          <meshBasicMaterial ref={ring} color={ringColor} transparent opacity={0.9} depthWrite={false} />
+          <meshBasicMaterial ref={ring} color={ringPaint!} transparent opacity={0.9} depthWrite={false} />
         </mesh>
       )}
       {f.arrow && (
@@ -730,6 +744,7 @@ function ModelFigure({
   const context = useMemo<PaintContext>(() => ({ scheme, main: colors.model, faction: f.faction }), [scheme, colors.model, f.faction]);
 
   const ringColor = RING[f.status];
+  const ringPaint = useRingPaint(f.status);
   const ringGeometry = useMemo(() => {
     if (!ringColor) return null;
     const points = cells.map((c) => ({ x: c.x - centre.x, y: -(c.z - centre.z) }));
@@ -763,7 +778,7 @@ function ModelFigure({
         </group>
         {ringGeometry && (
           <mesh geometry={ringGeometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} raycast={() => null}>
-            <meshBasicMaterial ref={ring} color={ringColor!} transparent opacity={0.95} depthWrite={false} />
+            <meshBasicMaterial ref={ring} color={ringPaint!} transparent opacity={0.95} depthWrite={false} />
           </mesh>
         )}
         {f.arrow && <SelectionArrow top={h} />}
@@ -804,6 +819,7 @@ function Token({ f, onClick, onHover }: { f: FigureView; onClick?: Props["onClic
   const h = f.height * LEVEL_HEIGHT;
   const bandStart = h * HIT_BAND_FROM;
   const ringColor = RING[f.status];
+  const ringPaint = useRingPaint(f.status);
   const front = f.spots[0]!;
   const frontPos = hexToWorld(front.hex, HEX_SIZE);
   const moving = useFigureAnimation(f);
@@ -826,7 +842,7 @@ function Token({ f, onClick, onHover }: { f: FigureView; onClick?: Props["onClic
           {ringColor && (
             <mesh ref={ring} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
               <ringGeometry args={[TOKEN_RADIUS * 1.12, TOKEN_RADIUS * 1.4, 32]} />
-              <meshBasicMaterial color={ringColor} transparent opacity={0.9} depthWrite={false} />
+              <meshBasicMaterial color={ringPaint!} transparent opacity={0.9} depthWrite={false} />
             </mesh>
           )}
           {f.arrow && <SelectionArrow top={h} />}
@@ -880,7 +896,7 @@ function Token({ f, onClick, onHover }: { f: FigureView; onClick?: Props["onClic
         {ringColor && (
           <mesh ref={ring} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
             <ringGeometry args={[TOKEN_RADIUS * 1.12, TOKEN_RADIUS * 1.4, 32]} />
-            <meshBasicMaterial color={ringColor} transparent opacity={0.9} depthWrite={false} />
+            <meshBasicMaterial color={ringPaint!} transparent opacity={0.9} depthWrite={false} />
           </mesh>
         )}
         {f.arrow && <SelectionArrow top={f.height * LEVEL_HEIGHT} />}
