@@ -582,3 +582,9 @@ The owner found the bloom on the figure's ring and the move outline far too stro
 - [x] The worn edges along the tiles' tops are gone; tufts and pebbles stay (two draw calls now)
 - [x] Nothing in the rules changed, so every save replays as before
 
+### Battle summary table alignment (done, #129)
+The last fix from the #125 review: in the after-game summary's units table, the numbers sat right-aligned under left-aligned headings, so each number looked as if it belonged to the next column.
+- [x] Each heading is a sort button with `display: block`, which a button does not stretch to fill its cell, so its right alignment did nothing. The buttons now fill their cells (`ui/summary.css`), so a number column's heading sits flush right over its numbers
+- [x] In a number column the sort arrow goes before the heading, so the heading's text stays flush with the numbers
+- [x] Nothing in the rules changed, so every save replays as before
+
