@@ -2,7 +2,7 @@ import { useState } from "react";
 import { COLOR_SCHEMES, type ColorScheme } from "../models";
 import { CornerIcon } from "./Ledger";
 import { SoundControls } from "./MusicControl";
-import { DICE_SHOWS, GRAPHICS_QUALITIES, NAME_TAGS, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
+import { DICE_SHOWS, GRAPHICS_QUALITIES, NAME_TAGS, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, TILE_OUTLINES, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
 
 /**
  * How this screen draws the game: figure models or tokens, the colour scheme
@@ -118,7 +118,26 @@ export function DisplayMenu() {
               </button>
             ))}
           </div>
-          <p className="muted small">Detailed: textured tiles with bold outlines to count the levels, textured scenery, and painted figures where a unit has one so far. Classic: flat colours and plain figures. Press B to switch.</p>
+          <p className="muted small">Detailed: textured tiles with outlines to count the levels, textured scenery, and painted figures where a unit has one so far. Classic: flat colours and plain figures. Press B to switch.</p>
+          <div className="field">
+            <span>Tile outlines</span>
+            <div className="segmented" role="radiogroup" aria-label="Tile outlines">
+              {TILE_OUTLINES.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={display.outlines === o.id}
+                  className={display.outlines === o.id ? "on" : ""}
+                  disabled={display.tiles !== "detailed"}
+                  onClick={() => setDisplay({ outlines: o.id })}
+                >
+                  {o.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="muted small">Bold black outlines make the levels easiest to count; soft brown ones let the tiles' pictures show.</p>
           <label className="field">
             <span>Table</span>
             <select aria-label="Table" value={display.table} onChange={(e) => setDisplay({ table: e.target.value as TableStyle })}>

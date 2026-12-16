@@ -5,10 +5,13 @@ import { CanvasTexture, SRGBColorSpace, type Group, type Sprite, type SpriteMate
 import { useReducedMotion } from "../motion";
 import { useBoardActivity } from "./activity";
 import { glyphFace } from "./Table";
+import { useGlow } from "./PostEffects";
 import { useWake } from "./wake";
 
 /** A face-down glyph tile: a thin hex with a rune on top. */
 function GlyphTile() {
+  // The rune shines while the board blooms (`useGlow`).
+  const shine = useGlow() > 1 ? 0.9 : 0;
   return (
     <>
       <mesh position={[0, 0.05, 0]} raycast={() => null}>
@@ -22,7 +25,7 @@ function GlyphTile() {
       {/* The rune: a flat golden diamond with a bar across it. */}
       <mesh position={[0, 0.12, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1, 0.15, 1]} raycast={() => null}>
         <octahedronGeometry args={[HEX_SIZE * 0.3, 0]} />
-        <meshStandardMaterial color="#e8c374" metalness={0.3} roughness={0.4} />
+        <meshStandardMaterial color="#e8c374" metalness={0.3} roughness={0.4} emissive="#e8b040" emissiveIntensity={shine} />
       </mesh>
       <mesh position={[0, 0.13, 0]} raycast={() => null}>
         <boxGeometry args={[HEX_SIZE * 0.5, 0.02, HEX_SIZE * 0.08]} />

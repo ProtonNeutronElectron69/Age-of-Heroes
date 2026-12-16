@@ -1,6 +1,6 @@
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { HEX_SIZE, LEVEL_HEIGHT, hexToWorld } from "@aoh/rules";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { useBoardActivity } from "./activity";
 
@@ -66,6 +66,11 @@ declare global {
 export function TestHook({ offset }: { offset: { x: number; z: number } }) {
   const { camera, gl, scene } = useThree();
   const activity = useBoardActivity();
+  // Frames drawn, counted here: with post-processing the renderer's own frame number goes up once a pass.
+  const drawn = useRef(0);
+  useFrame(() => {
+    drawn.current++;
+  });
   useEffect(() => {
     const hook: NonNullable<Window["__aoh"]> = {
       project(q, r, elevation) {
@@ -76,7 +81,7 @@ export function TestHook({ offset }: { offset: { x: number; z: number } }) {
       },
       stats() {
         const r = gl.info.render;
-        return { calls: r.calls, triangles: r.triangles, lines: r.lines, frames: r.frame };
+        return { calls: r.calls, triangles: r.triangles, lines: r.lines, frames: drawn.current };
       },
       cameraBusy: () => activity.gliding,
       graphics() {

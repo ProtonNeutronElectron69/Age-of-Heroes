@@ -2,7 +2,7 @@
 // others draw at low in test mode): the key light casts shadows and the figures and scenery throw
 // them, figures have an edge light, draw calls stay within a budget, a resting board still stops
 // drawing, and the Graphics choice under Display switches the shadows and edge lights off and on
-// again; Table light under Display halves the board's light and brings it back. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
+// again; soft tile outlines draw within the budget; Table light under Display halves the board's light and brings it back. Water and lava keep still under reduced motion. Then, with motion allowed, a figure's
 // move kicks up a particle burst where it lands, the water on Twin Fords moves, and **Moving water
 // and lava** under Display stops it; with **Battle effects** off, the move taken back and made again
 // kicks up nothing. It runs only when graphics code changes (scripts/affected.mjs).
@@ -13,6 +13,11 @@ import { preview } from "vite";
 
 const shots = process.env.E2E_SCREENSHOTS;
 const failureShots = process.env.E2E_FAILURE_SCREENSHOTS ?? shots;
+/**
+ * How long to wait for a figure's move to play out at High: with ambient occlusion and bloom, CI's
+ * software rendering draws only a frame or two a second, and a move's hops take a few dozen frames.
+ */
+const MOVE_TIMEOUT = 60000;
 /** Draw calls a frame may take at high quality, the shadow pass included (low holds the board to 300). */
 const HIGH_CALL_BUDGET = 600;
 
@@ -134,6 +139,18 @@ try {
   if (!(await boardRests())) fail("The board kept drawing at high quality while nothing moved");
   if (shots) await page.screenshot({ path: `${shots}/graphics-high.png` });
 
+  // Soft tile outlines draw without trouble and within the budget, then back to bold.
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("radiogroup", { name: "Tile outlines" }).getByRole("radio", { name: "Soft" }).click();
+  await page.getByRole("button", { name: "Display" }).click();
+  await steadyCamera();
+  const { calls: softCalls } = await page.evaluate(() => window.__aoh.stats());
+  if (softCalls > HIGH_CALL_BUDGET) fail(`Soft outlines took the board to ${softCalls} draw calls (budget ${HIGH_CALL_BUDGET})`);
+  if (shots) await page.screenshot({ path: `${shots}/graphics-soft-outlines.png` });
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("radiogroup", { name: "Tile outlines" }).getByRole("radio", { name: "Bold" }).click();
+  await page.getByRole("button", { name: "Display" }).click();
+
   // Low: no shadows at all; and back to high.
   await chooseGraphics("Low", false);
   if ((await page.evaluate(() => window.__aoh.graphics().casters)) !== 0) fail("Meshes still cast shadows at low quality");
@@ -181,7 +198,7 @@ try {
   );
   if (!at) fail("No move to a hex in sight");
   await page.mouse.click(at.x, at.y);
-  await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: 15000 });
+  await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: MOVE_TIMEOUT });
   const { calls: burstCalls } = await page.evaluate(() => window.__aoh.stats());
   if (burstCalls > HIGH_CALL_BUDGET) fail(`A burst took the board to ${burstCalls} draw calls (budget ${HIGH_CALL_BUDGET})`);
   if (shots) await page.screenshot({ path: `${shots}/graphics-burst.png` });
@@ -201,14 +218,14 @@ try {
   await page.getByRole("button", { name: "Display" }).click();
   const movedTo = await page.evaluate(() => window.__aohUi.selectedAt);
   await page.keyboard.press("u");
-  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) !== JSON.stringify(to), movedTo, { timeout: 15000 });
+  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) !== JSON.stringify(to), movedTo, { timeout: MOVE_TIMEOUT });
   await steadyCamera();
   const quiet = await page.evaluate(() => window.__aoh.graphics().bursts);
   const again = await page.evaluate((to) => window.__aoh.project(to.hex.q, to.hex.r, to.elevation), movedTo);
   await page.mouse.click(again.x, again.y);
-  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) === JSON.stringify(to), movedTo, { timeout: 15000 });
+  await page.waitForFunction((to) => JSON.stringify(window.__aohUi?.selectedAt) === JSON.stringify(to), movedTo, { timeout: MOVE_TIMEOUT });
   // Once the figure has landed (its last hop is where the burst would come).
-  await page.waitForFunction(() => window.__aoh.graphics().hopping === 0, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__aoh.graphics().hopping === 0, null, { timeout: MOVE_TIMEOUT });
   await steadyCamera();
   const after = await page.evaluate(() => window.__aoh.graphics().bursts);
   if (after !== quiet) fail(`With Battle effects off a move still kicked up ${after - quiet} bursts`);
