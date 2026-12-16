@@ -465,6 +465,7 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["U", "Undo the last move"],
     ["C", "Show or hide the unit card"],
     ["T", "Models or tokens"],
+    ["N", "Name tags: all, on hover or off"],
     ["B", "Detailed or classic look"],
     ["Esc", "Stop aiming a blast"],
     ...(online ? ([["P", "Ping the spot under the pointer"]] as const) : []),

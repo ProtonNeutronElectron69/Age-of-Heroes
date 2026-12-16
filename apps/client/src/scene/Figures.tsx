@@ -6,7 +6,7 @@ import { BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Matrix4, MeshBasic
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BASE_COLOR, BASE_RADIUS, UNIT_MODELS, baseFrame, baseGeometry, bakedGeometry, figureColors, seedOf, unitModel, withGround, type BakedFigure, type FigureModel, type PaintContext } from "../models";
 import { useReducedMotion } from "../motion";
-import { useDisplay, useGraphics } from "../settings";
+import { useDisplay, useGraphics, type NameTags } from "../settings";
 import { useBoardActivity } from "./activity";
 import { REACTION_SECONDS, reactionPose, type ReactionKind } from "./reactions";
 import { useWake } from "./wake";
@@ -1204,15 +1204,24 @@ function LabelTracker({
 export function FigureLabels({
   figures,
   layer,
+  show = "all",
+  pointed = null,
 }: {
   figures: readonly FigureView[];
   layer: RefObject<HTMLDivElement | null>;
+  /** Which tags show: all, only the pointed figure's ("hover"), or none. Hidden tags keep their place, so one shows at once. */
+  show?: NameTags;
+  /** The figure under the pointer. */
+  pointed?: string | null;
 }) {
   return (
     <div className="label-layer" ref={layer} aria-hidden="true">
       {figures.map((f) => (
         <div key={f.id} className="label-anchor" data-id={f.id}>
-          <span className={`figure-label ${f.status}`} style={{ borderColor: f.color }}>
+          <span
+            className={`figure-label ${f.status}${show === "off" || (show === "hover" && f.id !== pointed) ? " tag-off" : ""}`}
+            style={{ borderColor: f.color }}
+          >
             {f.label}
             {f.lifeLeft !== undefined && <span className="life-badge">{f.lifeLeft}</span>}
           </span>

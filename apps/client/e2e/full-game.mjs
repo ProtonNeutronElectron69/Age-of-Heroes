@@ -1,5 +1,5 @@
 // Plays a complete 2-player game through the real UI in headless Chromium.
-// The one-off checks (dragging, H, the hover card, eye view, the camera
+// The one-off checks (dragging, H, the name tags (N), the hover card, eye view, the camera
 // following, the dice, Undo, the turn timer, the log's lines, filter and grip) are made in the first round or two; after that the test
 // ends each turn at once until the round limit ends the game. The rules tests
 // cover playing many turns.
@@ -361,6 +361,7 @@ async function handleAttackShow() {
   return true;
 }
 let hoverChecked = false;
+let tagsChecked = false;
 let followChecked = false;
 let attacks = 0;
 let eyeChecked = false;
@@ -536,7 +537,7 @@ try {
   let roundSeen = "";
   /** Every one-off check is done: from here on, turns are ended at once. */
   const checksDone = () =>
-    dragged && jumpChecked && tipChecked && previewChecked && undoChecked && logChecked && followChecked && hoverChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
+    dragged && jumpChecked && tipChecked && previewChecked && undoChecked && logChecked && followChecked && hoverChecked && tagsChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
   for (let step = 0; step < 2000; step++) {
     if (await page.getByRole("dialog", { name: "Game over" }).count()) break;
     // The dice show covers the board: deal with it before anything else.
@@ -662,6 +663,41 @@ try {
           hoverChecked = true;
           break;
         }
+      }
+      // N steps the name tags: on hover only the tag of the figure under the pointer shows, then none, then all again.
+      if (acting && hoverChecked && !tagsChecked) {
+        const tagsShown = () => page.evaluate(() => [...document.querySelectorAll(".figure-label:not(.tag-off)")].map((t) => t.parentElement.dataset.id));
+        const all = await tagsShown();
+        await page.keyboard.press("n");
+        // The pointer is over the turn panel, so no tag shows.
+        await page.waitForFunction(() => document.querySelectorAll(".figure-label:not(.tag-off)").length === 0);
+        for (const id of all) {
+          const tag = await tagOf(id);
+          if (!tag) continue;
+          const at = { x: tag.x, y: tag.y + 30 };
+          if (!(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName === "CANVAS", at))) continue;
+          await page.mouse.move(at.x, at.y);
+          const alone = await page
+            .waitForFunction((id) => {
+              const shown = [...document.querySelectorAll(".figure-label:not(.tag-off)")].map((t) => t.parentElement.dataset.id);
+              return shown.length === 1 && shown[0] === id;
+            }, id, { timeout: 3000 })
+            .then(() => true, () => false);
+          if (!alone) {
+            await page.mouse.move(120, 140);
+            continue;
+          }
+          await page.keyboard.press("n");
+          await page.waitForFunction(() => document.querySelectorAll(".figure-label:not(.tag-off)").length === 0);
+          await page.mouse.move(120, 140);
+          tagsChecked = true;
+          break;
+        }
+        if (!tagsChecked) await page.keyboard.press("n");
+        // Back to all of them.
+        await page.keyboard.press("n");
+        await page.waitForFunction(() => document.querySelectorAll(".figure-label.tag-off").length === 0);
+        if ((await tagsShown()).length !== all.length) fail("Not every name tag came back after N went round");
       }
     }
 
@@ -999,6 +1035,7 @@ try {
   if (!previewChecked) fail("The move preview was never checked");
   if (!followChecked) fail("The camera was never checked following the acting figure");
   if (!hoverChecked) fail("Resting the pointer on another unit never showed its card");
+  if (!tagsChecked) fail("The N key never showed a name tag on hover alone");
   if (!eyeChecked) fail("Eye view was never tried");
   if (!motionChecked) fail("The arrow and rings were never checked with and without reduced motion");
   if (!initiativeChecked) fail("The initiative d20s were never rolled");

@@ -4,27 +4,18 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 941 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #125 (UI polish: results kept back during shows, automatic initiative on one device, themed scrollbars and dialogs, and a new draft screen).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 950 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #126 (hot-seat flow: name tags on the N key, and the move range as an outline with the path to the hovered hex).
 
 ## Next
 
-The roadmap comes from a review of the game in December 2026 (#125), which played a full game and looked at every screen. The owner asked for every idea from it to be kept here. #125 did the first five: results kept back during shows, automatic initiative on one device, themed scrollbars, themed dialogs and a new draft screen (see Done lately). The owner picks what comes next.
+The roadmap comes from a review of the game in December 2026 (#125), which played a full game and looked at every screen. The owner asked for every idea from it to be kept here. #125 did the first five: results kept back during shows, automatic initiative on one device, themed scrollbars, themed dialogs and a new draft screen. #126 did the name tags and the move range (see Done lately). The owner picks what comes next.
 
 **Fixes**
 - **Battle summary table.** In the units table the numbers are right-aligned under left-aligned headings, so each number looks as if it belongs to the next column. Align each column's heading with its numbers.
 
-**Screens still in the old dark look.** The menu, the play screen, the draft and the dialogs have their themes; these do not yet.
-- **The online lobby** and **the map editor's panels**: move them to the ledger look, as the draft and the dialogs were in #125.
-- **A small shared kit** (Button, Select, Dialog, Tabs, Chip) in the ledger look, so new screens start themed rather than each restyling the plain controls; then move the screens onto it one by one.
-- **The unit gallery's filters** still use the browser's drop-downs; the draft's parchment ones (`screens/draft.css`) would suit it.
-- **The Atlas menu:** its music and menu style bars are dark pills on the parchment; give them the parchment look.
-
 **Hot-seat flow**
-- **Tokens:** a "same as last round" choice and a quick auto-place on the token panel, as deployment has **Auto place**.
-- **Name tags:** with full armies the tags pile up into a block that hides the figures. Show them only on hover, for the acting unit and for wounded figures; or shrink them with distance and hide those that overlap.
-- **Board framing:** the turn sheet, the log and the unit card cover much of the board. Aim the camera at the space between the panels, and let the unit card fold to a small tab.
-- **Movement range:** an outline round the area a figure can reach, rather than lighting every hex, and a path drawn to the hovered hex.
-- **Terrain tooltip:** a middle click is hard to find and missing on many laptop trackpads; show the tooltip after a short hover as well.
+- **Tokens:** a quick auto-place on the token panel, as deployment has **Auto place**. (A "same as last round" choice was declined.)
+- **Board framing:** the left column (turn sheet and log, about 350 pixels) and the right column (unit cards, up to about 400) cover much of the board, but the camera frames the board and the acting figure as if the whole window were free, so the board's edges, and figures near them, sit under the panels. Frame within the open space between the columns instead (a view offset on the camera, so the picture's centre is the gap's centre and the fit uses the gap's width), and let the unit card fold to a small tab when it is not wanted.
 
 **Graphics** (all at High only; Low stays as quick as it is, within the draw call budgets)
 - **Tiles:** a little colour and brightness variation from hex to hex, with grass tufts, pebbles and worn edges as decals.
@@ -45,6 +36,8 @@ On hold:
 - **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words). The review found the computer opponent the largest gap in playability: there is no way to play alone. As the engine is a pure reducer (`applyCommand`), an opponent that tries each move and attack, scores the results and picks the best could run in a web worker.
 
 Considered and closed:
+- **Screens in the parchment look.** The roadmap from #125 proposed moving the online lobby, the map editor's panels, the unit gallery's filters and the Atlas menu's bars to the ledger look, with a shared kit of themed controls. The owner declined: they like the variety of looks between the menus and screens, and do not want everything in parchment.
+- **The terrain tooltip on hover.** The roadmap proposed showing the terrain tooltip after a short hover as well as on a middle click. The owner declined.
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
 - **Further content drops** (units, factions and abilities). The owner decided against it.
 - **Team play.** Players on a side would share a goal, battle scoring would add up a team's points, and a teammate's figures would count as friends. The owner decided against it.
@@ -58,6 +51,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Hot-seat flow (#126): the N key (or **Name tags** under Display) shows every name tag, only the one under the pointer, or none; the hexes a figure may move to are ringed by one green outline instead of each lit, with an orange outline inside each risky hex and the path drawn to the hovered hex. The parchment-look items and the terrain tooltip on hover were closed at the owner's request.
 - UI polish (#125): a review of the game filled the roadmap above; an attack's or initiative's result is kept back (log, Life, scores, cards) until its show ends; on one device the initiative dice throw by themselves and the show closes by itself; thin brass scrollbars; every dialog in a parchment sheet and a confirm dialog of the game's own in place of the browser's; the draft redesigned as a war room with a card preview, army points bars and **Random pick**.
 - A cleanup (#124): the docs checked against the code and brought up to date, ARCHITECTURE.md's client section given headings, and this list kept to the recent changes.
 - The play screen split into hooks (#123): `PlayScreen.tsx` went from about 2,100 lines to about 1,100, its sections now hooks in `screens/play/`; organisation only, nothing plays differently.

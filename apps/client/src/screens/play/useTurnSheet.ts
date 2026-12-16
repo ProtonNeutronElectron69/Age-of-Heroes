@@ -78,8 +78,8 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     let first: string;
     if (modeKind === "swap") first = hits ? "Click a ringed friend to swap places with it." : "No friend in range to swap with.";
     else if (blastHexes.length > 0) first = hits ? "Click a red ring or a red hex to aim the blast." : "Click a red hex to aim the blast.";
-    else if (canMove && hits) first = "Click a green hex to move, or a red ring to attack.";
-    else if (canMove) first = "Click a green hex to move there, or drag the figure.";
+    else if (canMove && hits) first = "Click a hex in the green outline to move, or a red ring to attack.";
+    else if (canMove) first = "Click a hex in the green outline to move there, or drag the figure.";
     else if (hits) first = blast ? "Click a red ring to attack; on a big figure, then pick the hex to aim at." : "Click a red ring to attack.";
     else if (activeUnit?.figures.some((f) => f.id !== selected && canAct(f.id))) first = "This figure is done: pick another, or end the turn.";
     else first = "Nothing left to do: end the turn.";

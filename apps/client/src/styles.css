@@ -464,6 +464,11 @@ legend {
   user-select: none;
 }
 
+/* Name tags hidden by the N key or the Display panel; the anchor keeps its place, so a tag shown on hover appears at once. */
+.figure-label.tag-off {
+  display: none;
+}
+
 .figure-label.spent {
   opacity: 0.5;
 }

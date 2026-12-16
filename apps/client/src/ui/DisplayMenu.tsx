@@ -2,7 +2,7 @@ import { useState } from "react";
 import { COLOR_SCHEMES, type ColorScheme } from "../models";
 import { CornerIcon } from "./Ledger";
 import { SoundControls } from "./MusicControl";
-import { DICE_SHOWS, GRAPHICS_QUALITIES, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
+import { DICE_SHOWS, GRAPHICS_QUALITIES, NAME_TAGS, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
 
 /**
  * How this screen draws the game: figure models or tokens, the colour scheme
@@ -70,6 +70,24 @@ export function DisplayMenu() {
             ))}
           </div>
           <p className="muted small">Tokens show what line of sight checks: the hit band, or with hit zones the body in its colour and gear in grey. Press T to switch.</p>
+          <div className="field">
+            <span>Name tags</span>
+            <div className="segmented" role="radiogroup" aria-label="Name tags">
+              {NAME_TAGS.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={display.nameTags === n.id}
+                  className={display.nameTags === n.id ? "on" : ""}
+                  onClick={() => setDisplay({ nameTags: n.id })}
+                >
+                  {n.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="muted small">All of them, only the one under the pointer, or none. Press N to switch.</p>
           <label className="field">
             <span>Model colours</span>
             <select

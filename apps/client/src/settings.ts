@@ -9,6 +9,8 @@ import { TEST_MODE } from "./testMode";
 export interface DisplaySettings {
   /** Figure models on bases, or the plain tokens that show the hit band. */
   readonly figures: "models" | "tokens";
+  /** Which figures show their name tags: all of them, only the one under the pointer, or none. */
+  readonly nameTags: NameTags;
   /** How models and the rings round their bases are coloured. */
   readonly scheme: ColorScheme;
   /** The look of the main menu. */
@@ -60,6 +62,14 @@ export const DICE_SHOWS: readonly { readonly id: DiceShow; readonly name: string
   { id: "none", name: "None" },
 ];
 
+/** Which name tags the board shows; the N key on the play screen steps through them in this order. */
+export type NameTags = "all" | "hover" | "off";
+export const NAME_TAGS: readonly { readonly id: NameTags; readonly name: string }[] = [
+  { id: "all", name: "All" },
+  { id: "hover", name: "On hover" },
+  { id: "off", name: "Off" },
+];
+
 /** Graphics quality. High (the default) turns every effect on; low draws the plainest board, for slow computers. */
 export type GraphicsQuality = "low" | "high";
 export const GRAPHICS_QUALITIES: readonly { readonly id: GraphicsQuality; readonly name: string }[] = [
@@ -97,6 +107,7 @@ export const MENU_STYLES: readonly { readonly id: MenuStyle; readonly name: stri
 const KEY = "aoh.display";
 const DEFAULTS: DisplaySettings = {
   figures: "models",
+  nameTags: "all",
   scheme: "faction",
   menu: "war-table",
   table: "tavern",
@@ -121,6 +132,7 @@ function load(): DisplaySettings {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<DisplaySettings>;
     return {
       figures: saved.figures === "tokens" ? "tokens" : "models",
+      nameTags: NAME_TAGS.some((n) => n.id === saved.nameTags) ? saved.nameTags! : DEFAULTS.nameTags,
       scheme: COLOR_SCHEMES.some((s) => s.id === saved.scheme) ? saved.scheme! : DEFAULTS.scheme,
       menu: MENU_STYLES.some((m) => m.id === saved.menu) ? saved.menu! : DEFAULTS.menu,
       table: TABLE_STYLES.some((t) => t.id === saved.table) ? saved.table! : DEFAULTS.table,
@@ -163,6 +175,12 @@ export function setDisplay(change: Partial<DisplaySettings>): void {
 /** Switches the board between figure models and tokens (the T key on the play screen). */
 export function toggleFigures(): void {
   setDisplay({ figures: settings.figures === "models" ? "tokens" : "models" });
+}
+
+/** Steps the name tags on: all, on hover, off, then all again (the N key on the play screen). */
+export function cycleNameTags(): void {
+  const at = NAME_TAGS.findIndex((n) => n.id === settings.nameTags);
+  setDisplay({ nameTags: NAME_TAGS[(at + 1) % NAME_TAGS.length]!.id });
 }
 
 /** Switches between the detailed and the classic look (the B key on the play screen). */

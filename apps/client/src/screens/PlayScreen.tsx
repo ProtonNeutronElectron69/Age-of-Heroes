@@ -24,6 +24,7 @@ import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
+import { MoveLines } from "../scene/MoveLines";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
@@ -36,7 +37,7 @@ import { closeOnline } from "../online";
 import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, type Session } from "../session";
 import { DisplayMenu } from "../ui/DisplayMenu";
-import { toggleFigures, toggleTiles, useDisplay } from "../settings";
+import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
 import { HelpButton } from "../ui/RulesGuide";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
@@ -92,6 +93,8 @@ export function PlayScreen({ session }: { session: Session }) {
   const center = useMemo(() => boardCenter(board), [board]);
 
   const [hoveredFigure, hoverFigure] = useDelayedHover();
+  /** The figure under the pointer now, for name tags shown on hover (the card waits for `hoveredFigure`). */
+  const [pointedFigure, setPointedFigure] = useState<string | null>(null);
   const [follow, setFollow] = useState<Follow | null>(null);
   const followFigure = (id: string | null | undefined) => {
     if (id) setFollow((f) => ({ id, key: (f?.key ?? 0) + 1 }));
@@ -200,7 +203,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const { specials, orders, modeKind, blast, options, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption } = moves;
 
   // Keys: R turns a figure that has just moved (games with facing) or a big figure being placed, 1-4 pick a squad figure, E toggles eye view, C the unit card,
-  // T models or tokens, H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
+  // T models or tokens, N steps the name tags (all, on hover, off), H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e: KeyboardEvent) => {
     const t = e.target;
@@ -218,6 +221,8 @@ export function PlayScreen({ session }: { session: Session }) {
       toggleFigures();
     } else if (key === "b") {
       toggleTiles();
+    } else if (key === "n") {
+      cycleNameTags();
     } else if (key === "r" && active && turning()) {
       // Turn the chosen figure (or the last to move) an eighth (Shift+R the other way).
       if (busy) return;
@@ -364,6 +369,18 @@ export function PlayScreen({ session }: { session: Session }) {
 
   /** Is a spot on a terrain tile (not the battlements of a castle wall or a ladder's rung)? */
   const onTile = (at: Step) => !!board.surfaceAt(at.hex, at.elevation) && !board.castleCell(at.hex, at.elevation - 1);
+  // Where the chosen figure may move: an outline round the area (`MoveLines`), orange inside each spot that is dangerous to move to.
+  const reach = useMemo(() => {
+    const least = new Map<string, { step: Step; hazards: number }>();
+    for (const o of options.values()) {
+      const key = stepKey(o.to);
+      const was = least.get(key);
+      if (!was || o.hazards < was.hazards) least.set(key, { step: o.to, hazards: o.hazards });
+    }
+    const all = [...least.values()];
+    return { spots: all.map((r) => r.step), danger: all.filter((r) => r.hazards > 0).map((r) => r.step) };
+  }, [options]);
+  const movePath = useMemo(() => (hoverOption && moverAt ? { start: moverAt, steps: hoverOption.path } : null), [hoverOption, moverAt]);
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
     const seen = new Set<string>();
@@ -387,24 +404,13 @@ export function PlayScreen({ session }: { session: Session }) {
     const preview = hoverStep && deployBig ? deployAt(hoverStep) : undefined;
     if (preview) for (const s of preview.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
   }
-  const originHazards = new Map<string, number>();
-  for (const o of options.values()) {
-    const key = stepKey(o.to);
-    originHazards.set(key, Math.min(originHazards.get(key) ?? Infinity, o.hazards));
-  }
-  for (const o of options.values()) {
-    const key = stepKey(o.to);
-    if (!originHazards.has(key)) continue;
-    markers.push({ step: o.to, color: originHazards.get(key)! > 0 ? "#ff9800" : "#4caf50", opacity: 0.45, ring: true });
-    // Battlements and ladder rungs are not tiles: their markers take the click.
-    if (!onTile(o.to)) {
-      markers.push({ step: o.to, color: "#4caf50", opacity: 0.12, onClick: () => onSurfaceClick(o.to) });
-    }
-    originHazards.delete(key);
+  // Battlements and ladder rungs are not tiles: their markers take the click.
+  for (const s of reach.spots) {
+    if (!onTile(s)) markers.push({ step: s, color: "#4caf50", opacity: 0.12, onClick: () => onSurfaceClick(s) });
   }
   if (hoverOption) {
-    for (const s of hoverOption.path) markers.push({ step: s, color: "#ffeb3b", opacity: 0.7 });
     if (moveBig) for (const s of hoverOption.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
+    else markers.push({ step: hoverOption.to, color: "#ffeb3b", opacity: 0.35 });
   }
   const sendAttack = (targetId: string, aim?: Step) => {
     if (!active || !selected) return;
@@ -653,6 +659,7 @@ export function PlayScreen({ session }: { session: Session }) {
           dragging={!!drag && !drag.dropped}
           onInspect={setHexTip}
         >
+          {reach.spots.length > 0 && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
@@ -682,7 +689,10 @@ export function PlayScreen({ session }: { session: Session }) {
           <Figures
             figures={figures}
             onClick={onFigureClick}
-            onHover={hoverFigure}
+            onHover={(id) => {
+              setPointedFigure(id);
+              hoverFigure(id);
+            }}
             labels={labelLayer}
             motions={motions}
             jump={jump}
@@ -703,7 +713,7 @@ export function PlayScreen({ session }: { session: Session }) {
         />
         <TestHook offset={center} />
       </Canvas>
-      <FigureLabels figures={figures} layer={labelLayer} />
+      <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
       {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} />}
