@@ -484,6 +484,9 @@
 .summary-sheet .summary-units th button {
   all: unset;
   display: block;
+  /* A block button is only as wide as its text: fill the cell, so a heading lines up with its column. */
+  box-sizing: border-box;
+  width: 100%;
   padding: 7px 8px;
   cursor: pointer;
   font: 700 12px var(--ledger-title);
@@ -501,6 +504,19 @@
 
 .summary-units th[aria-sort="ascending"] button::after {
   content: " \25B4";
+}
+
+/* In a column of numbers the arrow goes before the heading, so the heading's text stays flush with the numbers. */
+.summary-units th.n[aria-sort] button::after {
+  content: none;
+}
+
+.summary-units th.n[aria-sort="descending"] button::before {
+  content: "\25BE  ";
+}
+
+.summary-units th.n[aria-sort="ascending"] button::before {
+  content: "\25B4  ";
 }
 
 .summary-units th.n button,
