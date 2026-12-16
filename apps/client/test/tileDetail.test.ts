@@ -3,6 +3,7 @@ import { HEX_SIZE, LEVEL_HEIGHT, hexToWorld, type Cell } from "@aoh/rules";
 import { MAPS, buildBoard } from "@aoh/content";
 import { HEX_GAP } from "../src/scene/scale";
 import { DECAL_LIMITS, SHADE_RANGE, cellNoise, tileDecals, tileShade } from "../src/scene/tileDetail";
+import { GLOW_CHANNEL, GLOW_LUMINANCE, glowing } from "../src/scene/glow";
 
 const cell = (q: number, r: number, terrain: string, layer = 0): Cell => ({ hex: { q, r }, layer, terrain, pieceId: `p${q},${r},${layer}` });
 
@@ -41,7 +42,7 @@ describe("tile decorations", () => {
     expect(tileDecals(patch("sand")).tufts).toEqual([]);
     for (const t of ["water", "lava"]) {
       const d = tileDecals(patch(t));
-      expect(d.tufts.length + d.pebbles.length + d.wear.length).toBe(0);
+      expect(d.tufts.length + d.pebbles.length).toBe(0);
     }
   });
 
@@ -68,20 +69,45 @@ describe("tile decorations", () => {
 
   it("only decorate the top tile of a stack, and leave scenery and castle cells bare", () => {
     const stack = [cell(0, 0, "grass", 0), cell(0, 0, "grass", 1), cell(0, 0, "grass", 2)];
-    for (const x of [...tileDecals(stack).tufts, ...tileDecals(stack).wear]) expect(x.y).toBeCloseTo(3 * LEVEL_HEIGHT);
+    for (const x of [...tileDecals(stack).tufts, ...tileDecals(stack).pebbles]) expect(x.y).toBeCloseTo(3 * LEVEL_HEIGHT);
     const field = patch("grass");
     expect(tileDecals(field, new Set(field.map((c) => `${c.hex.q},${c.hex.r}`))).tufts).toEqual([]);
     const castle = field.map((c) => ({ ...c, scenery: "wall" }));
-    expect(tileDecals(castle).wear).toEqual([]);
+    expect(tileDecals(castle).tufts).toEqual([]);
   });
 
   it("stay within 20,000 triangles on every premade map", () => {
     for (const map of MAPS) {
       const { board } = buildBoard(map);
       const d = tileDecals(board.cells());
-      expect(d.tufts.length + d.pebbles.length + d.wear.length).toBeGreaterThan(0);
-      // Triangles: 5 a tuft, 8 a pebble, 6 a worn edge. Keep the board's extra triangles under 20,000.
-      expect(d.tufts.length * 5 + d.pebbles.length * 8 + d.wear.length * 6).toBeLessThan(20000);
+      expect(d.tufts.length + d.pebbles.length).toBeGreaterThan(0);
+      // Triangles: 5 a tuft, 8 a pebble. Keep the board's extra triangles under 20,000.
+      expect(d.tufts.length * 5 + d.pebbles.length * 8).toBeLessThan(20000);
     }
   });
 });
+
+describe("glowing markers", () => {
+  const luminance = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+  it("stay as they are while the board does not bloom", () => {
+    expect(glowing("#ffd54a", false).getHex()).toBe(0xffd54a);
+  });
+
+  it("light colours reach just over the bloom's threshold, a faint glow, and no further", () => {
+    for (const color of ["#ffd54a", "#9eff61", "#ffeb3b"]) {
+      const c = glowing(color, true);
+      // Over the bloom's threshold (1.05), but no brighter than the target or the cap.
+      expect(luminance(c)).toBeGreaterThan(1.05);
+      expect(luminance(c)).toBeLessThanOrEqual(GLOW_LUMINANCE + 1e-9);
+      expect(Math.max(c.r, c.g, c.b)).toBeLessThanOrEqual(GLOW_CHANNEL + 1e-9);
+    }
+  });
+
+  it("a deep red is capped below the threshold, so it does not flare", () => {
+    const c = glowing("#ff3b30", true);
+    expect(Math.max(c.r, c.g, c.b)).toBeCloseTo(GLOW_CHANNEL, 5);
+    expect(luminance(c)).toBeLessThan(1);
+  });
+});
+
