@@ -1,6 +1,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { Color, DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget, type ColorRepresentation } from "three";
+import { DepthTexture, HalfFloatType, Vector2, WebGLRenderTarget } from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
@@ -12,8 +12,9 @@ import { useDisplay, useGraphics } from "../settings";
  * The board's post-processing at High in the detailed look: ambient occlusion, soft shadows where
  * figures, scenery and raised tiles meet the ground; and bloom, a gentle glow round the brightest
  * things. Only what is brighter than white glows: lava's cracks, and the markers that ask for it
- * with `useGlow` (selection rings and arrow, glyph runes, the move outline). Low and the classic
- * look draw straight to the screen as before.
+ * with `useGlow`: the selection arrow and glyph runes, and faintly (`glowing` in `glow.ts`) the
+ * chosen figure's ring and the move outline. Low and the classic look draw straight to the screen
+ * as before.
  */
 export function usePostEffects(): boolean {
   const high = useGraphics() === "high";
@@ -21,17 +22,9 @@ export function usePostEffects(): boolean {
   return high && detailed;
 }
 
-/** How much brighter than white a glowing marker is drawn while bloom is on: what is over 1 glows. */
-export const GLOW = 2.2;
-
-/** The factor for a glowing marker's colour: `GLOW` while the board blooms, else 1 (drawn as before). */
-export function useGlow(): number {
-  return usePostEffects() ? GLOW : 1;
-}
-
-/** A colour made `glow` times brighter (in linear light), for a marker that should bloom. */
-export function glowing(color: ColorRepresentation, glow: number): Color {
-  return new Color(color).multiplyScalar(glow);
+/** True while the board blooms (High, detailed look): the markers that should glow are drawn brighter then. */
+export function useGlow(): boolean {
+  return usePostEffects();
 }
 
 /** Bloom: how strong, how wide and from how bright (linear light; white is 1). */

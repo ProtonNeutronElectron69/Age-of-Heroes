@@ -7,7 +7,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { BASE_COLOR, BASE_RADIUS, UNIT_MODELS, baseFrame, baseGeometry, bakedGeometry, figureColors, seedOf, unitModel, withGround, type BakedFigure, type FigureModel, type PaintContext } from "../models";
 import { useReducedMotion } from "../motion";
 import { useDisplay, useGraphics, type NameTags } from "../settings";
-import { glowing, useGlow } from "./PostEffects";
+import { glowing } from "./glow";
+import { useGlow } from "./PostEffects";
 import { useBoardActivity } from "./activity";
 import { REACTION_SECONDS, reactionPose, type ReactionKind } from "./reactions";
 import { useWake } from "./wake";
@@ -133,13 +134,13 @@ const RING: Record<FigureView["status"], string | null> = {
 };
 
 /**
- * The colour to paint a figure's ring with: the chosen figure's and a target's are drawn brighter
- * than white while the board blooms (`useGlow`), so they glow; a ready ring stays plain.
+ * The colour to paint a figure's ring with: the chosen figure's and a target's are drawn just bright
+ * enough to glow faintly while the board blooms (`glowing`); a ready ring stays plain.
  */
 function useRingPaint(status: FigureView["status"]): Color | string | null {
   const glow = useGlow();
   const color = RING[status];
-  return useMemo(() => (color && glow > 1 && (status === "selected" || status === "target") ? glowing(color, glow) : color), [color, glow, status]);
+  return useMemo(() => (color && glow && (status === "selected" || status === "target") ? glowing(color, true) : color), [color, glow, status]);
 }
 
 /** Gap between the top of a token and the tip of its selection arrow, leaving room for the name tag. */
@@ -177,7 +178,7 @@ function useRingPulse(status: FigureView["status"]): (time: number) => number | 
 function SelectionArrow({ top }: { top: number }) {
   const arrow = useRef<Group>(null);
   // Brighter while the board blooms, so the arrow glows.
-  const shine = useGlow() > 1 ? 4 : 1;
+  const shine = useGlow() ? 4 : 1;
   const { running, next } = useLoop(true);
   useFrame(({ clock }) => {
     if (!arrow.current) return;

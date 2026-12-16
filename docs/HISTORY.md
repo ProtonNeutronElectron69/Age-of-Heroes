@@ -576,3 +576,9 @@ The owner went through the graphics ideas on the roadmap one by one in a form. T
 - [x] `graphics` checks the soft outlines within the budget, and waits up to a minute for a move to play out at High (CI draws a frame or two a second there in software); the router sends the new drawing files to the graphics test
 - [x] Nothing in the rules changed, so every save replays as before
 
+### Glow and tile detail, adjusted (done, #128)
+The owner found the bloom on the figure's ring and the move outline far too strong, blinding, though fine elsewhere, and did not like the worn tile edges.
+- [x] The glow: #127 drew a glowing marker's colour 2.2 times brighter. A light colour (the lime move outline, the gold ring) then went far over the bloom's threshold, and the bloom passes a colour's whole brightness once it is over. Now `glowing` (`scene/glow.ts`, pure, with tests) brightens a marker only until its luminance is just over the threshold, with each channel capped, so the chosen figure's ring and the move outline and path glow faintly, and a deep red (a target ring) stays under the threshold and does not glow. The selection arrow, glyph runes and lava keep their glow
+- [x] The worn edges along the tiles' tops are gone; tufts and pebbles stay (two draw calls now)
+- [x] Nothing in the rules changed, so every save replays as before
+

@@ -11,7 +11,7 @@ import { useWake } from "./wake";
 /** A face-down glyph tile: a thin hex with a rune on top. */
 function GlyphTile() {
   // The rune shines while the board blooms (`useGlow`).
-  const shine = useGlow() > 1 ? 0.9 : 0;
+  const shine = useGlow() ? 0.9 : 0;
   return (
     <>
       <mesh position={[0, 0.05, 0]} raycast={() => null}>

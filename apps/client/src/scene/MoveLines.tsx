@@ -6,6 +6,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { pathLine, reachOutline, type Segments } from "./moveRange";
+import { glowing } from "./glow";
 import { useGlow } from "./PostEffects";
 
 /** The lines' widths, in world units (a hex is about 2 across). */
@@ -15,7 +16,7 @@ const PATH_WIDTH = 0.13;
 /** One set of wide coloured lines, in a single draw call, made again when its points change. */
 function Lines({ segments, width }: { segments: Segments; width: number }) {
   const invalidate = useThree((s) => s.invalidate);
-  // Brighter than white while the board blooms, so the lines glow.
+  // Just bright enough to glow faintly while the board blooms.
   const glow = useGlow();
   const line = useMemo(() => {
     if (segments.positions.length === 0) return null;
@@ -25,7 +26,7 @@ function Lines({ segments, width }: { segments: Segments; width: number }) {
     const c = new Color();
     const linear = segments.colors.slice();
     for (let i = 0; i < linear.length; i += 3) {
-      c.setRGB(linear[i]!, linear[i + 1]!, linear[i + 2]!, SRGBColorSpace).multiplyScalar(glow);
+      c.copy(glowing(c.setRGB(linear[i]!, linear[i + 1]!, linear[i + 2]!, SRGBColorSpace), glow));
       linear[i] = c.r;
       linear[i + 1] = c.g;
       linear[i + 2] = c.b;
