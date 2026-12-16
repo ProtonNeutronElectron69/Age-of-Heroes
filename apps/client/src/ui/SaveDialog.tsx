@@ -55,13 +55,13 @@ export function SaveDialog({
   return (
     <div className="overlay page-overlay" role="dialog" aria-modal="true" aria-label="Save game">
       <form
-        className="panel save-dialog"
+        className="panel sheet save-dialog"
         onSubmit={(e) => {
           e.preventDefault();
           void keep();
         }}
       >
-        <h2>Save game</h2>
+        <h2 className="sheet-title">Save game</h2>
         <label className="field">
           <span>Name</span>
           <input
@@ -104,7 +104,7 @@ export function SaveDialog({
 export function Notice({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <div className="toast notice" role="status">
+    <div className="toast notice sheet" role="status">
       {text}
     </div>
   );

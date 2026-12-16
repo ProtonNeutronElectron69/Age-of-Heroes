@@ -8,6 +8,8 @@ import type { Turn } from "./useTurn";
 
 interface BoardInputs {
   readonly state: GameState;
+  /** The game as the screen shows it: before the last command while its show plays, for the figures' Life. */
+  readonly shown: GameState;
   readonly ctx: RulesContext;
   readonly names: Names;
   readonly turn: Turn;
@@ -25,10 +27,12 @@ interface BoardInputs {
  * chosen or spent, targets ringed), the figures destroyed a moment ago where they fell, and the
  * figures being placed by deployment or a resurrection.
  */
-export function boardFigures({ state, ctx, names, turn, selected, targets, hidden, ghosts, deployment, resurrection }: BoardInputs): FigureView[] {
+export function boardFigures({ state, shown, ctx, names, turn, selected, targets, hidden, ghosts, deployment, resurrection }: BoardInputs): FigureView[] {
   const { active, mayAct, turner } = turn;
   const figures: FigureView[] = [];
   const shaped = hasHitZones(state);
+  /** A figure's wounds as shown: an attack still being shown has not dealt its wounds yet. */
+  const woundsShown = (id: string, now: number) => (shown === state ? now : (findFigure(shown, id)?.figure.wounds ?? now));
   for (const unit of state.units) {
     const card = ctx.cards.get(unit.cardId)!;
     const color = names.playerColor(unit.owner);
@@ -57,7 +61,7 @@ export function boardFigures({ state, ctx, names, turn, selected, targets, hidde
         hero: card.figureCount === 1,
         status,
         ...(status === "selected" ? { arrow: true } : {}),
-        ...(life > 1 ? { lifeLeft: life - f.wounds } : {}),
+        ...(life > 1 ? { lifeLeft: life - woundsShown(f.id, f.wounds) } : {}),
         ...(state.config.facing && f.facing !== undefined ? { facing: f.facing } : {}),
         ...(f.id === turner ? { cone: true } : {}),
         ...(shaped ? { hitShape: hitShapeOf(unit, f, card, ctx) } : {}),
@@ -82,7 +86,7 @@ export function boardFigures({ state, ctx, names, turn, selected, targets, hidde
       label: names.tokenLabel(g.id),
       hero: card.figureCount === 1,
       status: "idle",
-      ...(statsOf(card).life > 1 ? { lifeLeft: 0 } : {}),
+      ...(statsOf(card).life > 1 ? { lifeLeft: shown === state ? 0 : Math.max(0, statsOf(card).life - woundsShown(g.id, statsOf(card).life)) } : {}),
       ...(state.config.facing && hit.figure.facing !== undefined ? { facing: hit.figure.facing } : {}),
     });
   }

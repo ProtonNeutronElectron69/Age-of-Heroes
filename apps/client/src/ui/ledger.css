@@ -1,7 +1,8 @@
 /*
  * The play screen's ledger look (ui/Ledger.tsx): parchment sheets pinned to the gaming table, brass
  * buttons, a wooden round track and wooden buttons in the corner. Scoped to the play screen; the
- * editor and the draft keep the plain dark panels.
+ * draft has its own in the same colours (screens/draft.css), the dialogs share ui/sheet.css, and
+ * the editor and the lobby keep the plain dark panels.
  */
 
 .screen.play {

@@ -4,14 +4,45 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 941 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #124 (a cleanup of the docs).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 941 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #125 (UI polish: results kept back during shows, automatic initiative on one device, themed scrollbars and dialogs, and a new draft screen).
 
 ## Next
 
-Nothing is planned. New work starts when the owner asks.
+The roadmap comes from a review of the game in December 2026 (#125), which played a full game and looked at every screen. The owner asked for every idea from it to be kept here. #125 did the first five: results kept back during shows, automatic initiative on one device, themed scrollbars, themed dialogs and a new draft screen (see Done lately). The owner picks what comes next.
+
+**Fixes**
+- **Battle summary table.** In the units table the numbers are right-aligned under left-aligned headings, so each number looks as if it belongs to the next column. Align each column's heading with its numbers.
+
+**Screens still in the old dark look.** The menu, the play screen, the draft and the dialogs have their themes; these do not yet.
+- **The online lobby** and **the map editor's panels**: move them to the ledger look, as the draft and the dialogs were in #125.
+- **A small shared kit** (Button, Select, Dialog, Tabs, Chip) in the ledger look, so new screens start themed rather than each restyling the plain controls; then move the screens onto it one by one.
+- **The unit gallery's filters** still use the browser's drop-downs; the draft's parchment ones (`screens/draft.css`) would suit it.
+- **The Atlas menu:** its music and menu style bars are dark pills on the parchment; give them the parchment look.
+
+**Hot-seat flow**
+- **Tokens:** a "same as last round" choice and a quick auto-place on the token panel, as deployment has **Auto place**.
+- **Name tags:** with full armies the tags pile up into a block that hides the figures. Show them only on hover, for the acting unit and for wounded figures; or shrink them with distance and hide those that overlap.
+- **Board framing:** the turn sheet, the log and the unit card cover much of the board. Aim the camera at the space between the panels, and let the unit card fold to a small tab.
+- **Movement range:** an outline round the area a figure can reach, rather than lighting every hex, and a path drawn to the hovered hex.
+- **Terrain tooltip:** a middle click is hard to find and missing on many laptop trackpads; show the tooltip after a short hover as well.
+
+**Graphics** (all at High only; Low stays as quick as it is, within the draw call budgets)
+- **Tiles:** a little colour and brightness variation from hex to hex, with grass tufts, pebbles and worn edges as decals.
+- **Outlines:** thinner, softer tile outlines.
+- **Post-processing:** ambient occlusion so figures sit on the ground, a gentle bloom on lava, glyphs and selection rings, and a little colour grading.
+- **Depth of field:** a shallow tilt-shift blur at the edges, which suits a tabletop of miniatures.
+- **A board base:** a skirt or plinth under the board, so the hexes do not float on the table.
+- **Telling armies apart:** in a mirror match with faction colours both armies wore blue and only the thin base rings differed. A wider coloured rim or a small pennant in the player's colour would help.
+
+**Loading**
+- **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
+- **First impressions:** a favicon and a short loading splash (`index.html` has neither).
+
+**Bigger pieces**
+- **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose and a long press for a unit's card, checked on a real tablet.
 
 On hold:
-- **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
+- **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words). The review found the computer opponent the largest gap in playability: there is no way to play alone. As the engine is a pure reducer (`applyCommand`), an opponent that tries each move and attack, scores the results and picks the best could run in a web worker.
 
 Considered and closed:
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
@@ -27,6 +58,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- UI polish (#125): a review of the game filled the roadmap above; an attack's or initiative's result is kept back (log, Life, scores, cards) until its show ends; on one device the initiative dice throw by themselves and the show closes by itself; thin brass scrollbars; every dialog in a parchment sheet and a confirm dialog of the game's own in place of the browser's; the draft redesigned as a war room with a card preview, army points bars and **Random pick**.
 - A cleanup (#124): the docs checked against the code and brought up to date, ARCHITECTURE.md's client section given headings, and this list kept to the recent changes.
 - The play screen split into hooks (#123): `PlayScreen.tsx` went from about 2,100 lines to about 1,100, its sections now hooks in `screens/play/`; organisation only, nothing plays differently.
 - The workshop (#122): at High, the play mat is a stitched cloth mat on a butcher-block workbench with a steel frame and a shelf, with hobby decorations where they fit (the rulebook always), in a workshop of pegboard tools, shelving and a second bench, lit by two shop lights above the camera's furthest view.

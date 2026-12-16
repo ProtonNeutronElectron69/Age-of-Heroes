@@ -15,6 +15,7 @@ import { RANDOM_MAP_ID, regenerateRandomMap } from "./randomMap";
 import { useMusicScene } from "./music";
 import { useSession } from "./session";
 import { useEventSounds } from "./sfx";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { HelpButton, RulesGuide } from "./ui/RulesGuide";
 
 type View =
@@ -44,6 +45,7 @@ export function App() {
     <>
       {screen()}
       <RulesGuide />
+      <ConfirmDialog />
     </>
   );
 

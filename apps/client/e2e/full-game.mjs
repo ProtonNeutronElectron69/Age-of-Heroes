@@ -239,26 +239,36 @@ async function setDiceRolls(value) {
   await page.getByRole("button", { name: "Display" }).click();
 }
 
-/** The initiative d20s. The first time, each player rolls their own and the values must match the log. */
+/**
+ * The initiative d20s. On one device nobody clicks to roll: the dice are thrown by themselves. The first
+ * time, the log must keep the result back while the dice roll, show the values the dice landed on once
+ * the show is over, and the show must close by itself. Later shows are skipped and closed.
+ */
 async function handleInitiative() {
   const dialog = page.getByRole("dialog", { name: "Initiative" });
   if (!(await dialog.count())) return false;
   if (!initiativeChecked) {
-    const buttons = dialog.getByRole("button", { name: /^Roll for / });
-    const n = await buttons.count();
-    if (n < 2) fail(`Each hot-seat player should roll their own d20, but only ${n} could`);
-    while (await buttons.count()) await buttons.first().click();
+    const buttons = await dialog.getByRole("button", { name: /^Roll for / }).count();
+    if (buttons > 0) fail(`On one device the initiative dice should throw by themselves, but ${buttons} wait for a click`);
+    const logged = () => page.locator(".log-lines li").filter({ hasText: "Initiative:" }).count();
+    const before = await logged();
     await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 15000 });
     const values = await dialog.locator(".initiative-value").allInnerTexts();
+    if ((await logged()) !== before) fail("The log gave the initiative result away before the show ended");
+    await shot("4b-initiative");
+    // The result stays up a moment, then the show closes by itself.
+    await dialog.waitFor({ state: "detached", timeout: 15000 });
     const log = (await page.locator(".log-lines li").filter({ hasText: "Initiative:" }).last().innerText()).trim();
     for (const v of values) if (!log.includes(v.trim())) fail(`The d20 showed ${v}, but the log says "${log}"`);
-    await shot("4b-initiative");
     initiativeChecked = true;
-  } else if (await dialog.getByRole("button", { name: "Skip" }).count()) {
-    await dialog.getByRole("button", { name: "Skip" }).click();
+    return true;
   }
-  await dialog.getByRole("button", { name: "Continue" }).click();
-  await dialog.waitFor({ state: "detached" });
+  if (await dialog.getByRole("button", { name: "Skip" }).count()) {
+    await dialog.getByRole("button", { name: "Skip" }).click().catch(() => {});
+  }
+  // The show may close by itself before the click lands.
+  await dialog.getByRole("button", { name: "Continue" }).click({ timeout: 5000 }).catch(() => {});
+  await dialog.waitFor({ state: "detached", timeout: 15000 });
   return true;
 }
 
@@ -269,6 +279,9 @@ let tokensChecked = false;
 let introSkipped = false;
 let woundsChecked = false;
 let woundsBefore = null;
+/** The log's last line before the attack being made: the log keeps the attack's line back until its show ends. */
+let lastLogLineBefore = null;
+const lastLogLine = async () => (await page.locator(".log-lines li").last().innerText({ timeout: 2000 }).catch(() => "")).trim();
 
 /**
  * The attack intro: the board shows who attacks whom for two seconds before any dice. The first one
@@ -286,6 +299,8 @@ async function handleAttackIntro() {
     // Read the intro first: it lasts two seconds, and in software rendering waiting on the music
     // could outlast it.
     woundsBefore = await page.evaluate(() => window.__aoh.woundsShown());
+    // Nothing gives the result away while the attack is shown: the log keeps its line back.
+    if (lastLogLineBefore !== null && (await lastLogLine()) !== lastLogLineBefore) fail("The log gave the attack's result away during its intro");
     const kind = await intro.getAttribute("data-kind");
     const title = await intro.locator(".fight-title").innerText();
     await shot("6a-attack-intro");
@@ -691,6 +706,7 @@ try {
       }
       if (spots.length) {
         const shownBefore = await page.evaluate(() => window.__aoh.woundsShown());
+        lastLogLineBefore = await lastLogLine();
         let opened = false;
         for (const p of spots) {
           await page.mouse.click(p.x, p.y);

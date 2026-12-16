@@ -181,6 +181,12 @@ try {
     fail(`Exported file looks wrong: ${exported.name}, ${exported.pieces.length} pieces`);
   }
   await page.getByRole("button", { name: "New", exact: true }).click();
+  // The map has changes that are not saved, so the game's own confirm dialog asks first.
+  const discard = page.getByRole("alertdialog");
+  if (await discard.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+    await discard.getByRole("button", { name: "Discard" }).click();
+    await discard.waitFor({ state: "detached" });
+  }
   if (!(await stats()).startsWith("0 pieces")) fail("New did not clear the map");
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),

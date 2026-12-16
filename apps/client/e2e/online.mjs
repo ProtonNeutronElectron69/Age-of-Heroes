@@ -192,14 +192,23 @@ async function tryAct(p) {
       if (await initiative.locator(".initiative-value[data-value]").count()) fail(`${p.label} saw an initiative result before rolling`);
       await shot(p, "4-initiative-waiting");
       await roll.click(QUICK);
+      // Both dice tumble once both players have rolled. The result stays up a moment and then the show
+      // closes by itself, so it is read as soon as the dice have landed rather than on a later step.
+      await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 30000 });
+      if ((await initiative.locator(".initiative-value[data-value]").count()) < 2) fail("The initiative show ended without both rolls");
+      initiativeChecked = true;
+      // Closing the dice also closes their 3D canvas as the first turn starts. The show may have
+      // closed by itself before the click lands.
+      const done = initiative.getByRole("button", { name: "Continue" });
+      await clickSceneChange(done).catch(() => {});
+      await initiative.waitFor({ state: "detached", timeout: 30000 });
       return "initiative";
     }
+    // A show already done closes by itself (or with Continue).
     const done = initiative.getByRole("button", { name: "Continue" });
     if (await done.count()) {
-      if ((await initiative.locator(".initiative-value[data-value]").count()) < 2) fail("The initiative show ended without both rolls");
-      // Closing the dice also closes their 3D canvas as the first turn starts.
-      await clickSceneChange(done);
-      initiativeChecked = true;
+      await clickSceneChange(done).catch(() => {});
+      await initiative.waitFor({ state: "detached", timeout: 30000 });
       return "initiative";
     }
     return null;
@@ -457,7 +466,9 @@ try {
 
   // Leaving concedes: with one player left, the game is over.
   phase("leaving");
-  await clickSceneChange(bob.page.getByRole("button", { name: "Leave game" }));
+  await bob.page.getByRole("button", { name: "Leave game" }).click();
+  // The game's own confirm dialog asks first; its button ends the game for Bob.
+  await clickSceneChange(bob.page.getByRole("alertdialog").getByRole("button", { name: "Leave game" }));
   await bob.page.getByRole("radio", { name: "Online" }).waitFor();
   const over = alice.page.getByRole("dialog", { name: "Game over" });
   await over.waitFor();

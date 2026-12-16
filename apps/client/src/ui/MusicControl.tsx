@@ -59,7 +59,7 @@ function Credits({ onClose }: { onClose: () => void }) {
   // On the page itself: the menu's stage is scaled, which would shrink a panel drawn inside it.
   return createPortal(
     <div className="overlay page-overlay" role="dialog" aria-modal="true" aria-label="Credits" onClick={onClose}>
-      <section className="panel credits" onClick={(e) => e.stopPropagation()}>
+      <section className="panel sheet credits" onClick={(e) => e.stopPropagation()}>
         <h2>Music</h2>
         {MOODS.map((mood) => (
           <div key={mood}>

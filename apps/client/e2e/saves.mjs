@@ -34,6 +34,12 @@ const errors = [];
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
 page.on("dialog", (d) => d.accept());
+/** Answers the game's own confirm dialog (it replaced the browser's) with its confirm button. */
+const confirmIn = async (button) => {
+  const ask = page.getByRole("alertdialog");
+  await ask.getByRole("button", { name: button, exact: true }).click();
+  await ask.waitFor({ state: "detached" });
+};
 const shot = async (name) => shotsDir && page.screenshot({ path: `${shotsDir}/saves-${name}.png` });
 
 /** What identifies a moment in the game: the round bar and the whole log. */
@@ -118,6 +124,7 @@ try {
 
   // ---- Quit, then load from the list ---------------------------------------
   await page.getByRole("button", { name: "Quit game" }).click();
+  await confirmIn("Quit game");
   await page.getByRole("button", { name: "Saved games" }).click();
   const list = page.getByRole("list", { name: "Saved games" });
   await list.waitFor();
@@ -134,16 +141,19 @@ try {
 
   // ---- Quit, then open the downloaded file --------------------------------
   await page.getByRole("button", { name: "Quit game" }).click();
+  await confirmIn("Quit game");
   await page.getByRole("button", { name: "Saved games" }).click();
   await page.getByRole("button", { name: "Load a save file" }).waitFor();
   await page.getByLabel("Save file").setInputFiles(file);
   await expectSameGame(before, "Loading the save file");
 
   await page.getByRole("button", { name: "Quit game" }).click();
+  await confirmIn("Quit game");
 
   // ---- Delete --------------------------------------------------------------
   await page.getByRole("button", { name: "Saved games" }).click();
   await page.getByRole("button", { name: "Delete Test battle", exact: true }).click();
+  await confirmIn("Delete");
   if (await page.getByRole("list", { name: "Saved games" }).count()) fail("The save was not deleted");
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
