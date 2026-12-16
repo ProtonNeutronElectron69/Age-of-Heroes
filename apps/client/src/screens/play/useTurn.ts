@@ -22,7 +22,6 @@ interface SelectionInputs {
   readonly selected: string | null;
   readonly setSelected: (id: string | null) => void;
   readonly setEyeView: (on: boolean) => void;
-  readonly setShowCard: (on: boolean) => void;
   readonly followFigure: (id: string | null | undefined) => void;
   /** A squad's next figure to follow once the attack scene closes. */
   readonly pendingFollow: MutableRefObject<string | null>;
@@ -116,10 +115,10 @@ export type Turn = ReturnType<typeof useTurn>;
  */
 export function useTurnSelection(
   turn: Turn,
-  { session, state, selected, setSelected, setEyeView, setShowCard, followFigure, pendingFollow }: SelectionInputs,
+  { session, state, selected, setSelected, setEyeView, followFigure, pendingFollow }: SelectionInputs,
 ) {
   const { active, activeUnit, myTurn, turnKey, canAct, mayAct, canMoveOn, canAttack } = turn;
-  // A new turn brings the camera to the unit that acts and shows its card, on every player's turn.
+  // A new turn brings the camera to the unit that acts, on every player's turn. A folded unit card stays folded.
   useEffect(() => {
     if (!active || !activeUnit) return;
     const living = activeUnit.figures.filter((f) => !f.destroyed && f.position);
@@ -128,7 +127,6 @@ export function useTurnSelection(
     if (first && canAct(first)) setSelected(first);
     pendingFollow.current = null;
     followFigure(first);
-    setShowCard(true);
   }, [turnKey]);
   useEffect(() => {
     if (!active || !activeUnit) {

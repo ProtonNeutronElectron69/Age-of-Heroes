@@ -343,7 +343,7 @@ legend {
   width: clamp(270px, 28vw, 380px);
   align-items: stretch;
   /*
-   * The height left for unit cards once the column's own buttons are counted (Hide unit card
+   * The height left for unit cards once the column's own buttons are counted (Fold card
    * above; Display, Save game and Quit below; the gaps and edges). A card is about 1.03 times
    * as tall as it is wide, so the cards are sized from this and never push the buttons off screen.
    */
@@ -462,6 +462,11 @@ legend {
   border: 1px solid;
   white-space: nowrap;
   user-select: none;
+}
+
+/* Name tags hidden by the N key or the Display panel; the anchor keeps its place, so a tag shown on hover appears at once. */
+.figure-label.tag-off {
+  display: none;
 }
 
 .figure-label.spent {

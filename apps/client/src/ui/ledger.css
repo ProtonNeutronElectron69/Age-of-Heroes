@@ -469,6 +469,36 @@
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
 }
 
+/* The unit card folded away: a leather tab on the right edge with the unit's seal and name. */
+.screen.play .hud-right .card-tab {
+  pointer-events: auto;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  margin-right: -16px;
+  padding: 6px 14px 6px 10px;
+  background: linear-gradient(#7a3b1f, #552611);
+  color: #f6e7c8;
+  font: 700 12px/1.2 var(--ledger-title);
+  letter-spacing: 0.06em;
+  box-shadow: -2px 3px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.screen.play .hud-right .card-tab:hover {
+  background: linear-gradient(#8c4625, #642e15);
+}
+
+.screen.play .hud-right .card-tab .card-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .screen.play .hud-corner {
   position: relative;
   margin-top: auto;

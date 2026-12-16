@@ -24,6 +24,7 @@ import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
+import { MoveLines } from "../scene/MoveLines";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
@@ -36,14 +37,14 @@ import { closeOnline } from "../online";
 import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, type Session } from "../session";
 import { DisplayMenu } from "../ui/DisplayMenu";
-import { toggleFigures, toggleTiles, useDisplay } from "../settings";
+import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
 import { HelpButton } from "../ui/RulesGuide";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
 import { OnlineBar } from "../ui/OnlineBar";
 import { BattleSummary } from "../ui/BattleSummary";
 import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel, TurnClock } from "../ui/panels";
-import { Drawer, Hint, Pills, Ribbon } from "../ui/Ledger";
+import { Drawer, FactionSeal, Hint, Pills, Ribbon } from "../ui/Ledger";
 import { AttackShow, InitiativeShow } from "../ui/RollShow";
 import { UnitCardView } from "../ui/UnitCardView";
 import { GlyphPanel } from "../ui/GlyphPanel";
@@ -65,6 +66,7 @@ import { useResurrection, type Resurrect } from "./play/useResurrection";
 import { useTokens } from "./play/useTokens";
 import { useTurn, useTurnSelection } from "./play/useTurn";
 import { useTurnSheet } from "./play/useTurnSheet";
+import { useViewInset } from "./play/useViewInset";
 import { useWounds } from "./play/useWounds";
 
 /**
@@ -92,6 +94,8 @@ export function PlayScreen({ session }: { session: Session }) {
   const center = useMemo(() => boardCenter(board), [board]);
 
   const [hoveredFigure, hoverFigure] = useDelayedHover();
+  /** The figure under the pointer now, for name tags shown on hover (the card waits for `hoveredFigure`). */
+  const [pointedFigure, setPointedFigure] = useState<string | null>(null);
   const [follow, setFollow] = useState<Follow | null>(null);
   const followFigure = (id: string | null | undefined) => {
     if (id) setFollow((f) => ({ id, key: (f?.key ?? 0) + 1 }));
@@ -124,7 +128,7 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The after-game summary is open over the game over panel; Back returns to the panel. */
   const [showSummary, setShowSummary] = useState(false);
   const backFromSummary = useCallback(() => setShowSummary(false), []);
-  /** Keep the selected figure's unit card on screen (a viewer preference, kept in the browser). */
+  /** The selected figure's unit card is open, or folded to a tab (a viewer preference, kept in the browser and across turns). */
   const [showCard, setShowCard] = useState(() => readFlag(CARD_KEY, true));
   const toggleCard = () =>
     setShowCard((v) => {
@@ -132,6 +136,9 @@ export function PlayScreen({ session }: { session: Session }) {
       return !v;
     });
   const labelLayer = useRef<HTMLDivElement>(null);
+  /** The side columns, measured so the board's picture centres between them. */
+  const leftColumn = useRef<HTMLElement>(null);
+  const rightColumn = useRef<HTMLElement>(null);
   const display = useDisplay();
   /** The figure the pointer is dragging to a new hex; `dropped` once it has been let go there. */
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -155,7 +162,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const { active, activeUnit, activeCard, myTurn, turning, turner, canAct, turnKey, undosLeft, canUndo, undoMove } = turn;
   const resurrection = useResurrection(state, ctx, turn, rotation, resurrect, setResurrect);
   const { resurrectUnit, resurrecting, resurrectFigures, resurrectCard, resurrectBig, resurrectOptions, resurrectAt, setResurrectItems, autoResurrect, confirmResurrect } = resurrection;
-  useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, setShowCard, followFigure, pendingFollow });
+  useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, followFigure, pendingFollow });
 
   // ---- Effects at high graphics quality: particle bursts and the figures' reactions in a fight (`useFightEffects`) ----
   const effects = useFightEffects(display.battleEffects);
@@ -200,7 +207,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const { specials, orders, modeKind, blast, options, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption } = moves;
 
   // Keys: R turns a figure that has just moved (games with facing) or a big figure being placed, 1-4 pick a squad figure, E toggles eye view, C the unit card,
-  // T models or tokens, H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
+  // T models or tokens, N steps the name tags (all, on hover, off), H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e: KeyboardEvent) => {
     const t = e.target;
@@ -218,6 +225,8 @@ export function PlayScreen({ session }: { session: Session }) {
       toggleFigures();
     } else if (key === "b") {
       toggleTiles();
+    } else if (key === "n") {
+      cycleNameTags();
     } else if (key === "r" && active && turning()) {
       // Turn the chosen figure (or the last to move) an eighth (Shift+R the other way).
       if (busy) return;
@@ -364,6 +373,18 @@ export function PlayScreen({ session }: { session: Session }) {
 
   /** Is a spot on a terrain tile (not the battlements of a castle wall or a ladder's rung)? */
   const onTile = (at: Step) => !!board.surfaceAt(at.hex, at.elevation) && !board.castleCell(at.hex, at.elevation - 1);
+  // Where the chosen figure may move: an outline round the area (`MoveLines`), orange inside each spot that is dangerous to move to.
+  const reach = useMemo(() => {
+    const least = new Map<string, { step: Step; hazards: number }>();
+    for (const o of options.values()) {
+      const key = stepKey(o.to);
+      const was = least.get(key);
+      if (!was || o.hazards < was.hazards) least.set(key, { step: o.to, hazards: o.hazards });
+    }
+    const all = [...least.values()];
+    return { spots: all.map((r) => r.step), danger: all.filter((r) => r.hazards > 0).map((r) => r.step) };
+  }, [options]);
+  const movePath = useMemo(() => (hoverOption && moverAt ? { start: moverAt, steps: hoverOption.path } : null), [hoverOption, moverAt]);
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
     const seen = new Set<string>();
@@ -387,24 +408,13 @@ export function PlayScreen({ session }: { session: Session }) {
     const preview = hoverStep && deployBig ? deployAt(hoverStep) : undefined;
     if (preview) for (const s of preview.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
   }
-  const originHazards = new Map<string, number>();
-  for (const o of options.values()) {
-    const key = stepKey(o.to);
-    originHazards.set(key, Math.min(originHazards.get(key) ?? Infinity, o.hazards));
-  }
-  for (const o of options.values()) {
-    const key = stepKey(o.to);
-    if (!originHazards.has(key)) continue;
-    markers.push({ step: o.to, color: originHazards.get(key)! > 0 ? "#ff9800" : "#4caf50", opacity: 0.45, ring: true });
-    // Battlements and ladder rungs are not tiles: their markers take the click.
-    if (!onTile(o.to)) {
-      markers.push({ step: o.to, color: "#4caf50", opacity: 0.12, onClick: () => onSurfaceClick(o.to) });
-    }
-    originHazards.delete(key);
+  // Battlements and ladder rungs are not tiles: their markers take the click.
+  for (const s of reach.spots) {
+    if (!onTile(s)) markers.push({ step: s, color: "#4caf50", opacity: 0.12, onClick: () => onSurfaceClick(s) });
   }
   if (hoverOption) {
-    for (const s of hoverOption.path) markers.push({ step: s, color: "#ffeb3b", opacity: 0.7 });
     if (moveBig) for (const s of hoverOption.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
+    else markers.push({ step: hoverOption.to, color: "#ffeb3b", opacity: 0.35 });
   }
   const sendAttack = (targetId: string, aim?: Step) => {
     if (!active || !selected) return;
@@ -594,6 +604,9 @@ export function PlayScreen({ session }: { session: Session }) {
     activeUnit?.figures.find((f) => !f.destroyed && f.position)?.id ??
     null;
   const mainCard = showCard && ownFigure ? findFigure(state, ownFigure) : undefined;
+  /** The card behind the tab while it is folded. */
+  const ownUnit = !showCard && ownFigure ? findFigure(state, ownFigure)?.unit : undefined;
+  const ownCard = ownUnit ? ctx.cards.get(ownUnit.cardId) : undefined;
   const otherId = hoveredFigure ?? pinnedFigure;
   const otherFound = otherId ? findFigure(state, otherId) : undefined;
   const actingUnitId = deployUnit?.id ?? activeUnit?.id;
@@ -612,8 +625,10 @@ export function PlayScreen({ session }: { session: Session }) {
     );
   };
 
-  // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`) ----
+  // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`), ----
+  // ---- and centre the picture between the side columns (`useViewInset`) ----
   const focusRequest = useCameraFocus(follow, state, ctx, fallen, display);
+  const viewInset = useViewInset(leftColumn, rightColumn, showCard);
   const [hexTip, setHexTip] = useHexTip();
 
   // ---- What the fight effects need: where each figure stands ----
@@ -652,7 +667,9 @@ export function PlayScreen({ session }: { session: Session }) {
           backdrop={tableRoom(display.table)}
           dragging={!!drag && !drag.dropped}
           onInspect={setHexTip}
+          inset={viewInset}
         >
+          {reach.spots.length > 0 && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
@@ -682,7 +699,10 @@ export function PlayScreen({ session }: { session: Session }) {
           <Figures
             figures={figures}
             onClick={onFigureClick}
-            onHover={hoverFigure}
+            onHover={(id) => {
+              setPointedFigure(id);
+              hoverFigure(id);
+            }}
             labels={labelLayer}
             motions={motions}
             jump={jump}
@@ -703,13 +723,13 @@ export function PlayScreen({ session }: { session: Session }) {
         />
         <TestHook offset={center} />
       </Canvas>
-      <FigureLabels figures={figures} layer={labelLayer} />
+      <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
       {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} />}
       <OnlineBar session={session} />
 
-      <aside className="hud-left">
+      <aside className="hud-left" ref={leftColumn}>
         {deploying && deployUnit && deployCard && (
           <section className="panel ledger-sheet" aria-label="Deployment">
             <Ribbon
@@ -1021,10 +1041,17 @@ export function PlayScreen({ session }: { session: Session }) {
         />
       </aside>
 
-      <aside className={`hud-right${mainCard && otherCard ? " two-cards" : ""}`}>
-        {ownFigure && (
-          <button type="button" className="card-toggle" aria-pressed={showCard} onClick={toggleCard} title="Show or hide the selected unit's card (C)">
-            {showCard ? "Hide unit card" : "Show unit card"}
+      <aside className={`hud-right${mainCard && otherCard ? " two-cards" : ""}`} ref={rightColumn}>
+        {ownFigure && showCard && (
+          <button type="button" className="card-toggle" aria-pressed onClick={toggleCard} title="Fold the unit card to a tab (C)">
+            Fold card ▸
+          </button>
+        )}
+        {ownCard && !showCard && (
+          <button type="button" className="card-tab" onClick={toggleCard} aria-label={`Show unit card: ${ownCard.name}`} title="Show the unit card (C)">
+            <span aria-hidden="true">◂</span>
+            <FactionSeal faction={ownCard.faction} size={22} />
+            <span className="card-tab-name">{ownCard.name}</span>
           </button>
         )}
         {mainCard && <div className="unit-card-main">{cardView(mainCard)}</div>}

@@ -316,7 +316,7 @@ function Turn() {
       <Steps>
         <li>Click a figure of the active unit (1 to 4 pick a squad's figures).</li>
         <li>
-          <b>Green hexes</b> are where it can go; <b>orange</b> ones are risky (lava, ice, a fall or a passing strike). Hover one to see what it costs, then click it or drag the figure there.
+          A <b>green outline</b> rings where it can go; an <b>orange</b> outline inside a hex marks a risky move (lava, ice, a fall or a passing strike). Hover a hex to see the path and what it costs, then click it or drag the figure there.
         </li>
         <li>
           A <b>red ring</b> marks an enemy it can attack: click it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet.
