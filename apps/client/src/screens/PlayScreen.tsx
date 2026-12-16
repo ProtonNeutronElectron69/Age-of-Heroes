@@ -44,7 +44,7 @@ import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
 import { OnlineBar } from "../ui/OnlineBar";
 import { BattleSummary } from "../ui/BattleSummary";
 import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel, TurnClock } from "../ui/panels";
-import { Drawer, Hint, Pills, Ribbon } from "../ui/Ledger";
+import { Drawer, FactionSeal, Hint, Pills, Ribbon } from "../ui/Ledger";
 import { AttackShow, InitiativeShow } from "../ui/RollShow";
 import { UnitCardView } from "../ui/UnitCardView";
 import { GlyphPanel } from "../ui/GlyphPanel";
@@ -66,6 +66,7 @@ import { useResurrection, type Resurrect } from "./play/useResurrection";
 import { useTokens } from "./play/useTokens";
 import { useTurn, useTurnSelection } from "./play/useTurn";
 import { useTurnSheet } from "./play/useTurnSheet";
+import { useViewInset } from "./play/useViewInset";
 import { useWounds } from "./play/useWounds";
 
 /**
@@ -127,7 +128,7 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The after-game summary is open over the game over panel; Back returns to the panel. */
   const [showSummary, setShowSummary] = useState(false);
   const backFromSummary = useCallback(() => setShowSummary(false), []);
-  /** Keep the selected figure's unit card on screen (a viewer preference, kept in the browser). */
+  /** The selected figure's unit card is open, or folded to a tab (a viewer preference, kept in the browser and across turns). */
   const [showCard, setShowCard] = useState(() => readFlag(CARD_KEY, true));
   const toggleCard = () =>
     setShowCard((v) => {
@@ -135,6 +136,9 @@ export function PlayScreen({ session }: { session: Session }) {
       return !v;
     });
   const labelLayer = useRef<HTMLDivElement>(null);
+  /** The side columns, measured so the board's picture centres between them. */
+  const leftColumn = useRef<HTMLElement>(null);
+  const rightColumn = useRef<HTMLElement>(null);
   const display = useDisplay();
   /** The figure the pointer is dragging to a new hex; `dropped` once it has been let go there. */
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -158,7 +162,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const { active, activeUnit, activeCard, myTurn, turning, turner, canAct, turnKey, undosLeft, canUndo, undoMove } = turn;
   const resurrection = useResurrection(state, ctx, turn, rotation, resurrect, setResurrect);
   const { resurrectUnit, resurrecting, resurrectFigures, resurrectCard, resurrectBig, resurrectOptions, resurrectAt, setResurrectItems, autoResurrect, confirmResurrect } = resurrection;
-  useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, setShowCard, followFigure, pendingFollow });
+  useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, followFigure, pendingFollow });
 
   // ---- Effects at high graphics quality: particle bursts and the figures' reactions in a fight (`useFightEffects`) ----
   const effects = useFightEffects(display.battleEffects);
@@ -600,6 +604,9 @@ export function PlayScreen({ session }: { session: Session }) {
     activeUnit?.figures.find((f) => !f.destroyed && f.position)?.id ??
     null;
   const mainCard = showCard && ownFigure ? findFigure(state, ownFigure) : undefined;
+  /** The card behind the tab while it is folded. */
+  const ownUnit = !showCard && ownFigure ? findFigure(state, ownFigure)?.unit : undefined;
+  const ownCard = ownUnit ? ctx.cards.get(ownUnit.cardId) : undefined;
   const otherId = hoveredFigure ?? pinnedFigure;
   const otherFound = otherId ? findFigure(state, otherId) : undefined;
   const actingUnitId = deployUnit?.id ?? activeUnit?.id;
@@ -618,8 +625,10 @@ export function PlayScreen({ session }: { session: Session }) {
     );
   };
 
-  // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`) ----
+  // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`), ----
+  // ---- and centre the picture between the side columns (`useViewInset`) ----
   const focusRequest = useCameraFocus(follow, state, ctx, fallen, display);
+  const viewInset = useViewInset(leftColumn, rightColumn, showCard);
   const [hexTip, setHexTip] = useHexTip();
 
   // ---- What the fight effects need: where each figure stands ----
@@ -658,6 +667,7 @@ export function PlayScreen({ session }: { session: Session }) {
           backdrop={tableRoom(display.table)}
           dragging={!!drag && !drag.dropped}
           onInspect={setHexTip}
+          inset={viewInset}
         >
           {reach.spots.length > 0 && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
           <Pings pings={pings} center={center} />
@@ -719,7 +729,7 @@ export function PlayScreen({ session }: { session: Session }) {
       {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} />}
       <OnlineBar session={session} />
 
-      <aside className="hud-left">
+      <aside className="hud-left" ref={leftColumn}>
         {deploying && deployUnit && deployCard && (
           <section className="panel ledger-sheet" aria-label="Deployment">
             <Ribbon
@@ -1031,10 +1041,17 @@ export function PlayScreen({ session }: { session: Session }) {
         />
       </aside>
 
-      <aside className={`hud-right${mainCard && otherCard ? " two-cards" : ""}`}>
-        {ownFigure && (
-          <button type="button" className="card-toggle" aria-pressed={showCard} onClick={toggleCard} title="Show or hide the selected unit's card (C)">
-            {showCard ? "Hide unit card" : "Show unit card"}
+      <aside className={`hud-right${mainCard && otherCard ? " two-cards" : ""}`} ref={rightColumn}>
+        {ownFigure && showCard && (
+          <button type="button" className="card-toggle" aria-pressed onClick={toggleCard} title="Fold the unit card to a tab (C)">
+            Fold card ▸
+          </button>
+        )}
+        {ownCard && !showCard && (
+          <button type="button" className="card-tab" onClick={toggleCard} aria-label={`Show unit card: ${ownCard.name}`} title="Show the unit card (C)">
+            <span aria-hidden="true">◂</span>
+            <FactionSeal faction={ownCard.faction} size={22} />
+            <span className="card-tab-name">{ownCard.name}</span>
           </button>
         )}
         {mainCard && <div className="unit-card-main">{cardView(mainCard)}</div>}

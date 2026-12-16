@@ -4,18 +4,14 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 950 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #126 (hot-seat flow: name tags on the N key, and the move range as an outline with the path to the hovered hex).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 950 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #126 (hot-seat flow: name tags on the N key, the move range as an outline with the path to the hovered hex, and the board framed between the side columns with a unit card that folds to a tab).
 
 ## Next
 
-The roadmap comes from a review of the game in December 2026 (#125), which played a full game and looked at every screen. The owner asked for every idea from it to be kept here. #125 did the first five: results kept back during shows, automatic initiative on one device, themed scrollbars, themed dialogs and a new draft screen. #126 did the name tags and the move range (see Done lately). The owner picks what comes next.
+The roadmap comes from a review of the game in December 2026 (#125), which played a full game and looked at every screen. The owner asked for every idea from it to be kept here. #125 did the first five: results kept back during shows, automatic initiative on one device, themed scrollbars, themed dialogs and a new draft screen. #126 did the hot-seat flow: name tags, the move range and board framing (see Done lately). The owner picks what comes next.
 
 **Fixes**
 - **Battle summary table.** In the units table the numbers are right-aligned under left-aligned headings, so each number looks as if it belongs to the next column. Align each column's heading with its numbers.
-
-**Hot-seat flow**
-- **Tokens:** a quick auto-place on the token panel, as deployment has **Auto place**. (A "same as last round" choice was declined.)
-- **Board framing:** the left column (turn sheet and log, about 350 pixels) and the right column (unit cards, up to about 400) cover much of the board, but the camera frames the board and the acting figure as if the whole window were free, so the board's edges, and figures near them, sit under the panels. Frame within the open space between the columns instead (a view offset on the camera, so the picture's centre is the gap's centre and the fit uses the gap's width), and let the unit card fold to a small tab when it is not wanted.
 
 **Graphics** (all at High only; Low stays as quick as it is, within the draw call budgets)
 - **Tiles:** a little colour and brightness variation from hex to hex, with grass tufts, pebbles and worn edges as decals.
@@ -38,6 +34,7 @@ On hold:
 Considered and closed:
 - **Screens in the parchment look.** The roadmap from #125 proposed moving the online lobby, the map editor's panels, the unit gallery's filters and the Atlas menu's bars to the ledger look, with a shared kit of themed controls. The owner declined: they like the variety of looks between the menus and screens, and do not want everything in parchment.
 - **The terrain tooltip on hover.** The roadmap proposed showing the terrain tooltip after a short hover as well as on a middle click. The owner declined.
+- **Token shortcuts.** A "same as last round" choice and a quick auto-place on the token panel. The owner declined both.
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
 - **Further content drops** (units, factions and abilities). The owner decided against it.
 - **Team play.** Players on a side would share a goal, battle scoring would add up a team's points, and a teammate's figures would count as friends. The owner decided against it.
@@ -51,7 +48,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Hot-seat flow (#126): the N key (or **Name tags** under Display) shows every name tag, only the one under the pointer, or none; the hexes a figure may move to are ringed by one green outline instead of each lit, with an orange outline inside each risky hex and the path drawn to the hovered hex. The parchment-look items and the terrain tooltip on hover were closed at the owner's request.
+- Hot-seat flow (#126): the N key (or **Name tags** under Display) shows every name tag, only the one under the pointer, or none; the hexes a figure may move to are ringed by one green outline instead of each lit, with an orange outline inside each risky hex and the path drawn to the hovered hex; the board's picture is centred in the open space between the side columns and the first view fits the board across it; the unit card folds to a tab with the unit's seal and name (C), and stays folded across turns. The parchment-look items, the token shortcuts and the terrain tooltip on hover were closed at the owner's request.
 - UI polish (#125): a review of the game filled the roadmap above; an attack's or initiative's result is kept back (log, Life, scores, cards) until its show ends; on one device the initiative dice throw by themselves and the show closes by itself; thin brass scrollbars; every dialog in a parchment sheet and a confirm dialog of the game's own in place of the browser's; the draft redesigned as a war room with a card preview, army points bars and **Random pick**.
 - A cleanup (#124): the docs checked against the code and brought up to date, ARCHITECTURE.md's client section given headings, and this list kept to the recent changes.
 - The play screen split into hooks (#123): `PlayScreen.tsx` went from about 2,100 lines to about 1,100, its sections now hooks in `screens/play/`; organisation only, nothing plays differently.

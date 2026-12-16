@@ -463,7 +463,7 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["H", "Find the chosen figure"],
     ["Space", "End the turn"],
     ["U", "Undo the last move"],
-    ["C", "Show or hide the unit card"],
+    ["C", "Fold or open the unit card"],
     ["T", "Models or tokens"],
     ["N", "Name tags: all, on hover or off"],
     ["B", "Detailed or classic look"],

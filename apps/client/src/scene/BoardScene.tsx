@@ -91,7 +91,18 @@ interface Props {
   dragging?: boolean;
   /** A middle click (not a drag) on the board: the surface under the pointer, and where on screen the click was. */
   onInspect?: (hit: HexInspect) => void;
+  /**
+   * How far the side panels reach over the canvas, in pixels from its left and right edges. The
+   * picture is centred in the open space between them (`ViewInset`), and the first view pulls
+   * back if the board would not fit across that space.
+   */
+  inset?: ViewInsets;
   children?: ReactNode;
+}
+
+export interface ViewInsets {
+  readonly left: number;
+  readonly right: number;
 }
 
 /** A hex the player middle-clicked, for its terrain tooltip. */
@@ -451,6 +462,77 @@ function CameraFocus({ focus, center }: { focus: CameraFocusRequest; center: { x
     controls.update();
     if (last || (controls.target.distanceTo(g.target) < 0.02 && Math.abs(distance - wanted) < 0.02)) setGoal(null);
     else invalidate();
+  });
+  return null;
+}
+
+/** The open space between the side panels keeps at least this share of the canvas's width; wider panels shift the picture less. */
+const INSET_LEAST_GAP = 0.4;
+/** How quickly the picture slides when a panel opens or folds (the share of the way per second, as with the camera's glides). */
+const INSET_RATE = 10;
+
+/**
+ * Centres the picture in the open space between the side panels rather than in the whole canvas:
+ * the camera's projection is shifted sideways (`setViewOffset`), so what it looks at sits in the
+ * middle of that space. Clicks, labels and `project` all go through the same projection. When a
+ * panel opens or folds the picture slides across. On the first view it also pulls the camera back,
+ * if needed and within the zoom limit, so the whole board fits across the open space.
+ */
+function ViewInset({ inset, span }: { inset: ViewInsets; span: number }) {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update: () => void } | null;
+  const invalidate = useThree((s) => s.invalidate);
+  const reduced = useReducedMotion();
+  const shift = useRef<number | null>(null);
+  const fitted = useRef(false);
+  // A change of panels (or of the window) draws a frame, which starts the slide.
+  useEffect(() => invalidate(), [inset.left, inset.right, invalidate]);
+  useEffect(
+    () => () => {
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    },
+    [camera],
+  );
+  useFrame(({ size }, delta) => {
+    const width = size.width;
+    if (width <= 0 || size.height <= 0) return;
+    let left = Math.max(0, inset.left);
+    let right = Math.max(0, inset.right);
+    const covered = left + right;
+    const most = width * (1 - INSET_LEAST_GAP);
+    if (covered > most) {
+      left *= most / covered;
+      right *= most / covered;
+    }
+    // How far the gap's middle lies right of the canvas's middle.
+    const wanted = (left - right) / 2;
+    if (!fitted.current && controls) {
+      fitted.current = true;
+      const gap = width - left - right;
+      const halfAcross = Math.tan(((camera.fov ?? 45) * Math.PI) / 360) * (gap / size.height);
+      const offset = camera.position.clone().sub(controls.target);
+      const fit = Math.min((span * 0.55) / halfAcross, furthestCamera(span));
+      if (fit > offset.length()) {
+        camera.position.copy(controls.target).addScaledVector(offset.normalize(), fit);
+        controls.update();
+      }
+    }
+    const now = shift.current;
+    const next =
+      now === null || reduced || Math.abs(wanted - now) < 0.5 ? wanted : now + (wanted - now) * (1 - Math.exp(-INSET_RATE * Math.min(delta, 0.1)));
+    shift.current = next;
+    const view = camera.view;
+    const same =
+      Math.abs(next) < 0.01
+        ? !view?.enabled
+        : !!view?.enabled && view.fullWidth === width && view.fullHeight === size.height && Math.abs(view.offsetX + next) < 0.01;
+    if (!same) {
+      if (Math.abs(next) < 0.01) camera.clearViewOffset();
+      else camera.setViewOffset(width, size.height, -next, 0, width, size.height);
+      camera.updateProjectionMatrix();
+    }
+    if (next !== wanted) invalidate();
   });
   return null;
 }
@@ -1046,6 +1128,7 @@ export function BoardScene({
   backdrop = "#18202c",
   dragging = false,
   onInspect,
+  inset,
   children,
 }: Props) {
   const cells = useMemo(() => board.cells(), [board]);
@@ -1173,6 +1256,7 @@ export function BoardScene({
       {still ? null : eyeView ? <EyeCamera view={eyeView} center={center} /> : <KeyboardPan />}
       {!still && <DepthRange eye={!!eyeView} />}
       {focus && !eyeView && !still && <CameraFocus focus={focus} center={center} />}
+      {inset && !still && <ViewInset inset={inset} span={fitted.span} />}
       {onInspect && !still && <MiddleClickInspect board={board} onInspect={onInspect} />}
       {!still && <OrbitControls
         makeDefault
