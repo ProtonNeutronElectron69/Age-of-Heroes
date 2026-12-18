@@ -1,4 +1,5 @@
-// The client side of online play, through the real game server: the lobby, a
+// The client side of online play, through the real game server: the Online panel
+// (the server shown awake, its address under Advanced), the lobby and its invite link, a
 // spectator, coming back to your seat after a reload, a few turns on the board,
 // the server restarting mid-game (the host's browser brings the room back under its
 // code and everyone gets their seat again), host-only saving, leaving (which concedes), and resuming a saved
@@ -74,8 +75,9 @@ async function newPlayer(label) {
   });
   const page = await context.newPage();
   page.on("console", (m) => {
-    // A reload drops the socket on purpose; the browser logs that, which is fine.
-    if (m.type() === "error" && !/WebSocket/.test(m.text())) errors.push(`${label}: ${m.text()}`);
+    // A reload drops the socket on purpose, and the Online panel asks the default server's health
+    // page before the test's own server is typed in (nothing runs there); the browser logs both, which is fine.
+    if (m.type() === "error" && !/WebSocket/.test(m.text()) && !m.location()?.url?.endsWith("/health")) errors.push(`${label}: ${m.text()}`);
   });
   page.on("pageerror", (e) => errors.push(`${label} (${elapsed()}): ${e.stack ?? e.message}`));
   page.on("dialog", (d) => d.accept());
@@ -125,7 +127,12 @@ async function screenPoint(page, q, r, elevation) {
 async function goOnline(p, name) {
   await p.page.goto(url);
   await p.page.getByRole("radio", { name: "Online" }).click();
-  await p.page.getByLabel("Game server address").fill(SERVER);
+  // The address is filled in already (this build's own server), so its field is under Advanced.
+  const field = p.page.getByLabel("Game server address");
+  if (!(await field.isVisible())) await p.page.getByRole("button", { name: "Advanced" }).click();
+  await field.fill(SERVER);
+  // Asking the server's health page wakes it and says it is up.
+  await p.page.getByRole("status", { name: "Game server: Awake" }).waitFor({ timeout: 15000 });
   if (name) await p.page.getByLabel("Your name").fill(name);
 }
 
@@ -307,8 +314,13 @@ try {
     fail("The host could start alone");
   }
 
-  await goOnline(bob, "Bob");
-  await bob.page.getByLabel("Room code").fill(code.toLowerCase());
+  // Bob comes in through Alice's invite link: the Online panel opens with the room's code and this test's server filled in.
+  const invite = await alice.page.getByRole("button", { name: "Copy invite link" }).getAttribute("data-link");
+  if (!invite?.includes(`join=${code}`)) fail(`The invite link does not name room ${code}: ${invite}`);
+  await bob.page.goto(invite);
+  await bob.page.getByText(`You are invited to room ${code}`).waitFor();
+  if ((await bob.page.getByLabel("Room code").inputValue()) !== code) fail("The invite link did not fill in the room code");
+  await bob.page.getByLabel("Your name").fill("Bob");
   await bob.page.getByRole("button", { name: "Join", exact: true }).click();
   await bob.page.getByText("Waiting for the host to start.").waitFor();
 

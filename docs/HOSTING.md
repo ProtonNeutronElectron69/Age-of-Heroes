@@ -31,7 +31,7 @@ Alternatives that work the same way with the Dockerfile: Fly.io and Railway (bot
 3. **Check it runs.** Once deployed, open `https://<service-name>.onrender.com/health`. It should show `{"ok":true,...}`.
 4. **Point the game at it.** In GitHub, open the repository's **Settings > Secrets and variables > Actions > Variables** and add a repository variable `GAME_SERVER_URL` with the value `wss://<service-name>.onrender.com/ws`. Then re-run the **Deploy to GitHub Pages** workflow (or merge anything to `main`). The published game now fills in that server under **Online**.
 
-Players can always type another server address in the **Online** panel, so the game also works with a server you run yourself.
+Players can always type another server address in the **Online** panel (under **Advanced** once one is filled in), so the game also works with a server you run yourself. An invite link from a room on such a server carries its address.
 
 ## Running the server yourself
 
@@ -57,7 +57,7 @@ Settings, all optional:
 | `PORT` | Port to listen on (default 8080; Render sets its own) |
 | `ALLOWED_ORIGINS` | Comma-separated web addresses allowed to connect; empty allows any |
 
-The server answers `GET /health` and takes WebSocket connections at `/ws`. A page served over `https://` can only reach a `wss://` server, so a server on your own machine works with the local dev build (`pnpm dev`, which uses `ws://localhost:8080/ws`) but not with the published site unless it is behind HTTPS.
+The server answers `GET /health` (any web page may read it: the game's Online panel asks it, which also wakes a sleeping server, and shows whether the server is awake) and takes WebSocket connections at `/ws`. A page served over `https://` can only reach a `wss://` server, so a server on your own machine works with the local dev build (`pnpm dev`, which uses `ws://localhost:8080/ws`) but not with the published site unless it is behind HTTPS.
 
 ## When the server restarts
 

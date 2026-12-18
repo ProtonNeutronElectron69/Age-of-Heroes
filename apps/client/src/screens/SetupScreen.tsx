@@ -1,7 +1,7 @@
 import { CARDS, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, TUNING, buildBoard, contextFor, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
 import { MAX_NAME_LENGTH, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
 import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { customMaps, deleteCustomMap, findMap } from "../maps";
 import {
   clearOnlineError,
@@ -9,6 +9,7 @@ import {
   defaultServerUrl,
   joinRoom,
   lastOnlineSave,
+  normalizeServerUrl,
   rejoinSaved,
   resumeRoom,
   savedName,
@@ -25,6 +26,8 @@ import { confirmChoice } from "../ui/ConfirmDialog";
 import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startTestGame } from "../testGame";
+import { pageInvite } from "../invite";
+import { SERVER_STATE_TEXT, useServerStatus, type ServerState } from "../serverStatus";
 
 const ROUND_LIMITS = [null, 5, 8, 12] as const;
 /** Point goals offered, as percentages of the average army's points (tuning data); null for none. */
@@ -58,13 +61,23 @@ interface Props {
 
 type Where = "local" | "online";
 
+/** The invite link this page was opened with is used by the first menu shown, then forgotten. */
+let inviteUsed = false;
+
 export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMaps }: Props) {
   const online = useOnline();
-  const [where, setWhere] = useState<Where>(() => (online.error || savedSeat() ? "online" : "local"));
+  const [invite] = useState(() => (inviteUsed ? null : pageInvite));
+  useEffect(() => {
+    inviteUsed = true;
+  }, []);
+  const [where, setWhere] = useState<Where>(() => (invite || online.error || savedSeat() ? "online" : "local"));
   const [view, setView] = useState<"play" | "saves">("play");
-  const [serverUrl, setServerUrl] = useState(defaultServerUrl);
+  const [serverUrl, setServerUrl] = useState(() => (invite?.server ? normalizeServerUrl(invite.server) : defaultServerUrl()));
+  /** The server address field shows when it is empty, or once Advanced is clicked. */
+  const [advanced, setAdvanced] = useState(false);
+  const serverState = useServerStatus(serverUrl, where === "online");
   const [myName, setMyName] = useState(() => savedName());
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(() => invite?.code ?? "");
   const [menuError, setMenuError] = useState<string | null>(null);
   const saveInput = useRef<HTMLInputElement>(null);
   const [saves, setSaves] = useState(() => listSaves());
@@ -476,21 +489,40 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
 
   const connection = (
     <section className="mp-sec mp-conn">
+      {invite && (
+        <p className="mp-hint">
+          You are invited to room <strong>{invite.code}</strong>. Enter your name and press Join.
+        </p>
+      )}
       <div className="mp-row mp-fields">
-        <label className="mp-field">
-          <span className="mp-label">Game server</span>
-          <input
-            className="mp-input"
-            aria-label="Game server address"
-            value={serverUrl}
-            placeholder="wss://your-server.example/ws"
-            spellCheck={false}
-            onChange={(e) => setServerUrl(e.target.value)}
-          />
-        </label>
+        {advanced || !serverUrl.trim() ? (
+          <label className="mp-field">
+            <span className="mp-label">
+              Game server <ServerStatusChip state={serverState} />
+            </span>
+            <input
+              className="mp-input"
+              aria-label="Game server address"
+              value={serverUrl}
+              placeholder="wss://your-server.example/ws"
+              spellCheck={false}
+              onChange={(e) => setServerUrl(e.target.value)}
+            />
+          </label>
+        ) : (
+          <div className="mp-field">
+            <span className="mp-label">Game server</span>
+            <span className="mp-server-line" title={serverUrl}>
+              <ServerStatusChip state={serverState} />
+              <button type="button" className="mp-link" onClick={() => setAdvanced(true)}>
+                Advanced
+              </button>
+            </span>
+          </div>
+        )}
         <label className="mp-field">
           <span className="mp-label">Your name</span>
-          <input className="mp-input" aria-label="Your name" value={myName} maxLength={MAX_NAME_LENGTH} onChange={(e) => setMyName(e.target.value)} />
+          <input className="mp-input" aria-label="Your name" value={myName} maxLength={MAX_NAME_LENGTH} autoFocus={invite !== null} onChange={(e) => setMyName(e.target.value)} />
         </label>
       </div>
       {online.error && (
@@ -798,3 +830,18 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     </MenuFrame>
   );
 }
+
+/**
+ * Whether the game server is up: awake, waking from sleep (a free server takes up to a minute), or
+ * unreachable. Asking also wakes it (`useServerStatus`).
+ */
+function ServerStatusChip({ state }: { state: ServerState }) {
+  if (state === "none") return null;
+  return (
+    <span className={`mp-status mp-status-${state}`} role="status" aria-live="polite" aria-label={`Game server: ${SERVER_STATE_TEXT[state]}`}>
+      <span className="mp-status-dot" aria-hidden="true" />
+      {SERVER_STATE_TEXT[state]}
+    </span>
+  );
+}
+

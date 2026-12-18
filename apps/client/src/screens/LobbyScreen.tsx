@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { claimArmy, leaveOnline, startRoom, useOnline } from "../online";
+import { inviteLink } from "../invite";
+import { builtServerUrl, claimArmy, leaveOnline, normalizeServerUrl, startRoom, useOnline } from "../online";
 
 /** Waiting room for an online game: share the code, see who is here, and start. */
 export function LobbyScreen() {
@@ -8,6 +9,14 @@ export function LobbyScreen() {
   const waiting = online.status === "connecting" || online.status === "playing" || !room;
   // After a few seconds without an answer, explain that the server may be waking up.
   const [slow, setSlow] = useState(false);
+  /** What was just copied, to say so on its button for a moment. */
+  const [copied, setCopied] = useState<"link" | "code" | null>(null);
+  const copy = (text: string, what: "link" | "code") => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(what);
+      window.setTimeout(() => setCopied((c) => (c === what ? null : c)), 2000);
+    });
+  };
   useEffect(() => {
     if (!waiting) return setSlow(false);
     const t = window.setTimeout(() => setSlow(true), 5000);
@@ -36,6 +45,9 @@ export function LobbyScreen() {
   }
 
   const me = room.members.find((m) => m.playerId === online.me);
+  // The link opens the game ready to join this room (and names the server if it is not the build's own).
+  const invite = inviteLink(location.href, room.code, online.serverUrl, normalizeServerUrl(builtServerUrl()));
+  const canShare = typeof navigator.share === "function";
   const isHost = me?.host ?? false;
   const count = room.members.length;
   const max = Math.max(...room.playerCounts);
@@ -60,19 +72,28 @@ export function LobbyScreen() {
             .
           </p>
         )}
-        <p className="muted">Share this code so others can join from their own device.</p>
+        <p className="muted">Share the invite link or this code so others can join from their own device.</p>
         <p className="room-code" aria-label="Room code">
           {room.code}
         </p>
-        <button
-          type="button"
-          className="link-button"
-          onClick={() => {
-            void navigator.clipboard?.writeText(room.code);
-          }}
-        >
-          Copy code
-        </button>
+        <div className="invite-actions">
+          <button type="button" className="primary" data-link={invite} onClick={() => copy(invite, "link")}>
+            {copied === "link" ? "Link copied" : "Copy invite link"}
+          </button>
+          {canShare && (
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.share({ title: "Age of Heroes", text: `Join my game of Age of Heroes: room ${room.code}`, url: invite }).catch(() => {});
+              }}
+            >
+              Share invite
+            </button>
+          )}
+          <button type="button" className="link-button" onClick={() => copy(room.code, "code")}>
+            {copied === "code" ? "Code copied" : "Copy code"}
+          </button>
+        </div>
 
         {resume ? (
           <>
