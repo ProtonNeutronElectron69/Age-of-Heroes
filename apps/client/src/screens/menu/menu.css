@@ -337,6 +337,66 @@
   line-height: 1.35;
 }
 
+/* The game server's state beside its label, and the Advanced link that shows its address. */
+.mp-server-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 14px;
+}
+
+.mp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--p-dim);
+}
+
+.mp-server-line .mp-status {
+  margin-left: 0;
+  color: var(--p-text);
+}
+
+.mp-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.mp-status-awake .mp-status-dot {
+  background: #4caf50;
+}
+
+.mp-status-waking .mp-status-dot,
+.mp-status-retrying .mp-status-dot,
+.mp-status-checking .mp-status-dot {
+  background: #e6b955;
+}
+
+.mp-status-unreachable {
+  color: var(--p-bad);
+}
+
+.mp-link {
+  all: unset;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--p-dim);
+  text-decoration: underline;
+}
+
+.mp-link:hover,
+.mp-link:focus-visible {
+  color: var(--p-text);
+}
+
 .mp-hint.bad,
 .mp-issue {
   color: var(--p-bad);

@@ -1020,6 +1020,14 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 
+/* The lobby's ways to invite: the link (copied or shared) and the code. */
+.lobby .invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .lobby h2 {
   margin: 18px 0 6px;
   font-size: 14px;

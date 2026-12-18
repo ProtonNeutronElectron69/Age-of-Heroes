@@ -36,7 +36,9 @@ async function open(viewport) {
   });
   const page = await context.newPage();
   lastPage = page;
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // The Online panel asks the game server's health page; no server runs in this test, so that
+  // request fails (the panel says "Unreachable"), which the browser logs. Nothing else may.
+  page.on("console", (m) => m.type() === "error" && !m.location()?.url?.endsWith("/health") && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(url);
   await page.getByRole("button", { name: "Start draft" }).waitFor();

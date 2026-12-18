@@ -1,7 +1,10 @@
 import { CLIENT_SILENCE_MS, GAME_BUILD, HEARTBEAT_MS, type ClientMessage, type Replay, type RoomInfo, type RoomSettings, type ServerMessage } from "@aoh/protocol";
 import type { MapDefinition } from "@aoh/rules";
 import { useSyncExternalStore } from "react";
+import { builtServerUrl, normalizeServerUrl } from "./serverUrl";
 import { applyServerGame, connectRemote, endOnlineSession, setSessionError } from "./session";
+
+export { builtServerUrl, normalizeServerUrl };
 
 /**
  * The connection to the game server: lobby state before the game, and the
@@ -86,7 +89,7 @@ function write(key: string, value: unknown): void {
   }
 }
 
-/** The server to use: the last one typed in, the one this build was made for, or a local one in development. */
+/** The server to use: the last one typed in, else the one this build was made for (`builtServerUrl`). */
 export function defaultServerUrl(): string {
   try {
     const last = localStorage.getItem(SERVER_KEY);
@@ -94,30 +97,7 @@ export function defaultServerUrl(): string {
   } catch {
     // ignore
   }
-  const built = import.meta.env.VITE_SERVER_URL as string | undefined;
-  if (built) return built;
-  return location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "ws://localhost:8080/ws" : "";
-}
-
-/**
- * Accept what people tend to paste: a bare host, an http(s) address or a
- * ws(s) address, with or without the /ws path.
- */
-export function normalizeServerUrl(input: string): string {
-  let url = input.trim();
-  if (!url) return "";
-  if (/^https?:\/\//i.test(url)) url = url.replace(/^http/i, "ws");
-  else if (!/^wss?:\/\//i.test(url)) {
-    const local = /^(localhost|127\.0\.0\.1)(:|\/|$)/.test(url);
-    url = `${local ? "ws" : "wss"}://${url}`;
-  }
-  try {
-    const parsed = new URL(url);
-    if (parsed.pathname === "/" || parsed.pathname === "") parsed.pathname = "/ws";
-    return parsed.toString();
-  } catch {
-    return url;
-  }
+  return builtServerUrl();
 }
 
 /** The name this device last played under online. */

@@ -34,7 +34,8 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
   const rooms = new RoomManager();
   const http: Server = createServer((req, res) => {
     if (req.url === "/health") {
-      res.writeHead(200, { "content-type": "application/json" });
+      // Any page may read it: the game's Online panel asks it (which also wakes a sleeping server) to say whether the server is up.
+      res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" });
       res.end(JSON.stringify({ ok: true, rooms: rooms.roomCount }));
       return;
     }

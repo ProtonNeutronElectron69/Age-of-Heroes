@@ -597,3 +597,11 @@ The owner had not yet had much chance to play online and asked for a review of i
 - [x] Tests: `apps/server/test/reliability.test.ts` (beats, silent connections, the version check, automatic and shutdown saves, recovery by old token, a taken code); `online` now stops the server mid-game as for an update, starts a new one and checks both players are back in the same room at the same round and can play on
 - [x] Nothing in the rules changed, so every save replays as before. Saves made online now carry `seats`, which older versions of the game ignore
 
+### Online ease of use (done, #131)
+The owner went through the online review's ease-of-use ideas one by one in a form. They approved an invite link with sharing, waking the server early with its state shown, and the server's address under Advanced; they declined quick chat and moving a seat to another device.
+- [x] Invite links (`invite.ts`): the lobby has **Copy invite link** and, where the browser can share (phones, mostly), **Share invite**. The link is the game's own address with `?join=CODE`, plus `&server=` when the room is on another server than the build's own. Opening it goes to the Online panel with the code filled in, a line saying which room the player is invited to and the name field ready, and takes the query off the address bar; a seat in another room is not rejoined automatically then
+- [x] The server's state (`serverStatus.ts`): while the Online panel is open it asks the server's health page (`/health`, which now any page may read), which also wakes a free server that has gone to sleep. Beside the address it says Checking, Waking up (a slow answer), Not answering yet (a failed try, tried again every 5 s), Awake, or Unreachable after a minute and a half
+- [x] The server's address is under **Advanced** once it is filled in (the build's own server, or the last one used); empty, the field shows at once. The address helpers moved to `serverUrl.ts`
+- [x] Tests: `test/invite.test.ts` (links and health addresses); in `online`, Bob joins through Alice's invite link, and each player sees the server awake after opening Advanced; `menu` and `online` let the browser log a failed health request (the panel's check of a server that is not running), and nothing else
+- [x] Nothing in the rules changed, so every save replays as before
+
