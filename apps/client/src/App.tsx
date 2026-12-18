@@ -1,5 +1,6 @@
 import type { MapDefinition } from "@aoh/rules";
 import { useState, type ReactNode } from "react";
+import { useTurnAlert } from "./turnAlert";
 import { useOnline } from "./online";
 import { DiceShowScreen } from "./screens/DiceShowScreen";
 import { CardGalleryScreen } from "./screens/CardGalleryScreen";
@@ -34,6 +35,8 @@ export function App() {
   const [view, setView] = useState<View>({ name: "setup" });
   // Menu music everywhere outside a game; a game has its own, and its end has the victory music.
   useMusicScene(session?.state.phase === "gameOver" ? "victory" : session !== null ? "play" : "menu");
+  // Online: tell this player when the game waits on them while its tab is in the background.
+  useTurnAlert();
   useEventSounds(session?.lastEvents ?? null, session?.events.length ?? null);
 
   // The card and model galleries and the dice show are design pages, opened with ?cards, ?models or ?dice in the address.

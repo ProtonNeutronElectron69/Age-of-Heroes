@@ -148,7 +148,18 @@ function battlePoints(state: GameState, ctx: RulesContext): Record<PlayerId, { w
   return Object.fromEntries(Object.entries(tally).map(([id, t]) => [id, { won: Math.round(t.won), lost: Math.round(t.lost) }]));
 }
 
-export function RoundBar({ state, ctx, names }: { state: GameState; ctx: RulesContext; names: Names }) {
+export function RoundBar({
+  state,
+  ctx,
+  names,
+  presence,
+}: {
+  state: GameState;
+  ctx: RulesContext;
+  names: Names;
+  /** Online: whether each player is connected ("on") or has gone ("away"); left out on one device. */
+  presence?: (playerId: string) => "on" | "away" | undefined;
+}) {
   const view = viewFor(state, null);
   const order = state.initiative ?? state.players.filter((p) => !p.eliminated).map((p) => p.id);
   const active = state.active;
@@ -169,6 +180,9 @@ export function RoundBar({ state, ctx, names }: { state: GameState; ctx: RulesCo
             <li key={id} className={`${active?.player === id ? "active" : ""} ${p.eliminated ? "out" : ""}`} style={{ "--player": p.color } as CSSProperties}>
               <span className="swatch" style={{ background: p.color }} />
               <span>{names.player(id)}</span>
+              {presence?.(id) && (
+                <span className={`presence ${presence(id)}`} role="img" aria-label={presence(id) === "on" ? "connected" : "away"} title={presence(id) === "on" ? "Connected" : "Away"} />
+              )}
               {points?.[id] && (
                 <span className="score" aria-label={`${names.player(id)}'s score`} title={`Won ${points[id].won}, lost ${points[id].lost}`}>
                   {points[id].won - points[id].lost}

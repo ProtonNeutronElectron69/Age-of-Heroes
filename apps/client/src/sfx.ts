@@ -52,8 +52,8 @@ function wake(): void {
   if (audio.state === "suspended") void audio.resume().catch(() => {});
 }
 
-/** Plays one of a sound's files, if sounds are on. */
-export function playSound(id: SoundId): void {
+/** Plays one of a sound's files, if sounds are on (and the tab is in view, unless `evenHidden`). */
+export function playSound(id: SoundId, options: { readonly evenHidden?: boolean } = {}): void {
   const settings = getDisplay();
   if (!settings.sounds) return;
   const sound = SOUNDS[id];
@@ -61,7 +61,8 @@ export function playSound(id: SoundId): void {
   if (now - (lastAt.get(id) ?? -Infinity) < sound.gapMs) return;
   lastAt.set(id, now);
   asked[id] = (asked[id] ?? 0) + 1;
-  if (!audio || audio.state !== "running" || document.hidden) return;
+  // A hidden tab stays quiet, but for a sound meant to call the player back to it (their turn).
+  if (!audio || audio.state !== "running" || (document.hidden && !options.evenHidden)) return;
   const index = pickFile(sound.files.length, lastFile.get(id) ?? -1, Math.random);
   lastFile.set(id, index);
   const buffer = buffers.get(sound.files[index]!.file);

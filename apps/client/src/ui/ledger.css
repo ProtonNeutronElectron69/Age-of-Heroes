@@ -436,6 +436,24 @@
   letter-spacing: 0.05em;
 }
 
+/* Online: a small dot after each name, green while connected, hollow red while away. */
+.screen.play .initiative .presence {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.screen.play .initiative .presence.on {
+  background: #5fd068;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.screen.play .initiative .presence.away {
+  border: 2px solid #ff7a6b;
+  box-sizing: border-box;
+}
+
 .screen.play .initiative li.active {
   background: rgba(0, 0, 0, 0.28);
   outline: 2px solid var(--brass-hi);

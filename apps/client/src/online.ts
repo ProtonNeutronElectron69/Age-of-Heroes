@@ -39,6 +39,14 @@ export interface OnlineState {
   readonly notice: string | null;
   /** The server refused this copy of the game as a different version: offer to reload. */
   readonly outdated: boolean;
+  /** Players who are not connected, and when they went (this device's clock, ms since 1970). */
+  readonly away: Readonly<Record<string, number>>;
+}
+
+/** When each away player went, on this device's clock, from the room's `awayFor`. */
+function awayIn(room: RoomInfo): Record<string, number> {
+  const now = Date.now();
+  return Object.fromEntries(room.members.filter((m) => !m.connected).map((m) => [m.playerId, now - (m.awayFor ?? 0)]));
 }
 
 const SEAT_KEY = "age-of-heroes:online:v1";
@@ -122,6 +130,7 @@ let state: OnlineState = {
   watching: null,
   notice: null,
   outdated: false,
+  away: {},
 };
 const listeners = new Set<() => void>();
 let socket: WebSocket | null = null;
@@ -295,6 +304,7 @@ function receive(msg: ServerMessage): void {
         code: msg.code,
         me: msg.playerId,
         room: msg.room,
+        away: awayIn(msg.room),
         map: msg.map,
         status: msg.room.started ? "playing" : "lobby",
         error: null,
@@ -303,7 +313,7 @@ function receive(msg: ServerMessage): void {
       return;
     }
     case "room":
-      set({ room: msg.room });
+      set({ room: msg.room, away: awayIn(msg.room) });
       return;
     case "game":
       if (state.map) applyServerGame(state.map, state.me, msg.view, msg.events, msg.snapshot, msg.turnEndsIn);
@@ -508,7 +518,7 @@ function disconnect(forgetSeat = true): void {
   recoveringSince = null;
   stopHeartbeat();
   if (forgetSeat) write(SEAT_KEY, null);
-  set({ status: "idle", code: null, me: null, room: null, map: null, connected: false, error: null, watching: null, notice: null, outdated: false });
+  set({ status: "idle", code: null, me: null, room: null, map: null, connected: false, error: null, watching: null, notice: null, outdated: false, away: {} });
   endOnlineSession();
 }
 

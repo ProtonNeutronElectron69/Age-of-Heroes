@@ -33,7 +33,7 @@ import { attackRollsIn } from "../fight";
 import { GamingTable, TableCards, tableRoom } from "../scene/Table";
 import { tableFor, tableKey, tableUnits } from "../scene/tableData";
 import { TestHook } from "../scene/TestHook";
-import { closeOnline } from "../online";
+import { closeOnline, useOnline } from "../online";
 import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, type Session } from "../session";
 import { DisplayMenu } from "../ui/DisplayMenu";
@@ -294,6 +294,15 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- Pings (online): P points at the spot under the pointer for everyone in the game ----
   const { pings, ping } = useOnlinePings(me, (player) => names.playerColor(player));
+  // Online: who is connected, for the dots in the round bar.
+  const online = useOnline();
+  const presence =
+    session.kind === "online"
+      ? (id: string) => {
+          const member = online.room?.members.find((m) => m.playerId === id);
+          return member ? (member.connected ? "on" : "away") : undefined;
+        }
+      : undefined;
   // Players ping; spectators only watch. Not in eye view, where the pointer turns the view.
   const canPing = isOnline && me !== null && !eyeView && state.phase !== "gameOver";
 
@@ -726,7 +735,7 @@ export function PlayScreen({ session }: { session: Session }) {
       <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
-      {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} />}
+      {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} presence={presence} />}
       <OnlineBar session={session} />
 
       <aside className="hud-left" ref={leftColumn}>

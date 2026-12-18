@@ -36,6 +36,14 @@ declare const __GAME_BUILD__: string | undefined;
  */
 export const GAME_BUILD: string = typeof __GAME_BUILD__ === "string" ? __GAME_BUILD__ : "dev";
 
+/**
+ * Online games always have a turn timer, so a player who has gone does not stall everyone: this
+ * many minutes a turn unless the host picks another (a room created without one gets this).
+ */
+export const ONLINE_TURN_TIMER = 15;
+/** Before the game starts, a host away from the lobby this long hands the host's role to the next player there. */
+export const HOST_HANDOVER_MS = 30_000;
+
 /** How often a client tells the server it is still there (`beat`), and the server answers. */
 export const HEARTBEAT_MS = 20_000;
 /** A client that has heard nothing from the server for this long drops the connection and reconnects. */
@@ -253,6 +261,8 @@ export interface RoomMember {
   readonly seat: number;
   readonly color: string;
   readonly connected: boolean;
+  /** How long ago (ms, when the server sent this) a player who is not connected went away. */
+  readonly awayFor?: number;
   readonly host: boolean;
 }
 
