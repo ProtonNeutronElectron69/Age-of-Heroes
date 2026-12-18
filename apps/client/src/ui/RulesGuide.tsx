@@ -1,4 +1,5 @@
 import { CARD_CATALOG, CARDS, GLYPHS, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
+import { ONLINE_TURN_TIMER } from "@aoh/protocol";
 import { NEW_GAME_RULES, TURN_TIMER_CHOICES } from "@aoh/rules";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -232,7 +233,7 @@ function Setup() {
           <b>Glyphs:</b> how many magic tiles lie face down on the battlefield (see The battlefield).
         </li>
         <li>
-          <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there.
+          <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there. Online games always have one ({ONLINE_TURN_TIMER} minutes unless the host picks another), so a player who has gone does not hold everyone up.
         </li>
         <li>
           <b>One faction per army:</b> every unit must share the faction of your first pick.

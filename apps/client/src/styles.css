@@ -1060,6 +1060,18 @@ legend {
   border-radius: 8px;
 }
 
+/* The game waits on a player who has gone. */
+.online-bar .away-wait {
+  color: #f0c977;
+}
+
+/* The one-time offer of a browser notice on this player's turn. */
+.online-bar .notice-ask {
+  margin-left: 10px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
 .online-bar.offline {
   border-color: var(--danger);
 }

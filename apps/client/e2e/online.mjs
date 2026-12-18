@@ -1,7 +1,7 @@
 // The client side of online play, through the real game server: the Online panel
 // (the server shown awake, its address under Advanced), the lobby and its invite link, a
 // spectator, coming back to your seat after a reload, a few turns on the board,
-// the server restarting mid-game (the host's browser brings the room back under its
+// the connection dots and the "Your turn" tab title in the background, the server restarting mid-game (the host's browser brings the room back under its
 // code and everyone gets their seat again), host-only saving, leaving (which concedes), and resuming a saved
 // game in a new room. Each player has their own browser, as on three devices.
 // Whole games are played over the protocol by the server's unit tests
@@ -469,6 +469,40 @@ try {
   // The catch-up after the reload brought the whole log back, not just the state:
   // the first pick happened before his reload, so his page only has it from the catch-up.
   await bob.page.locator(".log-lines li").filter({ hasText: "drafts" }).first().waitFor();
+
+  // ---- Who is connected, and the turn alert --------------------------------------
+  // Each name in the round bar has a dot: both players are connected.
+  phase("presence and the turn alert");
+  await alice.page.waitForFunction(() => document.querySelectorAll(".round-bar .presence.on").length === 2, null, { timeout: 15000 });
+  // Both tabs go to the background; the next turn (or phase) waiting on a player puts "Your turn" in their tab's title.
+  const setHidden = (p, hidden) =>
+    p.page.evaluate((hidden) => {
+      if (hidden) {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+      } else {
+        delete document.hidden;
+        delete document.visibilityState;
+      }
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  for (const p of [alice, bob]) await setHidden(p, true);
+  const alertedBefore = ended;
+  for (let step = 0; step < 400 && ended === alertedBefore; step++) {
+    let did = false;
+    for (const p of [alice, bob]) {
+      const what = await act(p);
+      if (what && what !== "retry") did = true;
+      if (what === "end") ended++;
+    }
+    if (!did) await alice.page.waitForTimeout(50);
+  }
+  const titles = async () => Promise.all([alice, bob].map((p) => p.page.title()));
+  for (let i = 0; i < 100 && !(await titles()).some((t) => t.startsWith("Your turn")); i++) await alice.page.waitForTimeout(100);
+  if (!(await titles()).some((t) => t.startsWith("Your turn"))) fail(`No tab said "Your turn" in the background: ${(await titles()).join(" / ")}`);
+  // Looked at again, the title goes back.
+  for (const p of [alice, bob]) await setHidden(p, false);
+  if ((await titles()).some((t) => t.startsWith("Your turn"))) fail("A tab still said \"Your turn\" once it was looked at");
 
   // ---- The server restarts mid-game ------------------------------------------
   // It shuts down as for an update: it sends Alice (the host) the game and closes. A new server

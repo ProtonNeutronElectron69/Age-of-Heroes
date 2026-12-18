@@ -90,4 +90,5 @@ A save file is the full game record, so whoever has it can see every player's hi
 - Up to 500 rooms. A room is cleared once nobody has been connected to it for 2 hours, so players can drop out and come back within that time.
 - Up to 40 messages a second per connection, and 1 MB per message (enough for the largest custom map).
 - Each person gets a secret token for their seat, stored in their browser, so a reload or dropped connection puts them back in the same seat.
+- Online games always have a turn timer (15 minutes a turn unless the host picks 5 or 10), so a player who has gone cannot hold up the others for long. Before a game starts, a host away from the lobby for 30 seconds hands the host's role to the next player there.
 - A connection that has sent nothing for 60 seconds is closed (browsers send a small message every 20), so someone whose laptop went to sleep shows as away and comes back to their seat when it wakes.

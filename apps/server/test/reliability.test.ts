@@ -1,4 +1,4 @@
-import { GAME_BUILD, stateFromView, type Replay, type ServerMessage } from "@aoh/protocol";
+import { GAME_BUILD, HOST_HANDOVER_MS, ONLINE_TURN_TIMER, stateFromView, type Replay, type ServerMessage } from "@aoh/protocol";
 import { moveOptions } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
@@ -183,5 +183,64 @@ describe("bringing a lost room back", () => {
     const knock = connection();
     fresh.handle(knock, JSON.stringify({ t: "rejoin", code: welcomeOf(other).code, token: "z".repeat(24) }));
     expect(errorsOf(knock).at(-1)?.message).toBe("That seat is not yours");
+  });
+});
+
+describe("online game flow", () => {
+  type Room = Extract<ServerMessage, { t: "room" }>["room"];
+  const lastRoom = (c: ReturnType<typeof connection>): Room =>
+    c.messages.filter((m): m is Extract<ServerMessage, { t: "room" } | { t: "welcome" }> => m.t === "room" || m.t === "welcome").at(-1)!.room;
+
+  /** A lobby with Ana hosting and Bo in it, on a server whose clock the test moves. */
+  function lobby(turnTimer = 0) {
+    let now = 5_000_000;
+    const rooms = new RoomManager({ now: () => now });
+    const host = connection();
+    const guest = connection();
+    rooms.handle(host, JSON.stringify({ t: "create", name: "Ana", settings: { roundLimit: 3, budget: 140, turnTimer, map: savedAtFirstTurn(0).map } }));
+    const code = welcomeOf(host).code;
+    rooms.handle(guest, JSON.stringify({ t: "join", code, name: "Bo" }));
+    return { rooms, host, guest, advance: (ms: number) => (now += ms) };
+  }
+
+  it("gives every online game a turn timer: the host's choice, or ONLINE_TURN_TIMER", () => {
+    expect(welcomeOf(lobby(0).host).room.turnTimer).toBe(ONLINE_TURN_TIMER);
+    expect(welcomeOf(lobby(5).host).room.turnTimer).toBe(5);
+  });
+
+  it("says how long a player has been away", () => {
+    const { rooms, host, guest, advance } = lobby();
+    rooms.disconnect(guest);
+    advance(4000);
+    // The next room message (here, a spectator coming in) carries the time away.
+    const other = connection();
+    rooms.handle(other, JSON.stringify({ t: "spectate", code: welcomeOf(host).code }));
+    const bo = lastRoom(host).members.find((m) => m.name === "Bo")!;
+    expect(bo.connected).toBe(false);
+    expect(bo.awayFor).toBe(4000);
+    expect(lastRoom(host).members.find((m) => m.name === "Ana")!.awayFor).toBeUndefined();
+  });
+
+  it("hands the host's role on when the host has been away from the lobby for HOST_HANDOVER_MS", () => {
+    const { rooms, host, guest, advance } = lobby();
+    rooms.disconnect(host);
+    advance(HOST_HANDOVER_MS - 1);
+    rooms.tick();
+    expect(lastRoom(guest).members.find((m) => m.name === "Ana")!.host).toBe(true);
+    advance(1);
+    rooms.tick();
+    const members = lastRoom(guest).members;
+    expect(members.find((m) => m.name === "Bo")!.host).toBe(true);
+    expect(members.find((m) => m.name === "Ana")!.host).toBe(false);
+    // Bo may now start the game.
+    rooms.handle(guest, JSON.stringify({ t: "start" }));
+    expect(guest.games().length).toBeGreaterThan(0);
+  });
+
+  it("keeps the host's role in a game under way", () => {
+    const { rooms, host, guest } = underWay(new RoomManager({ now: () => 1 }));
+    rooms.disconnect(host);
+    rooms.tick();
+    expect(lastRoom(guest).members.find((m) => m.playerId === "p1")!.host).toBe(true);
   });
 });

@@ -1,6 +1,8 @@
 import { SEAT_COLORS, contextFor } from "@aoh/content";
 import {
   GAME_BUILD,
+  HOST_HANDOVER_MS,
+  ONLINE_TURN_TIMER,
   PING_INTERVAL_MS,
   PROTOCOL_VERSION,
   clientMessageSchema,
@@ -39,6 +41,8 @@ interface Member {
   /** Secret that lets this player reconnect. */
   readonly token: string;
   conn: Connection | null;
+  /** When this player's connection went (while `conn` is null). */
+  leftAt?: number;
   /** When this player last pinged, to hold them to one ping a second. */
   lastPing?: number;
 }
@@ -189,7 +193,10 @@ export class RoomManager {
     const room = seat.room;
     room.spectators.delete(conn);
     const member = room.members.find((m) => m.conn === conn);
-    if (member) member.conn = null;
+    if (member) {
+      member.conn = null;
+      member.leftAt = this.now();
+    }
     room.lastActive = this.now();
     this.broadcastRoom(room);
     if (member) this.stopWatching(room, member.playerId);
@@ -239,8 +246,10 @@ export class RoomManager {
     }
   }
 
-  private create(conn: Connection, name: string, settings: RoomSettings): void {
+  private create(conn: Connection, name: string, requested: RoomSettings): void {
     this.mustBeFree(conn);
+    // Online games always have a turn timer, so a player who has gone does not stall everyone.
+    const settings: RoomSettings = { ...requested, turnTimer: requested.turnTimer || ONLINE_TURN_TIMER };
     if (this.rooms.size >= this.maxRooms) throw new Error("The server is full; try again later");
     const { ctx, issues } = contextFor(settings.map);
     if (issues.some((i) => i.severity === "error")) throw new Error("That map has problems and cannot be played");
@@ -386,6 +395,7 @@ export class RoomManager {
       old.close();
     }
     member.conn = conn;
+    delete member.leftAt;
     this.seats.set(conn, { room, playerId: member.playerId });
     room.lastActive = this.now();
     this.welcome(conn, room, member);
@@ -515,6 +525,7 @@ export class RoomManager {
    */
   tick(): void {
     const now = this.now();
+    for (const room of this.rooms.values()) this.handOver(room, now);
     for (const room of this.rooms.values()) {
       const active = room.state?.active;
       if (!room.clock || !active || now < room.clock.endsAt) continue;
@@ -524,6 +535,20 @@ export class RoomManager {
         room.clock = null; // the rules refused (cannot happen); stop the clock rather than retry each second
       }
     }
+  }
+
+  /**
+   * Before the game starts, a host away from the lobby for HOST_HANDOVER_MS hands the host's role
+   * to the first player still there, so the room is not stuck waiting for them.
+   */
+  private handOver(room: Room, now: number): void {
+    if (room.state) return;
+    const host = room.members.find((m) => m.playerId === room.hostId);
+    if (!host || host.conn || now - (host.leftAt ?? now) < HOST_HANDOVER_MS) return;
+    const next = room.members.find((m) => m.conn);
+    if (!next) return;
+    room.hostId = next.playerId;
+    this.broadcastRoom(room);
   }
 
   /** Start the turn's time when a new turn begins, and stop it when no turn is running. */
@@ -611,6 +636,7 @@ export class RoomManager {
         // During the game: leaving concedes.
         const member = room.members.find((m) => m.playerId === playerId)!;
         member.conn = null;
+        member.leftAt = this.now();
         this.stopWatching(room, playerId);
         const p = room.state.players.find((x) => x.id === playerId);
         if (p && !p.eliminated && room.state.phase !== "gameOver") {
@@ -700,6 +726,7 @@ export class RoomManager {
           seat,
           color: setupPlayers?.[seat]?.color ?? SEAT_COLORS[i]!,
           connected: m.conn !== null,
+          ...(m.conn === null ? { awayFor: Math.max(0, this.now() - (m.leftAt ?? this.now())) } : {}),
           host: m.playerId === room.hostId,
         };
       }),

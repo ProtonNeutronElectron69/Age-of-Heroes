@@ -1,5 +1,5 @@
 import { CARDS, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, TUNING, buildBoard, contextFor, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
-import { MAX_NAME_LENGTH, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
+import { MAX_NAME_LENGTH, ONLINE_TURN_TIMER, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
 import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { customMaps, deleteCustomMap, findMap } from "../maps";
@@ -98,6 +98,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const [glyphs, setGlyphs] = useState(4);
   /** Each turn's time limit in minutes; 0 for none. */
   const [turnTimer, setTurnTimer] = useState(0);
+  /** Online games always have a turn timer (ONLINE_TURN_TIMER unless the host picks another), so a player who has gone does not stall everyone. */
+  const [onlineTimer, setOnlineTimer] = useState(ONLINE_TURN_TIMER);
   const [mine, setMine] = useState(() => customMaps());
   const [mapId, setMapId] = useState(() => (initialMapId && (initialMapId === RANDOM_MAP_ID || findMap(initialMapId)) ? initialMapId : MAPS[0]!.id));
   // A random battlefield is made for the players chosen here; online, for as many as its size hosts.
@@ -138,7 +140,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       budget: noLimit ? null : budget,
       factionPure,
       glyphs,
-      turnTimer,
+      turnTimer: onlineTimer,
       map,
     };
     createRoom(serverUrl, myName.trim(), settings);
@@ -469,15 +471,15 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
           Turn timer
         </h3>
         <div className="mp-seg" role="radiogroup" aria-label="Turn timer">
-          {[0, ...TURN_TIMER_CHOICES].map((n) => (
+          {(where === "online" ? TURN_TIMER_CHOICES : [0, ...TURN_TIMER_CHOICES]).map((n) => (
             <button
               key={n}
               type="button"
               role="radio"
               aria-label={n === 0 ? "No turn timer" : `${n} minutes a turn`}
-              aria-checked={turnTimer === n}
-              className={turnTimer === n ? "on" : ""}
-              onClick={() => setTurnTimer(n)}
+              aria-checked={(where === "online" ? onlineTimer : turnTimer) === n}
+              className={(where === "online" ? onlineTimer : turnTimer) === n ? "on" : ""}
+              onClick={() => (where === "online" ? setOnlineTimer(n) : setTurnTimer(n))}
             >
               {n === 0 ? "Off" : `${n} min`}
             </button>

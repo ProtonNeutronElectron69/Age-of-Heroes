@@ -186,6 +186,10 @@ try {
       if (!/^v\d+\.\d+(\.\d+)? · Last updated \d{2}\/\d{2}\/\d{4}$/.test(version)) fail(`${style}: the version reads "${version}"`);
       await page.getByRole("radio", { name: "Online" }).click();
       await page.getByRole("button", { name: "Create room" }).waitFor();
+      // Online games always have a turn timer: no Off, and 15 minutes to begin with.
+      const timer = page.getByRole("radiogroup", { name: "Turn timer" });
+      if ((await timer.getByRole("radio", { name: "No turn timer" }).count()) !== 0) fail(`${style}: online games offer no turn timer`);
+      if ((await timer.getByRole("radio", { name: "15 minutes a turn" }).getAttribute("aria-checked")) !== "true") fail(`${style}: online games do not start at 15 minutes a turn`);
       await fits(page, `${style} online at ${size}`);
       await page.getByRole("button", { name: "Saved games" }).click();
       await page.getByRole("button", { name: "Load a save file" }).waitFor();
