@@ -5,7 +5,14 @@
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code; its "Client feature notes" say what each client feature does and where.
 - [docs/CONTENT.md](docs/CONTENT.md) explains how to add units, abilities and maps.
 - [docs/TESTING.md](docs/TESTING.md) explains which checks each kind of change runs, what each browser test covers and how to write one.
+- [docs/HOSTING.md](docs/HOSTING.md) covers the online game server: Render, restarts, versions and the limits built in.
 - Keep the docs current: change RULES, PLAN and the other docs in the same pull request as the behaviour they describe, and add the pull request's section to HISTORY and a line to PLAN's "Done lately".
+
+## Working with the owner
+- **Ideas are approved one at a time.** When there are several ideas or a review's findings to choose from, offer them in a form (one question per idea, with Approve, a variant or two, and Reject) rather than as a list to answer in prose. Record what is declined under "Considered and closed" in PLAN.md, with the reason given.
+- **The owner merges.** Open each pull request ready for review and watch its CI; merge only when the owner asks, and only once every check on its latest commit has passed.
+- **Keep checks in proportion.** A small, low-risk change (a CSS fix, a wording change) needs no long local browser run when the owner says so; CI runs the browser tests anyway.
+- **Visual changes stay subtle.** Effects the owner found too strong were toned down (bloom, #128) or removed (worn tile edges); prefer the quieter option and show a screenshot.
 
 ## Engine rules
 - `packages/rules` must stay pure and deterministic: no DOM, no Node APIs, no `Math.random`. All randomness goes through the seeded `Rng` stored in `GameState.rng`, so `replayGame(setup, commands)` reproduces any game. Saves and online resume depend on it.
