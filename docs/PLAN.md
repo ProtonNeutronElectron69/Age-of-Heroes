@@ -4,11 +4,22 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 960 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #129 (the battle summary's column headings lined up with their numbers).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 969 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #130 (online reliability: a version check, a heartbeat, and lost rooms brought back after a server restart).
 
 ## Next
 
 The roadmap comes from a review of the game in December 2026 (#125), which played a full game and looked at every screen. The owner asked for every idea from it to be kept here. #125 did the first five: results kept back during shows, automatic initiative on one device, themed scrollbars, themed dialogs and a new draft screen. #126 did the hot-seat flow: name tags, the move range and board framing. #127 did the graphics the owner approved (see Done lately). The owner picks what comes next.
+
+**Online** (from a review of online play in December 2026, #130, which did its items 2 to 4)
+- **An absent player stalls the game.** Online games have no turn timer by default; if a player leaves for good, nobody can act on their turn. After a few minutes away, let the host end that player's turn or remove them, or default online games to a turn timer.
+- **Who is connected, in play.** The online bar names only this device's player. Show each player's connection, and "Waiting for Bob (disconnected 2:13)" on their turn.
+- **Your turn, in another tab.** Put "Your turn" in the tab's title, play a soft chime when the tab is hidden, and optionally send a browser notification.
+- **The lobby:** hand the host's role on if the host drops before the start; let the host change the settings (with a map preview) without everyone leaving.
+- **Invite link:** "Copy invite link" (and the share sheet on phones) for an address that opens the game ready to join.
+- **Wake the server early:** start waking a sleeping free server when the Online panel opens, and show whether it is awake, waking or unreachable.
+- **Hide the server address** under "Advanced" when it is already filled in.
+- **Quick chat:** short phrases or emotes, sent like pings.
+- **Another device:** a "Continue on another device" link that carries the player's seat.
 
 **Loading**
 - **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
@@ -24,6 +35,7 @@ Considered and closed:
 - **Screens in the parchment look.** The roadmap from #125 proposed moving the online lobby, the map editor's panels, the unit gallery's filters and the Atlas menu's bars to the ledger look, with a shared kit of themed controls. The owner declined: they like the variety of looks between the menus and screens, and do not want everything in parchment.
 - **The terrain tooltip on hover.** The roadmap proposed showing the terrain tooltip after a short hover as well as on a middle click. The owner declined.
 - **Graphics, further.** From the #125 roadmap the owner declined colour grading, a tilt-shift blur, a base or plinth under the board, and a wider rim or pennant to tell armies apart.
+- **Redeploying the server only for server changes.** Render redeploys it on every merge to `main` (`autoDeploy`), which restarts it; a build filter would skip merges that do not touch the server. The owner declined; since #130 a restart brings the games back by itself.
 - **Token shortcuts.** A "same as last round" choice and a quick auto-place on the token panel. The owner declined both.
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
 - **Further content drops** (units, factions and abilities). The owner decided against it.
@@ -38,6 +50,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Online reliability (#130): a fingerprint of the rules in both builds, so an outdated page or server says "reload" instead of going wrong; a heartbeat that finds dead connections, keeps a free server awake and reconnects at once when the network or tab comes back; and rooms the server loses in a restart come back by themselves under their old code, from the host's automatic saves, with every player's seat.
 - Battle summary table (#129): each column heading now lines up with its numbers.
 - Glow and tiles, adjusted (#128): the chosen figure's ring and the move outline glow only faintly at High (they were blinding), a red target ring not at all; the worn tile edges are gone, at the owner's request.
 - Graphics (#127): at High in the detailed look, each tile a slightly different shade, grass tufts, pebbles and worn edges on the tiles' tops, ambient occlusion where things meet the ground and bloom on lava, glyph runes, selection rings, the arrow and the move outline; **Tile outlines** under Display is Bold or Soft. Colour grading, tilt-shift, a board base and army markings were declined.

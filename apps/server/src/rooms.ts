@@ -1,9 +1,11 @@
 import { SEAT_COLORS, contextFor } from "@aoh/content";
 import {
+  GAME_BUILD,
   PING_INTERVAL_MS,
   PROTOCOL_VERSION,
   clientMessageSchema,
   type ClientMessage,
+  type ErrorReason,
   type Replay,
   type RoomInfo,
   type RoomSettings,
@@ -23,7 +25,7 @@ import {
   type GameState,
   type RulesContext,
 } from "@aoh/rules";
-import { randomBytes, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 
 /** One connected browser. The transport (WebSocket) sits behind this. */
 export interface Connection {
@@ -47,6 +49,12 @@ interface Resume {
   /** The game as it was when saved, rebuilt from the record. */
   readonly state: GameState;
   readonly events: GameEvent[];
+  /**
+   * Brought back after the server lost it (the old code, asked for by the host's browser): each
+   * player's seat by the hash of their old token, so they come back in without choosing, and the
+   * game carries on by itself once every army still in it has its player.
+   */
+  readonly recovered: boolean;
 }
 
 interface Room {
@@ -77,6 +85,8 @@ interface Room {
    * the turn's time again.
    */
   clock: { readonly key: string; readonly endsAt: number } | null;
+  /** The last automatic save sent to the host: the turn (or phase) it was made in, and how many commands it held. */
+  autosaved: { readonly mark: string; readonly commands: number } | null;
 }
 
 interface Seat {
@@ -91,7 +101,27 @@ export interface RoomManagerOptions {
   /** Rooms with nobody connected are removed after this long (default 2 hours). */
   readonly idleMs?: number;
   readonly now?: () => number;
+  /** The rules this server plays by (GAME_BUILD); clients built from others are refused. "dev" accepts any. */
+  readonly build?: string;
 }
+
+/** A refusal a client acts on (see ErrorReason). */
+class RoomError extends Error {
+  constructor(
+    message: string,
+    readonly reason: ErrorReason,
+  ) {
+    super(message);
+  }
+}
+
+/** The hash of a seat's token, as saves keep it (Replay.seats). */
+function seatHash(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/** Commands between two automatic saves to the host, when the turn has not changed. */
+const AUTOSAVE_EVERY = 8;
 
 /** How much sooner than PING_INTERVAL_MS a ping may arrive and still count: messages do not arrive evenly spaced. */
 const PING_SLACK_MS = 100;
@@ -110,8 +140,10 @@ export class RoomManager {
   private readonly maxRooms: number;
   private readonly idleMs: number;
   private readonly now: () => number;
+  private readonly build: string;
 
   constructor(options: RoomManagerOptions = {}) {
+    this.build = options.build ?? GAME_BUILD;
     this.maxRooms = options.maxRooms ?? 500;
     this.idleMs = options.idleMs ?? 2 * 60 * 60 * 1000;
     this.now = options.now ?? Date.now;
@@ -134,7 +166,18 @@ export class RoomManager {
     try {
       this.dispatch(conn, parsed.data);
     } catch (err) {
-      this.error(conn, err instanceof Error ? err.message : "Something went wrong");
+      this.error(conn, err instanceof Error ? err.message : "Something went wrong", err instanceof RoomError ? err.reason : undefined);
+    }
+  }
+
+  /**
+   * The server is shutting down: send each host the game as it stands (their browser keeps it, to
+   * bring the room back once the server is up), and tell everyone.
+   */
+  shutdown(): void {
+    for (const room of this.rooms.values()) {
+      if (room.state) this.autosave(room, true);
+      for (const { conn } of this.recipients(room)) conn.send({ t: "closing" });
     }
   }
 
@@ -164,7 +207,11 @@ export class RoomManager {
   // -------------------------------------------------------------------------
 
   private dispatch(conn: Connection, msg: ClientMessage): void {
+    // Every way into a room says which build the client is.
+    if (msg.t === "create" || msg.t === "join" || msg.t === "rejoin" || msg.t === "spectate" || msg.t === "resume") this.checkBuild(msg.build);
     switch (msg.t) {
+      case "beat":
+        return conn.send({ t: "beat" });
       case "create":
         return this.create(conn, msg.name, msg.settings);
       case "join":
@@ -180,7 +227,7 @@ export class RoomManager {
       case "leave":
         return this.leave(conn);
       case "resume":
-        return this.resume(conn, msg.record, msg.playerId);
+        return this.resume(conn, msg.record, msg.playerId, msg.code);
       case "claim":
         return this.claim(conn, msg.playerId);
       case "save":
@@ -216,6 +263,7 @@ export class RoomManager {
       lastActive: this.now(),
       show: null,
       clock: null,
+      autosaved: null,
     };
     this.rooms.set(room.code, room);
     const member = this.addMember(room, conn, name);
@@ -223,8 +271,11 @@ export class RoomManager {
     this.welcome(conn, room, member);
   }
 
-  /** Open a room for a saved game. The person resuming it hosts, playing the army they choose. */
-  private resume(conn: Connection, record: Replay, playerId: string): void {
+  /**
+   * Open a room for a saved game. The person resuming it hosts, playing the army they choose. With
+   * `code` (a game the server lost), the room takes its old code back if it is free.
+   */
+  private resume(conn: Connection, record: Replay, playerId: string, code?: string): void {
     this.mustBeFree(conn);
     if (this.rooms.size >= this.maxRooms) throw new Error("The server is full; try again later");
     const { ctx, issues } = contextFor(record.map);
@@ -239,8 +290,9 @@ export class RoomManager {
     const army = record.setup.players.find((p) => p.id === playerId);
     if (!army) throw new Error("Choose one of the armies in the save");
     const s = record.setup;
+    const recovered = code !== undefined && !this.rooms.has(code);
     const room: Room = {
-      code: this.newCode(),
+      code: recovered ? code : this.newCode(),
       settings: {
         roundLimit: s.roundLimit ?? null,
         pointGoal: s.pointGoal ?? null,
@@ -260,14 +312,24 @@ export class RoomManager {
       state: null,
       commands: [],
       events: [],
-      resume: { record, state: replayed.state, events: replayed.events },
+      resume: { record, state: replayed.state, events: replayed.events, recovered },
       lastActive: this.now(),
       show: null,
       clock: null,
+      autosaved: null,
     };
     this.rooms.set(room.code, room);
     const member = this.seatArmy(room, conn, army.id, army.name);
     this.welcome(conn, room, member);
+    this.carryOn(room);
+  }
+
+  /** A recovered room carries on by itself once every army still in it has its player back. */
+  private carryOn(room: Room): void {
+    if (!room.resume?.recovered || room.state) return;
+    const { record, state } = room.resume;
+    const missing = record.setup.players.some((p) => !room.members.some((m) => m.playerId === p.id) && !state.players.find((x) => x.id === p.id)?.eliminated);
+    if (!missing) this.continueResumed(room);
   }
 
   /** In a resumed room, take one of the saved armies. */
@@ -282,6 +344,7 @@ export class RoomManager {
     const member = this.seatArmy(room, conn, army.id, army.name);
     this.welcome(conn, room, member);
     this.broadcastRoom(room);
+    this.carryOn(room);
   }
 
   /** The host's copy of the whole game, to download and resume later. */
@@ -315,7 +378,7 @@ export class RoomManager {
     this.mustBeFree(conn);
     const room = this.room(code);
     const member = room.members.find((m) => m.token === token);
-    if (!member) throw new Error("That seat is not yours");
+    if (!member) return this.rejoinRecovered(conn, room, token);
     if (member.conn) {
       // An older tab or a dropped connection still holds the seat: replace it.
       const old = member.conn;
@@ -327,6 +390,19 @@ export class RoomManager {
     room.lastActive = this.now();
     this.welcome(conn, room, member);
     this.broadcastRoom(room);
+  }
+
+  /** A room brought back after a restart: a player's old token gives them their army again. */
+  private rejoinRecovered(conn: Connection, room: Room, token: string): void {
+    const seats = room.resume?.recovered ? room.resume.record.seats : undefined;
+    const hash = seatHash(token);
+    const playerId = seats ? Object.keys(seats).find((id) => seats[id] === hash) : undefined;
+    const army = playerId ? room.resume!.record.setup.players.find((p) => p.id === playerId) : undefined;
+    if (!army || room.members.some((m) => m.playerId === army.id)) throw new Error("That seat is not yours");
+    const member = this.seatArmy(room, conn, army.id, army.name);
+    this.welcome(conn, room, member);
+    this.broadcastRoom(room);
+    this.carryOn(room);
   }
 
   private spectate(conn: Connection, code: string): void {
@@ -371,6 +447,7 @@ export class RoomManager {
     this.windClock(room);
     this.broadcastRoom(room);
     this.broadcastGame(room, events, true);
+    this.autosave(room);
   }
 
   /** Every army still in the game has its player back: carry on exactly where the save left off. */
@@ -389,6 +466,7 @@ export class RoomManager {
     this.windClock(room);
     this.broadcastRoom(room);
     this.broadcastGame(room, room.events, true);
+    this.autosave(room);
   }
 
   private command(conn: Connection, command: Command): void {
@@ -412,6 +490,23 @@ export class RoomManager {
     this.windClock(room);
     this.broadcastGame(room, result.events, false);
     this.openShow(room, result.events);
+    this.autosave(room);
+  }
+
+  /**
+   * Send the host the game as it stands, kept by their browser to bring the room back if the
+   * server loses it: when a new turn (or phase) begins, every AUTOSAVE_EVERY commands within one,
+   * and with `force` (the host coming back, the server shutting down).
+   */
+  private autosave(room: Room, force = false): void {
+    const state = room.state;
+    const host = room.members.find((m) => m.playerId === room.hostId);
+    if (!state || !host?.conn) return;
+    const mark = turnKey(state) ?? `${state.phase}:${state.round}`;
+    const last = room.autosaved;
+    if (!force && last && last.mark === mark && room.commands.length - last.commands < AUTOSAVE_EVERY) return;
+    room.autosaved = { mark, commands: room.commands.length };
+    host.conn.send({ t: "saved", record: { ...this.record(room), savedAt: new Date(this.now()).toISOString() }, auto: true });
   }
 
   /**
@@ -571,7 +666,7 @@ export class RoomManager {
 
   private room(code: string): Room {
     const room = this.rooms.get(code);
-    if (!room) throw new Error(`There is no room ${code}`);
+    if (!room) throw new RoomError(`There is no room ${code}`, "noRoom");
     return room;
   }
 
@@ -632,6 +727,7 @@ export class RoomManager {
     conn.send({
       t: "welcome",
       protocol: PROTOCOL_VERSION,
+      build: this.build,
       code: room.code,
       playerId: member?.playerId ?? null,
       token: member?.token ?? null,
@@ -642,6 +738,8 @@ export class RoomManager {
       // A catch-up: the game as this person may see it, and the log so far.
       const viewer = member?.playerId ?? null;
       conn.send({ t: "game", view: viewFor(room.state, viewer), events: eventsFor(room.events, viewer), snapshot: true, ...this.turnEndsIn(room) });
+      // The host coming back gets a fresh copy of the game to keep.
+      if (viewer !== null && viewer === room.hostId) this.autosave(room, true);
     }
   }
 
@@ -667,11 +765,21 @@ export class RoomManager {
 
   /** The full record of the game, for the host's save. */
   private record(room: Room): Replay {
-    return { formatVersion: 1, setup: room.setup!, map: room.settings.map, commands: room.commands };
+    const seats = Object.fromEntries(room.members.map((m) => [m.playerId, seatHash(m.token)]));
+    return { formatVersion: 1, setup: room.setup!, map: room.settings.map, commands: room.commands, seats };
   }
 
-  private error(conn: Connection, message: string): void {
-    conn.send({ t: "error", message });
+  /** Refuse a client built from other rules than this server's (a cached old page, or a server not yet updated). */
+  private checkBuild(build: string | undefined): void {
+    if (this.build === "dev" || build === this.build) return;
+    throw new RoomError(
+      "This copy of the game and the game server are different versions. Reload the page to get the latest one; if that does not help, the server is still updating, so try again in a few minutes.",
+      "outdated",
+    );
+  }
+
+  private error(conn: Connection, message: string, reason?: ErrorReason): void {
+    conn.send(reason ? { t: "error", message, reason } : { t: "error", message });
   }
 }
 

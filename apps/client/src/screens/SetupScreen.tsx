@@ -8,6 +8,7 @@ import {
   createRoom,
   defaultServerUrl,
   joinRoom,
+  lastOnlineSave,
   rejoinSaved,
   resumeRoom,
   savedName,
@@ -97,6 +98,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const players = counts.includes(count) ? count : (counts[0] ?? MIN_PLAYERS);
   const saved = savedGame();
   const seat = savedSeat();
+  /** The online game this browser last hosted, kept from the server's automatic saves until it is left or finished. */
+  const lastSave = useMemo(() => lastOnlineSave(), [online.status, online.error]);
   const isCustom = mine.some((m) => m.id === map.id);
   const mapChoices = useMemo<MapChoice[]>(
     () => [
@@ -493,6 +496,14 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       {online.error && (
         <p className="mp-issue" role="alert" onClick={clearOnlineError}>
           {online.error}
+          {online.outdated && (
+            <>
+              {" "}
+              <button type="button" className="mp-btn mp-strong" onClick={() => location.reload()}>
+                Reload
+              </button>
+            </>
+          )}
         </p>
       )}
       <div className="mp-row">
@@ -515,6 +526,11 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
         {seat && (
           <button type="button" className="mp-btn mp-strong" onClick={() => rejoinSaved()}>
             Rejoin room {seat.code}
+          </button>
+        )}
+        {!seat && lastSave && (
+          <button type="button" className="mp-btn" onClick={() => chooseResume(lastSave, "your last online game")} title="The game you hosted, as it stood at its last turn">
+            Resume last online game
           </button>
         )}
         <button type="button" className="mp-btn" onClick={() => resumeInput.current?.click()}>

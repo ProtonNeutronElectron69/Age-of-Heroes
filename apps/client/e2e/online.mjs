@@ -1,6 +1,7 @@
 // The client side of online play, through the real game server: the lobby, a
 // spectator, coming back to your seat after a reload, a few turns on the board,
-// host-only saving, leaving (which concedes), and resuming a saved
+// the server restarting mid-game (the host's browser brings the room back under its
+// code and everyone gets their seat again), host-only saving, leaving (which concedes), and resuming a saved
 // game in a new room. Each player has their own browser, as on three devices.
 // Whole games are played over the protocol by the server's unit tests
 // (apps/server/test), so this test stops after a few turns.
@@ -26,20 +27,25 @@ function fail(message) {
 }
 
 // ---- Game server ------------------------------------------------------------
-const gameServer = spawn(process.execPath, [resolve(here, "../../server/dist/index.js")], {
-  env: { ...process.env, PORT: String(GAME_PORT) },
-  stdio: ["ignore", "inherit", "inherit"],
-});
-for (let i = 0; ; i++) {
-  try {
-    const res = await fetch(`http://localhost:${GAME_PORT}/health`);
-    if (res.ok) break;
-  } catch {
-    // not up yet
+/** Start the game server and wait until it answers. */
+async function startServer() {
+  const child = spawn(process.execPath, [resolve(here, "../../server/dist/index.js")], {
+    env: { ...process.env, PORT: String(GAME_PORT) },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch(`http://localhost:${GAME_PORT}/health`);
+      if (res.ok) break;
+    } catch {
+      // not up yet
+    }
+    if (i > 50) fail("The game server did not start");
+    await new Promise((r) => setTimeout(r, 100));
   }
-  if (i > 50) fail("The game server did not start");
-  await new Promise((r) => setTimeout(r, 100));
+  return child;
 }
+let gameServer = await startServer();
 
 const web = await preview({ preview: { port: 4183, strictPort: true }, logLevel: "error" });
 const url = web.resolvedUrls.local[0];
@@ -451,6 +457,41 @@ try {
   // The catch-up after the reload brought the whole log back, not just the state:
   // the first pick happened before his reload, so his page only has it from the catch-up.
   await bob.page.locator(".log-lines li").filter({ hasText: "drafts" }).first().waitFor();
+
+  // ---- The server restarts mid-game ------------------------------------------
+  // It shuts down as for an update: it sends Alice (the host) the game and closes. A new server
+  // starts with no rooms. Alice's browser brings the room back under its old code from that save,
+  // Bob's knocks with his old seat and gets it, and the game carries on where it was.
+  phase("restarting the server");
+  await alice.page.waitForFunction(() => !document.querySelector("[data-pending]"));
+  const before = { round: await alice.page.locator(".round-label").innerText(), code: await alice.page.evaluate(() => document.querySelector(".online-bar")?.textContent ?? "") };
+  const stopped = new Promise((r) => gameServer.once("exit", r));
+  gameServer.kill("SIGTERM");
+  await stopped;
+  gameServer = await startServer();
+  for (const p of [alice, bob]) {
+    // Back in the game: connected, nothing waited for, the same round and room.
+    await p.page.waitForFunction(() => {
+      const bar = document.querySelector(".online-bar");
+      return bar && !bar.classList.contains("offline") && !bar.querySelector(".reconnecting");
+    }, null, { timeout: 60000 });
+    if ((await p.page.locator(".round-label").innerText()) !== before.round) fail(`${p.label}'s game came back at another round`);
+  }
+  const roomOf = (text) => text.match(/room ([A-Z]+)/)?.[1];
+  const after = await bob.page.evaluate(() => document.querySelector(".online-bar")?.textContent ?? "");
+  if (!roomOf(after) || roomOf(after) !== roomOf(before.code)) fail(`The game came back in room ${roomOf(after)}, not ${roomOf(before.code)}`);
+  // And it plays on: one more turn ends.
+  const endedBefore = ended;
+  for (let step = 0; step < 400 && ended === endedBefore; step++) {
+    let did = false;
+    for (const p of [alice, bob]) {
+      const what = await act(p);
+      if (what && what !== "retry") did = true;
+      if (what === "end") ended++;
+    }
+    if (!did) await alice.page.waitForTimeout(50);
+  }
+  if (ended === endedBefore) fail("The game did not carry on after the server restarted");
 
   // ---- Save, then leave ---------------------------------------------------
   // The host saves the game as a file; nobody else can.
