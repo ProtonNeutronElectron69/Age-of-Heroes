@@ -614,3 +614,11 @@ The owner went through the last of the online review's ideas in a form: an onlin
 - [x] Tests: server tests for the default timer, the time away and the handover (and none once the game is under way); `menu` checks online offers no Off and starts at 15 minutes; `online` checks both dots and that a background tab says "Your turn" and goes back once looked at
 - [x] RULES.md and How to play say online games always have a turn timer. Nothing in the rules engine changed, so every save replays as before
 
+### A cleanup before the next session (done, #133)
+The owner asked for a cleanup of the docs, the code and CLAUDE.md to prepare for more work in another session.
+- [x] PLAN.md: the roadmap's opening says what the two reviews built (#125 to #132) and what is left (loading, touch, and the two pieces on hold); "Done lately" holds #125 onwards; the notes before a change add the online build fingerprint and the online turn timer; the decisions on hosting, art and online play are brought up to date
+- [x] README.md: the features and keys as they are now (graphics at High, outlines, online invite links, timer, connection dots and turn alert, restarts, the move outline and framing, the C and N keys)
+- [x] ARCHITECTURE.md: the play screen's sections include `useViewInset`, and its size
+- [x] CLAUDE.md: points to HOSTING.md, and a new "Working with the owner" section: ideas approved one by one in a form, the owner merges, checks in proportion, visual changes kept subtle
+- [x] The code swept for leftovers: no export or file that nothing uses, no TODOs or stray logging, no throwaway test scripts
+
