@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import type { ServerMessage } from "@aoh/protocol";
+import { SERVER_SILENCE_MS, type ServerMessage } from "@aoh/protocol";
 import { WebSocketServer, type WebSocket } from "ws";
 import { RoomManager, type Connection } from "./rooms";
 
@@ -9,16 +9,21 @@ export interface GameServerOptions {
   readonly host?: string;
   /** Browser origins allowed to connect; empty allows any. */
   readonly allowedOrigins?: readonly string[];
+  /** Cut a connection heard nothing on for this long (default SERVER_SILENCE_MS; tests shorten it). */
+  readonly silenceMs?: number;
 }
 
 export interface GameServer {
   readonly port: number;
   readonly rooms: RoomManager;
+  /** Shut down: each host is sent the game to keep, everyone is told, and the connections close. */
   close(): Promise<void>;
 }
 
 /** Most bytes in one message (a large custom map fits comfortably). */
 const MAX_MESSAGE_BYTES = 1024 * 1024;
+/** How long a shutdown waits for connections to close, so the hosts' saves get through. */
+const SHUTDOWN_GRACE_MS = 1000;
 /** Messages allowed per connection per second before it is cut off. */
 const MAX_MESSAGES_PER_SECOND = 40;
 
@@ -45,7 +50,12 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
     verifyClient: (info: { origin: string }) => allowed.size === 0 || allowed.has((info.origin ?? "").toLowerCase()),
   });
 
+  /** When each connection last sent anything: clients send a beat every HEARTBEAT_MS. */
+  const heard = new Map<WebSocket, number>();
+  const silenceMs = options.silenceMs ?? SERVER_SILENCE_MS;
+
   wss.on("connection", (socket: WebSocket) => {
+    heard.set(socket, Date.now());
     const conn: Connection = {
       send: (message: ServerMessage) => {
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
@@ -56,6 +66,7 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
     let count = 0;
     socket.on("message", (data: Buffer, isBinary: boolean) => {
       const now = Date.now();
+      heard.set(socket, now);
       if (now - windowStart > 1000) {
         windowStart = now;
         count = 0;
@@ -67,8 +78,19 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
       if (isBinary) return;
       rooms.handle(conn, data.toString("utf8"));
     });
-    socket.on("close", () => rooms.disconnect(conn));
+    socket.on("close", () => {
+      heard.delete(socket);
+      rooms.disconnect(conn);
+    });
   });
+
+  // A connection that has gone quiet (a sleeping laptop, a lost network) is cut, so the player
+  // shows as away and their seat is free to come back to.
+  const listener = setInterval(() => {
+    const now = Date.now();
+    for (const [socket, at] of heard) if (now - at > silenceMs) socket.terminate();
+  }, Math.min(10_000, Math.max(50, silenceMs / 3)));
+  listener.unref();
 
   const sweeper = setInterval(() => rooms.sweep(), 60 * 1000);
   sweeper.unref();
@@ -87,9 +109,22 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
           new Promise<void>((done) => {
             clearInterval(sweeper);
             clearInterval(clock);
-            for (const client of wss.clients) client.terminate();
-            wss.close();
-            http.close(() => done());
+            clearInterval(listener);
+            rooms.shutdown();
+            // Close gracefully ("service restart"), so the hosts' saves reach them, then cut any left.
+            for (const client of wss.clients) client.close(1012, "Server restarting");
+            const finish = () => {
+              for (const client of wss.clients) client.terminate();
+              wss.close();
+              http.close(() => done());
+            };
+            const waited = Date.now();
+            const wait = setInterval(() => {
+              if (wss.clients.size === 0 || Date.now() - waited > SHUTDOWN_GRACE_MS) {
+                clearInterval(wait);
+                finish();
+              }
+            }, 20);
           }),
       });
     });

@@ -6,6 +6,7 @@ WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages ./packages
+COPY scripts/gameBuild.mjs ./scripts/gameBuild.mjs
 COPY apps/server ./apps/server
 COPY apps/client/package.json ./apps/client/package.json
 RUN pnpm install --frozen-lockfile --filter "@aoh/server..."

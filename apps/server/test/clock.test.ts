@@ -1,72 +1,8 @@
-import { MAPS, contextFor } from "@aoh/content";
-import { stateFromView, type Replay, type ServerMessage } from "@aoh/protocol";
-import {
-  applyCommand,
-  createGame,
-  currentDeployment,
-  deploymentPlacements,
-  livingUnitsOf,
-  moveOptions,
-  tokenIdsFor,
-  tokensToPlace,
-  type Command,
-  type GameSetup,
-  type GameState,
-} from "@aoh/rules";
+import { stateFromView, type ServerMessage } from "@aoh/protocol";
+import { moveOptions } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
-import { RoomManager, type Connection } from "../src/rooms";
-
-const map = MAPS.find((m) => m.id === "proving-grounds")!;
-const { ctx } = contextFor(map);
-
-/** A connection that keeps what the server sends it. */
-function connection(): Connection & { messages: ServerMessage[]; games: () => Extract<ServerMessage, { t: "game" }>[] } {
-  const messages: ServerMessage[] = [];
-  return {
-    messages,
-    games: () => messages.filter((m): m is Extract<ServerMessage, { t: "game" }> => m.t === "game"),
-    send: (m) => messages.push(m),
-    close: () => {},
-  };
-}
-
-/** A saved two-player game with a turn timer, played up to the first turn. */
-function savedAtFirstTurn(turnTimer: number): Replay {
-  const heroes = [...ctx.cards.values()].filter((c) => c.unitType.endsWith("Hero")).slice(0, 2);
-  const setup: GameSetup = {
-    seed: 7,
-    mapId: map.id,
-    roundLimit: null,
-    players: [
-      { id: "p1", name: "Ana", color: "#c33" },
-      { id: "p2", name: "Bo", color: "#33c" },
-    ],
-    armies: { p1: [heroes[0]!.id], p2: [heroes[1]!.id] },
-    tokenRule: "onePerUnit",
-    undos: 3,
-    turnTimer,
-  };
-  let state: GameState = createGame(setup, ctx).state;
-  const commands: Command[] = [];
-  while (state.phase !== "turns") {
-    let command: Command;
-    if (state.phase === "deploy") {
-      const { player, unitId } = currentDeployment(state)!;
-      const unit = state.units.find((u) => u.id === unitId)!;
-      const choice = deploymentPlacements(state, player, ctx.cards.get(unit.cardId)!, ctx, [])[0]!;
-      command = { type: "deployUnit", player, unitId, placements: [{ figureId: unit.figures[0]!.id, ...choice.placement }] };
-    } else {
-      const player = state.players.find((p) => !state.tokens[p.id])!.id;
-      const unit = livingUnitsOf(state, player)[0]!.id;
-      command = { type: "placeTokens", player, tokens: Object.fromEntries(tokenIdsFor(state, player).slice(0, tokensToPlace(state, player)).map((t) => [t, unit])) };
-    }
-    const r = applyCommand(state, command, ctx);
-    if (!r.ok) throw new Error(r.error);
-    state = r.state;
-    commands.push(command);
-  }
-  return { formatVersion: 1, setup, map, commands };
-}
+import { RoomManager } from "../src/rooms";
+import { connection, ctx, savedAtFirstTurn } from "./helpers";
 
 /** Resume the saved game in a room on a server whose clock the test moves. */
 function resumed(turnTimer: number) {

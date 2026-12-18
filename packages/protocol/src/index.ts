@@ -24,8 +24,24 @@ import { z } from "zod";
  * touches it.
  */
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const MAX_NAME_LENGTH = 24;
+
+declare const __GAME_BUILD__: string | undefined;
+/**
+ * The fingerprint of the rules, content and protocol this program was built from
+ * (`scripts/gameBuild.mjs`, stamped in by the client's and the server's builds), or "dev" where
+ * nothing stamped it (unit tests). The server refuses a client with another fingerprint: the
+ * client works out moves with its own copy of the rules, so both must be the same.
+ */
+export const GAME_BUILD: string = typeof __GAME_BUILD__ === "string" ? __GAME_BUILD__ : "dev";
+
+/** How often a client tells the server it is still there (`beat`), and the server answers. */
+export const HEARTBEAT_MS = 20_000;
+/** A client that has heard nothing from the server for this long drops the connection and reconnects. */
+export const CLIENT_SILENCE_MS = 45_000;
+/** The server cuts a connection it has heard nothing on for this long. */
+export const SERVER_SILENCE_MS = 60_000;
 
 // ---------------------------------------------------------------------------
 // Commands (structure only; the rules engine checks whether they are legal)
@@ -176,6 +192,7 @@ export const replaySchema = z.object({
   commands: z.array(commandSchema),
   name: z.string().max(80).optional(),
   savedAt: z.string().max(40).optional(),
+  seats: z.record(id, z.string().regex(/^[0-9a-f]{64}$/)).optional(),
 });
 
 const nameSchema = z
@@ -194,16 +211,22 @@ const pingPointSchema = z.object({ x: coord, y: coord, z: coord }).strict();
 /** The fewest milliseconds between two pings from one player. */
 export const PING_INTERVAL_MS = 1000;
 
+/** The client's build fingerprint (GAME_BUILD), sent with every way into a room. */
+const buildSchema = z.string().min(1).max(40).optional();
+
 export const clientMessageSchema = z.discriminatedUnion("t", [
-  z.object({ t: z.literal("create"), name: nameSchema, settings: roomSettingsSchema }),
-  z.object({ t: z.literal("join"), code: codeSchema, name: nameSchema }),
-  z.object({ t: z.literal("rejoin"), code: codeSchema, token: z.string().min(8).max(128) }),
-  z.object({ t: z.literal("spectate"), code: codeSchema }),
+  z.object({ t: z.literal("create"), name: nameSchema, settings: roomSettingsSchema, build: buildSchema }),
+  z.object({ t: z.literal("join"), code: codeSchema, name: nameSchema, build: buildSchema }),
+  z.object({ t: z.literal("rejoin"), code: codeSchema, token: z.string().min(8).max(128), build: buildSchema }),
+  z.object({ t: z.literal("spectate"), code: codeSchema, build: buildSchema }),
   z.object({ t: z.literal("start") }),
   z.object({ t: z.literal("command"), command: commandSchema }),
   z.object({ t: z.literal("leave") }),
-  /** Open a room for a saved game, playing the chosen army. */
-  z.object({ t: z.literal("resume"), record: replaySchema, playerId: id }),
+  /**
+   * Open a room for a saved game, playing the chosen army. `code` asks for the room's old code back
+   * (bringing back a game the server lost when it restarted); a code in use gets a new one instead.
+   */
+  z.object({ t: z.literal("resume"), record: replaySchema, playerId: id, code: codeSchema.optional(), build: buildSchema }),
   /** In a resumed room: take one of the saved armies. */
   z.object({ t: z.literal("claim"), playerId: id }),
   /** Host only: get the whole game as a file to resume later. */
@@ -215,12 +238,14 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
    * number of game events once the attack happened, which every player's log agrees on.
    */
   z.object({ t: z.literal("watched"), show: z.number().int().min(0) }),
+  /** Still here (every HEARTBEAT_MS). The server answers with its own beat. Not part of the game. */
+  z.object({ t: z.literal("beat") }),
 ]);
 /** A client message. Commands are typed as the engine's own Command, which the schema checks the shape of. */
 export type ClientMessage =
   | Exclude<z.infer<typeof clientMessageSchema>, { t: "command" } | { t: "resume" }>
   | { readonly t: "command"; readonly command: Command }
-  | { readonly t: "resume"; readonly record: Replay; readonly playerId: string };
+  | { readonly t: "resume"; readonly record: Replay; readonly playerId: string; readonly code?: string; readonly build?: string };
 
 export interface RoomMember {
   readonly playerId: string;
@@ -283,13 +308,29 @@ export interface Replay {
   readonly name?: string;
   /** Saves only: when it was saved (ISO 8601). */
   readonly savedAt?: string;
+  /**
+   * Online saves only: each player's seat, as the SHA-256 (hex) of the secret token their browser
+   * holds. A room resumed from the save lets a player back in with their old token, so after a
+   * server restart everyone gets their seat back without being asked. The tokens themselves are
+   * never in a save, so whoever holds it cannot take anyone's seat.
+   */
+  readonly seats?: Readonly<Record<string, string>>;
 }
+
+/**
+ * Why a request was refused, for the ones a client acts on: `noRoom` (the room is gone, perhaps
+ * because the server restarted) and `outdated` (the client and the server were built from
+ * different rules: GAME_BUILD).
+ */
+export type ErrorReason = "noRoom" | "outdated";
 
 export type ServerMessage =
   | {
       /** You are in a room: as a player (with a token to rejoin later) or as a spectator. */
       readonly t: "welcome";
       readonly protocol: number;
+      /** The server's GAME_BUILD. */
+      readonly build: string;
       readonly code: string;
       readonly playerId: string | null;
       readonly token: string | null;
@@ -313,8 +354,16 @@ export type ServerMessage =
        */
       readonly turnEndsIn?: number;
     }
-  /** The host's save of the game (sent only to the host, who asked for it). */
-  | { readonly t: "saved"; readonly record: Replay }
+  /**
+   * The host's save of the game, sent only to the host: when they ask for it, at the start of each
+   * turn (`auto`, kept by the host's browser to bring the game back if the server loses it), and
+   * as the server shuts down (`auto` too).
+   */
+  | { readonly t: "saved"; readonly record: Replay; readonly auto?: boolean }
+  /** The server is shutting down (a restart or an update). The host's browser has the game; the room comes back once it is up. */
+  | { readonly t: "closing" }
+  /** The answer to a client's beat. */
+  | { readonly t: "beat" }
   /** Another player pointed at this spot on the board (board coordinates). */
   | { readonly t: "ping"; readonly player: string; readonly at: { readonly x: number; readonly y: number; readonly z: number } }
   /**
@@ -323,7 +372,7 @@ export type ServerMessage =
    * once every connected player has skipped or finished it: `waiting` is then empty.
    */
   | { readonly t: "watching"; readonly show: number; readonly waiting: string[] }
-  | { readonly t: "error"; readonly message: string };
+  | { readonly t: "error"; readonly message: string; readonly reason?: ErrorReason };
 
 /** Read a game file (a save). Throws with a readable message if it is malformed. */
 export function parseReplay(data: unknown): Replay {

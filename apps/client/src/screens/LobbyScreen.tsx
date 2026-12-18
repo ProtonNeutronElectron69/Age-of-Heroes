@@ -19,7 +19,7 @@ export function LobbyScreen() {
       <div className="screen setup">
         <section className="panel setup-panel" aria-label="Connecting">
           <h1>{online.status === "playing" ? "Joining the game..." : "Connecting..."}</h1>
-          <p className="muted">Reaching the game server at {online.serverUrl || "the server"}.</p>
+          <p className="muted">{online.notice ?? `Reaching the game server at ${online.serverUrl || "the server"}.`}</p>
           {slow && (
             <p className="muted small">
               Still trying. A server that has been idle can take up to a minute to wake up.
