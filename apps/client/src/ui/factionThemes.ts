@@ -1,5 +1,5 @@
 /** Which emblem a faction's cards carry. The glyphs live in `hexCardArt.tsx`. */
-export type EmblemId = "gear" | "haze" | "leaf" | "nodes" | "skull" | "sun" | "eye" | "star";
+export type EmblemId = "gear" | "haze" | "leaf" | "nodes" | "skull" | "sun" | "eye" | "fracture" | "star";
 
 /** The colours a faction's unit cards are painted in. */
 export interface FactionTheme {
@@ -130,6 +130,21 @@ const THEMES: Record<string, FactionTheme> = {
     onPrimary: "#f1f4da",
     art: ["#8c9c4c", "#20270d"],
     emblem: "eye",
+  },
+  "Elemental Fracture": {
+    primary: "#1f5f63",
+    primaryLight: "#3d8c8f",
+    primaryDark: "#103a3d",
+    deep: "#0a2224",
+    accent: "#e8833a",
+    accentLight: "#ffc07a",
+    paper: "#e6ece6",
+    paperShade: "#c3cfc8",
+    ink: "#13201f",
+    heading: "#1b5458",
+    onPrimary: "#eef6f2",
+    art: ["#5e9ea0", "#14292b"],
+    emblem: "fracture",
   },
 };
 

@@ -176,7 +176,7 @@ export function resolve(
   const roll = rollCombat(rng, Math.max(0, dice.attack), defense);
   const distance = spotDistance(attacker.spots, defender.spots);
   const notes = [...extraNotes, ...dice.notes, ...(numbedBy ? [`${numbedBy}: no defense dice`] : [])];
-  let wounds = reduceWounds(defender, distance, roll.wounds, notes, roll.blocks);
+  let wounds = reduceWounds(defender, distance, roll.wounds, notes, roll.blocks, ctx);
   // Shieldbearers: a Pikeman next to a friendly hero takes one of its wounds.
   const bearer = wounds > 0 ? shieldbearerFor(state, ctx, defender) : undefined;
   if (bearer) {

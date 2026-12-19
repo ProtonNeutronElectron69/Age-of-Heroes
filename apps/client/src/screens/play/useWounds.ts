@@ -73,7 +73,7 @@ export function useWounds(
     // (or bitten by its poison) gives off a small green cloud; one taken by mind control, purple motes.
     if (!fx) return;
     for (const e of events) {
-      const poisoned = e.type === "abilityUsed" && e.ability === "caustic-spores" ? e.targetId : e.type === "abilityRoll" && e.ability === "caustic-spores" ? e.figureId : null;
+      const poisoned = e.type === "abilityUsed" && (e.ability === "caustic-spores" || e.ability === "festering-touch") ? e.targetId : e.type === "abilityRoll" && e.ability === "caustic-spores" ? e.figureId : null;
       const id = e.type === "figureHealed" || e.type === "figureRevived" || e.type === "figureControlled" ? e.figureId : poisoned;
       const a = id ? anchors.current(id) : null;
       if (!a) continue;

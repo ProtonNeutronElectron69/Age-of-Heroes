@@ -1,4 +1,5 @@
 import { unitCardSchema, type UnitCard } from "@aoh/rules";
+import elementals from "./cards/elementals.json";
 import hive from "./cards/hive.json";
 import legends from "./cards/legends.json";
 import reinforcements from "./cards/reinforcements.json";
@@ -28,13 +29,15 @@ export function cardCatalog(cards: readonly UnitCard[]): ReadonlyMap<string, Uni
  * adds two factions (the Ashen Host and the Dawnhold Covenant) and a unit for
  * each starter faction, for 30; and the "reinforcements" drop of a hero and two
  * squads for every faction, for 48; and the Sunken Hive, a seventh faction of eight
- * swamp aliens, for 56. Every unit is original.
+ * swamp aliens, for 56; and Elemental Fracture, an eighth faction of eight elementals, a hero
+ * and a squad for each special terrain, for 64. Every unit is original.
  */
 export const CARDS: readonly UnitCard[] = [
   ...(starter as unknown[]),
   ...(legends as unknown[]),
   ...(reinforcements as unknown[]),
   ...(hive as unknown[]),
+  ...(elementals as unknown[]),
 ].map(loadCard);
 
 export const CARD_CATALOG = cardCatalog(CARDS);

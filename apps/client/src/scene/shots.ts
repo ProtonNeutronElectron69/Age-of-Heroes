@@ -56,6 +56,10 @@ export const SHOT_LOOKS: Readonly<Record<string, ShotLook>> = {
   "hollow-reed-shinobi": blades,
   "briar-sprites": blades,
   "ruinmaw-raiders": blades,
+  cinderhurlers: { kind: "lob", lob: "ember" },
+  nerith: spell,
+  vashka: spell,
+  "marsh-glimmers": spell,
 };
 
 /** A spell's colour, by its caster's faction: solid, so it reads on any ground. */
@@ -67,6 +71,7 @@ export const SPELL_COLORS: Readonly<Record<string, string>> = {
   "Ashen Host": "#8465b3",
   "Dawnhold Covenant": "#f2d27a",
   "Sunken Hive": "#8f9a45",
+  "Elemental Fracture": "#e8833a",
 };
 
 /** What the intro shows between the red arc and the dice, if anything. */

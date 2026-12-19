@@ -11,9 +11,11 @@ import {
   hasAbility,
   ignoresSwamp,
   isPinned,
+  miasmaProblem,
   mindControlOf,
   param,
   onWetTerrain,
+  standsOn,
   POWER_COMMAND_KINDS,
   powerOf,
   pullOf,
@@ -118,6 +120,10 @@ function actionProblem(state: GameState, attackerId: string, targetId: string, c
   if (distance < reach.minRange) return `Too close (needs at least ${reach.minRange} hexes)`;
   const blocked = targetingProblem(state, ctx, combatant(a.unit, a.figure, ctx), combatant(t.unit, t.figure, ctx), distance);
   if (blocked) return blocked;
+  if (reach.special) {
+    const choked = miasmaProblem(state, ctx, combatant(a.unit, a.figure, ctx));
+    if (choked) return choked;
+  }
 
   const engaged = engagedEnemies(state, a.unit.owner, aSpots, aHeight, ctx);
   const withTarget = spotsEngaged(aSpots, aHeight, tSpots, tHeight);
@@ -265,6 +271,8 @@ export function blastProblem(state: GameState, attackerId: string, at: Step, ctx
   if (!ctx.board.surfaces(at.hex).some((s) => s.elevation === at.elevation)) return "There is no ground there";
   if (figuresAt(state, ctx, at.hex).length > 0) return "Someone stands there: aim at the figure instead";
   const attacker = combatant(a.unit, a.figure, ctx);
+  const choked = miasmaProblem(state, ctx, attacker);
+  if (choked) return choked;
   const distance = spotDistance(attacker.spots, [at]);
   if (distance > area.range) return `Out of range (${distance} hexes, range ${area.range})`;
   if (distance < area.minRange) return `Too close (needs at least ${area.minRange} hexes)`;
@@ -345,6 +353,8 @@ function swapProblem(state: GameState, figureId: string, friendId: string, ctx: 
   const fCard = cardOf(f.unit, ctx);
   if (aCard.footprint !== "1" || fCard.footprint !== "1") return "Only single-hex figures can swap places";
   if (isPinned(state, figureId) || isPinned(state, friendId)) return "A pinned figure cannot move";
+  const choked = miasmaProblem(state, ctx, combatant(a.unit, a.figure, ctx));
+  if (choked) return choked;
   const distance = hexDistance(a.figure.position.hex, f.figure.position.hex);
   if (distance > spec.range) return `Out of range (${distance} hexes, range ${spec.range})`;
   const fits = (pos: Step, height: number) => placementSpots("1", height, { ...pos, rotation: 0 }, ctx) !== null;
@@ -560,7 +570,14 @@ export function attack(
   if (!attacker.figure.destroyed && t.figure.destroyed && !ability && hasAbility(attacker.card, "corpse-feast")) {
     active.bonusMoves[figureId] = param(abilityOf(attacker.card, "corpse-feast"), "move", 2);
   }
+  ebbAndFlow(active, attacker, ctx);
   checkGameOver(state, events, ctx);
+}
+
+/** Ebb and Flow: a figure that attacked while standing in water may move a little, through water only. */
+function ebbAndFlow(active: ActiveTurn, attacker: Combatant, ctx: RulesContext): void {
+  const ebb = abilityOf(attacker.card, "ebb-and-flow");
+  if (ebb && !attacker.figure.destroyed && standsOn(attacker.spots, "water", ctx)) active.bonusMoves[attacker.figure.id] = param(ebb, "move", 2);
 }
 
 /**
@@ -705,6 +722,7 @@ export function blastHex(
   if (!attacker.figure.destroyed && hasAbility(attacker.card, "smoke-step")) {
     active.bonusMoves[figureId] = param(abilityOf(attacker.card, "smoke-step"), "move", 2);
   }
+  ebbAndFlow(active, attacker, ctx);
   checkGameOver(state, events, ctx);
 }
 
@@ -797,7 +815,10 @@ function powerBasics(state: GameState, figureId: string, ability: string, ctx: R
   const power = powerOf(cardOf(a.unit, ctx), ability);
   if (!power) return { problem: "That figure has no such power" };
   if (power.kind !== "orders" && active.attacked.includes(figureId)) return { problem: "That figure has already attacked this turn" };
-  return { power, actor: combatant(a.unit, a.figure, ctx) };
+  const actor = combatant(a.unit, a.figure, ctx);
+  const choked = miasmaProblem(state, ctx, actor);
+  if (choked) return { problem: choked };
+  return { power, actor };
 }
 
 /** Why a power cannot be used this way, or null if it can. */

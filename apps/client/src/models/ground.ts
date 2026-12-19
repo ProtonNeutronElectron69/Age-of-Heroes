@@ -96,6 +96,7 @@ const GROUND: Record<string, readonly Piece[]> = {
   "House Kagero": [rake, slab("stone"), pebble("gravel", 0.035), tuft("moss")],
   "Iron Concord": [pebble("stone"), cartridge, cog, slab("gravel")],
   "Nexus Collective": [panel, pebble("ironDark", 0.045), pebble("stone", 0.035), panel],
+  "Elemental Fracture": [pebble("basalt", 0.05), pebble("frost", 0.035), tuft("moss"), pebble("wetSand", 0.04)],
 };
 
 /**

@@ -5,6 +5,7 @@ import { GALLOP, TROT, horse, type HorseLeg, type HorsePose } from "./horse";
 import type { Paint } from "./paint";
 import { AIM_TURN, DRAWN, aiming, loosing } from "./poses";
 import type { FigureModel, Part, UnitModel, V3 } from "./types";
+import { ELEMENTALS_DETAILED } from "./units/elementals";
 import { HIVE_DETAILED } from "./units/hive";
 
 /**
@@ -2184,6 +2185,7 @@ export const DETAILED_MODELS: Readonly<Record<string, UnitModel>> = {
   "old-rootback": { figures: [rootbackDetailed] },
   "queen-ilyth": { figures: [ilythDetailed] },
   "briar-sprites": { figures: squad([spriteThrowingP, spriteHoveringP], 3) },
-  // The Sunken Hive builds both looks from one set of poses (`units/hive.ts`).
+  // The Sunken Hive and Elemental Fracture build both looks from one set of poses (`units/hive.ts`, `units/elementals.ts`).
   ...HIVE_DETAILED,
+  ...ELEMENTALS_DETAILED,
 };
