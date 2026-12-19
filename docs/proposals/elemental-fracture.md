@@ -1,6 +1,6 @@
 # Proposal: Elemental Fracture (an elemental faction)
 
-The army cards as approved, before any code or models. Nothing here is built yet. The 3D models come after the cards.
+The army cards as approved in review. Built in #134, with the models; RULES.md has the rules as they now stand.
 
 ## The faction
 
