@@ -425,6 +425,20 @@ General rulings:
 | **Phase Walk** (phase-walk) | The figure moves through any figure, friend or foe, and never takes passing strikes. It still cannot end on another figure. |
 | **Mag-Lock Boots** (mag-lock-boots) | The figure climbs any height in one step, with no extra Move for the climb, and never takes falling damage. |
 | **Wings of Refuge** (wings-of-refuge) | When the flying figure flies, it may carry one friendly Small or Medium single-hex figure that stands next to it and is not pinned, setting it down on a free hex next to where it lands. The carried figure takes no passing strikes and rolls for lava where it is set down. |
+| **Ebb and Flow** (ebb-and-flow) | Water costs the figure no extra Move and does not end its move. A figure that attacks while standing in water may then move up to 2 hexes, only through water, drawing no passing strikes. |
+| **Current Walk** (current-walk) | Water costs the figure no extra Move and does not end its move. From a water hex, one step of 1 Move may reach any water hex within 6 (as Treewalk does in forest). |
+| **Restoring Tide** (restoring-tide) | At the end of the figure's turn, the most wounded other friendly Elemental figure within 3 hexes removes 1 wound; squad figures count as well as heroes. |
+| **Kindling** (kindling) | Lava never destroys the squad's figures. At the end of the squad's turn, while any of its figures are destroyed, each figure standing in lava rolls the d20 in turn: on 13 or more one destroyed figure returns, unwounded, on a free spot next to it (if there is none, that roll is lost). |
+| **Molten Heart** (molten-heart) | Lava never destroys the figure. At the end of its turn, if any of its hexes stands in lava, it removes 2 wounds. |
+| **Searing Hide** (searing-hide) | After an adjacent enemy attacks the figure, that enemy rolls 1 defense die; on no shield it takes 1 wound. |
+| **Frozen Shell** (frozen-shell) | The figure never slips on ice. While it stands on ice, every attack deals it 1 less wound. |
+| **Frostbite** (frostbite) | The figure never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its unit's next turn (as Pin). |
+| **Bitter Cold** (bitter-cold) | Enemy figures that start a move within 2 hexes of the figure have 2 less Move for that move (an aura; it counts once, however many are near). |
+| **Fen Haze** (fen-haze) | Swamp never wounds the figure. While it stands on swamp, nothing from more than 2 hexes away reaches it: no attack or special action may target it, and the splash of a blast, flames along a row (Fire Breath) and a bolt flying on (Piercing Bolts) from a figure further away pass it by. |
+| **Festering Touch** (festering-touch) | Swamp never wounds the figure. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned, as by Caustic Spores. |
+| **Choking Miasma** (choking-miasma) | Enemy figures next to the figure cannot use special actions or powers (they may still make normal attacks). |
+
+**Elemental Fracture's home terrain.** Each of its units belongs to a special terrain (water, lava, ice or swamp): its terrain's hazard does not touch it (water does not slow or stop it, lava does not destroy it, ice does not make it slip, swamp does not wound it), and its bonus works while it stands on that terrain (Frostbite on snow too). A figure on several hexes stands on a terrain when any of its hexes does. These figures still take falling damage, and other terrain affects them as usual.
 
 Every squad has 1 special ability and every hero has 2; Flying comes on top and does not count. Many cards give one of these rules a name of their own, and the card text spells it out. For example:
 - Flying: Jet Packs (Skyhook Raiders).

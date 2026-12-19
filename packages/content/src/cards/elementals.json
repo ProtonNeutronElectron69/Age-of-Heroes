@@ -1,0 +1,277 @@
+[
+  {
+    "id": "breakwater-surgers",
+    "name": "Breakwater Surgers",
+    "tokenLabel": "BW",
+    "faction": "Elemental Fracture",
+    "unitType": "commonSquad",
+    "figureCount": 3,
+    "species": "Elemental",
+    "unitClass": "Surger",
+    "personality": "Relentless",
+    "size": "medium",
+    "height": 5,
+    "footprint": "1",
+    "life": 2,
+    "move": 5,
+    "range": 1,
+    "attack": 3,
+    "defense": 3,
+    "points": 135,
+    "abilities": [
+      {
+        "id": "ebb-and-flow",
+        "name": "Ebb and Flow",
+        "text": "Water costs a Breakwater Surger no extra Move and does not end its move. A Surger that attacks while standing in water may then move up to 2 hexes, only through water, drawing no passing strikes.",
+        "params": {
+          "move": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "nerith",
+    "name": "Nerith, the Deep Current",
+    "tokenLabel": "NE",
+    "faction": "Elemental Fracture",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Elemental",
+    "unitClass": "Tidecaller",
+    "personality": "Wise",
+    "size": "medium",
+    "height": 6,
+    "footprint": "1",
+    "life": 4,
+    "move": 5,
+    "range": 5,
+    "attack": 3,
+    "defense": 3,
+    "points": 95,
+    "abilities": [
+      {
+        "id": "current-walk",
+        "name": "Current Walk",
+        "text": "Water costs Nerith no extra Move and does not end its move. From a water hex, one step of 1 Move may reach any water hex within 6.",
+        "params": {
+          "range": 6
+        }
+      },
+      {
+        "id": "restoring-tide",
+        "name": "Restoring Tide",
+        "text": "At the end of Nerith's turn, the most wounded other friendly Elemental figure within 3 hexes removes 1 wound. Squad figures count, not only heroes.",
+        "params": {
+          "range": 3,
+          "heal": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "cinderhurlers",
+    "name": "Cinderhurlers",
+    "tokenLabel": "CH",
+    "faction": "Elemental Fracture",
+    "unitType": "commonSquad",
+    "figureCount": 3,
+    "species": "Elemental",
+    "unitClass": "Hurler",
+    "personality": "Wild",
+    "size": "medium",
+    "height": 4,
+    "footprint": "1",
+    "life": 2,
+    "move": 3,
+    "range": 2,
+    "attack": 4,
+    "defense": 4,
+    "points": 195,
+    "abilities": [
+      {
+        "id": "kindling",
+        "name": "Kindling",
+        "text": "Lava never destroys a Cinderhurler. At the end of the squad's turn, while any Cinderhurlers are destroyed, each one standing in lava rolls the 20-sided die: on 13 or more a destroyed Cinderhurler returns, unwounded, next to it.",
+        "params": {
+          "needed": 13
+        }
+      }
+    ]
+  },
+  {
+    "id": "pyroth",
+    "name": "Pyroth, the Walking Caldera",
+    "tokenLabel": "PY",
+    "faction": "Elemental Fracture",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Elemental",
+    "unitClass": "Colossus",
+    "personality": "Relentless",
+    "size": "huge",
+    "height": 9,
+    "footprint": "2x1",
+    "life": 7,
+    "move": 4,
+    "range": 1,
+    "attack": 5,
+    "defense": 3,
+    "points": 130,
+    "abilities": [
+      {
+        "id": "molten-heart",
+        "name": "Molten Heart",
+        "text": "Lava never destroys Pyroth. At the end of its turn, if any of its hexes stands in lava, it removes 2 wounds.",
+        "params": {
+          "heal": 2
+        }
+      },
+      {
+        "id": "searing-hide",
+        "name": "Searing Hide",
+        "text": "After an adjacent enemy attacks Pyroth, that enemy rolls 1 defense die; on no shield it takes 1 wound.",
+        "params": {
+          "defenseDice": 1,
+          "wounds": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "rimehulks",
+    "name": "Rimehulks",
+    "tokenLabel": "RH",
+    "faction": "Elemental Fracture",
+    "unitType": "commonSquad",
+    "figureCount": 2,
+    "species": "Elemental",
+    "unitClass": "Hulk",
+    "personality": "Patient",
+    "size": "large",
+    "height": 6,
+    "footprint": "1",
+    "life": 3,
+    "move": 4,
+    "range": 1,
+    "attack": 4,
+    "defense": 3,
+    "points": 130,
+    "abilities": [
+      {
+        "id": "frozen-shell",
+        "name": "Frozen Shell",
+        "text": "A Rimehulk never slips on ice. While it stands on ice, every attack deals it 1 less wound.",
+        "params": {
+          "reduce": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "vashka",
+    "name": "Vashka the Hoarfrost",
+    "tokenLabel": "VK",
+    "faction": "Elemental Fracture",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Elemental",
+    "unitClass": "Frostcaller",
+    "personality": "Patient",
+    "size": "medium",
+    "height": 5,
+    "footprint": "1",
+    "life": 4,
+    "move": 5,
+    "range": 6,
+    "attack": 3,
+    "defense": 2,
+    "points": 70,
+    "abilities": [
+      {
+        "id": "frostbite",
+        "name": "Frostbite",
+        "text": "Vashka never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its unit's next turn (it can still attack)."
+      },
+      {
+        "id": "bitter-cold",
+        "name": "Bitter Cold",
+        "text": "Enemy figures that start a move within 2 hexes of Vashka have 2 less Move for that move.",
+        "params": {
+          "range": 2,
+          "move": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "marsh-glimmers",
+    "name": "Marsh Glimmers",
+    "tokenLabel": "MR",
+    "faction": "Elemental Fracture",
+    "unitType": "commonSquad",
+    "figureCount": 3,
+    "species": "Elemental",
+    "unitClass": "Wisp",
+    "personality": "Tricky",
+    "size": "small",
+    "height": 3,
+    "footprint": "1",
+    "life": 1,
+    "move": 6,
+    "range": 4,
+    "attack": 2,
+    "defense": 2,
+    "points": 85,
+    "abilities": [
+      {
+        "id": "flying",
+        "name": "Flying",
+        "text": "Marsh Glimmers fly: count their move in hexes straight to where they land, ignoring terrain, height and figures on the way. Terrain only affects them where they land, and they never take falling damage."
+      },
+      {
+        "id": "fen-haze",
+        "name": "Fen Haze",
+        "text": "Swamp never wounds a Marsh Glimmer. While it stands on swamp, nothing from more than 2 hexes away can reach it: no attack or special action can target it, and blasts and other area attacks from further away do not catch it.",
+        "params": {
+          "maxDistance": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "rot-mother",
+    "name": "The Rot Mother",
+    "tokenLabel": "RT",
+    "faction": "Elemental Fracture",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Elemental",
+    "unitClass": "Blightcaller",
+    "personality": "Wise",
+    "size": "medium",
+    "height": 6,
+    "footprint": "1",
+    "life": 5,
+    "move": 5,
+    "range": 1,
+    "attack": 4,
+    "defense": 3,
+    "points": 110,
+    "abilities": [
+      {
+        "id": "festering-touch",
+        "name": "Festering Touch",
+        "text": "Swamp never wounds the Rot Mother. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned: at the end of each of its unit's next 2 turns it rolls the 20-sided die, and on 1 to 7 takes 1 wound.",
+        "params": {
+          "turns": 2,
+          "woundOnOrBelow": 7
+        }
+      },
+      {
+        "id": "choking-miasma",
+        "name": "Choking Miasma",
+        "text": "Enemy figures next to the Rot Mother cannot use special actions or powers."
+      }
+    ]
+  }
+]

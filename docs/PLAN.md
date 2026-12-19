@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 56-unit roster in 7 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 978 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #133 (a cleanup of the docs before the next session).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 996 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #134 (Elemental Fracture, an eighth faction).
 
 ## Next
 
@@ -29,7 +29,8 @@ Considered and closed:
 - **Online quick chat and moving a seat to another device.** From the online review: set phrases or a chat box sent like pings, and a private link that carries a player's seat to another device. The owner declined both.
 - **Token shortcuts.** A "same as last round" choice and a quick auto-place on the token panel. The owner declined both.
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
-- **Further content drops** (units, factions and abilities). The owner decided against it.
+- **Further content drops** (units, factions and abilities). The owner decided against it, then asked for one faction more: Elemental Fracture (#134).
+- **Elemental Fracture, as first drafted.** The owner reviewed the faction card by card (#134) and declined: the Bogheart Behemoth (a swamp hero that dragged enemies into the mire and made leaving it cost more Move), replaced by the Rot Mother; a push on the Breakwater Surgers, replaced by Ebb and Flow; and home terrain bonuses that also count next to the terrain (they count only standing on it, as the owner first asked).
 - **Team play.** Players on a side would share a goal, battle scoring would add up a team's points, and a teammate's figures would count as friends. The owner decided against it.
 - **Scenarios with objectives**, such as holding a spot or carrying a glyph. The owner decided against it.
 - **An originality review of a few abilities.** A comparison with an older board game found some abilities close to its powers: Spawning Pool, Mind Tether and Lantern Gaze, Answering Blade, Phase Walk and Fire Breath. Mechanics are not names or card text; the owner decided to keep them as they are.
@@ -41,6 +42,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Elemental Fracture (#134): an eighth faction of eight elementals, a hero and a squad for each special terrain (water, lava, ice, swamp), for 64 units. Each ignores its terrain's hazard and has a bonus while it stands on it; twelve new abilities, card art, a light grey and ember card with a cracked ring emblem, and classic and detailed models.
 - A cleanup (#133): the docs, README and CLAUDE.md checked against the code after #125 to #132, this list cut back to them, and the code swept for leftovers (none found).
 - Online flow (#132): online games always have a turn timer (15 minutes unless the host picks another); a dot by each name in the round bar shows who is connected, and the online bar says who the game waits on that has gone and for how long; a background tab says "Your turn" in its title, chimes and (if allowed) shows a browser notice; a host away from the lobby for 30 seconds hands the role on. The online review is done.
 - Online ease of use (#131): **Copy invite link** and **Share invite** in the lobby, for a link that opens the Online panel ready to join; the panel asks the server's health page as it opens, which wakes a sleeping free server, and says whether it is awake; the server's address is under **Advanced** once filled in.

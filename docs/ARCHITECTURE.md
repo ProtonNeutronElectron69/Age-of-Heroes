@@ -54,7 +54,7 @@ Abilities hook in at fixed points: `abilityModifiers` (extra or fewer dice), `ta
 
 ## Content (`packages/content/src`)
 
-- `cards/starter.json` (the first 16 units), `cards/legends.json` (14 more), `cards/reinforcements.json` (18 more, for 48) and `cards/hive.json` (the Sunken Hive, 8 more, for 56); `cards.ts` loads and validates them into `CARDS`, `CARD_CATALOG` and `FACTIONS`.
+- `cards/starter.json` (the first 16 units), `cards/legends.json` (14 more), `cards/reinforcements.json` (18 more, for 48) `cards/hive.json` (the Sunken Hive, 8 more, for 56) and `cards/elementals.json` (Elemental Fracture, 8 more, for 64); `cards.ts` loads and validates them into `CARDS`, `CARD_CATALOG` and `FACTIONS`.
 - `maps/*.json` and `maps/index.ts` (`MAPS`): the premade map library.
 - `terrain.ts`, `scenery.ts`, `tuning.ts`, `players.ts` (seat colours), `glyphs.ts` (each glyph's name, colour and mark, and `glyphEffect`, its rules in words).
 - `hitShapes.json` and `hitShapes.ts` (`HIT_SHAPES`): each unit's hit zone boxes, one set per pose, made from its detailed model by `apps/client/test/hitShapes.test.ts`.
@@ -169,7 +169,7 @@ The unit card is `ui/HexCard.tsx`: a seven-hex SVG drawing with the name and rul
 
 ### Figure models (`models/`)
 
-Each unit's 3D model is built in code from a few solid shapes, so there are no model files to load. Every unit has a classic model in one colour (`UNIT_MODELS`) and a detailed one, painted part by part (`DETAILED_MODELS` in `detailed.ts`, with the colours in `paint.ts`), which the detailed look draws (`unitModel`). Its paints are baked into vertex colours (`bakedGeometry`), so a figure takes one mesh, plus one for parts that glow. `build.ts` has the shapes (`box`, `limb`, `ball`, `spine`, `plate`), and `figure` and `squad`, which size a model so that it and its base stand the card's Height; `human.ts` is a posable person, `horse.ts` a horse, `poses.ts` shared stances, and `gear.ts` shared spears, shields, bows and flight stands; `units/` holds one file per faction, with a model for every card by its id (`units/hive.ts` builds the Sunken Hive's classic and detailed models from the same poses), collected in `index.ts` (`UNIT_MODELS`, `figureGeometry`, `baseGeometry`).
+Each unit's 3D model is built in code from a few solid shapes, so there are no model files to load. Every unit has a classic model in one colour (`UNIT_MODELS`) and a detailed one, painted part by part (`DETAILED_MODELS` in `detailed.ts`, with the colours in `paint.ts`), which the detailed look draws (`unitModel`). Its paints are baked into vertex colours (`bakedGeometry`), so a figure takes one mesh, plus one for parts that glow. `build.ts` has the shapes (`box`, `limb`, `ball`, `spine`, `plate`), and `figure` and `squad`, which size a model so that it and its base stand the card's Height; `human.ts` is a posable person, `horse.ts` a horse, `poses.ts` shared stances, and `gear.ts` shared spears, shields, bows and flight stands; `units/` holds one file per faction, with a model for every card by its id (`units/hive.ts` and `units/elementals.ts` build the Sunken Hive's and Elemental Fracture's classic and detailed models from the same poses), collected in `index.ts` (`UNIT_MODELS`, `figureGeometry`, `baseGeometry`).
 
 `base.ts` makes the base a figure stands on from its footprint: a top and a bevelled rim, with a lobe on each hex and a waist between hexes (rounder at High, with more corners and a bulging bevel).
 

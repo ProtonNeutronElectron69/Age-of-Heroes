@@ -43,6 +43,18 @@ import type { FigureState, GameEvent, GameState, RulesContext, Step, UnitState }
  *   beside it in water or swamp), harry (passing strikes become full attacks)
  * - Attacks that reach further: bolt-through (the bolt hits the next figure behind), spotters-call (shoot what a friend sees),
  *   caustic-spores (poison that wounds over the victim's next turns)
+ *
+ * Added with Elemental Fracture (each ignores its own terrain's hazard and has a bonus while it stands on it):
+ * - Water: ebb-and-flow (wades through water; a short move through water after attacking from it),
+ *   current-walk (wades through water; from water, one step may reach any water hex within reach)
+ * - Lava (lava never destroys them): kindling (fallen figures return beside one standing in lava),
+ *   molten-heart (heals at the end of its turn in lava)
+ * - Ice (never slip): frozen-shell (1 less wound from each attack on ice), frostbite (on ice or snow, its wounds pin)
+ * - Swamp (swamp never wounds them): fen-haze (on swamp, out of reach of everything from afar, blasts too), festering-touch
+ *   (on swamp, its attacks poison)
+ * - Anywhere: restoring-tide (heals the most wounded other friendly Elemental near it), searing-hide (burns
+ *   an adjacent attacker), bitter-cold (enemies near it have less Move), choking-miasma (enemies next to it
+ *   cannot use special actions or powers)
  */
 
 /** Species that Smite the Unholy is aimed at. */
@@ -56,9 +68,31 @@ export function onWetTerrain(spots: readonly Step[], ctx: RulesContext): boolean
   return spots.some((s) => WET_TERRAIN.includes(ctx.board.surfaceAt(s.hex, s.elevation)?.terrain ?? ""));
 }
 
-/** Swamp never wounds a figure with Long Strides (amphibious), Mire Skin (bog-skin) or Lurk. */
+/** Does any of these spots stand on this terrain? A figure on several hexes stands on it if any of them does. */
+export function standsOn(spots: readonly Step[], terrain: string, ctx: RulesContext): boolean {
+  return spots.some((s) => ctx.board.surfaceAt(s.hex, s.elevation)?.terrain === terrain);
+}
+
+/** Swamp never wounds a figure with Long Strides (amphibious), Mire Skin (bog-skin), Lurk, Fen Haze or Festering Touch. */
 export function ignoresSwamp(card: UnitCard): boolean {
-  return hasAbility(card, "amphibious") || hasAbility(card, "bog-skin") || hasAbility(card, "lurk");
+  return ["amphibious", "bog-skin", "lurk", "fen-haze", "festering-touch"].some((id) => hasAbility(card, id));
+}
+
+/** Lava never destroys a figure with Kindling or Molten Heart. */
+export function lavaProof(card: UnitCard): boolean {
+  return hasAbility(card, "kindling") || hasAbility(card, "molten-heart");
+}
+
+/** A figure with Frozen Shell or Frostbite never slips on ice. */
+export function neverSlips(card: UnitCard): boolean {
+  return hasAbility(card, "frozen-shell") || hasAbility(card, "frostbite");
+}
+
+/** The terrains a figure wades through as open ground: Long Strides (water and swamp), Ebb and Flow and Current Walk (water). */
+export function wadesThrough(card: UnitCard): ReadonlySet<string> {
+  if (hasAbility(card, "amphibious")) return new Set(WET_TERRAIN);
+  if (hasAbility(card, "ebb-and-flow") || hasAbility(card, "current-walk")) return new Set(["water"]);
+  return new Set();
 }
 
 export function abilityOf(card: UnitCard, id: string): Ability | undefined {
@@ -302,6 +336,11 @@ export function targetingProblem(
   if (wisp && distance > param(wisp, "maxDistance", 4)) {
     return `${wisp.name}: it cannot be targeted from more than ${param(wisp, "maxDistance", 4)} hexes away`;
   }
+  // Fen Haze: in the swamp's haze, it cannot be targeted from afar.
+  const haze = abilityOf(target.card, "fen-haze");
+  if (haze && distance > param(haze, "maxDistance", 2) && standsOn(target.spots, "swamp", ctx)) {
+    return `${haze.name}: in the swamp it cannot be targeted from more than ${param(haze, "maxDistance", 2)} hexes away`;
+  }
   const challengers: Combatant[] = [];
   for (const unit of state.units) {
     if (unit.owner === attacker.unit.owner) continue;
@@ -320,15 +359,57 @@ export function targetingProblem(
   return null;
 }
 
-/** Extra Move from auras (War Drums: other friendly Orcs that start a move near the drummer). */
+/**
+ * Fen Haze: a figure in the swamp's haze is out of reach of anything from further away than its
+ * ability allows: attacks and special actions aimed at it (`targetingProblem`), and the splash of
+ * blasts, flames along a row and bolts flying on that would catch it.
+ */
+export function hazeHides(from: Combatant, target: Combatant, ctx: RulesContext): boolean {
+  const haze = abilityOf(target.card, "fen-haze");
+  return haze !== undefined && standsOn(target.spots, "swamp", ctx) && spotDistance(from.spots, target.spots) > param(haze, "maxDistance", 2);
+}
+
+/**
+ * Move changed by auras for a figure starting a move: War Drums (other friendly Orcs near the drummer
+ * get more) and Bitter Cold (enemies near the frostcaller get less). Each counts once, however many are near.
+ */
 export function moveBonus(state: GameState, ctx: RulesContext, mover: Combatant): { bonus: number; notes: string[] } {
-  if (mover.card.species !== "Orc") return { bonus: 0, notes: [] };
-  const drummer = friendsWith(state, mover.unit.owner, "war-drums", ctx, mover.figure.id).find(
-    (s) => spotDistance(s.spots, mover.spots) <= param(abilityOf(s.card, "war-drums"), "range", 3),
+  let bonus = 0;
+  const notes: string[] = [];
+  if (mover.card.species === "Orc") {
+    const drummer = friendsWith(state, mover.unit.owner, "war-drums", ctx, mover.figure.id).find(
+      (s) => spotDistance(s.spots, mover.spots) <= param(abilityOf(s.card, "war-drums"), "range", 3),
+    );
+    if (drummer) {
+      const a = abilityOf(drummer.card, "war-drums")!;
+      bonus += param(a, "move", 2);
+      notes.push(`${a.name} +${param(a, "move", 2)} move`);
+    }
+  }
+  const cold = enemiesWith(state, mover.unit.owner, "bitter-cold", ctx).find(
+    (s) => spotDistance(s.spots, mover.spots) <= param(abilityOf(s.card, "bitter-cold"), "range", 2),
   );
-  if (!drummer) return { bonus: 0, notes: [] };
-  const a = abilityOf(drummer.card, "war-drums")!;
-  return { bonus: param(a, "move", 2), notes: [`${a.name} +${param(a, "move", 2)} move`] };
+  if (cold) {
+    const a = abilityOf(cold.card, "bitter-cold")!;
+    bonus -= param(a, "move", 2);
+    notes.push(`${a.name} -${param(a, "move", 2)} move`);
+  }
+  return { bonus, notes };
+}
+
+/** Living figures of every other player whose card has the ability. */
+function enemiesWith(state: GameState, owner: string, id: string, ctx: RulesContext): Combatant[] {
+  const owners = new Set(state.units.map((u) => u.owner).filter((o) => o !== owner));
+  return [...owners].flatMap((o) => friendsWith(state, o, id, ctx));
+}
+
+/**
+ * Choking Miasma: why a figure next to an enemy with it cannot use a special action or a power, or null.
+ */
+export function miasmaProblem(state: GameState, ctx: RulesContext, actor: Combatant): string | null {
+  const choker = enemiesWith(state, actor.unit.owner, "choking-miasma", ctx).find((s) => spotDistance(s.spots, actor.spots) <= 1);
+  if (!choker) return null;
+  return `${abilityOf(choker.card, "choking-miasma")!.name}: next to ${choker.card.name} it cannot use special actions or powers`;
 }
 
 /** Is this figure pinned (it cannot move this turn)? */
@@ -336,13 +417,17 @@ export function isPinned(state: GameState, figureId: string): boolean {
   return state.pinned?.includes(figureId) ?? false;
 }
 
-/** Wounds after defensive abilities that reduce damage (Thick Hide; Mist Form, which needs a shield among the defense dice). */
+/**
+ * Wounds after defensive abilities that reduce damage (Thick Hide; Mist Form, which needs a shield among
+ * the defense dice; Frozen Shell, on ice).
+ */
 export function reduceWounds(
   defender: Combatant,
   distance: number,
   wounds: number,
   notes: string[],
-  blocks = 0,
+  blocks: number,
+  ctx: RulesContext,
 ): number {
   const mist = abilityOf(defender.card, "mist-form");
   if (mist && wounds > 0 && blocks > 0 && distance >= param(mist, "minDistance", 2)) {
@@ -353,6 +438,12 @@ export function reduceWounds(
   if (hide && wounds > 0 && distance >= param(hide, "minDistance", 3)) {
     const cut = Math.min(wounds, param(hide, "reduce", 1));
     notes.push(`${hide.name} -${cut} wound${cut === 1 ? "" : "s"}`);
+    return wounds - cut;
+  }
+  const shell = abilityOf(defender.card, "frozen-shell");
+  if (shell && wounds > 0 && standsOn(defender.spots, "ice", ctx)) {
+    const cut = Math.min(wounds, param(shell, "reduce", 1));
+    notes.push(`${shell.name} -${cut} wound${cut === 1 ? "" : "s"}`);
     return wounds - cut;
   }
   return wounds;
@@ -384,7 +475,10 @@ export function afterAttack(
 ): void {
 
   // Pin: a figure wounded (and still standing) cannot move on its next turn.
-  const pin = abilityOf(attacker.card, "pin");
+  // Frostbite does the same while the attacker stands on ice or snow.
+  const frost = abilityOf(attacker.card, "frostbite");
+  const frozen = frost && (standsOn(attacker.spots, "ice", ctx) || standsOn(attacker.spots, "snow", ctx));
+  const pin = abilityOf(attacker.card, "pin") ?? (frozen ? frost : undefined);
   if (pin && wounds > 0 && !defender.figure.destroyed && !isPinned(state, defender.figure.id)) {
     state.pinned = [...(state.pinned ?? []), defender.figure.id];
     events.push({
@@ -397,7 +491,9 @@ export function afterAttack(
   }
 
   // Caustic Spores: a figure struck by at least one skull is poisoned for its unit's next turns.
-  const spores = abilityOf(attacker.card, "caustic-spores");
+  // Festering Touch does the same while the attacker stands on swamp.
+  const fester = abilityOf(attacker.card, "festering-touch");
+  const spores = abilityOf(attacker.card, "caustic-spores") ?? (fester && standsOn(attacker.spots, "swamp", ctx) ? fester : undefined);
   if (spores && hits > 0 && !defender.figure.destroyed) {
     const turns = param(spores, "turns", 2);
     const entry = {
@@ -474,6 +570,21 @@ export function afterAttack(
       figureId: attacker.figure.id,
       detail: `${reap.name}: ${amount} wound removed`,
     });
+  }
+
+  // Searing Hide: an adjacent attacker is burned, unless it shields itself.
+  const searing = abilityOf(defender.card, "searing-hide");
+  if (searing && distance <= 1 && !attacker.figure.destroyed && attacker.figure.position) {
+    const dice = rollDice(rng, DEFENSE_DIE, param(searing, "defenseDice", 1));
+    const safe = countFaces(dice, "shield") > 0;
+    events.push({
+      type: "abilityUsed",
+      ability: searing.id,
+      figureId: defender.figure.id,
+      targetId: attacker.figure.id,
+      detail: safe ? `${searing.name}: ${attacker.card.name} shields itself` : `${searing.name}: ${attacker.card.name} takes ${param(searing, "wounds", 1)} wound`,
+    });
+    if (!safe) woundFigure(state, attacker.unit, attacker.figure, param(searing, "wounds", 1), attacker.card.life, "ability", defender.unit.owner, events);
   }
 
   // Answering Blade: a parried melee attack cuts the attacker.
@@ -556,6 +667,9 @@ export function endOfTurnAbilities(state: GameState, unitId: string, ctx: RulesC
   spawnPool(state, unit, card, ctx, events);
   regrowth(unit, card, ctx, events);
   mendingHymn(state, unit, card, ctx, events);
+  kindling(state, unit, card, ctx, events);
+  moltenHeart(unit, card, ctx, events);
+  restoringTide(state, unit, card, ctx, events);
   const dressing = abilityOf(card, "field-dressing");
   if (!dressing) return;
   for (const medic of unit.figures) {
@@ -663,6 +777,66 @@ function mendingHymn(state: GameState, unit: UnitState, card: UnitCard, ctx: Rul
     }
   }
   if (best) heal(best.figure, param(ability, "heal", 1), ability, best.singer, events);
+}
+
+/** Molten Heart: a figure standing in lava at the end of its turn heals. */
+function moltenHeart(unit: UnitState, card: UnitCard, ctx: RulesContext, events: GameEvent[]): void {
+  const ability = abilityOf(card, "molten-heart");
+  if (!ability) return;
+  for (const f of unit.figures) {
+    if (f.destroyed || !f.position || f.wounds === 0) continue;
+    if (standsOn(figureSpots(f, card.footprint, card.height, ctx), "lava", ctx)) heal(f, param(ability, "heal", 2), ability, f.id, events);
+  }
+}
+
+/** Restoring Tide: the most wounded other friendly Elemental figure within range of the tidecaller heals. */
+function restoringTide(state: GameState, unit: UnitState, card: UnitCard, ctx: RulesContext, events: GameEvent[]): void {
+  const ability = abilityOf(card, "restoring-tide");
+  if (!ability) return;
+  const range = param(ability, "range", 3);
+  for (const caller of unit.figures) {
+    if (caller.destroyed || !caller.position) continue;
+    const here = figureSpots(caller, card.footprint, card.height, ctx);
+    let best: FigureState | null = null;
+    for (const u of state.units) {
+      if (u.owner !== unit.owner) continue;
+      const c = ctx.cards.get(u.cardId);
+      if (!c || c.species !== "Elemental") continue;
+      for (const f of u.figures) {
+        if (f.id === caller.id || f.destroyed || !f.position || f.wounds === 0) continue;
+        if (spotDistance(figureSpots(f, c.footprint, c.height, ctx), here) > range) continue;
+        if (!best || f.wounds > best.wounds || (f.wounds === best.wounds && f.id < best.id)) best = f;
+      }
+    }
+    if (best) heal(best, param(ability, "heal", 1), ability, caller.id, events);
+  }
+}
+
+/**
+ * Kindling: each standing figure of the squad that stands in lava rolls the d20 in turn while any
+ * are destroyed; a success brings one back next to the figure that rolled.
+ */
+function kindling(state: GameState, unit: UnitState, card: UnitCard, ctx: RulesContext, events: GameEvent[]): void {
+  const ability = abilityOf(card, "kindling");
+  if (!ability) return;
+  const needed = param(ability, "needed", 8);
+  const rollers = unit.figures.filter((f) => !f.destroyed && f.position && standsOn(figureSpots(f, card.footprint, card.height, ctx), "lava", ctx));
+  if (rollers.length === 0) return;
+  const rng = new Rng(state.rng);
+  for (const roller of rollers) {
+    const fallen = unit.figures.find((f) => f.destroyed);
+    if (!fallen) break;
+    const spots = figureSpots(roller, card.footprint, card.height, ctx);
+    const roll = rng.d20();
+    const spot = roll >= needed ? freeSpotNear(state, ctx, spots, card) : null;
+    events.push({ type: "abilityRoll", ability: ability.id, figureId: roller.id, targetId: fallen.id, roll, needed, success: roll >= needed });
+    if (!spot) continue;
+    reviveFigure(fallen);
+    fallen.position = { hex: spot.hex, elevation: spot.elevation, rotation: 0 };
+    faceTowardsMiddle(state, fallen, card.footprint, ctx);
+    events.push({ type: "figureRevived", figureId: fallen.id, at: spot });
+  }
+  state.rng = rng.state;
 }
 
 /** Reassemble: roll for one destroyed figure; on a high roll it returns next to a living squadmate. */

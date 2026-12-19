@@ -15,6 +15,7 @@ export type Paint =
   | "bark" | "moss" | "straw" | "horse" | "stand"
   | "ghoul" | "orc" | "faeWing"
   | "alien" | "brain" | "tongue"
+  | "water" | "foam" | "basalt" | "magma" | "ice" | "frost" | "glowIce" | "mud" | "reed"
   // The ground on a base, at high quality (`ground.ts`).
   | "earth" | "stone" | "ash" | "wetSand" | "shell" | "coral" | "gravel" | "flower" | "brass";
 
@@ -102,6 +103,16 @@ export function paintLook(p: Paint, { scheme, main, faction }: PaintContext): Pa
     case "alien": return look("#8fa99a", 0.35);
     case "brain": return look("#b6a8c9", 0.45);
     case "tongue": return look("#d4708e", 0.3);
+    // Elemental Fracture: glossy water and ice, black rock, glowing magma and frost, bog mud and reeds.
+    case "water": return look("#4f9fd6", 0.15, 0.05);
+    case "foam": return look("#e6f5fc", 0.5);
+    case "basalt": return look("#3b302c", 0.9);
+    case "magma": return look("#ff7a1e", 0.7, 0, true);
+    case "ice": return look("#bfe3f2", 0.15, 0.08);
+    case "frost": return look("#eef9ff", 0.4);
+    case "glowIce": return look("#d4f4ff", 0.7, 0, true);
+    case "mud": return look("#5d5236", 0.85);
+    case "reed": return look("#9c8a52", 0.8);
     case "earth": return look("#5e4a34", 0.9);
     case "stone": return look("#8f8a80", 0.8);
     case "ash": return look("#5d5956", 0.95);

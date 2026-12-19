@@ -1,6 +1,7 @@
 import { ASHEN } from "./drawings/ashen";
 import { CONCORD } from "./drawings/concord";
 import { DAWNHOLD } from "./drawings/dawnhold";
+import { ELEMENTALS } from "./drawings/elementals";
 import { HIVE } from "./drawings/hive";
 import { KAGERO } from "./drawings/kagero";
 import { NEXUS } from "./drawings/nexus";
@@ -16,6 +17,7 @@ export const DRAWINGS: Readonly<Record<string, Drawing>> = {
   ...ASHEN,
   ...DAWNHOLD,
   ...HIVE,
+  ...ELEMENTALS,
 };
 
 /** The box around every figure of an arrangement, for fitting it into a window. */

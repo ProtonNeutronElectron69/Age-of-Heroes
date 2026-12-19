@@ -91,6 +91,18 @@ export function Emblem({ id, ink, ground }: { id: EmblemId; ink: string; ground:
           <path d="M-6,4.4 Q-8.5,9 -6,13 M0,6 V14 M6,4.4 Q8.5,9 6,13" fill="none" stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
         </g>
       );
+    case "fracture":
+      // A ring cracked into four, one element in each quarter: a wave, a flame, a snowflake and a reed.
+      return (
+        <g fill="none" stroke={ink} strokeLinecap="round" strokeLinejoin="round">
+          <circle r={12.4} strokeWidth={2.2} />
+          <path d="M0,-12.4 L-2.4,-6 L2.2,-1.2 L-2,4.4 L1.6,8.4 L0,12.4 M-12.4,0 H12.4" strokeWidth={1.6} />
+          <path d="M-9.6,-4.6 q1.6,-2.2 3.2,0 t3.2,0" strokeWidth={1.4} />
+          <path d="M6,-9 Q9.4,-5.6 7.6,-2.8 Q6,-1.8 4.4,-2.8 Q3,-5.4 6,-9 Z" fill={ink} stroke="none" />
+          <path d="M-6,3.6 V9.6 M-8.6,5.1 L-3.4,8.1 M-8.6,8.1 L-3.4,5.1" strokeWidth={1.1} />
+          <path d="M5.4,9.6 V3.4 M7.8,9.6 Q8.2,6 9.4,4 M5.4,5.4 L3.6,3.6" strokeWidth={1.2} />
+        </g>
+      );
     case "star":
       return <path d="M0,-13 L3.4,-4.4 L12.4,-4 L5.4,1.8 L7.6,10.6 L0,5.8 L-7.6,10.6 L-5.4,1.8 L-12.4,-4 L-3.4,-4.4 Z" fill={ink} />;
   }

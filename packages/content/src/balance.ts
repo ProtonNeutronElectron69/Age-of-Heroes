@@ -100,6 +100,19 @@ export const ABILITY_VALUE: Readonly<Record<string, number>> = {
   harry: 1.12,
   treewalk: 1.1,
   "fire-breath": 1.25,
+  // Added with Elemental Fracture: each home terrain bonus works only where that terrain is, so is worth a little.
+  "ebb-and-flow": 1.1,
+  "current-walk": 1.1,
+  "restoring-tide": 1.3,
+  kindling: 1.12,
+  "molten-heart": 1.1,
+  "searing-hide": 1.12,
+  "frozen-shell": 1.1,
+  frostbite: 1.1,
+  "bitter-cold": 1.2,
+  "fen-haze": 1.2,
+  "festering-touch": 1.15,
+  "choking-miasma": 1.15,
 };
 
 function binomial(n: number, k: number): number {

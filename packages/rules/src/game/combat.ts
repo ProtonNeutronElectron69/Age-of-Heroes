@@ -7,13 +7,16 @@ import {
   abilityOf,
   areaAttackOf,
   combatant,
+  hazeHides,
   freeSpotNear,
   hasAbility,
   ignoresSwamp,
   isPinned,
+  miasmaProblem,
   mindControlOf,
   param,
   onWetTerrain,
+  standsOn,
   POWER_COMMAND_KINDS,
   powerOf,
   pullOf,
@@ -118,6 +121,10 @@ function actionProblem(state: GameState, attackerId: string, targetId: string, c
   if (distance < reach.minRange) return `Too close (needs at least ${reach.minRange} hexes)`;
   const blocked = targetingProblem(state, ctx, combatant(a.unit, a.figure, ctx), combatant(t.unit, t.figure, ctx), distance);
   if (blocked) return blocked;
+  if (reach.special) {
+    const choked = miasmaProblem(state, ctx, combatant(a.unit, a.figure, ctx));
+    if (choked) return choked;
+  }
 
   const engaged = engagedEnemies(state, a.unit.owner, aSpots, aHeight, ctx);
   const withTarget = spotsEngaged(aSpots, aHeight, tSpots, tHeight);
@@ -265,6 +272,8 @@ export function blastProblem(state: GameState, attackerId: string, at: Step, ctx
   if (!ctx.board.surfaces(at.hex).some((s) => s.elevation === at.elevation)) return "There is no ground there";
   if (figuresAt(state, ctx, at.hex).length > 0) return "Someone stands there: aim at the figure instead";
   const attacker = combatant(a.unit, a.figure, ctx);
+  const choked = miasmaProblem(state, ctx, attacker);
+  if (choked) return choked;
   const distance = spotDistance(attacker.spots, [at]);
   if (distance > area.range) return `Out of range (${distance} hexes, range ${area.range})`;
   if (distance < area.minRange) return `Too close (needs at least ${area.minRange} hexes)`;
@@ -316,13 +325,14 @@ function figuresAt(state: GameState, ctx: RulesContext, h: Hex): Combatant[] {
  * except the attacker and those already hit in full. Each figure is hit once, however many of its
  * hexes are near.
  */
-function splashedBy(state: GameState, ctx: RulesContext, centre: readonly Step[], except: readonly string[]): Combatant[] {
+function splashedBy(state: GameState, ctx: RulesContext, centre: readonly Step[], except: readonly string[], from: Combatant): Combatant[] {
   const found: Combatant[] = [];
   for (const unit of state.units) {
     for (const figure of unit.figures) {
       if (figure.destroyed || !figure.position || except.includes(figure.id)) continue;
       const c = combatant(unit, figure, ctx);
-      if (spotDistance(c.spots, centre) <= 1) found.push(c);
+      // Fen Haze: a figure in the swamp's haze is out of reach of a blast from afar.
+      if (spotDistance(c.spots, centre) <= 1 && !hazeHides(from, c, ctx)) found.push(c);
     }
   }
   return found;
@@ -345,6 +355,8 @@ function swapProblem(state: GameState, figureId: string, friendId: string, ctx: 
   const fCard = cardOf(f.unit, ctx);
   if (aCard.footprint !== "1" || fCard.footprint !== "1") return "Only single-hex figures can swap places";
   if (isPinned(state, figureId) || isPinned(state, friendId)) return "A pinned figure cannot move";
+  const choked = miasmaProblem(state, ctx, combatant(a.unit, a.figure, ctx));
+  if (choked) return choked;
   const distance = hexDistance(a.figure.position.hex, f.figure.position.hex);
   if (distance > spec.range) return `Out of range (${distance} hexes, range ${spec.range})`;
   const fits = (pos: Step, height: number) => placementSpots("1", height, { ...pos, rotation: 0 }, ctx) !== null;
@@ -447,7 +459,7 @@ export function attack(
     // The target takes the full blast; every other figure next to the aimed hex takes the splash, once.
     // Older saves aimed at no hex: their blasts splash round every hex of the target, as they did then.
     const centre = aim ? defender.spots.filter((s) => hexEquals(s.hex, aim)) : defender.spots;
-    const splashed = splashedBy(state, ctx, centre, [targetId, figureId]);
+    const splashed = splashedBy(state, ctx, centre, [targetId, figureId], attacker);
     const gates = gatesNear(state, ctx, centre);
     resolve(state, ctx, rng, attacker, defender, area.dice, area.id, events);
     for (const c of splashed) {
@@ -560,7 +572,14 @@ export function attack(
   if (!attacker.figure.destroyed && t.figure.destroyed && !ability && hasAbility(attacker.card, "corpse-feast")) {
     active.bonusMoves[figureId] = param(abilityOf(attacker.card, "corpse-feast"), "move", 2);
   }
+  ebbAndFlow(active, attacker, ctx);
   checkGameOver(state, events, ctx);
+}
+
+/** Ebb and Flow: a figure that attacked while standing in water may move a little, through water only. */
+function ebbAndFlow(active: ActiveTurn, attacker: Combatant, ctx: RulesContext): void {
+  const ebb = abilityOf(attacker.card, "ebb-and-flow");
+  if (ebb && !attacker.figure.destroyed && standsOn(attacker.spots, "water", ctx)) active.bonusMoves[attacker.figure.id] = param(ebb, "move", 2);
 }
 
 /**
@@ -662,6 +681,7 @@ function boltTarget(state: GameState, ctx: RulesContext, attacker: Combatant, st
     const there = figuresAt(state, ctx, h).filter((c) => c.figure.id !== struckId && c.figure.id !== attacker.figure.id);
     if (there.length === 0) continue;
     const next = there[0]!;
+    if (hazeHides(attacker, next, ctx)) return null;
     return figureInSight(state, ctx, attacker, next, [struckId]) ? next : null;
   }
   return null;
@@ -693,7 +713,7 @@ export function blastHex(
   const rng = new Rng(state.rng);
   if (!loseNerve(state, ctx, rng, attacker, events)) {
     const gates = gatesNear(state, ctx, [at]);
-    for (const c of splashedBy(state, ctx, [at], [figureId])) {
+    for (const c of splashedBy(state, ctx, [at], [figureId], attacker)) {
       if (!c.figure.destroyed) resolve(state, ctx, rng, attacker, c, area.splashDice, area.id, events);
     }
     for (const g of gates) strikeGate(state, ctx, rng, attacker, g, area.splashDice, area.id, events);
@@ -705,6 +725,7 @@ export function blastHex(
   if (!attacker.figure.destroyed && hasAbility(attacker.card, "smoke-step")) {
     active.bonusMoves[figureId] = param(abilityOf(attacker.card, "smoke-step"), "move", 2);
   }
+  ebbAndFlow(active, attacker, ctx);
   checkGameOver(state, events, ctx);
 }
 
@@ -797,7 +818,10 @@ function powerBasics(state: GameState, figureId: string, ability: string, ctx: R
   const power = powerOf(cardOf(a.unit, ctx), ability);
   if (!power) return { problem: "That figure has no such power" };
   if (power.kind !== "orders" && active.attacked.includes(figureId)) return { problem: "That figure has already attacked this turn" };
-  return { power, actor: combatant(a.unit, a.figure, ctx) };
+  const actor = combatant(a.unit, a.figure, ctx);
+  const choked = miasmaProblem(state, ctx, actor);
+  if (choked) return { problem: choked };
+  return { power, actor };
 }
 
 /** Why a power cannot be used this way, or null if it can. */
@@ -903,7 +927,7 @@ function hurl(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, p
 function stomp(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, power: PowerSpec, events: GameEvent[]): void {
   events.push({ type: "abilityUsed", ability: power.id, figureId: actor.figure.id, detail: `${power.name}: the ground shakes` });
   const dice = param(abilityOf(actor.card, power.id), "defenseDice", 1);
-  for (const c of splashedBy(state, ctx, actor.spots, [actor.figure.id])) {
+  for (const c of splashedBy(state, ctx, actor.spots, [actor.figure.id], actor)) {
     if (c.figure.destroyed) continue;
     const roll = rollDice(rng, DEFENSE_DIE, dice);
     const safe = countFaces(roll, "shield") > 0;
@@ -976,6 +1000,7 @@ function breathe(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant
     for (const c of figuresAt(state, ctx, h)) {
       if (c.figure.id === actor.figure.id || burned.has(c.figure.id) || c.figure.destroyed) continue;
       if (!c.spots.some((s) => hexEquals(s.hex, h) && s.elevation <= top)) continue;
+      if (hazeHides(actor, c, ctx)) continue;
       burned.add(c.figure.id);
       resolve(state, ctx, rng, actor, c, power.dice, power.id, events);
     }

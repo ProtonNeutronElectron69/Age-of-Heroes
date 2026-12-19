@@ -221,8 +221,8 @@ describe("cards", () => {
     expect(cardCatalog(CARDS).size).toBe(CARDS.length);
   });
 
-  it("has a roster of 56 units, 8 in each of 7 factions, three of them multi-hex", () => {
-    expect(CARDS).toHaveLength(56);
+  it("has a roster of 64 units, 8 in each of 8 factions, four of them multi-hex", () => {
+    expect(CARDS).toHaveLength(64);
     expect(FACTIONS).toEqual([
       "Iron Concord",
       "House Kagero",
@@ -231,12 +231,14 @@ describe("cards", () => {
       "Ashen Host",
       "Dawnhold Covenant",
       "Sunken Hive",
+      "Elemental Fracture",
     ]);
     for (const f of FACTIONS) expect(CARDS.filter((c) => c.faction === f), f).toHaveLength(8);
     expect(CARDS.filter((c) => c.footprint !== "1").map((c) => [c.id, c.footprint])).toEqual([
       ["old-rootback", "2x1"],
       ["siege-walker-atlas", "2x2"],
       ["marrowcoil", "3x1"],
+      ["pyroth", "2x1"],
     ]);
     expect(new Set(CARDS.map((c) => c.tokenLabel)).size).toBe(CARDS.length);
   });
@@ -272,6 +274,8 @@ describe("cards", () => {
       "spotters-call", "mist-form", "circle-cut", "second-arrow", "hurl", "call-to-arms", "shieldbearers", "second-wind",
       "quake-stomp", "twin-cannons", "mag-lock-boots", "phase-walk", "caustic-spores", "lurk", "harry", "treewalk",
       "fire-breath",
+      "ebb-and-flow", "current-walk", "restoring-tide", "kindling", "molten-heart", "searing-hide", "frozen-shell",
+      "frostbite", "bitter-cold", "fen-haze", "festering-touch", "choking-miasma",
     ]);
     for (const c of CARDS) for (const a of c.abilities) expect(implemented.has(a.id), `${c.id} ${a.id}`).toBe(true);
   });

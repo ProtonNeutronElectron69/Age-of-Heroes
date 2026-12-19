@@ -4,7 +4,7 @@ import { Rng } from "../rng";
 import type { UnitCard } from "../schema";
 import type { Footprint } from "../shapes";
 import { moveCostOf, type TerrainRules } from "../terrain";
-import { abilityOf, canTrample, combatant, hasAbility, isPinned, moveBonus, param, trampleRoll } from "./abilities";
+import { abilityOf, canTrample, combatant, hasAbility, isPinned, lavaProof, moveBonus, neverSlips, param, trampleRoll, wadesThrough } from "./abilities";
 import { spotsEngaged } from "./engagement";
 import { fail } from "./errors";
 import { baseFacing, faceAfterMove, shiftsForward } from "./facing";
@@ -51,8 +51,14 @@ interface Mover {
   readonly flying: boolean;
   /** Trample: may move through Small and Medium enemies. */
   readonly trample: boolean;
-  /** Long Strides (amphibious): water and swamp cost no extra Move and do not end the move. */
-  readonly wades: boolean;
+  /** Terrains that cost no extra Move and do not end the move (Long Strides: water and swamp; Ebb and Flow, Current Walk: water). */
+  readonly wades: ReadonlySet<string>;
+  /** Lava never destroys it (Kindling, Molten Heart). */
+  readonly lavaProof: boolean;
+  /** It never slips on ice (Frozen Shell, Frostbite). */
+  readonly sureFooted: boolean;
+  /** A bonus move after attacking that may only go through this terrain (Ebb and Flow: water). */
+  readonly bonusOnly: string | null;
   /** Zone of control (games with `zoneOfControl`). */
   readonly zone: boolean;
   /** Zone of control: where earlier pieces of this turn's move left it. */
@@ -61,8 +67,24 @@ interface Mover {
   readonly phase: boolean;
   /** Mag-Lock Boots: climbs any height in one step and never takes falling damage. */
   readonly climbs: boolean;
-  /** Treewalk: how far a step from forest to forest may reach (0 for none). */
-  readonly treewalk: number;
+  /** Treewalk (forest) and Current Walk (water): how far a step from that terrain to more of it may reach, or null. */
+  readonly treewalk: TreeWalk | null;
+}
+
+/** A long step from one hex of a terrain to another hex of it within reach, for 1 Move (Treewalk, Current Walk). */
+interface TreeWalk {
+  readonly terrain: string;
+  readonly range: number;
+}
+
+/** Treewalk's and Current Walk's reach and terrain, for a single-hex figure that has one of them. */
+function treeWalkOf(card: UnitCard): TreeWalk | null {
+  if (card.footprint !== "1") return null;
+  const tree = abilityOf(card, "treewalk");
+  if (tree) return { terrain: "forest", range: param(tree, "range", 8) };
+  const current = abilityOf(card, "current-walk");
+  if (current) return { terrain: "water", range: param(current, "range", 6) };
+  return null;
 }
 
 /**
@@ -148,12 +170,15 @@ function moverFor(state: GameState, figureId: string, ctx: RulesContext): Mover 
     noStrikes: bonus !== undefined,
     flying: card.footprint === "1" && hasAbility(card, "flying"),
     trample: hasAbility(card, "trample"),
-    wades: hasAbility(card, "amphibious"),
+    wades: wadesThrough(card),
+    lavaProof: lavaProof(card),
+    sureFooted: neverSlips(card),
+    bonusOnly: bonus !== undefined && hasAbility(card, "ebb-and-flow") ? "water" : null,
     zone: !!state.config.zoneOfControl,
     walk: used ? { besideUsed: !!used.besideUsed, ridden: new Set(used.ridden ?? []) } : FRESH_WALK,
     phase: hasAbility(card, "phase-walk"),
     climbs: hasAbility(card, "mag-lock-boots"),
-    treewalk: card.footprint === "1" && hasAbility(card, "treewalk") ? param(abilityOf(card, "treewalk"), "range", 8) : 0,
+    treewalk: treeWalkOf(card),
   };
 }
 
@@ -270,8 +295,8 @@ function evaluateStep(
   }
 
   const entered = spots.filter((s) => !fromSpots.some((f) => hexEquals(f.hex, s.hex)));
-  // Long Strides: a wading figure treats water and swamp as open ground.
-  const wet = (s: Step) => mover.wades && terrainOf(s, ctx)?.stopGroup === "wet";
+  // Long Strides, Ebb and Flow and Current Walk: a wading figure treats its terrain as open ground.
+  const wet = (s: Step) => mover.wades.has(terrainOf(s, ctx)?.id ?? "");
   const extra = Math.max(0, ...entered.filter((s) => !wet(s)).map((s) => moveCostOf(terrainOf(s, ctx)) - 1));
   // Mag-Lock Boots: climbing costs no extra Move.
   const climb = mover.climbs ? 0 : Math.max(0, ...spots.map((s, i) => s.elevation - fromSpots[i]!.elevation));
@@ -301,8 +326,8 @@ function evaluateStep(
     cost: ladder ? ladder.cost + extra : treeStep ? TREE_STEP_COST : (turning ? 0 : 1) + extra + climb + overWall,
     stops,
     entered,
-    lava: entered.filter((s) => terrainOf(s, ctx)?.entryDestroyOnOrBelow !== undefined).length,
-    ice: single ? entered.filter((s) => terrainOf(s, ctx)?.slip !== undefined).length : 0,
+    lava: mover.lavaProof ? 0 : entered.filter((s) => terrainOf(s, ctx)?.entryDestroyOnOrBelow !== undefined).length,
+    ice: single && !mover.sureFooted ? entered.filter((s) => terrainOf(s, ctx)?.slip !== undefined).length : 0,
     // A figure climbing down a ladder does not fall.
     drop: ladder ? 0 : standingElevation(fromSpots) - standingElevation(spots),
     strikes,
@@ -311,21 +336,22 @@ function evaluateStep(
   };
 }
 
-/** Treewalk: a step from forest to forest costs this much Move, however far it reaches. */
+/** Treewalk: a step from forest to forest costs this much Move, however far it reaches (Current Walk too, from water to water). */
 const TREE_STEP_COST = 1;
 
-const isForest = (s: Step, ctx: RulesContext) => terrainOf(s, ctx)?.id === "forest";
+const isOn = (s: Step, terrain: string, ctx: RulesContext) => terrainOf(s, ctx)?.id === terrain;
 
-/** Is this a Treewalk step: from forest to another forest hex within its reach? */
+/** Is this a Treewalk (or Current Walk) step: from its terrain to another hex of it within reach? */
 function isTreeStep(mover: Mover, from: Step, to: Step, ctx: RulesContext): boolean {
-  return mover.treewalk > 0 && isForest(from, ctx) && isForest(to, ctx) && hexDistance(from.hex, to.hex) <= mover.treewalk;
+  const walk = mover.treewalk;
+  return walk !== null && isOn(from, walk.terrain, ctx) && isOn(to, walk.terrain, ctx) && hexDistance(from.hex, to.hex) <= walk.range;
 }
 
 /**
  * Placements reachable in one step: shifts in all six directions, and turns for multi-hex figures.
  * A figure with Treewalk standing on forest may also step to any forest hex within its reach.
  */
-function nextPlacements(from: Placement, footprint: Footprint, ctx: RulesContext, treewalk = 0): Placement[] {
+function nextPlacements(from: Placement, footprint: Footprint, ctx: RulesContext, treewalk: TreeWalk | null = null): Placement[] {
   const result: Placement[] = [];
   if (footprint === "1") {
     for (const s of ladderNext(ctx, from)) result.push({ ...s, rotation: 0 });
@@ -339,13 +365,13 @@ function nextPlacements(from: Placement, footprint: Footprint, ctx: RulesContext
   if (footprint !== "1") {
     result.push({ ...from, rotation: (from.rotation + 1) % 6 }, { ...from, rotation: (from.rotation + 5) % 6 });
   }
-  if (treewalk > 0 && isForest(from, ctx)) {
+  if (treewalk && isOn(from, treewalk.terrain, ctx)) {
     for (const hex of ctx.board.hexes()) {
       const d = hexDistance(from.hex, hex);
-      if (d < 2 || d > treewalk) continue;
+      if (d < 2 || d > treewalk.range) continue;
       for (const s of ctx.board.surfaces(hex)) {
         const to = { hex, elevation: s.elevation, rotation: 0 };
-        if (isForest(to, ctx)) result.push(to);
+        if (isOn(to, treewalk.terrain, ctx)) result.push(to);
       }
     }
   }
@@ -503,7 +529,7 @@ function flightOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<s
       if (o && o.figure.id !== mover.figure.id) continue;
       const after = engagedIds(enemies, spots, mover.stats.height);
       const strikes = mover.noStrikes ? 0 : [...before].filter((id) => !after.has(id)).length;
-      const lava = ctx.terrain.get(s.terrain)?.entryDestroyOnOrBelow !== undefined ? 1 : 0;
+      const lava = !mover.lavaProof && ctx.terrain.get(s.terrain)?.entryDestroyOnOrBelow !== undefined ? 1 : 0;
       const dest = asPathStep(to, "1");
       options.set(placementKey(to), { to: dest, spots, path: [dest], cost, hazards: strikes + lava });
     }
@@ -518,7 +544,8 @@ export function moveOptions(state: GameState, figureId: string, ctx: RulesContex
   const mover = moverFor(state, figureId, ctx);
   if (mover.flying) return flightOptions(state, mover, ctx);
   if (state.active?.moves?.[figureId]?.ended || state.active?.slipped?.includes(figureId)) return new Map();
-  const options = search(state, mover, mover.budget, null, ctx);
+  const options = search(state, mover, mover.budget, mover.bonusOnly, ctx);
+  if (mover.bonusOnly) return options;
   // Blink: where walking cannot reach, a teleport can (before the figure has moved).
   for (const [key, opt] of blinkOptions(state, mover, ctx)) if (!options.has(key)) options.set(key, opt);
   const bonus = mover.noStrikes || !mover.bonusTerrainKept ? null : stayOnBonus(mover.startSpots, ctx);
@@ -586,6 +613,7 @@ function validatePath(state: GameState, mover: Mover, path: readonly PathStep[],
     if (typeof info === "string") fail(info);
     walk = info.walk;
     if (info.stops && i < path.length - 1) fail("Entering water or swamp ends movement");
+    if (mover.bonusOnly && !info.spots.every((s) => terrainOf(s, ctx)?.id === mover.bonusOnly)) fail(`This move may only go through ${mover.bonusOnly}`);
     if (bonus && !info.spots.every((s) => terrainOf(s, ctx)?.id === bonus.terrain)) allBonusTerrain = false;
     cost += info.cost;
     from = to;
@@ -670,6 +698,7 @@ export function moveFigure(
   let fromSpots = mover.startSpots;
 
   const lavaRolls = (spots: readonly Step[]): boolean => {
+    if (mover.lavaProof) return false;
     for (const s of spots) {
       const t = terrainOf(s, ctx);
       if (t?.entryDestroyOnOrBelow === undefined) continue;
@@ -897,7 +926,7 @@ export function forcedMove(
     if (figure.destroyed) return;
   }
   const t = terrainOf(to, ctx);
-  if (t?.entryDestroyOnOrBelow !== undefined) {
+  if (t?.entryDestroyOnOrBelow !== undefined && !lavaProof(card)) {
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     events.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
@@ -954,7 +983,7 @@ function blinkOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<st
       const o = occ.get(stepKey(spots[0]!));
       if (o && o.figure.id !== mover.figure.id) continue;
       if (!hasLineOfSight(ctx.board, eyes, [{ ...to, height: 1 }], blockers)) continue;
-      const lava = ctx.terrain.get(s.terrain)?.entryDestroyOnOrBelow !== undefined ? 1 : 0;
+      const lava = !mover.lavaProof && ctx.terrain.get(s.terrain)?.entryDestroyOnOrBelow !== undefined ? 1 : 0;
       const dest = asPathStep(to, "1");
       options.set(placementKey(to), { to: dest, spots, path: [dest], cost, hazards: lava, ability: "blink" });
     }
@@ -982,7 +1011,7 @@ function blink(state: GameState, active: NonNullable<GameState["active"]>, mover
   const after: GameEvent[] = [{ type: "abilityUsed", ability: ability.id, figureId: figure.id, detail: `${ability.name}: ${mover.card.name} vanishes and reappears` }];
   figure.position = { hex: to.hex, elevation: to.elevation, rotation: 0 };
   const t = terrainOf(to, ctx);
-  if (t?.entryDestroyOnOrBelow !== undefined) {
+  if (t?.entryDestroyOnOrBelow !== undefined && !mover.lavaProof) {
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     after.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
@@ -1053,7 +1082,7 @@ function setDown(state: GameState, mover: Mover, carried: { unit: UnitState; fig
   after.push({ type: "abilityUsed", ability: ability.id, figureId: mover.figure.id, targetId: carried.figure.id, detail: `${ability.name}: carries ${card.name}` });
   after.push({ type: "figureMoved", figureId: carried.figure.id, from: { hex: from.hex, elevation: from.elevation }, path: [{ hex: to.hex, elevation: to.elevation }] });
   const t = terrainOf(to, ctx);
-  if (t?.entryDestroyOnOrBelow !== undefined) {
+  if (t?.entryDestroyOnOrBelow !== undefined && !lavaProof(card)) {
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     after.push({ type: "terrainRoll", figureId: carried.figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
