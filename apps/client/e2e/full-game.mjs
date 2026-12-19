@@ -329,7 +329,7 @@ async function handleAttackIntro() {
  * is dice only. After that, dice rolls are switched off. A click closes it (it also closes itself).
  */
 async function handleAttackShow() {
-  const dialog = page.getByRole("dialog", { name: "Attack" });
+  const dialog = page.getByRole("dialog", { name: "Attack", exact: true });
   if (!(await dialog.count())) return false;
   // The click is sent to the show itself, not to a point on the screen: the show also closes by itself,
   // and a mouse click that arrives just after it has gone lands on the board and moves the chosen figure.
@@ -541,7 +541,9 @@ try {
     dragged && jumpChecked && tipChecked && previewChecked && undoChecked && logChecked && followChecked && hoverChecked && tagsChecked && foldChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
   for (let step = 0; step < 2000; step++) {
     if (await page.getByRole("dialog", { name: "Game over" }).count()) break;
-    // The dice show covers the board: deal with it before anything else.
+    // The dice show covers the board: deal with it before anything else. A move can draw a passing
+    // strike, whose intro may still be on: let it play first.
+    if (await page.getByRole("dialog", { name: "Attack begins" }).count()) await handleAttackIntro();
     if ((await handleInitiative()) || (await handleAttackShow())) continue;
 
     // Secret token placement behind the pass screen.
@@ -720,7 +722,7 @@ try {
     // A move can draw a passing strike, which plays the attack intro (and the dice show while it is on).
     // The dice panel is hidden while it plays, so let it finish before closing the panel.
     if (await page.getByRole("dialog", { name: "Attack begins" }).count()) await handleAttackIntro();
-    if (await page.getByRole("dialog", { name: "Attack" }).count()) await handleAttackShow();
+    if (await page.getByRole("dialog", { name: "Attack", exact: true }).count()) await handleAttackShow();
     // The dice stay up until closed (or the next action): close them so they do not cover the board.
     const closeDice = page.getByRole("button", { name: "Close dice" });
     // A new round's dice panel shows for a moment before the initiative show covers it. If the panel
@@ -772,7 +774,7 @@ try {
         if (!opened) continue;
         await handleAttackIntro();
         // The attack show comes up next, until dice rolls are switched off.
-        if (!diceOnlyChecked && (await page.getByRole("dialog", { name: "Attack" }).waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+        if (!diceOnlyChecked && (await page.getByRole("dialog", { name: "Attack", exact: true }).waitFor({ timeout: 5000 }).then(() => true, () => false))) {
           await handleAttackShow();
         }
         // Once the show is over, the wounds float up from the figures hit (0 for a miss).
