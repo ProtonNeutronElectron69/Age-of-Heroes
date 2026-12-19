@@ -56,24 +56,41 @@ const nerith: Figure = {
   ],
 };
 
-/** A Cinderhurler: a hunched body of cooled rock split by molten cracks, a lump of magma raised to throw. `low` holds it lower. */
+/**
+ * A Cinderhurler: a hunched heap of black boulders split by molten seams, on stumpy legs, with a
+ * small head sunk between its shoulders and fists like rocks. One arm raises a lump of magma to
+ * throw. `low` holds it lower.
+ */
 const cinderhurler = (low: number, tint?: Partial<Record<Role, string>>): Figure => {
-  const hand: P = [136, 60 + low];
+  const hand: P = [152, 50 + low];
   return {
-    top: 40 + low,
+    top: 30 + low,
     bottom: 244,
     tint: { ...LAVA, ...tint },
     parts: [
-      ...leg([110, 166], [120, 202], [124, 240], "skin", "skin", { toe: 1, w: 14 }),
-      ...arm([118, 108], [142, 86 + low / 2], hand, "skin", { w: 12 }),
-      ...held(part("glow", disc([hand[0] + 2, hand[1] - 8], 10), `${line([hand[0] - 4, hand[1] - 12], [hand[0] + 6, hand[1] - 4])}`)),
-      ...leg([92, 166], [84, 200], [78, 240], "skin", "skin", { toe: -1, w: 14 }),
-      torso([80, 110], [118, 106], [90, 166], [112, 166], "skin", `${line([84, 128], [112, 124])} ${line([88, 148], [112, 150])}`),
-      part("glow", `${limb([92, 118], [104, 138], 2.6, 1.6)} ${limb([104, 138], [98, 160], 2, 1.2)} ${limb([112, 112], [116, 128], 2, 1.2)}`),
-      ...arm([80, 112], [64, 132], [58, 152], "skin", { w: 12 }),
-      part("skin", pts([84, 102], [82, 86], [90, 74], [104, 72], [112, 82], [110, 102])),
-      part("crest", `${pts([88, 76], [92, 58], [97, 74])} ${pts([96, 72], [102, 52], [106, 74])} ${pts([104, 76], [112, 62], [111, 80])}`),
-      eyes([96, 88], 4),
+      // The raised arm, in chunks, and the magma it holds.
+      part("skin", limb([138, 104], [162, 78 + low / 2], 24, 20)),
+      part("skin", limb([162, 78 + low / 2], hand, 20, 16)),
+      part("plate", pts([hand[0] - 13, hand[1] + 8], [hand[0] - 10, hand[1] - 8], [hand[0] + 6, hand[1] - 11], [hand[0] + 14, hand[1] + 2], [hand[0] + 6, hand[1] + 13])),
+      ...held(part("glow", pts([hand[0] - 12, hand[1] - 14], [hand[0] - 2, hand[1] - 28], [hand[0] + 14, hand[1] - 24], [hand[0] + 16, hand[1] - 8], [hand[0] + 2, hand[1] - 4]), line([hand[0] - 4, hand[1] - 22], [hand[0] + 8, hand[1] - 12]))),
+      // Stumpy legs of stacked rock.
+      part("skin", pts([70, 186], [98, 184], [102, 214], [98, 244], [60, 244], [64, 214]), line([68, 214], [98, 212])),
+      part("skin", pts([106, 186], [134, 188], [138, 214], [144, 244], [104, 244], [102, 214]), line([104, 216], [136, 214])),
+      part("glow", `${limb([82, 200], [78, 228], 2.4, 1.4)} ${limb([122, 202], [126, 230], 2.4, 1.4)}`),
+      // The boulder body, its facets and the molten seams across it.
+      part("skin", pts([58, 122], [80, 98], [118, 92], [146, 112], [152, 160], [134, 196], [76, 200], [54, 168]), `${line([80, 98], [92, 140], [76, 200])} ${line([118, 92], [112, 150], [134, 196])} ${line([54, 168], [92, 140], [112, 150], [152, 160])}`),
+      part("glow", `${limb([74, 128], [94, 148], 3, 2)} ${limb([94, 148], [86, 176], 2.6, 1.6)} ${limb([118, 120], [130, 146], 2.6, 1.6)} ${limb([102, 168], [124, 180], 2.4, 1.4)}`),
+      part("plate", pts([50, 112], [58, 92], [84, 90], [86, 110], [66, 124])),
+      part("plate", pts([116, 88], [140, 84], [154, 100], [146, 116], [124, 110])),
+      // A small head sunk between the shoulders, embers on its crown.
+      part("skin", pts([86, 104], [84, 84], [96, 74], [110, 78], [116, 96], [110, 106])),
+      part("crest", `${pts([90, 80], [92, 64], [98, 78])} ${pts([98, 76], [104, 58], [108, 78])}`),
+      eyes([100, 92], 5),
+      // The near arm hangs forward, ending in a fist like a boulder.
+      part("skin", limb([60, 116], [40, 152], 24, 20)),
+      part("skin", limb([40, 152], [46, 182], 20, 18)),
+      part("plate", pts([30, 180], [40, 168], [58, 172], [64, 188], [54, 202], [34, 198]), line([40, 186], [58, 184])),
+      part("glow", limb([44, 140], [50, 160], 2.2, 1.4)),
     ],
   };
 };

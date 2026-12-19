@@ -76,6 +76,7 @@ export const TERRAIN: TerrainRules[] = [
   { id: "grass", name: "Grass", category: "standard", color: "#00ff00" },
   { id: "rock", name: "Rock", category: "standard", color: "#888888" },
   { id: "forest", name: "Forest", category: "standard", color: "#226622" },
+  { id: "snow", name: "Snow", category: "standard", color: "#eeeeee" },
   { id: "water", name: "Water", category: "special", color: "#0000ff", stopGroup: "wet", moveCost: 2 },
   {
     id: "swamp",

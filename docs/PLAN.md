@@ -42,7 +42,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Elemental Fracture (#134): an eighth faction of eight elementals, a hero and a squad for each special terrain (water, lava, ice, swamp), for 64 units. Each ignores its terrain's hazard and has a bonus while it stands on it; twelve new abilities, card art, a teal and ember card with a cracked ring emblem, and classic and detailed models.
+- Elemental Fracture (#134): an eighth faction of eight elementals, a hero and a squad for each special terrain (water, lava, ice, swamp), for 64 units. Each ignores its terrain's hazard and has a bonus while it stands on it; twelve new abilities, card art, a light grey and ember card with a cracked ring emblem, and classic and detailed models.
 - A cleanup (#133): the docs, README and CLAUDE.md checked against the code after #125 to #132, this list cut back to them, and the code swept for leftovers (none found).
 - Online flow (#132): online games always have a turn timer (15 minutes unless the host picks another); a dot by each name in the round bar shows who is connected, and the online bar says who the game waits on that has gone and for how long; a background tab says "Your turn" in its title, chimes and (if allowed) shows a browser notice; a host away from the lobby for 30 seconds hands the role on. The online review is done.
 - Online ease of use (#131): **Copy invite link** and **Share invite** in the lobby, for a link that opens the Online panel ready to join; the panel asks the server's health page as it opens, which wakes a sleeping free server, and says whether it is awake; the server's address is under **Advanced** once filled in.

@@ -112,3 +112,7 @@ Life 5, Move 5, Range 1, Attack 4, Defense 3. **110 points.** Melee.
 - **Approved:** home ground counts only while standing on the terrain; the name Elemental Fracture with the teal and ember look; Nerith, Rimehulks and Vashka as drafted.
 - **Changed:** Breakwater Surgers got Ebb and Flow in place of a push; Cinderhurlers went to Range 3 and Attack 4 (85 to 155 points); Pyroth became Huge on a 2x1 base with Life 7; Gloaming Lights were renamed Marsh Glimmers.
 - **Declined:** the Bogheart Behemoth (Sucking Mire and Drag Under), replaced by the Rot Mother; the push on the Surgers; home ground counting next to the terrain. These go under "Considered and closed" in PLAN.md with the cards' pull request.
+
+## Changed after the build
+
+After seeing the built cards, the owner asked for four changes, now made: the card's colour is a light grey with the ember trim (the teal was too close to the Nexus Collective's); the Cinderhurlers are heaps of boulders with molten seams, at Move 3, Range 2, Attack 4 and Defense 4 (195 points), and Kindling needs 13 or more; Fen Haze keeps everything from more than 2 hexes away off the Marsh Glimmers, blasts and other area attacks included (85 points); and Frostbite works on snow as well as ice. RULES.md has the rules as they now stand.

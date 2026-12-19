@@ -110,7 +110,7 @@ export const ABILITY_VALUE: Readonly<Record<string, number>> = {
   "frozen-shell": 1.1,
   frostbite: 1.1,
   "bitter-cold": 1.2,
-  "fen-haze": 1.15,
+  "fen-haze": 1.2,
   "festering-touch": 1.15,
   "choking-miasma": 1.15,
 };

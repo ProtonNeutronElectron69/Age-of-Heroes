@@ -49,8 +49,9 @@ import type { FigureState, GameEvent, GameState, RulesContext, Step, UnitState }
  *   current-walk (wades through water; from water, one step may reach any water hex within reach)
  * - Lava (lava never destroys them): kindling (fallen figures return beside one standing in lava),
  *   molten-heart (heals at the end of its turn in lava)
- * - Ice (never slip): frozen-shell (1 less wound from each attack on ice), frostbite (on ice, its wounds pin)
- * - Swamp (swamp never wounds them): fen-haze (on swamp, not targeted from afar), festering-touch (on swamp, its attacks poison)
+ * - Ice (never slip): frozen-shell (1 less wound from each attack on ice), frostbite (on ice or snow, its wounds pin)
+ * - Swamp (swamp never wounds them): fen-haze (on swamp, out of reach of everything from afar, blasts too), festering-touch
+ *   (on swamp, its attacks poison)
  * - Anywhere: restoring-tide (heals the most wounded other friendly Elemental near it), searing-hide (burns
  *   an adjacent attacker), bitter-cold (enemies near it have less Move), choking-miasma (enemies next to it
  *   cannot use special actions or powers)
@@ -359,6 +360,16 @@ export function targetingProblem(
 }
 
 /**
+ * Fen Haze: a figure in the swamp's haze is out of reach of anything from further away than its
+ * ability allows: attacks and special actions aimed at it (`targetingProblem`), and the splash of
+ * blasts, flames along a row and bolts flying on that would catch it.
+ */
+export function hazeHides(from: Combatant, target: Combatant, ctx: RulesContext): boolean {
+  const haze = abilityOf(target.card, "fen-haze");
+  return haze !== undefined && standsOn(target.spots, "swamp", ctx) && spotDistance(from.spots, target.spots) > param(haze, "maxDistance", 2);
+}
+
+/**
  * Move changed by auras for a figure starting a move: War Drums (other friendly Orcs near the drummer
  * get more) and Bitter Cold (enemies near the frostcaller get less). Each counts once, however many are near.
  */
@@ -464,9 +475,10 @@ export function afterAttack(
 ): void {
 
   // Pin: a figure wounded (and still standing) cannot move on its next turn.
-  // Frostbite does the same while the attacker stands on ice.
+  // Frostbite does the same while the attacker stands on ice or snow.
   const frost = abilityOf(attacker.card, "frostbite");
-  const pin = abilityOf(attacker.card, "pin") ?? (frost && standsOn(attacker.spots, "ice", ctx) ? frost : undefined);
+  const frozen = frost && (standsOn(attacker.spots, "ice", ctx) || standsOn(attacker.spots, "snow", ctx));
+  const pin = abilityOf(attacker.card, "pin") ?? (frozen ? frost : undefined);
   if (pin && wounds > 0 && !defender.figure.destroyed && !isPinned(state, defender.figure.id)) {
     state.pinned = [...(state.pinned ?? []), defender.figure.id];
     events.push({

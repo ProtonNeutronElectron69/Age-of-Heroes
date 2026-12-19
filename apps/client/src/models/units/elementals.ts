@@ -112,25 +112,52 @@ function nerithPose(detail: boolean): Part[] {
 
 // ---------- Cinderhurlers ----------
 
-/** A Cinderhurler: a hunched body of cooled rock split by molten cracks, a lump of magma raised to throw. */
+/** A rock: a rough ball (its 20 faces read as a broken stone), tipped a little so no two lie alike. */
+const rock = (at: V3, size: V3, tilt: V3 = [0, 0, 0]): Part => place([ball([0, 0, 0], size, 0)], { at, turn: tilt })[0]!;
+
+/** A limb of stacked rocks from `a` to `b`: `n` rough stones, `r` across at the start and `r2` at the end. */
+function rockLimb(a: V3, b: V3, n: number, r: number, r2 = r): Part[] {
+  return Array.from({ length: n }, (_, i) => {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const s = r + (r2 - r) * t;
+    return rock([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], [s, s * 0.9, s], [i * 23, i * 41, i * 17]);
+  });
+}
+
+/**
+ * A Cinderhurler: a hunched heap of black boulders split by molten seams, on stumpy legs, a small
+ * head sunk between its shoulders and fists like rocks. Its right arm raises a lump of magma to throw.
+ */
 function cinderhurlerPose(low: number, detail: boolean): Part[] {
-  const handR: V3 = [-0.17, 0.9 - low, -0.12 + low * 0.5];
-  const body = human(
-    { lean: 18, handL: [0.16, 0.5, 0.22], handR, elbowR: [-1, 0.2, -0.5], footL: [0.1, 0, 0.1], footR: [-0.1, 0, -0.08] },
-    { shoulders: 0.18, bulk: 1.18 },
-  );
-  const rock = gear(paint([ball([handR[0], handR[1] + 0.07, handR[2]], 0.075, 0)], "magma"));
-  const embers = body.onHead(paint([[-0.04, -12], [0, 0], [0.04, 12]].map(([x, tilt]) => place([limb([0, 0, 0], [0, 0.09, 0], 0.024, 0, 4)], { at: [x!, 0.07, -0.01], turn: [0, 0, tilt!] })[0]!), "magma"));
+  const hand: V3 = [-0.3, 0.98 - low, -0.08 + low * 0.4];
+  const body = [
+    rock([0, 0.55, 0], [0.25, 0.23, 0.19], [8, 20, 0]),
+    rock([0.02, 0.4, 0.04], [0.19, 0.13, 0.15], [0, 40, 10]),
+    rock([0, 0.68, -0.07], [0.17, 0.11, 0.13], [12, 0, 0]),
+  ];
+  const shoulders = [rock([0.21, 0.69, 0], [0.12, 0.1, 0.11], [0, 30, 0]), rock([-0.21, 0.71, -0.01], [0.12, 0.1, 0.11], [20, 0, 10])];
+  const head = [rock([0, 0.8, 0.08], [0.085, 0.08, 0.085], [10, 30, 0])];
+  const legs = [...rockLimb([0.11, 0.34, 0], [0.13, 0.08, 0.02], 3, 0.1, 0.09), ...rockLimb([-0.11, 0.34, 0], [-0.13, 0.08, -0.02], 3, 0.1, 0.09)];
+  const feet = [rock([0.13, 0.03, 0.04], [0.09, 0.04, 0.11]), rock([-0.13, 0.03, 0.0], [0.09, 0.04, 0.11])];
+  const reach = [...rockLimb([0.26, 0.64, 0.02], [0.32, 0.48, 0.1], 3, 0.095, 0.085), ...rockLimb([0.32, 0.48, 0.1], [0.31, 0.36, 0.17], 2, 0.085, 0.08), rock([0.31, 0.3, 0.19], [0.115, 0.1, 0.11], [20, 10, 0])];
+  const elbow: V3 = [-0.36, 0.82 - low * 0.5, -0.05];
+  const raise = [...rockLimb([-0.26, 0.68, -0.02], elbow, 3, 0.095, 0.085), ...rockLimb(elbow, hand, 2, 0.085, 0.08), rock(hand, [0.09, 0.085, 0.09])];
+  const lump = gear(paint([rock([hand[0], hand[1] + 0.1, hand[2]], [0.08, 0.075, 0.08], [30, 10, 0])], "magma"));
+  const embers = paint([[-0.03, -12], [0.03, 12]].map(([x, tilt]) => place([limb([0, 0, 0], [0, 0.08, 0], 0.022, 0, 4)], { at: [x!, 0.86, 0.06], turn: [0, 0, tilt!] })[0]!), "magma");
+  const seams = paint([limb([-0.12, 0.66, 0.17], [0.04, 0.52, 0.2], 0.014, 0.01, 4), limb([0.04, 0.52, 0.2], [-0.02, 0.38, 0.17], 0.012, 0.008, 4)], "magma");
   return [
-    ...painted(body, { hips: "coat", chest: "coat", skin: "basalt" }),
-    ...rock,
+    ...paint(body, "basalt"),
+    ...paint(shoulders, "coat"),
+    ...paint(head, "basalt"),
+    ...paint([...legs, ...feet, ...reach, ...raise], "basalt"),
+    ...lump,
     ...embers,
-    ...(detail ? glowEyes(body, "magma", 0.03) : []),
-    ...(detail ? body.onChest(paint([limb([-0.04, 0.26, 0.105], [0.05, 0.14, 0.105], 0.014, 0.01, 4), limb([0.05, 0.14, 0.1], [0, 0.05, 0.095], 0.012, 0.008, 4)], "magma")) : []),
-    // At high quality: rocky lumps over the shoulders and back, and a glowing crack across the hips.
+    ...seams,
+    ...(detail ? paint([-1, 1].map((x) => box([0.03, 0.012, 0.012], [x * 0.032, 0.81, 0.162])), "magma") : []),
+    // At high quality: more seams glowing between the rocks, and small stones about the shoulders.
     ...fine(detail, [
-      ...body.onChest(paint([[0.13, 0.3, -0.04], [-0.12, 0.31, -0.03], [0.02, 0.26, -0.1], [-0.05, 0.16, -0.1]].map(([x, y, z]) => ball([x!, y!, z!], 0.045, 0)), "basalt")),
-      ...place(paint([limb([-0.09, 0, 0.09], [0.09, 0.01, 0.09], 0.01, 0.01, 4)], "magma"), { at: [0, 0.5, 0] }),
+      ...paint([limb([0.14, 0.62, 0.15], [0.2, 0.46, 0.12], 0.01, 0.008, 4), limb([0.12, 0.24, 0.07], [0.13, 0.12, 0.08], 0.01, 0.008, 4), limb([-0.12, 0.24, 0.07], [-0.13, 0.12, 0.06], 0.01, 0.008, 4)], "magma"),
+      ...paint([rock([0.12, 0.76, -0.08], [0.05, 0.045, 0.05]), rock([-0.1, 0.78, -0.09], [0.045, 0.04, 0.045]), rock([0, 0.5, -0.18], [0.06, 0.05, 0.05])], "basalt"),
     ]),
   ];
 }

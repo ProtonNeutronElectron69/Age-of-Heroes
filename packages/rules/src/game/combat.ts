@@ -7,6 +7,7 @@ import {
   abilityOf,
   areaAttackOf,
   combatant,
+  hazeHides,
   freeSpotNear,
   hasAbility,
   ignoresSwamp,
@@ -324,13 +325,14 @@ function figuresAt(state: GameState, ctx: RulesContext, h: Hex): Combatant[] {
  * except the attacker and those already hit in full. Each figure is hit once, however many of its
  * hexes are near.
  */
-function splashedBy(state: GameState, ctx: RulesContext, centre: readonly Step[], except: readonly string[]): Combatant[] {
+function splashedBy(state: GameState, ctx: RulesContext, centre: readonly Step[], except: readonly string[], from: Combatant): Combatant[] {
   const found: Combatant[] = [];
   for (const unit of state.units) {
     for (const figure of unit.figures) {
       if (figure.destroyed || !figure.position || except.includes(figure.id)) continue;
       const c = combatant(unit, figure, ctx);
-      if (spotDistance(c.spots, centre) <= 1) found.push(c);
+      // Fen Haze: a figure in the swamp's haze is out of reach of a blast from afar.
+      if (spotDistance(c.spots, centre) <= 1 && !hazeHides(from, c, ctx)) found.push(c);
     }
   }
   return found;
@@ -457,7 +459,7 @@ export function attack(
     // The target takes the full blast; every other figure next to the aimed hex takes the splash, once.
     // Older saves aimed at no hex: their blasts splash round every hex of the target, as they did then.
     const centre = aim ? defender.spots.filter((s) => hexEquals(s.hex, aim)) : defender.spots;
-    const splashed = splashedBy(state, ctx, centre, [targetId, figureId]);
+    const splashed = splashedBy(state, ctx, centre, [targetId, figureId], attacker);
     const gates = gatesNear(state, ctx, centre);
     resolve(state, ctx, rng, attacker, defender, area.dice, area.id, events);
     for (const c of splashed) {
@@ -679,6 +681,7 @@ function boltTarget(state: GameState, ctx: RulesContext, attacker: Combatant, st
     const there = figuresAt(state, ctx, h).filter((c) => c.figure.id !== struckId && c.figure.id !== attacker.figure.id);
     if (there.length === 0) continue;
     const next = there[0]!;
+    if (hazeHides(attacker, next, ctx)) return null;
     return figureInSight(state, ctx, attacker, next, [struckId]) ? next : null;
   }
   return null;
@@ -710,7 +713,7 @@ export function blastHex(
   const rng = new Rng(state.rng);
   if (!loseNerve(state, ctx, rng, attacker, events)) {
     const gates = gatesNear(state, ctx, [at]);
-    for (const c of splashedBy(state, ctx, [at], [figureId])) {
+    for (const c of splashedBy(state, ctx, [at], [figureId], attacker)) {
       if (!c.figure.destroyed) resolve(state, ctx, rng, attacker, c, area.splashDice, area.id, events);
     }
     for (const g of gates) strikeGate(state, ctx, rng, attacker, g, area.splashDice, area.id, events);
@@ -924,7 +927,7 @@ function hurl(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, p
 function stomp(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, power: PowerSpec, events: GameEvent[]): void {
   events.push({ type: "abilityUsed", ability: power.id, figureId: actor.figure.id, detail: `${power.name}: the ground shakes` });
   const dice = param(abilityOf(actor.card, power.id), "defenseDice", 1);
-  for (const c of splashedBy(state, ctx, actor.spots, [actor.figure.id])) {
+  for (const c of splashedBy(state, ctx, actor.spots, [actor.figure.id], actor)) {
     if (c.figure.destroyed) continue;
     const roll = rollDice(rng, DEFENSE_DIE, dice);
     const safe = countFaces(roll, "shield") > 0;
@@ -997,6 +1000,7 @@ function breathe(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant
     for (const c of figuresAt(state, ctx, h)) {
       if (c.figure.id === actor.figure.id || burned.has(c.figure.id) || c.figure.destroyed) continue;
       if (!c.spots.some((s) => hexEquals(s.hex, h) && s.elevation <= top)) continue;
+      if (hazeHides(actor, c, ctx)) continue;
       burned.add(c.figure.id);
       resolve(state, ctx, rng, actor, c, power.dice, power.id, events);
     }

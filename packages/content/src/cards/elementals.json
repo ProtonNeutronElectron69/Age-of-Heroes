@@ -82,18 +82,18 @@
     "height": 4,
     "footprint": "1",
     "life": 2,
-    "move": 5,
-    "range": 3,
+    "move": 3,
+    "range": 2,
     "attack": 4,
-    "defense": 2,
-    "points": 155,
+    "defense": 4,
+    "points": 195,
     "abilities": [
       {
         "id": "kindling",
         "name": "Kindling",
-        "text": "Lava never destroys a Cinderhurler. At the end of the squad's turn, while any Cinderhurlers are destroyed, each one standing in lava rolls the 20-sided die: on 8 or more a destroyed Cinderhurler returns, unwounded, next to it.",
+        "text": "Lava never destroys a Cinderhurler. At the end of the squad's turn, while any Cinderhurlers are destroyed, each one standing in lava rolls the 20-sided die: on 13 or more a destroyed Cinderhurler returns, unwounded, next to it.",
         "params": {
-          "needed": 8
+          "needed": 13
         }
       }
     ]
@@ -190,7 +190,7 @@
       {
         "id": "frostbite",
         "name": "Frostbite",
-        "text": "Vashka never slips on ice. While it stands on ice, an enemy figure it wounds but does not destroy cannot move on its unit's next turn (it can still attack)."
+        "text": "Vashka never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its unit's next turn (it can still attack)."
       },
       {
         "id": "bitter-cold",
@@ -221,7 +221,7 @@
     "range": 4,
     "attack": 2,
     "defense": 2,
-    "points": 80,
+    "points": 85,
     "abilities": [
       {
         "id": "flying",
@@ -231,7 +231,7 @@
       {
         "id": "fen-haze",
         "name": "Fen Haze",
-        "text": "Swamp never wounds a Marsh Glimmer. While it stands on swamp, it cannot be the target of an attack or special action from more than 2 hexes away. Blasts aimed at others still catch it.",
+        "text": "Swamp never wounds a Marsh Glimmer. While it stands on swamp, nothing from more than 2 hexes away can reach it: no attack or special action can target it, and blasts and other area attacks from further away do not catch it.",
         "params": {
           "maxDistance": 2
         }

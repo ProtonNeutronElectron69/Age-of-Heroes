@@ -33,7 +33,7 @@ const ELEMENTAL_CARDS: UnitCard[] = [
   squad("surgers", [ab("ebb-and-flow", { move: 2 })], { range: 1, attack: 3, ...elemental }),
   hero("tidecaller", [ab("current-walk", { range: 6 }), ab("restoring-tide", { range: 3, heal: 1 })], { move: 2, range: 5, ...elemental }),
   squad("elementals", [], { figureCount: 2, ...elemental }),
-  squad("cinders", [ab("kindling", { needed: 8 })], elemental),
+  squad("cinders", [ab("kindling", { needed: 13 })], elemental),
   hero("caldera", [ab("molten-heart", { heal: 2 }), ab("searing-hide", { defenseDice: 1, wounds: 1 })], { life: 7, ...elemental }),
   squad("hulks", [ab("frozen-shell", { reduce: 1 })], { figureCount: 2, life: 3, range: 1, ...elemental }),
   hero("frostcaller", [ab("frostbite"), ab("bitter-cold", { range: 2, move: 2 })], { range: 6, defense: 2, ...elemental }),
@@ -41,6 +41,7 @@ const ELEMENTAL_CARDS: UnitCard[] = [
   hero("rotmother", [ab("festering-touch", { turns: 2, woundOnOrBelow: 7 }), ab("choking-miasma")], { life: 5, attack: 4, ...elemental }),
   hero("spitter", [ab("ember-spit", { range: 3, dice: 2, splashDice: 1 }), ab("quake-stomp", { defenseDice: 1, wounds: 1 })]),
   hero("tough", [], { life: 8, defense: 0 }),
+  hero("mortar", [ab("mortar-barrage", { range: 8, minRange: 1, dice: 3, splashDice: 1, ignoresSight: 1 })]),
 ];
 
 const flat = (n: number, terrain = "grass"): [string, number][] => Array.from({ length: n }, () => [terrain, 1]);
@@ -139,11 +140,11 @@ describe("kindling", () => {
     expect(figure(r.state, "p1:0#1").destroyed).toBe(false);
   });
 
-  it("brings a fallen figure back beside each one standing in lava, on 8 or more", () => {
+  it("brings a fallen figure back beside each one standing in lava, on 13 or more", () => {
     const g = game(cols, { p1: ["cinders"], p2: ["hero"] }, { "p1:0#1": at(1), "p1:0#2": at(5), "p2:0#1": at(8) });
     figure(g.state, "p1:0#3").destroyed = true;
     const back = withOutcome(g.state, endTurn, g.ctx, (e) => ofType(e, "figureRevived").length === 1);
-    expect(ofType(back.events, "abilityRoll").map((e) => [e.ability, e.figureId, e.targetId, e.needed])).toEqual([["kindling", "p1:0#1", "p1:0#3", 8]]);
+    expect(ofType(back.events, "abilityRoll").map((e) => [e.ability, e.figureId, e.targetId, e.needed])).toEqual([["kindling", "p1:0#1", "p1:0#3", 13]]);
     expect(figure(back.state, "p1:0#3")).toMatchObject({ destroyed: false, wounds: 0 });
     // Off the lava, nobody rolls.
     const dry = game(cols, { p1: ["cinders"], p2: ["hero"] }, { "p1:0#1": at(4), "p1:0#2": at(5), "p2:0#1": at(8) });
@@ -215,6 +216,12 @@ describe("frostbite", () => {
     expect(ofType(r.events, "abilityUsed")[0]).toMatchObject({ ability: "frostbite", targetId: "p2:0#1" });
   });
 
+  it("pins an enemy it wounds from snow too", () => {
+    const cols: [string, number][] = [["snow", 1], ...flat(8)];
+    const g = game(cols, { p1: ["frostcaller"], p2: ["tough"] }, { "p1:0#1": at(0), "p2:0#1": at(4) });
+    expect(withOutcome(g.state, attack("p1", "p1:0#1", "p2:0#1"), g.ctx, wounded("p2:0#1")).state.pinned).toEqual(["p2:0#1"]);
+  });
+
   it("pins nothing from dry ground", () => {
     const g = game(flat(9), { p1: ["frostcaller"], p2: ["tough"] }, { "p1:0#1": at(0), "p2:0#1": at(4) });
     const r = withOutcome(g.state, attack("p1", "p1:0#1", "p2:0#1"), g.ctx, wounded("p2:0#1"));
@@ -247,6 +254,16 @@ describe("fen-haze", () => {
     expect(refused(g.state, attack("p1", "p1:0#1", "p2:0#2"), g.ctx)).toBeNull();
     // Off the swamp it can be shot from afar.
     expect(refused(g.state, attack("p1", "p1:0#1", "p2:0#3"), g.ctx)).toBeNull();
+  });
+
+  it("is not caught by a blast from more than 2 hexes away, but is by one from nearer", () => {
+    const area: [string, number][] = [["grass", 1], ["swamp", 1], ["grass", 1], ["grass", 1], ["swamp", 1], ...flat(4)];
+    const targets = (r: { events: GameEvent[] }) => ofType(r.events, "attackRolled").map((e) => e.targetId);
+    const far = game(area, { p1: ["mortar"], p2: ["tough", "glimmers"] }, { "p1:0#1": at(0), "p2:0#1": at(5), "p2:1#1": at(4) });
+    expect(targets(apply(far.state, attack("p1", "p1:0#1", "p2:0#1", "mortar-barrage"), far.ctx))).toEqual(["p2:0#1"]);
+    const close: [string, number][] = [["grass", 1], ["grass", 1], ["swamp", 1], ...flat(6)];
+    const near = game(close, { p1: ["mortar"], p2: ["tough", "glimmers"] }, { "p1:0#1": at(0), "p2:0#1": at(3), "p2:1#1": at(2) });
+    expect(targets(apply(near.state, attack("p1", "p1:0#1", "p2:0#1", "mortar-barrage"), near.ctx))).toEqual(["p2:0#1", "p2:1#1"]);
   });
 
   it("is never wounded by swamp", () => {
