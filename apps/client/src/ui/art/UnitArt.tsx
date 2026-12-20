@@ -3,16 +3,14 @@ import type { FactionTheme } from "../factionThemes";
 import type { Figure, Part, Placed, Role } from "./types";
 
 /**
- * Paints unit drawings in the game's art style, ink and colour: dark outlines,
- * flat natural colours and hatched shadows, like a printed comic or woodblock.
+ * Paints unit drawings in the game's art style, ink and colour: dark outlines
+ * and flat natural colours, like a printed comic or woodblock.
  * Also paints the red and grey hit zone picture from the same drawings.
  */
 
 type Palette = Record<Role, string>;
 
 const INK = "#17100f";
-
-const url = (id: string) => `url(#${id})`;
 
 /** Natural colours for each kind of shape. Armour and cloaks take the faction's colours. */
 function palette(t: FactionTheme): Palette {
@@ -59,30 +57,16 @@ interface Props {
   /** The unit's figures, back to front, each with its place in the drawing's box. */
   cast: readonly Placed[];
   theme: FactionTheme;
-  /** Makes ids unique to the card. */
-  id: (name: string) => string;
 }
 
 /**
  * A unit drawing with its backdrop. It is drawn in the drawing's own 200 by
  * 250 box; the card places and scales it.
  */
-export function UnitArt({ cast, theme: t, id }: Props): ReactNode {
+export function UnitArt({ cast, theme: t }: Props): ReactNode {
   const base = palette(t);
   return (
     <g>
-      <defs>
-        <pattern id={id("hatch")} width={3.2} height={3.2} patternUnits="userSpaceOnUse" patternTransform="rotate(-42)">
-          <path d="M0,1 H3.2" stroke={INK} strokeWidth={0.8} />
-        </pattern>
-        {cast.map(({ figure }, n) => (
-          <clipPath key={n} id={id(`body-${n}`)}>
-            {figure.parts.map((part, i) => (
-              <path key={i} d={part.d} />
-            ))}
-          </clipPath>
-        ))}
-      </defs>
       {/* Bands of mist, outlined like the figures. */}
       <g fill={t.paper} fillOpacity={0.9} stroke={INK} strokeWidth={1.3} strokeLinejoin="round">
         <path d="M-60,70 q14,-16 34,-8 q10,-14 28,-6 q16,-8 26,6 h60 a7,7 0 0 1 0,14 h-170 a8,8 0 0 1 22,-6 Z" transform="translate(-20,-30)" />
@@ -93,7 +77,7 @@ export function UnitArt({ cast, theme: t, id }: Props): ReactNode {
       <path d="M-700,244 H900 V900 H-700 Z" fill={t.primaryDark} fillOpacity={0.55} />
       <Cast
         cast={cast}
-        paint={(figure, n) => {
+        paint={(figure) => {
           const colour = { ...base, ...figure.tint };
           return (
             <>
@@ -107,11 +91,6 @@ export function UnitArt({ cast, theme: t, id }: Props): ReactNode {
                   </g>
                 )}
               />
-              {/* Hatched shadow down the side away from the light. */}
-              <g clipPath={url(id(`body-${n}`))}>
-                <path d="M112,0 L200,0 V250 H96 L108,150 Z" fill={url(id("hatch"))} opacity={0.55} />
-                <path d="M40,120 L78,116 L70,250 H40 Z" fill={url(id("hatch"))} opacity={0.3} />
-              </g>
             </>
           );
         }}

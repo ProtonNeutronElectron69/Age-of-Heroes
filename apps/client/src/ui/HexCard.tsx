@@ -333,7 +333,7 @@ export function HexCard({ card, ownerColor, wounds = 0 }: Props) {
                 {figure && (
                   <g clipPath={url("window")}>
                     <g transform="translate(232,46) scale(0.84)">
-                      <UnitArt cast={figure.tall} theme={t} id={id} />
+                      <UnitArt cast={figure.tall} theme={t} />
                     </g>
                   </g>
                 )}

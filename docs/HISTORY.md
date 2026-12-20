@@ -638,3 +638,10 @@ The owner found the Online panel saying "Not answering yet" and then "Unreachabl
 - [x] Tests: `test/serverStatus.test.ts` (the health page answering, an answer that is not the health page's, a blocked request with a connection that opens or fails, a closed panel); in `online`, the spectator's browser blocks the health page and still sees the server Awake
 - [x] Nothing in the rules changed, so every save replays as before
 
+
+### Card art redrawn: Dawnhold Covenant (done, #PR)
+The owner asked for an art pass on the unit cards: the drawings were fine but rough, built from few simple shapes. A proposal tried two upgrades on real cards: painting the same shapes with light, a bold outline, a rim of light and a glow behind; and redrawing the figures with curves and detail. The owner chose the redraw and declined the painting (the directional light washed the figures out), then asked for the hatched shadow to come off every card too, accepting that the figures look a little flatter. The redraw goes one faction per pull request, Dawnhold first.
+- [x] The hatched shadow down each figure's side is gone from every card (`UnitArt.tsx`); the painting is otherwise as before: dark outlines and flat colours
+- [x] Curved helpers in `ui/art/build.ts`: `swell` (a limb that swells and rounds off), `oval`, `fist`, `armC`, `legC`, `boot`, `kneeGuard`, `torsoC` (a waist), `pauldron`, `face` (jaw, brows, eyes, nose and mouth, front or side on), `ring`, `mailRows` (chain mail) and `rays`
+- [x] Every Dawnhold figure redrawn with them, in the same poses and holding the same gear: plate with knee guards and shoulder plates, heater shields bearing a rayed sun, mail shirts, fur collars and full beards on the Huscarls, curved kettle helms and tabards on the Crossbowmen, great helms with feathered plumes on the Knights, quilted coats on the Archers, flared robes and bell sleeves on the Acolytes, and Solenne's feathered wings
+- [x] Only the drawings changed: the models, hit shapes and rules did not, so every save replays as before

@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 996 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #135 (the Online panel's server check in Brave).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 996 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #PR (card art redrawn for Dawnhold).
 
 ## Next
 
@@ -13,6 +13,9 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 **Loading**
 - **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
 - **First impressions:** a favicon and a short loading splash (`index.html` has neither).
+
+**Card art**
+- **Redraw the other factions' card art** with the curved helpers, one faction per pull request for the owner to review card by card, as Dawnhold was (#PR). Keep each figure's pose and gear (the hit zone picture and the model's gear must still match), today's flat painting and no hatching.
 
 **Bigger pieces**
 - **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose and a long press for a unit's card, checked on a real tablet.
@@ -28,6 +31,7 @@ Considered and closed:
 - **Editing a room's settings in the lobby.** From the online review: let the host change the map and settings in the lobby, with a map preview. The owner declined it.
 - **Online quick chat and moving a seat to another device.** From the online review: set phrases or a chat box sent like pings, and a private link that carries a player's seat to another device. The owner declined both.
 - **Token shortcuts.** A "same as last round" choice and a quick auto-place on the token panel. The owner declined both.
+- **Light and shading on the card art.** The art proposal tried painting each shape lit from one side, with a bold outer line, a rim of the faction's light and a glow and hills behind. The owner declined: it washed the figures out. The hatched shadow came off too; flat colours are wanted.
 - **More premade maps.** Riverbend, Shattered Crown and Stonecrag Keep show the quick way if it is ever wanted: lay the map out in code, check it with `buildBoard`, and save the JSON (see [CONTENT.md](CONTENT.md), Maps). The owner decided against it.
 - **Further content drops** (units, factions and abilities). The owner decided against it, then asked for one faction more: Elemental Fracture (#134).
 - **Elemental Fracture, as first drafted.** The owner reviewed the faction card by card (#134) and declined: the Bogheart Behemoth (a swamp hero that dragged enemies into the mire and made leaving it cost more Move), replaced by the Rot Mother; a push on the Breakwater Surgers, replaced by Ebb and Flow; and home terrain bonuses that also count next to the terrain (they count only standing on it, as the owner first asked).
@@ -42,6 +46,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Card art redrawn, Dawnhold (#PR): the hatched shadow is off every card, and the Dawnhold figures are redrawn with curved shapes, faces and detail (new helpers in `ui/art/build.ts`). The other seven factions follow, one pull request each.
 - The server check in Brave (#135): Brave's Shields blocked the Online panel's request for the server's health page, so it said Unreachable while rooms worked; when the request is blocked, the panel now opens a game connection instead.
 - Elemental Fracture (#134): an eighth faction of eight elementals, a hero and a squad for each special terrain (water, lava, ice, swamp), for 64 units. Each ignores its terrain's hazard and has a bonus while it stands on it; twelve new abilities, card art, a light grey and ember card with a cracked ring emblem, and classic and detailed models.
 - A cleanup (#133): the docs, README and CLAUDE.md checked against the code after #125 to #132, this list cut back to them, and the code swept for leftovers (none found).
