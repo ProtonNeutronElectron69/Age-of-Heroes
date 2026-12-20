@@ -1,4 +1,4 @@
-import { arm, disc, held, leg, limb, line, type P, part, pts, solo, squad, chest } from "../build";
+import { arm, disc, held, leg, limb, line, type P, part, pts, solo, squad, chest, turned } from "../build";
 import type { Drawing, Figure, Part, Role } from "../types";
 
 /**
@@ -13,6 +13,25 @@ const SWAMP: Partial<Record<Role, string>> = { skin: "#68733f", plate: "#3f4a26"
 /** Two small glowing eyes, slanted, around `c`. */
 const eyes = (c: P, gap = 5): Part =>
   part("glow", `${pts([c[0] - gap - 4, c[1] - 2], [c[0] - gap + 2, c[1]], [c[0] - gap - 3, c[1] + 2])} ${pts([c[0] + gap + 4, c[1] - 2], [c[0] + gap - 2, c[1]], [c[0] + gap + 3, c[1] + 2])}`);
+
+/** An oval hoop round `c`, `w` thick (the middle left open). */
+const hoop = (c: P, rx: number, ry: number, w: number) => {
+  const oval = (a: number, b: number, sweep: number) => `M${c[0] - a},${c[1]} a${a},${b} 0 1 ${sweep} ${2 * a},0 a${a},${b} 0 1 ${sweep} ${-2 * a},0 Z`;
+  return `${oval(rx, ry, 0)} ${oval(rx - w, ry - w, 1)}`;
+};
+
+/** A six-armed snowflake of radius `r` round `c`, each arm with a pair of side branches. */
+const snowflake = (c: P, r: number) => {
+  const k = r / 16;
+  const out: P[] = [];
+  for (let i = 0; i < 6; i++) {
+    const t = turned(c, i * 60 - 90);
+    const v = turned(c, i * 60 - 60);
+    const s = (x: number, y: number) => t(x * k, y * k);
+    out.push(s(6.5, -2.4), s(10, -6.4), s(12.4, -4.6), s(10.4, -2.4), s(16, 0), s(10.4, 2.4), s(12.4, 4.6), s(10, 6.4), s(6.5, 2.4), v(4.4 * k, 0));
+  }
+  return pts(...out);
+};
 
 /** A Breakwater Surger: a body of surf rising from a breaking wave, a fist thrown to the left. `lean` tips it forward. */
 const surger = (lean: number, tint?: Partial<Record<Role, string>>): Figure => {
@@ -39,7 +58,7 @@ const surger = (lean: number, tint?: Partial<Record<Role, string>>): Figure => {
 
 /** Nerith, the Deep Current: a tall figure of deep water in a flowing robe of current, a ring of water raised overhead. */
 const nerith: Figure = {
-  top: 8,
+  top: 6,
   bottom: 244,
   tint: { ...WATER, skin: "#3f8fcc", plate: "#245f96" },
   parts: [
@@ -47,9 +66,9 @@ const nerith: Figure = {
     part("crest", "M44,238 Q60,228 76,238 Q92,228 108,238 Q124,228 140,236 Q150,234 154,228 L156,244 L42,244 Z"),
     ...chest([82, 76], [118, 76], [86, 124], [114, 124], "skin", line([88, 100], [112, 100])),
     part("jewel", disc([100, 92], 4)),
-    ...arm([82, 78], [62, 60], [70, 36], "skin", { w: 10 }),
-    ...arm([118, 78], [138, 60], [130, 36], "skin", { w: 10 }),
-    ...held(part("glow", "M68,34 Q100,0 132,34 Q122,30 118,22 Q100,10 82,22 Q78,30 68,34 Z", line([86, 20], [114, 20]))),
+    ...held(part("crest", hoop([100, 24], 33, 17, 6), "M78,16 Q84,10 90,13 Q94,16 98,11 M104,10 Q110,8 116,12 Q120,15 124,15 M80,34 Q88,39 96,37 Q102,35 108,38 Q114,39 120,35")),
+    ...arm([82, 78], [62, 60], [68, 30], "skin", { w: 10 }),
+    ...arm([118, 78], [138, 60], [132, 30], "skin", { w: 10 }),
     part("skin", disc([100, 56], 12)),
     part("crest", "M90,50 Q98,30 114,40 Q106,44 100,48 Z"),
     eyes([100, 58], 4),
@@ -146,8 +165,8 @@ const vashka: Figure = {
     ...chest([86, 80], [114, 80], [90, 116], [110, 116], "skin", line([92, 98], [108, 98])),
     ...held(part("bone", limb([58, 26], [62, 236], 4, 3)), part("glow", pts([52, 28], [57, 2], [64, 28], [58, 36]))),
     ...arm([86, 82], [70, 102], [60, 98], "skin", { w: 8 }),
+    ...held(part("glow", snowflake([147, 75], 17), `${disc([147, 75], 2.5)}`)),
     ...arm([114, 82], [132, 104], [146, 92], "skin", { w: 8 }),
-    ...held(part("glow", `${pts([144, 78], [148, 78], [148, 106], [144, 106])} ${pts([134, 90], [158, 90], [158, 94], [134, 94])}`)),
     part("skin", disc([100, 62], 11)),
     part("crest", `${pts([88, 56], [86, 34], [94, 52])} ${pts([96, 52], [100, 26], [104, 52])} ${pts([106, 52], [114, 34], [112, 56])}`),
     eyes([100, 64], 4),

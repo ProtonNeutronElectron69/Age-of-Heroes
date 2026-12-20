@@ -1,5 +1,5 @@
-import { type AimStance, arm, pauldron, belt, disc, head, held, KNEELING_AIM, leg, limb, line, type P, part, pts, solo, squad, STANDING_AIM, chest, neck } from "../build";
-import type { Drawing, Figure } from "../types";
+import { type AimStance, arm, pauldron, belt, disc, head, held, KNEELING_AIM, leg, limb, line, type P, part, pts, solo, squad, STANDING_AIM, chest, neck, turned } from "../build";
+import type { Drawing, Figure, Part } from "../types";
 
 /** Captain Marisol Vance: bicorne and long coat, pistol levelled, sabre raised. */
 const marisolVance: Figure = (() => {
@@ -95,6 +95,16 @@ const riflemanReady: Figure = (() => {
   };
 })();
 
+/** A flintlock pistol gripped in `hand`, its barrel pointing `deg` degrees clockwise from the right. */
+const pistol = (hand: P, deg: number): Part[] => {
+  const t = turned(hand, deg);
+  return held(
+    part("wood", pts(t(-6, -7), t(18, -7), t(18, -2.5), t(3, -1.5), t(-2, 6), t(-4, 12), t(-12, 14), t(-12, 6)), line(t(3, -1.5), t(5, 4), t(0, 5))),
+    part("metal", pts(t(-4, -10.5), t(27, -10.5), t(28, -6), t(-4, -6)), line(t(23, -10.5), t(23, -6))),
+    part("metal", pts(t(-9, -10), t(-12, -16), t(-6, -15), t(-4, -10))),
+  );
+};
+
 /** Sister Maren Holloway: veil and apron over a field coat, a lantern raised, a pistol kept low. */
 const sisterMaren: Figure = (() => {
   const shL: P = [84, 88];
@@ -115,8 +125,8 @@ const sisterMaren: Figure = (() => {
       part("leather", limb([86, 88], [120, 150], 3.6)),
       part("leather", pts([112, 146], [132, 144], [136, 172], [116, 174]), line([114, 154], [134, 152])),
       part("jewel", disc([125, 161], 3.4)),
+      ...pistol([142, 132], 50),
       ...arm(shR, [132, 110], [142, 132], "armor", { cuff: "plate" }),
-      ...held(part("metal", pts([138, 130], [146, 128], [158, 152], [153, 155], [146, 140], [142, 141]))),
       ...arm(shL, [66, 100], [58, 76], "armor", { cuff: "plate" }),
       ...held(
         part("metal", pts([52, 50], [64, 50], [66, 56], [50, 56])),
@@ -197,7 +207,8 @@ const brannock: Figure = (() => {
     parts: [
       ...arm(shR, [140, 80], [148, 58], "armor", { w: 11 }),
       ...held(
-        part("leather", pts([138, 32], [161, 35], [159, 59], [136, 56]), `${line([138, 44], [160, 47])} ${line([150, 34], [158, 22], [163, 27])}`),
+        part("leather", pts([138, 32], [161, 35], [159, 59], [136, 56]), `M137.5,40 Q148,54 160.5,43 ${line([150, 34], [158, 22], [163, 27])}`),
+        part("metal", pts([146, 44], [152, 45], [151.5, 50], [145.5, 49])),
         part("glow", disc([164, 26], 3.4)),
         part("wood", limb([120, 142], [136, 186], 3.8)),
         part("blade", pts([129, 177], [148, 172], [147, 191], [133, 190])),

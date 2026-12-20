@@ -46,6 +46,17 @@ export const disc = (c: P, r: number) => `M${n(c[0] - r)},${n(c[1])} a${r},${r} 
 /** The point a share `t` of the way from `a` to `b`. */
 export const along = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
+/**
+ * Draws in a turned frame: maps a point given pointing right from `origin` (+x forward, +y down)
+ * to the board, turned `deg` degrees clockwise about `origin`.
+ */
+export const turned = (origin: P, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return (x: number, y: number): P => [origin[0] + x * c - y * s, origin[1] + x * s + y * c];
+};
+
 export const part = (role: Role, d: string, lines?: string): Part => (lines ? { role, d, lines } : { role, d });
 
 /** Marks parts as gear, as the figure's model does: what it holds, and the few small pieces the model counts as gear. */

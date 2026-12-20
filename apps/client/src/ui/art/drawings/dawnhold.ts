@@ -246,8 +246,9 @@ const crossbowmanMarching: Figure = (() => {
     tint: { cape: TABARD, skin: "#c99a72" },
     parts: [
       ...held(
-        part("wood", swell([114, 120], [148, 50], 6.6, 4.6, 0.3), line([120, 106], [142, 62])),
-        part("metal", "M125,37 Q152,34 167,58 L163.6,60 Q150,40 126,40.5 Z", "M126,39 L148,50 L165,59"),
+        part("wood", swell([114, 120], [151, 44], 6.6, 4.6, 0.3), line([120, 106], [142, 62])),
+        part("metal", "M125,37 Q152,34 167,58 L163.6,60 Q150,40 126,40.5 Z", "M126,39 L133,80 L165,59"),
+        part("metal", "M150,45 Q156,35 162,40 Q160,46 153,48 Z"),
       ),
       ...boltQuiver(66, 140, -2),
       ...leg(hipL, [85, 194], [80, 238], "cloth", "leather", { toe: -1 }),

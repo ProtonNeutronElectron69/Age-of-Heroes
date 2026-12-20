@@ -1,4 +1,4 @@
-import { arm, belt, disc, held, leg, limb, line, type P, part, pts, solo, squad, chest } from "../build";
+import { arm, belt, disc, held, leg, limb, line, type P, part, pts, solo, squad, chest, turned } from "../build";
 import type { Drawing, Figure } from "../types";
 
 /** A flat-topped hexagon, for energy shields. */
@@ -38,11 +38,14 @@ const sealedHelmet = (x: number, y: number, look: number) => [
   part("glow", look < 0 ? pts([x - 12, y - 4], [x + 3, y - 4], [x + 3, y + 1.5], [x - 12, y + 1.5]) : pts([x - 8.5, y - 4], [x + 8.5, y - 4], [x + 8.5, y + 1.5], [x - 8.5, y + 1.5])),
 ];
 
-/** A shock gauntlet around a hand, knuckles toward `dir`. */
+/** A shock gauntlet: a blocky armoured fist on a wrist cuff, its knuckles toward `dir` and charged. */
 const gauntlet = (hand: P, dir: P) => {
-  const [x, y] = hand;
-  const knuckles: P = [x + dir[0] * 9, y + dir[1] * 9];
-  return [part("metal", disc(hand, 10)), part("glow", limb([knuckles[0] - dir[1] * 7, knuckles[1] + dir[0] * 7], [knuckles[0] + dir[1] * 7, knuckles[1] - dir[0] * 7], 4.5))];
+  const t = turned(hand, (Math.atan2(dir[1], dir[0]) * 180) / Math.PI);
+  return [
+    part("plate", pts(t(-15, -7), t(-5, -8), t(-5, 8), t(-15, 7)), line(t(-10, -7.5), t(-10, 7.5))),
+    part("metal", pts(t(-7, -10), t(6, -10), t(9, -7), t(9, 7), t(6, 10), t(-7, 10)), `${line(t(1, -5), t(9, -5))} ${line(t(1, 0), t(9, 0))} ${line(t(1, 5), t(9, 5))} ${line(t(1, -10), t(1, 10))}`),
+    part("glow", pts(t(8, -9), t(13, -8), t(13, 8), t(8, 9)), `${line(t(10.5, -4), t(10.5, -2))} ${line(t(10.5, 2), t(10.5, 4))}`),
+  ];
 };
 
 /** A Breacher closing in, fists up. */

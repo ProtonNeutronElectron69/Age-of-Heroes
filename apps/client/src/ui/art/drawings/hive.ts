@@ -1,4 +1,4 @@
-import { KNEELING_AIM, STANDING_AIM, type AimStance, arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, chest } from "../build";
+import { KNEELING_AIM, STANDING_AIM, type AimStance, arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, chest, oval, rays, turned } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** Slick grey-green hide, acid green eyes and a dark harness. */
@@ -69,9 +69,9 @@ const vothrek: Figure = (() => {
       part("cape", "M74,96 Q100,90 126,96 L146,236 L128,226 L116,240 L100,228 L84,240 L72,226 L54,236 Z", `${line([88, 120], [78, 228])} ${line([112, 120], [122, 228])} ${line([100, 130], [100, 226])}`),
       part("armor", pts([82, 96], [118, 96], [114, 156], [86, 156]), `${line([86, 112], [114, 112])} ${line([87, 126], [113, 126])} ${line([88, 140], [112, 140])}`),
       part("sash", pts([84, 150], [116, 150], [117, 160], [83, 160])),
-      ...arm(shL, [66, 128], [84, 120], "cape", { w: 10 }),
-      ...arm(shR, [134, 128], [116, 120], "cape", { w: 10 }),
-      ...held(part("glow", disc([100, 116], 9), `${line([92, 108], [108, 124])} ${line([108, 108], [92, 124])}`)),
+      ...held(part("glow", disc([100, 116], 11), `M93,111 Q96,106 102,106 ${rays([100, 116], 14, 19, 10)}`)),
+      ...arm(shL, [66, 128], [86, 122], "cape", { w: 10 }),
+      ...arm(shR, [134, 128], [114, 122], "cape", { w: 10 }),
       ...held(part("glow", `${disc([86, 98], 2.4)} ${disc([116, 96], 2)} ${disc([100, 100], 1.6)}`)),
       part("plate", pts([72, 90], [128, 90], [124, 104], [76, 104])),
       // The swollen skull, its folds, and the feeding tendrils.
@@ -167,6 +167,22 @@ const stalker = (lunge: number): Figure => {
   };
 };
 
+/**
+ * A Spore Lobber's launching tube from `back` to `mouth`: a ribbed living barrel that flares at the
+ * mouth, with a glowing spore pod in it when `loaded`.
+ */
+const launcher = (back: P, mouth: P, loaded: boolean): Part[] => {
+  const len = Math.hypot(mouth[0] - back[0], mouth[1] - back[1]);
+  const t = turned(back, (Math.atan2(mouth[1] - back[1], mouth[0] - back[0]) * 180) / Math.PI);
+  const q = (x: number, y: number) => t(x, y).map((c) => Math.round(c * 10) / 10).join(",");
+  const ribs = [0.25, 0.42, 0.59].map((f) => `M${q(len * f, -9.5)} Q${q(len * f + 3, 0)} ${q(len * f, 9.5)}`).join(" ");
+  return held(
+    part("wood", pts(t(-2, -8), t(len - 10, -9), t(len, -13), t(len, 13), t(len - 10, 9), t(-2, 8)), ribs),
+    part("cloth", oval(t(len, 0), 4, 12.5, back)),
+    ...(loaded ? [part("jewel", disc(t(len - 2, 0), 7), `M${q(len - 6, -3)} Q${q(len - 4, -6)} ${q(len, -5)}`)] : []),
+  );
+};
+
 /** A Spore Lobber, a fat spore sac on its back and a launching tube over its shoulder. `loaded` shows a pod in the tube. */
 const lobber = (j: AimStance, loaded: boolean): Figure => ({
   top: j.head[1] - 30,
@@ -179,8 +195,7 @@ const lobber = (j: AimStance, loaded: boolean): Figure => ({
     ...leg(j.hipL, j.kneeL, j.footL, "skin", "plate", { toe: -1, boot: "cloth" }),
     ...chest(j.shL, j.shR, j.hipL, j.hipR, "armor", line([j.shL[0] + 2, j.shL[1] + 16], [j.shR[0] - 2, j.shR[1] + 16])),
     ...arm(j.shR, j.elbowR, j.handR, "skin"),
-    ...held(part("wood", limb([j.stock[0] + 10, j.stock[1] + 6], [j.muzzle[0] + 30, j.muzzle[1] - 18], 9, 11), line([j.breech[0], j.breech[1] - 10], [j.breech[0] + 2, j.breech[1] + 2]))),
-    ...(loaded ? held(part("jewel", disc([j.muzzle[0] + 26, j.muzzle[1] - 20], 7), line([j.muzzle[0] + 22, j.muzzle[1] - 24], [j.muzzle[0] + 30, j.muzzle[1] - 16]))) : []),
+    ...launcher([j.stock[0] + 10, j.stock[1] + 6], [j.muzzle[0] + 30, j.muzzle[1] - 18], loaded),
     ...arm(j.shL, j.elbowL, j.handL, "skin"),
     ...alienHead(j.head[0], j.head[1], -1),
   ],
@@ -202,7 +217,7 @@ const ulshae: Figure = (() => {
       part("armor", pts([84, 98], [118, 96], [116, 150], [88, 150]), `${line([88, 112], [116, 110])} ${line([88, 126], [116, 124])}`),
       part("leather", pts([86, 146], [118, 144], [119, 154], [85, 156])),
       ...held(part("wood", limb([60, 242], [66, 46], 4))),
-      ...held(part("jewel", disc([66, 38], 10), line([60, 32], [72, 44]))),
+      ...held(part("jewel", disc([66, 38], 10), "M60,35 Q62,30 67,30")),
       ...held(part("glow", `${disc([52, 26], 2.4)} ${disc([80, 24], 2)}`)),
       ...arm(shL, [66, 120], [66, 132], "skin"),
       ...arm(shR, [136, 128], [124, 150], "skin"),

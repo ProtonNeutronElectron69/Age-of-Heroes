@@ -1,4 +1,4 @@
-import { arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, chest } from "../build";
+import { arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, chest, turned } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** A bare skull with lit or empty sockets. */
@@ -244,14 +244,16 @@ const orcHead = (x: number, y: number, look: number): Part[] => [
   part("hair", pts([x - 4, y - 10], [x - 2, y - 28], [x + 3, y - 14], [x + 8, y - 26], [x + 8, y - 10])),
 ];
 
-/** A throwing axe from the hand toward `to`. */
+/** A throwing axe from the hand toward `to`: a short haft and a broad bearded head with a curved edge. */
 const handAxe = (hand: P, to: P): Part[] => {
-  const dx = (to[0] - hand[0]) / 30;
-  const dy = (to[1] - hand[1]) / 30;
-  const tip: P = [hand[0] + dx * 30, hand[1] + dy * 30];
+  const deg = (Math.atan2(to[1] - hand[1], to[0] - hand[0]) * 180) / Math.PI;
+  const len = Math.hypot(to[0] - hand[0], to[1] - hand[1]);
+  const t = turned(hand, deg);
+  const side = to[0] > hand[0] ? 1 : -1;
+  const q = (x: number, v: number) => t(x, v * side).map((c) => Math.round(c * 10) / 10).join(",");
   return held(
-    part("wood", limb([hand[0] - dx * 8, hand[1] - dy * 8], tip, 3.6)),
-    part("blade", pts([tip[0] - dx * 9, tip[1] - dy * 9], [tip[0] - dx * 6 - dy * 15, tip[1] - dy * 6 + dx * 15], [tip[0] + dx * 4 - dy * 13, tip[1] + dy * 4 + dx * 13], [tip[0] + dx * 1, tip[1] + dy * 1])),
+    part("wood", limb(t(-8, 0), t(len + 3, 0), 3.6)),
+    part("blade", `M${q(len - 11, -1)} Q${q(len - 16, -8)} ${q(len - 22, -15)} Q${q(len - 6, -22)} ${q(len + 7, -14)} Q${q(len + 2, -7)} ${q(len + 1, -1)} Z`, `M${q(len - 18, -14)} Q${q(len - 6, -19)} ${q(len + 4, -13)}`),
   );
 };
 
