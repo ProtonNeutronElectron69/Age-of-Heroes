@@ -330,3 +330,9 @@ export function rays(c: P, r0: number, r1: number, count = 12): string {
   }
   return d.trim();
 }
+
+/** A neck from under the chin at (x, top) down into the shoulders at `bottom`, `w` wide, flaring at the base. */
+export const neck = (x: number, top: number, bottom: number, w = 9, role: Role = "skin"): Part => {
+  const h = w / 2;
+  return part(role, `M${n(x - h)},${n(top)} L${n(x + h)},${n(top)} C${n(x + h - 0.5)},${n(bottom - 6)} ${n(x + h + 1)},${n(bottom - 2)} ${n(x + h + 4)},${n(bottom)} L${n(x - h - 4)},${n(bottom)} C${n(x - h - 1)},${n(bottom - 2)} ${n(x - h + 0.5)},${n(bottom - 6)} ${n(x - h)},${n(top)} Z`);
+};
