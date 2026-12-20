@@ -639,7 +639,7 @@ The owner found the Online panel saying "Not answering yet" and then "Unreachabl
 - [x] Nothing in the rules changed, so every save replays as before
 
 
-### Card art redrawn: Dawnhold Covenant (done, #PR)
+### Card art redrawn: Dawnhold Covenant (done, #136)
 The owner asked for an art pass on the unit cards: the drawings were fine but rough, built from few simple shapes. A proposal tried two upgrades on real cards: painting the same shapes with light, a bold outline, a rim of light and a glow behind; and redrawing the figures with curves and detail. The owner chose the redraw and declined the painting (the directional light washed the figures out), then asked for the hatched shadow to come off every card too, accepting that the figures look a little flatter. The redraw goes one faction per pull request, Dawnhold first.
 - [x] The hatched shadow down each figure's side is gone from every card (`UnitArt.tsx`); the painting is otherwise as before: dark outlines and flat colours
 - [x] Curved helpers in `ui/art/build.ts`: `swell` (a limb that swells and rounds off), `oval`, `fist`, `armC`, `legC`, `boot`, `kneeGuard`, `torsoC` (a waist), `pauldron`, `face` (jaw, brows, eyes, nose and mouth, front or side on), `ring`, `mailRows` (chain mail) and `rays`

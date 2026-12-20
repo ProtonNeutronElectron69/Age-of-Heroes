@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 996 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #PR (card art redrawn for Dawnhold).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 996 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #136 (card art redrawn for Dawnhold).
 
 ## Next
 
@@ -15,7 +15,7 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 - **First impressions:** a favicon and a short loading splash (`index.html` has neither).
 
 **Card art**
-- **Redraw the other factions' card art** with the curved helpers, one faction per pull request for the owner to review card by card, as Dawnhold was (#PR). Keep each figure's pose and gear (the hit zone picture and the model's gear must still match), today's flat painting and no hatching.
+- **Redraw the other factions' card art** with the curved helpers, one faction per pull request for the owner to review card by card, as Dawnhold was (#136). Keep each figure's pose and gear (the hit zone picture and the model's gear must still match), today's flat painting and no hatching.
 
 **Bigger pieces**
 - **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose and a long press for a unit's card, checked on a real tablet.
@@ -46,7 +46,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Card art redrawn, Dawnhold (#PR): the hatched shadow is off every card, and the Dawnhold figures are redrawn with curved shapes, faces and detail (new helpers in `ui/art/build.ts`). The other seven factions follow, one pull request each.
+- Card art redrawn, Dawnhold (#136): the hatched shadow is off every card, and the Dawnhold figures are redrawn with curved shapes, faces and detail (new helpers in `ui/art/build.ts`). The other seven factions follow, one pull request each.
 - The server check in Brave (#135): Brave's Shields blocked the Online panel's request for the server's health page, so it said Unreachable while rooms worked; when the request is blocked, the panel now opens a game connection instead.
 - Elemental Fracture (#134): an eighth faction of eight elementals, a hero and a squad for each special terrain (water, lava, ice, swamp), for 64 units. Each ignores its terrain's hazard and has a bonus while it stands on it; twelve new abilities, card art, a light grey and ember card with a cracked ring emblem, and classic and detailed models.
 - A cleanup (#133): the docs, README and CLAUDE.md checked against the code after #125 to #132, this list cut back to them, and the code swept for leftovers (none found).
