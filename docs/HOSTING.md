@@ -57,7 +57,7 @@ Settings, all optional:
 | `PORT` | Port to listen on (default 8080; Render sets its own) |
 | `ALLOWED_ORIGINS` | Comma-separated web addresses allowed to connect; empty allows any |
 
-The server answers `GET /health` (any web page may read it: the game's Online panel asks it, which also wakes a sleeping server, and shows whether the server is awake) and takes WebSocket connections at `/ws`. A page served over `https://` can only reach a `wss://` server, so a server on your own machine works with the local dev build (`pnpm dev`, which uses `ws://localhost:8080/ws`) but not with the published site unless it is behind HTTPS.
+The server answers `GET /health` (any web page may read it: the game's Online panel asks it, which also wakes a sleeping server, and shows whether the server is awake; a browser that blocks the request, as Brave's Shields do, makes the panel open a game connection instead) and takes WebSocket connections at `/ws`. A page served over `https://` can only reach a `wss://` server, so a server on your own machine works with the local dev build (`pnpm dev`, which uses `ws://localhost:8080/ws`) but not with the published site unless it is behind HTTPS.
 
 ## When the server restarts
 
