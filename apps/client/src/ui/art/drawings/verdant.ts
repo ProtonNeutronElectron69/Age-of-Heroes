@@ -1,4 +1,4 @@
-import { arm, belt, disc, head, held, limb, line, oval, type P, part, pts, solo, squad } from "../build";
+import { arm, belt, disc, head, held, limb, line, oval, type P, part, pts, solo, squad, neck } from "../build";
 import type { Drawing, Figure } from "../types";
 
 /** A Glade Warden loosing an arrow to the left: hood down, cloak streaming behind. */
@@ -70,6 +70,7 @@ const sylvanne: Figure = (() => {
       part("hair", pts([88, 50], [112, 50], [120, 108], [80, 108])),
       part("boot", pts([84, 236], [98, 236], [98, 244], [78, 244])),
       part("boot", pts([102, 236], [116, 236], [122, 244], [102, 244])),
+      neck(100, 66, 88),
       part("armor", pts([81, 85], [119, 85], [129, 238], [71, 238]), `${line([100, 150], [100, 236])} ${line([88, 150], [82, 236])} ${line([112, 150], [118, 236])} ${line([92, 86], [100, 106], [108, 86])}`),
       ...belt([88, 146], [112, 146]),
       part("sash", pts([98, 148], [104, 148], [106, 190], [96, 190])),
@@ -103,6 +104,7 @@ const spriteBody = (headAt: P): Figure["parts"] => {
     part("jewel", `M${x},${y + 20} Q${x + 34},${y + 28} ${x + 38},${y + 50} Q${x + 18},${y + 50} ${x},${y + 26} Z`),
     part("skin", limb([x - 4, y + 52], [x - 7, y + 80], 5, 3.6)),
     part("skin", limb([x + 4, y + 52], [x + 8, y + 77], 5, 3.6)),
+    neck(x, y + 5, y + 13, 7),
     part("cape", pts([x - 8, y + 11], [x + 8, y + 11], [x + 17, y + 56], [x + 9, y + 49], [x, y + 60], [x - 9, y + 49], [x - 17, y + 56]), line([x, y + 16], [x, y + 46])),
   ];
 };
@@ -165,6 +167,7 @@ const queenIlyth: Figure = (() => {
       part("jewel", "M100,122 Q52,134 46,170 Q76,168 100,132 Z"),
       part("jewel", "M100,122 Q148,134 154,170 Q124,168 100,132 Z"),
       part("hair", pts([90, 90], [110, 90], [118, 136], [82, 136])),
+      neck(100, 102, 110, 8),
       part("cape", pts([90, 108], [110, 108], [124, 196], [114, 188], [107, 212], [100, 196], [93, 218], [86, 190], [76, 198]), `${line([100, 130], [100, 192])} ${line([94, 130], [88, 186])} ${line([106, 130], [112, 184])}`),
       part("sash", pts([89, 132], [111, 132], [112, 139], [88, 139])),
       ...held(

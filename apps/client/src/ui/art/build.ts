@@ -328,7 +328,18 @@ export function belt(hipL: P, hipR: P, role: Role = "sash"): Part[] {
   ];
 }
 
-/** A head on its neck: the neck runs from under the chin down to `neckEnd` (the shoulders). */
-export function head(c: P, look = 0, r = 10.5, opts: { mood?: "calm" | "fierce"; neckEnd?: number; neckRole?: Role } = {}): Part[] {
-  return [neck(c[0] - look * 1.5, c[1] + 6, opts.neckEnd ?? c[1] + 26, 9, opts.neckRole ?? "skin"), face(c, look, r, opts.mood)];
+/** A head: a face. Its neck comes with the body (`chest`, or `neck` under a body drawn by hand), so that it is drawn behind what the figure holds. */
+export function head(c: P, look = 0, r = 10.5, mood: "calm" | "fierce" = "calm"): Part[] {
+  return [face(c, look, r, mood)];
+}
+
+/**
+ * A torso with its neck: the neck rises from behind the torso's top edge, between the shoulders,
+ * to under the head. Draw the head after it; what the figure holds in front goes after the chest.
+ */
+export function chest(shL: P, shR: P, hipL: P, hipR: P, role: Role, lines?: string, opts: { waist?: number; neck?: Role | null; neckX?: number; neckTop?: number; neckW?: number } = {}): Part[] {
+  const top = Math.min(shL[1], shR[1]);
+  const body = torso(shL, shR, hipL, hipR, role, lines, opts.waist);
+  if (opts.neck === null) return [body];
+  return [neck(opts.neckX ?? (shL[0] + shR[0]) / 2 + 1, opts.neckTop ?? top - 24, top + 1, opts.neckW ?? 9, opts.neck ?? "skin"), body];
 }

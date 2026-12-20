@@ -1,4 +1,4 @@
-import { KNEELING_AIM, STANDING_AIM, type AimStance, arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, torso } from "../build";
+import { KNEELING_AIM, STANDING_AIM, type AimStance, arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, chest } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** Slick grey-green hide, acid green eyes and a dark harness. */
@@ -10,10 +10,8 @@ const LOOK = { skin: "#9db3a3", glow: "#d8ff6b", cloth: "#2e3523", leather: "#4c
  */
 const alienHead = (x: number, y: number, look: number, size = 1): Part[] => {
   const s = (v: number) => v * size;
-  const throat = neck(x - look * s(2), y + s(6), y + s(26), s(8));
   if (look === 0) {
     return [
-      throat,
       part("skin", `M${x - s(11)},${y + s(2)} Q${x - s(15)},${y - s(22)} ${x},${y - s(28)} Q${x + s(15)},${y - s(22)} ${x + s(11)},${y + s(2)} Q${x},${y + s(12)} ${x - s(11)},${y + s(2)} Z`, line([x, y - s(26)], [x, y - s(10)])),
       part("glow", `${pts([x - s(9), y - s(5)], [x - s(2), y - s(2)], [x - s(8), y - s(1)])} ${pts([x + s(9), y - s(5)], [x + s(2), y - s(2)], [x + s(8), y - s(1)])}`),
       part("skin", `${limb([x - s(5), y + s(7)], [x - s(8), y + s(19)], s(3.4), s(1.4))} ${limb([x, y + s(8)], [x, y + s(21)], s(3.4), s(1.4))} ${limb([x + s(5), y + s(7)], [x + s(8), y + s(19)], s(3.4), s(1.4))}`),
@@ -21,7 +19,6 @@ const alienHead = (x: number, y: number, look: number, size = 1): Part[] => {
   }
   // Turned left: the skull sweeps back and up to the right.
   return [
-    throat,
     part("skin", `M${x - s(12)},${y + s(3)} Q${x - s(13)},${y - s(14)} ${x + s(2)},${y - s(18)} Q${x + s(18)},${y - s(22)} ${x + s(26)},${y - s(30)} Q${x + s(22)},${y - s(8)} ${x + s(10)},${y + s(5)} Q${x - s(1)},${y + s(12)} ${x - s(12)},${y + s(3)} Z`, line([x + s(4), y - s(16)], [x + s(22), y - s(26)])),
     part("glow", pts([x - s(10), y - s(5)], [x - s(1), y - s(4)], [x - s(9), y - s(1)])),
     part("skin", `${limb([x - s(8), y + s(6)], [x - s(13), y + s(17)], s(3.2), s(1.4))} ${limb([x - s(2), y + s(8)], [x - s(4), y + s(20)], s(3.2), s(1.4))}`),
@@ -48,7 +45,7 @@ const spawn = (j: AimStance, skin?: string): Figure => ({
   parts: [
     ...leg(j.hipR, j.kneeR, j.footR, "skin", "plate", { toe: 1, boot: "cloth" }),
     ...leg(j.hipL, j.kneeL, j.footL, "skin", "plate", { toe: -1, boot: "cloth" }),
-    torso(j.shL, j.shR, j.hipL, j.hipR, "armor", `${line([j.shL[0] + 2, j.shL[1] + 14], [j.shR[0] - 2, j.shR[1] + 14])} ${line([j.hipL[0], j.hipL[1] - 18], [j.hipR[0], j.hipR[1] - 18])}`),
+    ...chest(j.shL, j.shR, j.hipL, j.hipR, "armor", `${line([j.shL[0] + 2, j.shL[1] + 14], [j.shR[0] - 2, j.shR[1] + 14])} ${line([j.hipL[0], j.hipL[1] - 18], [j.hipR[0], j.hipR[1] - 18])}`),
     ridge([j.shR[0] + 2, j.shR[1] + 2], [j.hipR[0] + 4, j.hipR[1] - 8], 3, 9),
     part("leather", limb([j.shL[0], j.shL[1]], [j.hipR[0], j.hipR[1] - 4], 4.6)),
     ...arm(j.shR, j.elbowR, j.handR, "skin"),
@@ -109,7 +106,7 @@ const ixaru: Figure = (() => {
       // The rider.
       part("cloth", limb([106, 112], [96, 132], 11, 9)),
       part("cloth", `${limb([96, 130], [100, 150], 8, 7)} ${pts([94, 148], [106, 148], [106, 156], [88, 156])}`),
-      torso(shL, shR, [96, 112], [112, 112], "armor", line([96, 84], [112, 84])),
+      ...chest(shL, shR, [96, 112], [112, 112], "armor", line([96, 84], [112, 84])),
       ...arm(shR, [128, 74], [118, 60], "skin"),
       ...held(part("bone", "M70,26 Q50,62 70,102 L74,100 Q56,62 74,28 Z", "M72,27 L118,60 L72,101")),
       ...held(part("bone", limb([118, 60], [56, 62], 2))),
@@ -160,7 +157,7 @@ const stalker = (lunge: number): Figure => {
     parts: [
       ...leg(hipR, [136, 196], [128, 238], "skin", "plate", { toe: 1, w: 11, boot: "cloth" }),
       ...leg(hipL, [76, 194], [70, 238], "skin", "plate", { toe: -1, w: 11, boot: "cloth" }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([shL[0] + 4, shL[1] + 16], [shR[0] - 2, shR[1] + 16])} ${line([shL[0] + 8, shL[1] + 30], [shR[0], shR[1] + 30])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([shL[0] + 4, shL[1] + 16], [shR[0] - 2, shR[1] + 16])} ${line([shL[0] + 8, shL[1] + 30], [shR[0], shR[1] + 30])}`),
       ridge([shR[0] + 4, shR[1]], [hipR[0] + 6, hipR[1] - 12], 3, 10),
       ...blade(shR, [138 - lunge, 98 + lunge], [146 - lunge * 2, 72 + lunge], [176 - lunge * 3, 34 + lunge * 2]),
       part("cloth", pts([92, 152], [122, 150], [126, 172], [114, 166], [106, 176], [96, 166], [88, 172])),
@@ -180,7 +177,7 @@ const lobber = (j: AimStance, loaded: boolean): Figure => ({
     part("glow", `${disc([j.shR[0] + 16, j.shR[1] + 8], 4)} ${disc([j.shR[0] + 22, j.shR[1] + 24], 3)}`),
     ...leg(j.hipR, j.kneeR, j.footR, "skin", "plate", { toe: 1, boot: "cloth" }),
     ...leg(j.hipL, j.kneeL, j.footL, "skin", "plate", { toe: -1, boot: "cloth" }),
-    torso(j.shL, j.shR, j.hipL, j.hipR, "armor", line([j.shL[0] + 2, j.shL[1] + 16], [j.shR[0] - 2, j.shR[1] + 16])),
+    ...chest(j.shL, j.shR, j.hipL, j.hipR, "armor", line([j.shL[0] + 2, j.shL[1] + 16], [j.shR[0] - 2, j.shR[1] + 16])),
     ...arm(j.shR, j.elbowR, j.handR, "skin"),
     ...held(part("wood", limb([j.stock[0] + 10, j.stock[1] + 6], [j.muzzle[0] + 30, j.muzzle[1] - 18], 9, 11), line([j.breech[0], j.breech[1] - 10], [j.breech[0] + 2, j.breech[1] + 2]))),
     ...(loaded ? held(part("jewel", disc([j.muzzle[0] + 26, j.muzzle[1] - 20], 7), line([j.muzzle[0] + 22, j.muzzle[1] - 24], [j.muzzle[0] + 30, j.muzzle[1] - 16]))) : []),
@@ -200,6 +197,7 @@ const ulshae: Figure = (() => {
     parts: [
       part("plate", "M112,92 Q150,70 158,110 Q166,146 132,152 Q116,150 112,128 Z", `${line([132, 84], [138, 148])} ${line([148, 92], [150, 140])}`),
       part("glow", `${disc([138, 104], 5)} ${disc([150, 126], 4)} ${disc([130, 132], 4.5)}`),
+      neck(100, 84, 100, 8),
       part("cloth", "M80,100 Q100,94 122,100 L136,238 L118,230 L104,240 L92,230 L76,240 L64,232 Z", `${line([100, 130], [98, 228])} ${line([86, 130], [78, 228])}`),
       part("armor", pts([84, 98], [118, 96], [116, 150], [88, 150]), `${line([88, 112], [116, 110])} ${line([88, 126], [116, 124])}`),
       part("leather", pts([86, 146], [118, 144], [119, 154], [85, 156])),

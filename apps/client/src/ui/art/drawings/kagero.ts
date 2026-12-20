@@ -1,4 +1,4 @@
-import { type AimStance, arm, belt, disc, face, head, held, KNEELING_AIM, leg, limb, line, neck, oval, type P, part, pts, solo, squad, STANDING_AIM, torso } from "../build";
+import { type AimStance, arm, belt, disc, face, head, held, KNEELING_AIM, leg, limb, line, neck, oval, type P, part, pts, solo, squad, STANDING_AIM, chest } from "../build";
 import type { Drawing, Figure } from "../types";
 
 /** Lady Asagiri the Unbowed: a samurai in full armour, sword raised at her shoulder. */
@@ -63,7 +63,7 @@ const ladySuzume: Figure = (() => {
       part("wood", pts([118, 104], [121, 103], [126, 117], [122, 118])),
       ...leg(hipR, [122, 194], [130, 238], "cloth", "cloth", { toe: 1, w: 17, boot: "boot" }),
       ...leg(hipL, [86, 194], [78, 238], "cloth", "cloth", { toe: -1, w: 17, boot: "boot" }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([98, 86], [108, 116], [114, 84])} ${line([108, 116], [107, 138])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([98, 86], [108, 116], [114, 84])} ${line([108, 116], [107, 138])}`),
       part("plate", pts([90, 90], [106, 92], [104, 122], [88, 118]), line([89, 104], [105, 107])),
       ...belt(hipL, hipR),
       ...arm(shR, [146, 86], [125, 93], "armor"),
@@ -108,7 +108,7 @@ const lotusGuardWatching: Figure = (() => {
       ...held(part("hilt", limb([86, 142], [50, 178], 4.6))),
       ...leg(hipL, [86, 194], [83, 238], "cloth", "plate", { toe: -1, boot: "boot" }),
       ...leg(hipR, [114, 194], [117, 238], "cloth", "plate", { toe: 1, boot: "boot" }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([92, 88], [91, 138])} ${line([100, 88], [100, 138])} ${line([108, 88], [109, 138])} ${line([81, 104], [119, 104])} ${line([80, 120], [120, 120])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([92, 88], [91, 138])} ${line([100, 88], [100, 138])} ${line([108, 88], [109, 138])} ${line([81, 104], [119, 104])} ${line([80, 120], [120, 120])}`),
       ...belt(hipL, hipR),
       ...held(part("wood", limb([133, 240], [118, 26], 3.6)), part("blade", pts([117, 4], [123.5, 27], [112.5, 27.8]))),
       ...arm(shR, [132, 108], [126, 128], "cloth"),
@@ -135,7 +135,7 @@ const lotusGuardStriking: Figure = (() => {
       ...arm(shR, [128, 60], [112, 38], "cloth"),
       ...leg(hipR, [123, 192], [133, 238], "cloth", "plate", { toe: 1, boot: "boot" }),
       ...leg(hipL, [81, 194], [69, 238], "cloth", "plate", { toe: -1, boot: "boot" }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([98, 90], [98, 138])} ${line([107, 89], [108, 138])} ${line([88, 106], [119, 104])} ${line([88, 122], [119, 120])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([98, 90], [98, 138])} ${line([107, 89], [108, 138])} ${line([88, 106], [119, 104])} ${line([88, 122], [119, 120])}`),
       ...belt(hipL, hipR),
       ...guardPlates(shL, shR, hipL, hipR),
       ...head([103, 63], -1),
@@ -162,6 +162,7 @@ const kenzo: Figure = (() => {
     parts: [
       part("leather", pts([84, 236], [98, 236], [98, 244], [78, 244])),
       part("leather", pts([102, 236], [116, 236], [122, 244], [102, 244])),
+      neck(100, 68, 88),
       part("armor", pts([81, 85], [119, 85], [128, 238], [72, 238]), `${line([100, 150], [100, 236])} ${line([88, 150], [83, 236])} ${line([112, 150], [117, 236])}`),
       part("cloth", pts([80, 86], [96, 85], [124, 150], [121, 164], [106, 150], [76, 100])),
       ...belt([88, 146], [112, 146], "cloth"),
@@ -198,7 +199,7 @@ const roninDrawing: Figure = (() => {
       ...held(part("hilt", limb([100, 144], [146, 166], 4.6))),
       ...leg(hipR, [128, 198], [140, 238], "cloth", "cloth", { toe: 1, w: 17, boot: "leather" }),
       ...leg(hipL, [80, 196], [68, 238], "cloth", "cloth", { toe: -1, w: 17, boot: "leather" }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([98, 96], [108, 124], [114, 94])} ${line([108, 124], [108, 146])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([98, 96], [108, 124], [114, 94])} ${line([108, 124], [108, 146])}`),
       ...belt(hipL, hipR),
       ...arm(shL, [86, 122], [104, 146], "armor"),
       ...held(part("hilt", limb([100, 144], [76, 132], 4)), part("crest", limb([97, 139], [101, 149], 3.4))),
@@ -223,7 +224,7 @@ const roninWaiting: Figure = (() => {
       ...held(part("hilt", limb([88, 144], [56, 176], 4.6))),
       ...leg(hipL, [85, 194], [82, 238], "cloth", "cloth", { toe: -1, w: 17, boot: "leather" }),
       ...leg(hipR, [115, 194], [118, 238], "cloth", "cloth", { toe: 1, w: 17, boot: "leather" }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([90, 86], [102, 118], [110, 86])} ${line([102, 118], [101, 138])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([90, 86], [102, 118], [110, 86])} ${line([102, 118], [101, 138])}`),
       ...belt(hipL, hipR),
       ...arm(shL, [72, 112], [84, 136], "armor"),
       ...held(part("blade", "M127,141 L131.5,139 Q150,176 163,216 L158.5,216 Q146,178 127,141 Z", "M129.5,141 Q148,177 161,215"), part("crest", limb([124, 138], [134, 143], 3.4))),
@@ -243,7 +244,7 @@ const teppoGunner = (j: AimStance, skin?: string): Figure => ({
     part("leather", pts([j.hipR[0] - 2, j.hipR[1] - 8], [j.hipR[0] + 12, j.hipR[1] - 10], [j.hipR[0] + 18, j.hipR[1] + 18], [j.hipR[0] + 4, j.hipR[1] + 20])),
     ...leg(j.hipR, j.kneeR, j.footR, "cloth", "plate", { toe: 1, boot: "boot" }),
     ...leg(j.hipL, j.kneeL, j.footL, "cloth", "plate", { toe: -1, boot: "boot" }),
-    torso(
+    ...chest(
       j.shL,
       j.shR,
       j.hipL,
@@ -278,8 +279,7 @@ const ashfangOni: Figure = (() => {
       ...held(part("hilt", limb([150, 74], [166, 2], 9, 17)), part("jewel", `${disc([160, 40], 2.4)} ${disc([166, 22], 2.4)} ${disc([158, 20], 2.4)} ${disc([153, 54], 2.2)}`)),
       ...leg(hipL, [78, 198], [72, 238], "skin", "skin", { toe: -1, w: 19 }),
       ...leg(hipR, [122, 198], [128, 238], "skin", "skin", { toe: 1, w: 19 }),
-      neck(100, 70, 92, 22),
-      torso(shL, shR, [86, 150], [114, 150], "skin", "M80,108 Q90,118 100,110 Q110,118 120,108 M100,112 L100,144 M90,126 Q100,129 110,126 M91,137 Q100,140 109,137 M76,98 Q80,104 80,110 M124,98 Q120,104 120,110", 8),
+      ...chest(shL, shR, [86, 150], [114, 150], "skin", "M80,108 Q90,118 100,110 Q110,118 120,108 M100,112 L100,144 M90,126 Q100,129 110,126 M91,137 Q100,140 109,137 M76,98 Q80,104 80,110 M124,98 Q120,104 120,110", { waist: 8, neckW: 22, neckTop: 70 }),
       part("cape", pts([76, 144], [124, 144], [132, 186], [120, 178], [110, 192], [100, 180], [90, 192], [80, 178], [68, 186]), `${line([84, 150], [80, 172])} ${line([96, 150], [94, 176])} ${line([108, 150], [110, 176])} ${line([118, 150], [122, 172])}`),
       ...belt([83, 146], [117, 146]),
       part("jewel", `${disc([84, 96], 3)} ${disc([92, 102], 3)} ${disc([100, 105], 3)} ${disc([108, 102], 3)} ${disc([116, 96], 3)}`),
@@ -320,7 +320,7 @@ const shinobiThrowing: Figure = (() => {
       ...held(part("blade", pts([148, 122], [164, 104], [153, 126]))),
       ...leg(hipR, [134, 204], [146, 238], "cloth", "cloth", { toe: 1, w: 12, boot: "boot" }),
       ...leg(hipL, [80, 200], [72, 238], "cloth", "cloth", { toe: -1, w: 12, boot: "boot" }),
-      torso(shL, shR, hipL, hipR, "armor", line([100, 130], [110, 150], [112, 128])),
+      ...chest(shL, shR, hipL, hipR, "armor", line([100, 130], [110, 150], [112, 128])),
       ...belt(hipL, hipR),
       ...arm(shL, [74, 122], [56, 110], "armor", { hand: "cloth" }),
       star([34, 98], 8),
@@ -342,7 +342,7 @@ const shinobiBlowpipe: Figure = (() => {
     parts: [
       ...leg(hipR, [118, 202], [122, 238], "cloth", "cloth", { toe: 1, w: 12, boot: "boot" }),
       ...leg(hipL, [88, 202], [84, 238], "cloth", "cloth", { toe: -1, w: 12, boot: "boot" }),
-      torso(shL, shR, hipL, hipR, "armor", line([98, 108], [106, 130], [112, 106])),
+      ...chest(shL, shR, hipL, hipR, "armor", line([98, 108], [106, 130], [112, 106])),
       ...belt(hipL, hipR),
       ...held(part("hilt", limb([112, 160], [136, 186], 4))),
       ...arm(shR, [118, 96], [98, 84], "armor", { hand: "cloth" }),

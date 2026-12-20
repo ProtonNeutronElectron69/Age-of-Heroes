@@ -43,7 +43,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Card art redrawn, the other seven factions (#137): the drawing helpers themselves are now curved (limbs that swell and round off, hands, shaped boots, a waist, a face on a neck, rounded corners), so every figure gains them; the blockiest figures (Lady Asagiri, the Ashfang Oni, the Duskfang Prowlers) are redrawn by hand, and every head has a neck.
+- Card art redrawn, the other seven factions (#137): the drawing helpers themselves are now curved (limbs that swell and round off, hands, shaped boots, a waist, a face on a neck, rounded corners), so every figure gains them, each neck drawn with the body and behind what is held; the blockiest figures (Lady Asagiri, the Ashfang Oni, the Duskfang Prowlers) are redrawn by hand, and every head has a neck.
 - Card art redrawn, Dawnhold (#136): the hatched shadow is off every card, and the Dawnhold figures are redrawn with curved shapes, faces and detail (new helpers in `ui/art/build.ts`).
 - The server check in Brave (#135): Brave's Shields blocked the Online panel's request for the server's health page, so it said Unreachable while rooms worked; when the request is blocked, the panel now opens a game connection instead.
 - Elemental Fracture (#134): an eighth faction of eight elementals, a hero and a squad for each special terrain (water, lava, ice, swamp), for 64 units. Each ignores its terrain's hazard and has a bonus while it stands on it; twelve new abilities, card art, a light grey and ember card with a cracked ring emblem, and classic and detailed models.

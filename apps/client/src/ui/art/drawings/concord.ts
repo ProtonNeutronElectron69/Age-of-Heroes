@@ -1,4 +1,4 @@
-import { type AimStance, arm, pauldron, belt, disc, head, held, KNEELING_AIM, leg, limb, line, type P, part, pts, solo, squad, STANDING_AIM, torso } from "../build";
+import { type AimStance, arm, pauldron, belt, disc, head, held, KNEELING_AIM, leg, limb, line, type P, part, pts, solo, squad, STANDING_AIM, chest, neck } from "../build";
 import type { Drawing, Figure } from "../types";
 
 /** Captain Marisol Vance: bicorne and long coat, pistol levelled, sabre raised. */
@@ -19,7 +19,7 @@ const marisolVance: Figure = (() => {
       ...held(part("blade", "M144.5,73 Q160,46 167,10 L170.5,12 Q165,48 149.5,76 Z", "M147,73 Q162,46 168.5,12"), part("hilt", limb([139, 71], [153, 80], 4.4))),
       ...leg(hipL, [81, 194], [73, 238], "cloth", "boot", { toe: -1 }),
       ...leg(hipR, [120, 194], [128, 238], "cloth", "boot", { toe: 1 }),
-      torso(shL, shR, hipL, hipR, "armor", `${line([92, 84], [100, 112], [109, 84])} ${line([100, 112], [100, 138])} M95,120 h0.1 M95,130 h0.1 M105,120 h0.1 M105,130 h0.1`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([92, 84], [100, 112], [109, 84])} ${line([100, 112], [100, 138])} M95,120 h0.1 M95,130 h0.1 M105,120 h0.1 M105,130 h0.1`),
       ...belt(hipL, hipR),
       part("sash", pts([104, 140], [112, 140], [118, 172], [108, 170])),
       part("crest", pts([77, 81], [93, 80], [93, 88], [75, 91])),
@@ -56,7 +56,7 @@ const riflemanAiming: Figure = (() => {
       part("leather", pts([112, 88], [129, 86], [133, 119], [116, 121]), line([114, 98], [131, 96])),
       ...leg(hipL, [84, 194], [76, 238], "cloth", "boot", { toe: -1 }),
       ...leg(hipR, [118, 194], [126, 238], "cloth", "boot", { toe: 1 }),
-      torso(shL, shR, hipL, hipR, "armor", line([104, 86], [103, 138])),
+      ...chest(shL, shR, hipL, hipR, "armor", line([104, 86], [103, 138])),
       part("bone", limb([91, 86], [113, 142], 4.2)),
       part("bone", limb([117, 85], [93, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
@@ -82,7 +82,7 @@ const riflemanReady: Figure = (() => {
     parts: [
       ...leg(hipL, [86, 194], [84, 238], "cloth", "boot", { toe: -1 }),
       ...leg(hipR, [114, 194], [116, 238], "cloth", "boot", { toe: 1 }),
-      torso(shL, shR, hipL, hipR, "armor", line([100, 86], [100, 138])),
+      ...chest(shL, shR, hipL, hipR, "armor", line([100, 86], [100, 138])),
       part("bone", limb([84, 86], [110, 142], 4.2)),
       part("bone", limb([116, 86], [90, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
@@ -108,6 +108,7 @@ const sisterMaren: Figure = (() => {
       part("bone", "M84,64 Q82,38 100,36 Q118,38 116,64 L123,96 H77 Z"),
       part("boot", pts([84, 222], [98, 222], [98, 244], [76, 244])),
       part("boot", pts([102, 222], [116, 222], [124, 244], [102, 244])),
+      neck(100, 66, 88),
       part("armor", pts([81, 85], [119, 85], [130, 226], [70, 226]), `${line([78, 160], [72, 224])} ${line([122, 160], [128, 224])}`),
       part("bone", pts([90, 100], [110, 100], [114, 216], [86, 216]), line([100, 150], [100, 214])),
       ...belt(hipL, hipR, "leather"),
@@ -146,7 +147,7 @@ const pikemanStanding: Figure = (() => {
       ...held(part("hilt", limb([88, 142], [58, 182], 4.4))),
       ...leg(hipL, [86, 194], [84, 238], "cloth", "boot", { toe: -1 }),
       ...leg(hipR, [114, 194], [116, 238], "cloth", "boot", { toe: 1 }),
-      torso(shL, shR, hipL, hipR, "armor"),
+      ...chest(shL, shR, hipL, hipR, "armor"),
       breastplate(shL, shR),
       ...belt(hipL, hipR, "leather"),
       ...held(part("wood", limb([131, 241], [131, 2], 3.6)), part("blade", pts([131, -22], [136.5, 3], [125.5, 3]))),
@@ -171,7 +172,7 @@ const pikemanBraced: Figure = (() => {
     parts: [
       ...leg(hipR, [130, 204], [140, 238], "cloth", "boot", { toe: 1 }),
       ...leg(hipL, [78, 200], [68, 238], "cloth", "boot", { toe: -1 }),
-      torso(shL, shR, hipL, hipR, "armor"),
+      ...chest(shL, shR, hipL, hipR, "armor"),
       breastplate(shL, shR),
       ...belt(hipL, hipR, "leather"),
       ...arm(shR, [126, 144], [106, 181], "armor", { cuff: "plate" }),
@@ -203,7 +204,7 @@ const brannock: Figure = (() => {
       ),
       ...leg(hipL, [82, 194], [76, 238], "cloth", "boot", { toe: -1, w: 15 }),
       ...leg(hipR, [120, 194], [126, 238], "cloth", "boot", { toe: 1, w: 15 }),
-      torso(shL, shR, hipL, hipR, "armor"),
+      ...chest(shL, shR, hipL, hipR, "armor"),
       part("leather", pts([89, 98], [111, 98], [116, 178], [84, 178]), line([100, 150], [100, 176])),
       ...belt(hipL, hipR, "leather"),
       ...arm(shL, [66, 104], [54, 116], "armor", { w: 11 }),
@@ -243,7 +244,7 @@ const grenadierLobbing: Figure = (() => {
       part("leather", pts([112, 128], [130, 126], [134, 152], [116, 154]), line([114, 136], [132, 134])),
       ...leg(hipR, [122, 194], [132, 238], "cloth", "boot", { toe: 1 }),
       ...leg(hipL, [82, 194], [72, 238], "cloth", "boot", { toe: -1 }),
-      torso(shL, shR, hipL, hipR, "armor", line([103, 90], [103, 138])),
+      ...chest(shL, shR, hipL, hipR, "armor", line([103, 90], [103, 138])),
       part("bone", limb([90, 89], [112, 142], 4.2)),
       part("bone", limb([116, 88], [94, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
@@ -267,7 +268,7 @@ const grenadierLighting: Figure = (() => {
     parts: [
       ...leg(hipL, [86, 194], [84, 238], "cloth", "boot", { toe: -1 }),
       ...leg(hipR, [114, 194], [116, 238], "cloth", "boot", { toe: 1 }),
-      torso(shL, shR, hipL, hipR, "armor", line([100, 88], [100, 138])),
+      ...chest(shL, shR, hipL, hipR, "armor", line([100, 88], [100, 138])),
       part("bone", limb([84, 88], [110, 142], 4.2)),
       part("bone", limb([116, 88], [90, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
@@ -296,7 +297,7 @@ const fusilier = (j: AimStance, skin?: string): Figure => ({
     part("leather", pts([j.shR[0] - 6, j.shR[1] + 3], [j.shR[0] + 11, j.shR[1] + 1], [j.shR[0] + 15, j.shR[1] + 34], [j.shR[0] - 2, j.shR[1] + 36])),
     ...leg(j.hipR, j.kneeR, j.footR, "cloth", "boot", { toe: 1 }),
     ...leg(j.hipL, j.kneeL, j.footL, "cloth", "boot", { toe: -1 }),
-    torso(j.shL, j.shR, j.hipL, j.hipR, "armor"),
+    ...chest(j.shL, j.shR, j.hipL, j.hipR, "armor"),
     part("bone", limb([j.shL[0] - 1, j.shL[1] - 1], [j.hipR[0] - 1, j.hipR[1] - 4], 4.2)),
     part("bone", limb([j.shR[0] - 1, j.shR[1]], [j.hipL[0] + 1, j.hipL[1] - 4], 4.2)),
     ...belt(j.hipL, j.hipR, "leather"),
@@ -337,6 +338,7 @@ const hussar = (hide: string, skin?: string): Figure => ({
     // The rider.
     ...arm([126, 84], [142, 74], [148, 54], "armor", { cuff: "plate" }),
     ...held(part("blade", "M146,52 Q124,28 94,18 L95.5,14 Q128,24 150,49 Z", "M147,50 Q126,27 95,16"), part("hilt", limb([142, 50], [154, 56], 4.2))),
+    neck(115, 68, 84),
     part("armor", pts([101, 82], [129, 80], [128, 132], [104, 134]), `${line([108, 90], [122, 89])} ${line([108, 98], [122, 97])} ${line([108, 106], [122, 105])} ${line([115, 84], [115, 112])}`),
     part("sash", pts([103, 124], [129, 122], [129, 131], [103, 133])),
     part("cloth", limb([114, 130], [100, 156], 12, 10)),
