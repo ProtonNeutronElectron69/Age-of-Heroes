@@ -324,7 +324,11 @@ try {
   await bob.page.getByRole("button", { name: "Join", exact: true }).click();
   await bob.page.getByText("Waiting for the host to start.").waitFor();
 
+  // Carol's browser blocks the health page, as Brave's Shields do: the panel finds the server awake
+  // through a game connection instead.
+  await carol.page.route("**/health", (route) => route.abort("blockedbyclient"));
   await goOnline(carol);
+  await carol.page.unroute("**/health");
   await carol.page.getByLabel("Room code").fill(code);
   await carol.page.getByRole("button", { name: "Watch", exact: true }).click();
   await carol.page.getByText("You are watching.").waitFor();
