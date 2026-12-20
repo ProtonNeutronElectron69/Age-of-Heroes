@@ -646,3 +646,10 @@ The owner asked for an art pass on the unit cards: the drawings were fine but ro
 - [x] Every Dawnhold figure redrawn with them, in the same poses and holding the same gear: plate with knee guards and shoulder plates, heater shields bearing a rayed sun, mail shirts, fur collars and full beards on the Huscarls, curved kettle helms and tabards on the Crossbowmen, great helms with feathered plumes on the Knights, quilted coats on the Archers, flared robes and bell sleeves on the Acolytes, and Solenne's feathered wings
 - [x] After seeing the cards, the owner asked for every figure to have a neck joining its head to its body (mail for the Knights under their great helms)
 - [x] Only the drawings changed: the models, hit shapes and rules did not, so every save replays as before
+
+### Card art redrawn: the other seven factions (done, #137)
+After the Dawnhold redraw (#136), the owner asked for the remaining seven factions in one pull request rather than one each.
+- [x] The helpers every drawing uses are now curved (`ui/art/build.ts`): `arm`, `leg`, `torso` and `limb` draw limbs that swell and round off, with hands and shaped boots; `head` is a face (jaw, brows, eyes, nose and mouth) on a neck; `belt` has a buckle; `pts` rounds a polygon's blunt corners and keeps sharp ones (points, teeth, blade tips) sharp. The straight-sided versions are gone, so all 56 cards gained them at once
+- [x] Necks under every head drawn by hand: skulls (vertebrae), orcs, ghouls, Hive aliens, Nexus helmets and the water and ice elementals
+- [x] Redrawn by hand: Lady Asagiri (curved lacquered plates and lacing, a face under the helmet), the Ashfang Oni (a muscled torso, a mane, a fanged jaw and curved horns) and the Duskfang Prowlers (haunches, paws, a ruff and an ear that joins the head); shakos with cords and plumes, mitre caps, cocked hats, coat cuffs, a beard and a shoulder plate for Brannock in Iron Concord
+- [x] Only the drawings changed: the models, hit shapes and rules did not, so every save replays as before

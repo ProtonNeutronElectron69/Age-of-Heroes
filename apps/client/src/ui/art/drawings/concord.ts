@@ -1,4 +1,4 @@
-import { type AimStance, arm, belt, disc, head, held, KNEELING_AIM, leg, limb, line, type P, part, pts, solo, squad, STANDING_AIM, torso } from "../build";
+import { type AimStance, arm, pauldron, belt, disc, head, held, KNEELING_AIM, leg, limb, line, type P, part, pts, solo, squad, STANDING_AIM, torso } from "../build";
 import type { Drawing, Figure } from "../types";
 
 /** Captain Marisol Vance: bicorne and long coat, pistol levelled, sabre raised. */
@@ -36,10 +36,10 @@ const marisolVance: Figure = (() => {
 
 /** A shako with its peak: `look` is -1 for a head turned left, 0 for facing us. */
 const shako = (x: number, y: number, look: number) => [
-  part("helmet", pts([x - 11, y - 24], [x + 12, y - 24], [x + 12, y - 6], [x - 12, y - 6]), line([x - 12, y - 11], [x + 12, y - 11])),
-  part("boot", look < 0 ? pts([x - 20, y - 6], [x + 12, y - 6], [x + 12, y - 2.5], [x - 18, y - 2.5]) : pts([x - 14, y - 6], [x + 14, y - 6], [x + 16, y - 2], [x - 16, y - 2])),
-  part("jewel", disc([x, y - 15], 3.2)),
-  ...held(part("crest", disc([x, y - 28], 4.2))),
+  part("helmet", `M${x - 11},${y - 24} Q${x},${y - 26} ${x + 12},${y - 24} C${x + 12},${y - 18} ${x + 11.5},${y - 12} ${x + 12},${y - 6} Q${x},${y - 4} ${x - 12},${y - 6} C${x - 11.5},${y - 12} ${x - 11},${y - 18} ${x - 11},${y - 24} Z`, `M${x - 12},${y - 10} Q${x},${y - 8} ${x + 12},${y - 10} M${x - 11},${y - 21} Q${x},${y - 23} ${x + 12},${y - 21} M${x - 10},${y - 12} Q${x - 4},${y - 16} ${x + 2},${y - 12} Q${x + 7},${y - 16} ${x + 11},${y - 12}`),
+  part("boot", look < 0 ? `M${x - 20},${y - 4} Q${x - 12},${y - 8} ${x + 12},${y - 6} L${x + 12},${y - 2.5} Q${x - 6},${y - 4} ${x - 18},${y - 1} Z` : `M${x - 14},${y - 6} Q${x},${y - 7} ${x + 14},${y - 6} Q${x + 17},${y - 4} ${x + 16},${y - 2} Q${x},${y - 1} ${x - 16},${y - 2} Q${x - 17},${y - 4} ${x - 14},${y - 6} Z`),
+  part("jewel", disc([x, y - 15], 3.2), `M${x - 1.6},${y - 16.4} Q${x},${y - 17.6} ${x + 1.6},${y - 16.4}`),
+  ...held(part("crest", `M${x - 3},${y - 24} C${x - 5},${y - 28} ${x - 3},${y - 33} ${x},${y - 35} C${x + 3},${y - 33} ${x + 5},${y - 28} ${x + 3},${y - 24} Z`, `M${x},${y - 33} L${x},${y - 25}`)),
 ];
 
 /** A Rifleman taking aim to the left. */
@@ -60,9 +60,9 @@ const riflemanAiming: Figure = (() => {
       part("bone", limb([91, 86], [113, 142], 4.2)),
       part("bone", limb([117, 85], [93, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
-      ...arm(shR, [129, 105], [106, 87], "armor"),
+      ...arm(shR, [129, 105], [106, 87], "armor", { cuff: "plate" }),
       ...held(part("wood", limb([128, 84], [72, 80], 6, 4.2)), part("metal", limb([98, 79.5], [30, 75.5], 2.8)), part("blade", pts([30, 74], [9, 74.5], [30, 77.5]))),
-      ...arm(shL, [78, 100], [64, 82], "armor"),
+      ...arm(shL, [78, 100], [64, 82], "armor", { cuff: "plate" }),
       ...head([106, 62], -1),
       ...shako(107, 60, -1),
     ],
@@ -87,8 +87,8 @@ const riflemanReady: Figure = (() => {
       part("bone", limb([116, 86], [90, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
       ...held(part("wood", limb([73, 153], [122, 71], 6, 4.4)), part("metal", limb([104, 100], [142, 37], 2.8)), part("blade", pts([140.5, 38], [151, 16], [144.5, 40]))),
-      ...arm(shL, [72, 111], [90, 125], "armor"),
-      ...arm(shR, [132, 105], [115, 84], "armor"),
+      ...arm(shL, [72, 111], [90, 125], "armor", { cuff: "plate" }),
+      ...arm(shR, [132, 105], [115, 84], "armor", { cuff: "plate" }),
       ...head([100, 58]),
       ...shako(100, 56, 0),
     ],
@@ -114,9 +114,9 @@ const sisterMaren: Figure = (() => {
       part("leather", limb([86, 88], [120, 150], 3.6)),
       part("leather", pts([112, 146], [132, 144], [136, 172], [116, 174]), line([114, 154], [134, 152])),
       part("jewel", disc([125, 161], 3.4)),
-      ...arm(shR, [132, 110], [142, 132], "armor"),
+      ...arm(shR, [132, 110], [142, 132], "armor", { cuff: "plate" }),
       ...held(part("metal", pts([138, 130], [146, 128], [158, 152], [153, 155], [146, 140], [142, 141]))),
-      ...arm(shL, [66, 100], [58, 76], "armor"),
+      ...arm(shL, [66, 100], [58, 76], "armor", { cuff: "plate" }),
       ...held(
         part("metal", pts([52, 50], [64, 50], [66, 56], [50, 56])),
         part("glow", pts([51, 56], [65, 56], [66, 74], [50, 74]), line([58, 57], [58, 73])),
@@ -150,8 +150,8 @@ const pikemanStanding: Figure = (() => {
       breastplate(shL, shR),
       ...belt(hipL, hipR, "leather"),
       ...held(part("wood", limb([131, 241], [131, 2], 3.6)), part("blade", pts([131, -22], [136.5, 3], [125.5, 3]))),
-      ...arm(shR, [132, 108], [131, 126], "armor"),
-      ...arm(shL, [70, 110], [82, 136], "armor"),
+      ...arm(shR, [132, 108], [131, 126], "armor", { cuff: "plate" }),
+      ...arm(shL, [70, 110], [82, 136], "armor", { cuff: "plate" }),
       ...head([100, 58]),
       ...shako(100, 56, 0),
     ],
@@ -174,9 +174,9 @@ const pikemanBraced: Figure = (() => {
       torso(shL, shR, hipL, hipR, "armor"),
       breastplate(shL, shR),
       ...belt(hipL, hipR, "leather"),
-      ...arm(shR, [126, 144], [106, 181], "armor"),
+      ...arm(shR, [126, 144], [106, 181], "armor", { cuff: "plate" }),
       ...held(part("wood", limb([148, 241], [8, 54], 3.6)), part("blade", pts([-8, 32], [11.5, 51], [4.5, 57]))),
-      ...arm(shL, [74, 120], [70, 137], "armor"),
+      ...arm(shL, [74, 120], [70, 137], "armor", { cuff: "plate" }),
       ...head([106, 78], -1),
       ...shako(107, 76, -1),
     ],
@@ -207,9 +207,10 @@ const brannock: Figure = (() => {
       part("leather", pts([89, 98], [111, 98], [116, 178], [84, 178]), line([100, 150], [100, 176])),
       ...belt(hipL, hipR, "leather"),
       ...arm(shL, [66, 104], [54, 116], "armor", { w: 11 }),
-      part("plate", pts([68, 77], [93, 75], [93, 97], [66, 101]), line([67, 89], [93, 86])),
+      pauldron([84, 88], -1, "plate", 1.25),
       ...head([100, 60]),
-      part("hair", pts([91, 65], [109, 65], [107, 80], [100, 85], [93, 80])),
+      part("hair", "M90,64 C90,74 94,84 100,88 C106,84 110,74 110,64 C106,70 94,70 90,64 Z", "M95,72 Q96,80 98,85 M105,72 Q104,80 102,85"),
+      part("hair", "M93.5,67.5 Q100,63.5 106.5,67.5 Q103,70 100,68.5 Q97,70 93.5,67.5 Z"),
       part("helmet", "M88,50 Q89,37 101,37 Q113,37 113,50 Z"),
       part("boot", pts([84, 50], [115, 49], [117, 54], [82, 56])),
     ],
@@ -218,8 +219,9 @@ const brannock: Figure = (() => {
 
 /** A Grenadier's tall cap with its brass front. */
 const mitreCap = (x: number, y: number) => [
-  part("helmet", pts([x - 12, y - 5], [x - 10, y - 30], [x, y - 38], [x + 10, y - 30], [x + 12, y - 5])),
-  part("crest", pts([x - 8, y - 6], [x - 7, y - 26], [x, y - 32], [x + 7, y - 26], [x + 8, y - 6]), line([x, y - 28], [x, y - 8])),
+  part("helmet", `M${x - 12},${y - 5} C${x - 12},${y - 16} ${x - 11},${y - 26} ${x - 9},${y - 31} Q${x - 4},${y - 37} ${x},${y - 38} Q${x + 4},${y - 37} ${x + 9},${y - 31} C${x + 11},${y - 26} ${x + 12},${y - 16} ${x + 12},${y - 5} Z`),
+  part("crest", `M${x - 8},${y - 6} C${x - 8},${y - 15} ${x - 7.5},${y - 22} ${x - 6.5},${y - 27} Q${x - 3},${y - 32} ${x},${y - 32} Q${x + 3},${y - 32} ${x + 6.5},${y - 27} C${x + 7.5},${y - 22} ${x + 8},${y - 15} ${x + 8},${y - 6} Z`, `M${x},${y - 28} L${x},${y - 18} M${x - 4},${y - 22} L${x + 4},${y - 22} M${x - 5},${y - 10} Q${x},${y - 13} ${x + 5},${y - 10}`),
+  part("jewel", disc([x, y - 38], 2.4)),
 ];
 
 /** A grenade with its fuse burning. */
@@ -236,7 +238,7 @@ const grenadierLobbing: Figure = (() => {
     bottom: 244,
     tint: { cloth: "#d9d5c8" },
     parts: [
-      ...arm(shR, [135, 72], [140, 48], "armor"),
+      ...arm(shR, [135, 72], [140, 48], "armor", { cuff: "plate" }),
       ...grenade([141, 38]),
       part("leather", pts([112, 128], [130, 126], [134, 152], [116, 154]), line([114, 136], [132, 134])),
       ...leg(hipR, [122, 194], [132, 238], "cloth", "boot", { toe: 1 }),
@@ -245,7 +247,7 @@ const grenadierLobbing: Figure = (() => {
       part("bone", limb([90, 89], [112, 142], 4.2)),
       part("bone", limb([116, 88], [94, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
-      ...arm(shL, [72, 98], [56, 92], "armor"),
+      ...arm(shL, [72, 98], [56, 92], "armor", { cuff: "plate" }),
       ...head([103, 63], -1),
       ...mitreCap(104, 61),
     ],
@@ -269,9 +271,9 @@ const grenadierLighting: Figure = (() => {
       part("bone", limb([84, 88], [110, 142], 4.2)),
       part("bone", limb([116, 88], [90, 142], 4.2)),
       ...belt(hipL, hipR, "leather"),
-      ...arm(shL, [72, 112], [88, 122], "armor"),
+      ...arm(shL, [72, 112], [88, 122], "armor", { cuff: "plate" }),
       ...grenade([90, 113]),
-      ...arm(shR, [130, 110], [112, 108], "armor"),
+      ...arm(shR, [130, 110], [112, 108], "armor", { cuff: "plate" }),
       ...held(part("wood", limb([113, 108], [100, 100], 2.2))),
       ...head([100, 58]),
       ...mitreCap(100, 56),
@@ -281,8 +283,8 @@ const grenadierLighting: Figure = (() => {
 
 /** A cocked hat with its cockade. */
 const cockedHat = (x: number, y: number) => [
-  part("helmet", pts([x - 20, y - 5], [x - 7, y - 17], [x + 9, y - 18], [x + 19, y - 7], [x + 11, y - 2], [x - 13, y - 2]), line([x - 12, y - 8], [x + 12, y - 9])),
-  part("crest", disc([x + 3, y - 12], 3)),
+  part("helmet", `M${x - 20},${y - 5} C${x - 16},${y - 12} ${x - 12},${y - 17} ${x - 6},${y - 17} Q${x},${y - 20} ${x + 9},${y - 18} C${x + 14},${y - 16} ${x + 18},${y - 11} ${x + 19},${y - 7} Q${x + 16},${y - 2} ${x + 11},${y - 2} Q${x},${y - 5} ${x - 13},${y - 2} Q${x - 18},${y - 2} ${x - 20},${y - 5} Z`, `M${x - 14},${y - 7} Q${x},${y - 11} ${x + 14},${y - 8}`),
+  part("crest", disc([x + 3, y - 12], 3), `M${x + 1.5},${y - 13} Q${x + 3},${y - 14.5} ${x + 4.5},${y - 13}`),
 ];
 
 /** A Fusilier firing from one of the aiming stances, a puff of smoke at the muzzle. */
@@ -298,14 +300,14 @@ const fusilier = (j: AimStance, skin?: string): Figure => ({
     part("bone", limb([j.shL[0] - 1, j.shL[1] - 1], [j.hipR[0] - 1, j.hipR[1] - 4], 4.2)),
     part("bone", limb([j.shR[0] - 1, j.shR[1]], [j.hipL[0] + 1, j.hipL[1] - 4], 4.2)),
     ...belt(j.hipL, j.hipR, "leather"),
-    ...arm(j.shR, j.elbowR, j.handR, "armor"),
+    ...arm(j.shR, j.elbowR, j.handR, "armor", { cuff: "plate" }),
     ...held(
       part("wood", limb(j.stock, j.grip, 6, 4.2)),
       part("metal", limb(j.breech, j.muzzle, 2.8)),
       part("blade", pts([j.muzzle[0], j.muzzle[1] - 1.5], [j.muzzle[0] - 20, j.muzzle[1] - 1], [j.muzzle[0], j.muzzle[1] + 2])),
       part("jewel", `M${j.muzzle[0] - 4},${j.muzzle[1] - 8} q-10,-8 -18,-2 q-10,0 -8,8 q-4,8 6,10 q8,6 16,-2 q8,-4 4,-14 Z`),
     ),
-    ...arm(j.shL, j.elbowL, j.handL, "armor"),
+    ...arm(j.shL, j.elbowL, j.handL, "armor", { cuff: "plate" }),
     ...head(j.head, -1),
     ...cockedHat(j.head[0] + 1, j.head[1] - 3),
   ],
@@ -333,13 +335,13 @@ const hussar = (hide: string, skin?: string): Figure => ({
     part("hair", "M74,98 Q88,112 100,136 L89,138 Q79,118 66,104 Z"),
     part("cape", pts([94, 130], [138, 130], [142, 162], [92, 162]), line([96, 156], [140, 156])),
     // The rider.
-    ...arm([126, 84], [142, 74], [148, 54], "armor"),
+    ...arm([126, 84], [142, 74], [148, 54], "armor", { cuff: "plate" }),
     ...held(part("blade", "M146,52 Q124,28 94,18 L95.5,14 Q128,24 150,49 Z", "M147,50 Q126,27 95,16"), part("hilt", limb([142, 50], [154, 56], 4.2))),
     part("armor", pts([101, 82], [129, 80], [128, 132], [104, 134]), `${line([108, 90], [122, 89])} ${line([108, 98], [122, 97])} ${line([108, 106], [122, 105])} ${line([115, 84], [115, 112])}`),
     part("sash", pts([103, 124], [129, 122], [129, 131], [103, 133])),
     part("cloth", limb([114, 130], [100, 156], 12, 10)),
     part("boot", `${limb([100, 154], [102, 184], 9, 8)} ${pts([97, 182], [107, 182], [108, 190], [90, 190])}`),
-    ...arm([104, 84], [92, 104], [90, 120], "armor"),
+    ...arm([104, 84], [92, 104], [90, 120], "armor", { cuff: "plate" }),
     ...held(part("hair", line([90, 120], [60, 104]))),
     ...head([114, 62], -1),
     part("hair", pts([103, 38], [126, 38], [127, 56], [102, 56])),
