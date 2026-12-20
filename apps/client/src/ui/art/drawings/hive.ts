@@ -1,4 +1,4 @@
-import { KNEELING_AIM, STANDING_AIM, type AimStance, arm, disc, held, leg, limb, line, type P, part, pts, solo, squad, torso } from "../build";
+import { KNEELING_AIM, STANDING_AIM, type AimStance, arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, torso } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** Slick grey-green hide, acid green eyes and a dark harness. */
@@ -10,8 +10,10 @@ const LOOK = { skin: "#9db3a3", glow: "#d8ff6b", cloth: "#2e3523", leather: "#4c
  */
 const alienHead = (x: number, y: number, look: number, size = 1): Part[] => {
   const s = (v: number) => v * size;
+  const throat = neck(x - look * s(2), y + s(6), y + s(26), s(8));
   if (look === 0) {
     return [
+      throat,
       part("skin", `M${x - s(11)},${y + s(2)} Q${x - s(15)},${y - s(22)} ${x},${y - s(28)} Q${x + s(15)},${y - s(22)} ${x + s(11)},${y + s(2)} Q${x},${y + s(12)} ${x - s(11)},${y + s(2)} Z`, line([x, y - s(26)], [x, y - s(10)])),
       part("glow", `${pts([x - s(9), y - s(5)], [x - s(2), y - s(2)], [x - s(8), y - s(1)])} ${pts([x + s(9), y - s(5)], [x + s(2), y - s(2)], [x + s(8), y - s(1)])}`),
       part("skin", `${limb([x - s(5), y + s(7)], [x - s(8), y + s(19)], s(3.4), s(1.4))} ${limb([x, y + s(8)], [x, y + s(21)], s(3.4), s(1.4))} ${limb([x + s(5), y + s(7)], [x + s(8), y + s(19)], s(3.4), s(1.4))}`),
@@ -19,6 +21,7 @@ const alienHead = (x: number, y: number, look: number, size = 1): Part[] => {
   }
   // Turned left: the skull sweeps back and up to the right.
   return [
+    throat,
     part("skin", `M${x - s(12)},${y + s(3)} Q${x - s(13)},${y - s(14)} ${x + s(2)},${y - s(18)} Q${x + s(18)},${y - s(22)} ${x + s(26)},${y - s(30)} Q${x + s(22)},${y - s(8)} ${x + s(10)},${y + s(5)} Q${x - s(1)},${y + s(12)} ${x - s(12)},${y + s(3)} Z`, line([x + s(4), y - s(16)], [x + s(22), y - s(26)])),
     part("glow", pts([x - s(10), y - s(5)], [x - s(1), y - s(4)], [x - s(9), y - s(1)])),
     part("skin", `${limb([x - s(8), y + s(6)], [x - s(13), y + s(17)], s(3.2), s(1.4))} ${limb([x - s(2), y + s(8)], [x - s(4), y + s(20)], s(3.2), s(1.4))}`),

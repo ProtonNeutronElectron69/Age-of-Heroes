@@ -1,4 +1,4 @@
-import { arm, disc, held, leg, limb, line, type P, part, pts, solo, squad, torso } from "../build";
+import { arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, torso } from "../build";
 import type { Drawing, Figure, Part, Role } from "../types";
 
 /**
@@ -28,6 +28,7 @@ const surger = (lean: number, tint?: Partial<Record<Role, string>>): Figure => {
       // The wave it rises from, curling over at the front.
       part("plate", `M${x(88)},148 Q${x(72)},192 46,236 Q40,226 52,214 Q36,212 34,230 L40,244 L150,244 Q154,232 142,226 Q${x(126)},194 ${x(116)},148 Z`, `${line([x(98), 160], [80, 230])} ${line([x(110), 162], [118, 232])}`),
       part("crest", "M34,232 Q30,214 48,208 Q60,206 62,216 Q52,212 46,220 Q42,228 46,236 Z"),
+      neck(x(100), 86, 100, 12),
       torso(shL, shR, [x(88), 150], [x(114), 150], "skin", `${line([x(88), 112], [x(110), 118])} ${line([x(90), 132], [x(112), 128])}`),
       ...arm(shL, [x(60), 112], [x(42), 104], "skin", { w: 11 }),
       part("skin", disc([x(100), 78], 14)),
@@ -45,6 +46,7 @@ const nerith: Figure = {
   parts: [
     part("plate", "M80,120 Q66,180 44,238 L50,244 L152,244 Q156,236 154,228 Q134,180 120,120 Z", `${line([92, 132], [76, 236])} ${line([108, 132], [126, 236])} ${line([100, 140], [100, 238])}`),
     part("crest", "M44,238 Q60,228 76,238 Q92,228 108,238 Q124,228 140,236 Q150,234 154,228 L156,244 L42,244 Z"),
+    neck(100, 62, 80, 11),
     torso([82, 76], [118, 76], [86, 124], [114, 124], "skin", line([88, 100], [112, 100])),
     part("jewel", disc([100, 92], 4)),
     ...arm([82, 78], [62, 60], [70, 36], "skin", { w: 10 }),
@@ -143,6 +145,7 @@ const vashka: Figure = {
   parts: [
     part("cloth", "M84,110 Q72,180 58,242 L142,242 Q128,180 116,110 Z", `${line([94, 120], [86, 240])} ${line([106, 120], [114, 240])}`),
     part("crest", "M58,242 L66,232 L74,242 L84,232 L94,242 L104,232 L114,242 L124,232 L134,242 L142,236 L142,244 L58,244 Z"),
+    neck(100, 68, 82, 9),
     torso([86, 80], [114, 80], [90, 116], [110, 116], "skin", line([92, 98], [108, 98])),
     ...held(part("bone", limb([58, 26], [62, 236], 4, 3)), part("glow", pts([52, 28], [57, 2], [64, 28], [58, 36]))),
     ...arm([86, 82], [70, 102], [60, 98], "skin", { w: 8 }),

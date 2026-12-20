@@ -1,8 +1,9 @@
-import { arm, disc, held, leg, limb, line, type P, part, pts, solo, squad, torso } from "../build";
+import { arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, torso } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** A bare skull with lit or empty sockets. */
 const skull = (x: number, y: number, eyes: "glow" | "boot"): Part[] => [
+  part("bone", `M${x - 3},${y + 12} L${x + 3},${y + 12} L${x + 3.5},${y + 27} L${x - 3.5},${y + 27} Z`, `M${x - 3},${y + 17} h6 M${x - 3},${y + 22} h6`),
   part("bone", disc([x, y], 11)),
   part("bone", pts([x - 7.5, y + 6], [x + 7.5, y + 6], [x + 5.5, y + 16], [x - 5.5, y + 16]), `${line([x - 3, y + 10], [x - 3, y + 16])} ${line([x, y + 10], [x, y + 16])} ${line([x + 3, y + 10], [x + 3, y + 16])}`),
   part(eyes, disc([x - 4.6, y - 1], 2.8)),
@@ -229,6 +230,7 @@ const bonebowNocking: Figure = (() => {
 
 /** An orc's head: heavy jaw, tusks, and a crest of hair. `look` is -1 for a head turned left, 0 for facing us. */
 const orcHead = (x: number, y: number, look: number): Part[] => [
+  neck(x + look, y + 10, y + 28, 15),
   part("skin", `${pts([x - 12, y - 4], [x - 26, y - 10], [x - 12, y + 4])} ${pts([x + 12, y - 4], [x + 26, y - 10], [x + 12, y + 4])}`),
   part("skin", disc([x, y], 12.5), look === 0 ? `${line([x - 7, y - 2], [x - 2, y - 1])} ${line([x + 2, y - 1], [x + 7, y - 2])}` : line([x - 9, y - 2], [x - 4, y - 1])),
   part("skin", pts([x - 10 + look * 2, y + 6], [x + 10 + look * 2, y + 6], [x + 7 + look * 2, y + 18], [x - 7 + look * 2, y + 18])),
@@ -320,6 +322,7 @@ const claws = (hand: P, dir: P) =>
 
 /** A ghoul's bald head with lit eyes and an open jaw. */
 const ghoulHead = (x: number, y: number, look: number): Part[] => [
+  neck(x - look * 2, y + 8, y + 24, 8),
   part("skin", disc([x, y], 11), ""),
   part("skin", pts([x - 7 + look * 4, y + 6], [x + 7 + look * 4, y + 6], [x + 5 + look * 5, y + 19], [x - 5 + look * 5, y + 19])),
   part("boot", pts([x - 4 + look * 4, y + 9], [x + 4 + look * 4, y + 9], [x + 3 + look * 5, y + 16], [x - 3 + look * 5, y + 16])),

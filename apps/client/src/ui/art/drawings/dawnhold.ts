@@ -1,4 +1,4 @@
-import { armC, disc, face, held, kneeGuard, legC, line, mailRows, neck, oval, type P, part, pauldron, rays, ring, solo, squad, swell, torsoC } from "../build";
+import { arm, disc, face, held, kneeGuard, leg, line, mailRows, neck, oval, type P, part, pauldron, rays, ring, solo, squad, swell, torso } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** A sun badge: a disc with rays round it. */
@@ -92,7 +92,7 @@ const beard = (x: number, y: number): Part[] => [
 ];
 
 /** A mail shirt over the body, with its rings. */
-const mailShirt = (shL: P, shR: P, hipL: P, hipR: P): Part => torsoC(shL, shR, hipL, hipR, "metal", mailRows(shL[1] + 4, hipL[1] - 8, [shL[0] - 1, shR[0] + 1], [hipL[0] + 1, hipR[0] - 1]), 2);
+const mailShirt = (shL: P, shR: P, hipL: P, hipR: P): Part => torso(shL, shR, hipL, hipR, "metal", mailRows(shL[1] + 4, hipL[1] - 8, [shL[0] - 1, shR[0] + 1], [hipL[0] + 1, hipR[0] - 1]), 2);
 
 /** A fur collar round the shoulders. */
 const furCollar = (x: number, y: number): Part =>
@@ -128,13 +128,13 @@ const huscarlStriking: Figure = (() => {
     bottom: 244,
     tint: { hair: "#b5651d", cape: "#8a6a3a" },
     parts: [
-      ...armC(shR, [139, 85], [144, 60], "metal", { fore: "leather" }),
+      ...arm(shR, [139, 85], [144, 60], "metal", { fore: "leather" }),
       ...held(
         part("wood", swell([146, 76], [136, 14], 4.4, 3.8, 0.2), line([141.5, 70], [139, 44])),
         axeHead("M138,16 C130,9 118,8 110,14 C110,22 113,30 119,36 C123,31 129,30 136,32 Z", "M112,16 C113,24 116,30 119,34"),
       ),
-      ...legC(hipL, [84, 194], [78, 238], "cloth", "leather", { toe: -1 }),
-      ...legC(hipR, [118, 194], [123, 238], "cloth", "leather", { toe: 1 }),
+      ...leg(hipL, [84, 194], [78, 238], "cloth", "leather", { toe: -1 }),
+      ...leg(hipR, [118, 194], [123, 238], "cloth", "leather", { toe: 1 }),
       tunicSkirt(83, 120, 140, 176),
       neck(102, 64, 88),
       mailShirt(shL, shR, hipL, hipR),
@@ -143,7 +143,7 @@ const huscarlStriking: Figure = (() => {
       face([102, 58], 0, 10.5, "fierce"),
       ...beard(102, 58),
       ...helm(102, 58),
-      ...armC(shL, [70, 108], [80, 120], "metal", { fore: "leather" }),
+      ...arm(shL, [70, 108], [80, 120], "metal", { fore: "leather" }),
       ...roundShield([70, 122], 27),
     ],
   };
@@ -164,18 +164,18 @@ const huscarlResting: Figure = (() => {
         part("wood", swell([112, 112], [152, 38], 4.4, 3.8, 0.2), line([118, 100], [140, 60])),
         axeHead("M149,41 C158,34 170,36 176,46 C176,52 172,56 168,57 C162,54 156,55 151,57 Z", "M174,46 C173,51 171,54 168,56"),
       ),
-      ...legC(hipL, [85, 194], [82, 238], "cloth", "leather", { toe: -1 }),
-      ...legC(hipR, [114, 194], [117, 238], "cloth", "leather", { toe: 1 }),
+      ...leg(hipL, [85, 194], [82, 238], "cloth", "leather", { toe: -1 }),
+      ...leg(hipR, [114, 194], [117, 238], "cloth", "leather", { toe: 1 }),
       tunicSkirt(81, 118, 140, 176),
       neck(100, 64, 88),
       mailShirt(shL, shR, hipL, hipR),
       ...beltC(83, 116, 145),
       furCollar(100, 86),
-      ...armC(shR, [133, 106], [124, 90], "metal", { fore: "leather" }),
+      ...arm(shR, [133, 106], [124, 90], "metal", { fore: "leather" }),
       face([100, 58], 0, 10.5),
       ...beard(100, 58),
       ...helm(100, 58),
-      ...armC(shL, [70, 112], [74, 132], "metal", { fore: "leather" }),
+      ...arm(shL, [70, 112], [74, 132], "metal", { fore: "leather" }),
       ...roundShield([66, 136], 27),
     ],
   };
@@ -215,19 +215,19 @@ const crossbowmanAiming: Figure = (() => {
     tint: { cape: TABARD },
     parts: [
       ...boltQuiver(113, 140, 2),
-      ...legC(hipL, [84, 194], [76, 238], "cloth", "leather", { toe: -1 }),
-      ...legC(hipR, [118, 194], [126, 238], "cloth", "leather", { toe: 1 }),
+      ...leg(hipL, [84, 194], [76, 238], "cloth", "leather", { toe: -1 }),
+      ...leg(hipR, [118, 194], [126, 238], "cloth", "leather", { toe: 1 }),
       neck(108, 66, 88),
       mailShirt(shL, shR, hipL, hipR),
       ...tabard(105),
       ...beltC(90, 116, 145),
-      ...armC(shR, [129, 105], [106, 87], "metal", { fore: "leather" }),
+      ...arm(shR, [129, 105], [106, 87], "metal", { fore: "leather" }),
       ...held(
         part("wood", swell([128, 84], [62, 79], 6.6, 4.6, 0.3), line([118, 82], [74, 79])),
         part("metal", "M62,56 Q49,79 62,102 L65.4,100.5 Q55,79 65.4,57.5 Z", "M63.5,57 L98,81 L63.5,101"),
         part("blade", "M48,78.4 L63,75 L63,81.8 Z"),
       ),
-      ...armC(shL, [78, 100], [74, 83], "metal", { fore: "leather" }),
+      ...arm(shL, [78, 100], [74, 83], "metal", { fore: "leather" }),
       face([106, 61], -1, 10.5, "fierce"),
       ...kettleHelm(106, 59),
     ],
@@ -250,14 +250,14 @@ const crossbowmanMarching: Figure = (() => {
         part("metal", "M125,37 Q152,34 167,58 L163.6,60 Q150,40 126,40.5 Z", "M126,39 L148,50 L165,59"),
       ),
       ...boltQuiver(66, 140, -2),
-      ...legC(hipL, [85, 194], [80, 238], "cloth", "leather", { toe: -1 }),
-      ...legC(hipR, [115, 194], [120, 238], "cloth", "leather", { toe: 1 }),
+      ...leg(hipL, [85, 194], [80, 238], "cloth", "leather", { toe: -1 }),
+      ...leg(hipR, [115, 194], [120, 238], "cloth", "leather", { toe: 1 }),
       neck(100, 65, 88),
       mailShirt(shL, shR, hipL, hipR),
       ...tabard(100),
       ...beltC(85, 115, 145),
-      ...armC(shR, [134, 108], [124, 96], "metal", { fore: "leather" }),
-      ...armC(shL, [72, 112], [74, 136], "metal", { fore: "leather" }),
+      ...arm(shR, [134, 108], [124, 96], "metal", { fore: "leather" }),
+      ...arm(shL, [72, 112], [74, 136], "metal", { fore: "leather" }),
       face([100, 59], 0, 10.5),
       ...kettleHelm(100, 57),
     ],
@@ -304,12 +304,12 @@ const solenne: Figure = (() => {
       part("skin", "M110,212 L118,212 C120,216 122,221 120,224 C116,225 112,224 111,221 Z"),
       part("armor", "M84,140 L116,140 C118,160 121,180 124,200 Q117,194 112,197 Q108,200 104,206 Q100,198 96,197 Q91,200 86,206 Q83,200 78,198 C80,180 82,160 84,140 Z", "M94,150 Q92,176 90,196 M106,150 Q108,176 110,196 M100,152 L100,198"),
       neck(100, 66, 88),
-      torsoC(shL, shR, hipL, hipR, "armor", `M100,90 L100,136 M87,104 Q100,114 113,104`),
+      torso(shL, shR, hipL, hipR, "armor", `M100,90 L100,136 M87,104 Q100,114 113,104`),
       ...beltC(88, 112, 143, "sash"),
       pauldron([86, 88], -1, "plate", 0.75),
       pauldron([114, 88], 1, "plate", 0.75),
-      ...armC(shR, [132, 108], [140, 128], "plate"),
-      ...armC(shL, [70, 106], [60, 86], "plate"),
+      ...arm(shR, [132, 108], [140, 128], "plate"),
+      ...arm(shL, [70, 106], [60, 86], "plate"),
       ...held(part("glow", disc([56, 74], 7.5), "M52,72 Q54,69 57,69"), part("glow", rays([56, 74], 9.5, 13, 8))),
       face([100, 60], 0, 10.5),
       part("hair", "M88,60 C87,48 94,45 100,45 C106,45 113,48 112,60 C108,53 104,52 100,54 C96,52 92,53 88,60 Z", "M96,49 Q94,52 92,56 M104,49 Q106,52 108,56"),
@@ -378,7 +378,7 @@ const greatHelm = (x: number, y: number, look: number): Part[] => {
 const pennon = (d: string, lines: string): Part => part("cape", d, lines);
 
 /** An armoured knight's legs, with knee guards. */
-const plateLegs = (hip: P, knee: P, foot: P, toe: number): Part[] => [...legC(hip, knee, foot, "armor", "plate", { toe, w: 13, boot: "metal" }), kneeGuard(knee, 14)];
+const plateLegs = (hip: P, knee: P, foot: P, toe: number): Part[] => [...leg(hip, knee, foot, "armor", "plate", { toe, w: 13, boot: "metal" }), kneeGuard(knee, 14)];
 
 /** The plates hung below a knight's belt. */
 const tassets = (l: number, r: number, top: number, bottom: number): Part => {
@@ -406,11 +406,11 @@ const knightStanding: Figure = (() => {
       ...plateLegs(hipR, [114, 194], [116, 238], 1),
       tassets(81, 119, 140, 170),
       neck(100, 70, 86, 11, "metal"),
-      torsoC(shL, shR, hipL, hipR, "armor", "M100,86 L100,138 M86,104 Q100,114 114,104 M88,124 Q100,128 112,124"),
+      torso(shL, shR, hipL, hipR, "armor", "M100,86 L100,138 M86,104 Q100,114 114,104 M88,124 Q100,128 112,124"),
       ...beltC(84, 116, 145, "sash"),
-      ...armC(shR, [134, 108], [134, 128], "plate", { hand: "metal" }),
+      ...arm(shR, [134, 108], [134, 128], "plate", { hand: "metal" }),
       pauldron(shR, 1),
-      ...armC(shL, [71, 106], [80, 124], "plate", { hand: "metal" }),
+      ...arm(shL, [71, 106], [80, 124], "plate", { hand: "metal" }),
       pauldron(shL, -1),
       ...heaterShield(70, 96, 40, 62),
       ...greatHelm(100, 60, 0),
@@ -433,9 +433,9 @@ const knightCharging: Figure = (() => {
       ...plateLegs(hipL, [78, 192], [66, 238], -1),
       tassets(87, 121, 144, 172),
       neck(103, 76, 92, 11, "metal"),
-      torsoC(shL, shR, hipL, hipR, "armor", "M103,92 Q104,118 104,142 M92,110 Q103,116 116,110"),
+      torso(shL, shR, hipL, hipR, "armor", "M103,92 Q104,118 104,142 M92,110 Q103,116 116,110"),
       ...beltC(90, 118, 149, "sash"),
-      ...armC(shR, [128, 114], [116, 126], "plate", { hand: "metal" }),
+      ...arm(shR, [128, 114], [116, 126], "plate", { hand: "metal" }),
       ...held(
         part("wood", swell([156, 132], [18, 112], 4.6, 3, 0.2), line([140, 129], [30, 114])),
         part("blade", "M-8,108 C0,108.5 10,109 19,108 L18.5,116 C10,115 0,113 -8,108 Z", "M-4,109 L16,111"),
@@ -458,7 +458,7 @@ const sunBand = (x: number, y: number, look: number): Part =>
 
 /** A padded coat, quilted. */
 const gambeson = (shL: P, shR: P, hipL: P, hipR: P): Part =>
-  torsoC(shL, shR, hipL, hipR, "armor", `M${shL[0] - 1},${shL[1] + 14} Q${(shL[0] + shR[0]) / 2},${shL[1] + 17} ${shR[0] + 1},${shR[1] + 14} M${shL[0]},${shL[1] + 28} Q${(shL[0] + shR[0]) / 2},${shL[1] + 31} ${shR[0]},${shR[1] + 28} M${hipL[0]},${hipL[1] - 16} Q${(hipL[0] + hipR[0]) / 2},${hipL[1] - 13} ${hipR[0]},${hipR[1] - 16} M${(shL[0] + shR[0]) / 2},${shL[1] + 2} L${(hipL[0] + hipR[0]) / 2},${hipL[1]}`, 3);
+  torso(shL, shR, hipL, hipR, "armor", `M${shL[0] - 1},${shL[1] + 14} Q${(shL[0] + shR[0]) / 2},${shL[1] + 17} ${shR[0] + 1},${shR[1] + 14} M${shL[0]},${shL[1] + 28} Q${(shL[0] + shR[0]) / 2},${shL[1] + 31} ${shR[0]},${shR[1] + 28} M${hipL[0]},${hipL[1] - 16} Q${(hipL[0] + hipR[0]) / 2},${hipL[1] - 13} ${hipR[0]},${hipR[1] - 16} M${(shL[0] + shR[0]) / 2},${shL[1] + 2} L${(hipL[0] + hipR[0]) / 2},${hipL[1]}`, 3);
 
 /** A Sunbound Archer at full draw, loosing to the left. */
 const sunboundLoosing: Figure = (() => {
@@ -475,12 +475,12 @@ const sunboundLoosing: Figure = (() => {
       part("wood", "M116,96 L120,95 L124,112 L120,113 Z M123,94 L127,93 L130,110 L126,111 Z"),
       part("bone", "M115,96 l3,-7 l3,6 Z M122,94 l3,-7 l3,6 Z"),
       part("leather", "M116,112 L128,108 C132,120 136,134 138,146 L126,150 C124,138 120,124 116,112 Z", "M118,120 L130,116 M122,138 L134,134"),
-      ...legC(hipR, [120, 194], [128, 238], "cloth", "leather", { toe: 1 }),
-      ...legC(hipL, [86, 194], [78, 238], "cloth", "leather", { toe: -1 }),
+      ...leg(hipR, [120, 194], [128, 238], "cloth", "leather", { toe: 1 }),
+      ...leg(hipL, [86, 194], [78, 238], "cloth", "leather", { toe: -1 }),
       neck(106, 66, 88),
       gambeson(shL, shR, hipL, hipR),
       ...beltC(91, 117, 145, "sash"),
-      ...armC(shR, [146, 86], [125, 93], "armor", { cuff: "leather" }),
+      ...arm(shR, [146, 86], [125, 93], "armor", { cuff: "leather" }),
       ...held(
         part("wood", "M64,28 C46,60 38,90 40,110 C42,140 50,166 62,188 L65,186.5 C54,164 46,140 44,110 C43,90 50,60 67,30 Z", "M65.5,29 L125,93 L63.5,187"),
         part("leather", "M41,102 L47,102 L47,118 L41,118 Z"),
@@ -488,7 +488,7 @@ const sunboundLoosing: Figure = (() => {
         part("blade", "M27,99.6 L41,94.6 L41,102.6 Z"),
         part("bone", "M114,90 L124,88 L122,93 L124,98 L114,96 Z"),
       ),
-      ...armC(shL, [76, 96], [58, 99], "armor", { cuff: "leather" }),
+      ...arm(shL, [76, 96], [58, 99], "armor", { cuff: "leather" }),
       face([104, 61], -1, 10.5, "fierce"),
       part("hair", "M93,58 C94,48 100,45 108,47 C116,50 119,58 117,72 C114,64 110,60 104,58 C100,57 96,57 93,58 Z", "M108,50 Q113,56 115,66"),
       sunBand(104, 61, -1),
@@ -508,15 +508,15 @@ const sunboundWaiting: Figure = (() => {
     tint: { ...SUNBOUND, hair: "#d9b25a", skin: "#c99a72" },
     parts: [
       part("cape", "M82,84 Q100,80 118,84 C124,110 128,140 133,172 Q124,166 116,172 Q108,166 100,172 Q92,166 84,172 Q76,166 67,172 C72,140 76,110 82,84 Z", "M74,140 Q72,156 71,168 M126,140 Q128,156 129,168 M100,140 L100,170"),
-      ...legC(hipL, [85, 194], [82, 238], "cloth", "leather", { toe: -1 }),
-      ...legC(hipR, [115, 194], [118, 238], "cloth", "leather", { toe: 1 }),
+      ...leg(hipL, [85, 194], [82, 238], "cloth", "leather", { toe: -1 }),
+      ...leg(hipR, [115, 194], [118, 238], "cloth", "leather", { toe: 1 }),
       neck(100, 65, 88),
       gambeson(shL, shR, hipL, hipR),
       ...beltC(85, 115, 145, "sash"),
       ...held(part("wood", "M56,96 C48,120 46,146 52,170 C56,182 62,192 68,198 L70.8,196 C64,188 59,178 56,168 C51,146 52,120 59,97 Z", "M57.5,97 L69.5,197")),
-      ...armC(shL, [70, 112], [60, 142], "armor", { cuff: "leather" }),
+      ...arm(shL, [70, 112], [60, 142], "armor", { cuff: "leather" }),
       ...held(part("wood", swell([64, 152], [122, 120], 2.2, 2.2, 0)), part("blade", "M52,158.6 L64,148 L67,155 Z"), part("bone", "M118,118 L126,113 L126,119 L130,122 L121,125 Z")),
-      ...armC(shR, [130, 106], [121, 121], "armor", { cuff: "leather" }),
+      ...arm(shR, [130, 106], [121, 121], "armor", { cuff: "leather" }),
       face([100, 59], 0, 10.5),
       part("hair", "M88,58 C87,47 94,44 100,44 C106,44 113,47 112,58 C109,52 105,51 100,52 C95,51 91,52 88,58 Z M88,56 C86,62 86,68 88,72 L91,64 Z M112,56 C114,62 114,68 112,72 L109,64 Z"),
       sunBand(100, 59, 0),

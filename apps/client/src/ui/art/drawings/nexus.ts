@@ -1,4 +1,4 @@
-import { arm, belt, disc, held, leg, limb, line, type P, part, pts, solo, squad, torso } from "../build";
+import { arm, belt, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, torso } from "../build";
 import type { Drawing, Figure } from "../types";
 
 /** A flat-topped hexagon, for energy shields. */
@@ -34,6 +34,7 @@ const sentinelK7: Figure = {
 
 /** A sealed helmet with a lit visor: `look` is -1 for a head turned left, 0 for facing us. */
 const sealedHelmet = (x: number, y: number, look: number) => [
+  neck(x - look * 1.5, y + 8, y + 26, 9, "cloth"),
   part("helmet", disc([x, y], 12.5), line([x - 12, y + 5], [x + 12, y + 5])),
   part("glow", look < 0 ? pts([x - 12, y - 4], [x + 3, y - 4], [x + 3, y + 1.5], [x - 12, y + 1.5]) : pts([x - 8.5, y - 4], [x + 8.5, y - 4], [x + 8.5, y + 1.5], [x - 8.5, y + 1.5])),
 ];
@@ -62,7 +63,7 @@ const breacherCharging: Figure = (() => {
       ...leg(hipL, [82, 194], [74, 238], "cloth", "plate", { toe: -1, w: 13 }),
       ...leg(hipR, [120, 194], [128, 238], "cloth", "plate", { toe: 1, w: 13 }),
       torso(shL, shR, hipL, hipR, "armor", `${line([88, 104], [118, 102])} ${line([102, 88], [103, 138])}`),
-      belt(hipL, hipR, "metal"),
+      ...belt(hipL, hipR, "metal"),
       part("plate", pts([78, 80], [98, 78], [98, 96], [76, 99])),
       ...arm(shL, [70, 106], [62, 82], "armor", { hand: "metal", w: 10 }),
       ...gauntlet([62, 82], [-0.5, -0.87]),
@@ -85,7 +86,7 @@ const breacherReady: Figure = (() => {
       ...leg(hipR, [115, 194], [118, 238], "cloth", "plate", { toe: 1, w: 13 }),
       torso(shL, shR, hipL, hipR, "armor", `${line([84, 104], [116, 104])} ${line([100, 88], [100, 138])}`),
       part("glow", disc([100, 96], 4)),
-      belt(hipL, hipR, "metal"),
+      ...belt(hipL, hipR, "metal"),
       ...arm(shL, [72, 112], [70, 138], "armor", { hand: "metal", w: 10 }),
       ...gauntlet([70, 138], [0, 1]),
       ...arm(shR, [136, 100], [140, 72], "armor", { hand: "metal", w: 10 }),
@@ -173,7 +174,7 @@ const reclaimerAiming: Figure = (() => {
       ...leg(hipL, [84, 194], [76, 238], "cloth", "plate", { toe: -1, w: 13 }),
       ...leg(hipR, [118, 194], [126, 238], "cloth", "plate", { toe: 1, w: 13 }),
       torso(shL, shR, hipL, hipR, "armor", `${line([90, 104], [118, 102])} ${line([104, 88], [104, 138])}`),
-      belt(hipL, hipR, "metal"),
+      ...belt(hipL, hipR, "metal"),
       ...arm(shR, [129, 105], [106, 88], "armor", { hand: "metal" }),
       ...carbine([128, 84], [40, 78]),
       ...arm(shL, [78, 100], [68, 84], "armor", { hand: "metal" }),
@@ -196,7 +197,7 @@ const reclaimerAdvancing: Figure = (() => {
       ...leg(hipL, [84, 194], [78, 238], "cloth", "plate", { toe: -1, w: 13 }),
       ...leg(hipR, [116, 194], [122, 238], "cloth", "plate", { toe: 1, w: 13 }),
       torso(shL, shR, hipL, hipR, "armor", `${line([84, 104], [116, 104])} ${line([100, 88], [100, 138])}`),
-      belt(hipL, hipR, "metal"),
+      ...belt(hipL, hipR, "metal"),
       ...carbine([126, 122], [58, 140]),
       ...arm(shR, [132, 110], [118, 124], "armor", { hand: "metal" }),
       ...arm(shL, [70, 110], [66, 134], "metal", { hand: "metal" }),
@@ -230,7 +231,7 @@ const raiderSwooping: Figure = (() => {
       ...leg(hipR, [126, 184], [140, 212], "cloth", "plate", { toe: 1, w: 13 }),
       ...leg(hipL, [84, 186], [96, 214], "cloth", "plate", { toe: 1, w: 13 }),
       torso(shL, shR, hipL, hipR, "armor", `${line([90, 106], [118, 104])} ${line([103, 90], [104, 140])}`),
-      belt(hipL, hipR, "metal"),
+      ...belt(hipL, hipR, "metal"),
       ...arm(shR, [128, 110], [112, 122], "armor", { hand: "metal" }),
       ...arm(shL, [70, 96], [52, 94], "armor", { hand: "metal" }),
       sidearm([52, 94]),
@@ -258,7 +259,7 @@ const raiderHovering: Figure = (() => {
       ...leg(hipL, [86, 194], [84, 226], "cloth", "plate", { toe: -1, w: 13 }),
       ...leg(hipR, [114, 194], [116, 226], "cloth", "plate", { toe: 1, w: 13 }),
       torso(shL, shR, hipL, hipR, "armor", `${line([84, 106], [116, 106])} ${line([100, 90], [100, 140])}`),
-      belt(hipL, hipR, "metal"),
+      ...belt(hipL, hipR, "metal"),
       ...arm(shR, [130, 112], [114, 124], "armor", { hand: "metal" }),
       ...arm(shL, [72, 112], [92, 122], "armor", { hand: "metal" }),
       sidearm([92, 122]),

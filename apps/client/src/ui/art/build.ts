@@ -7,24 +7,41 @@ export type P = readonly [number, number];
 const n = (v: number) => Math.round(v * 10) / 10;
 const at = (p: P) => `${n(p[0])},${n(p[1])}`;
 
-/** A closed polygon. */
-export const pts = (...points: P[]) => `M${points.map(at).join(" L")} Z`;
+/**
+ * A closed polygon with its blunt corners rounded off, so shapes do not read as cut from card;
+ * sharp corners (points, blade tips, teeth, spikes) stay sharp.
+ */
+export function pts(...points: P[]): string {
+  const count = points.length;
+  if (count < 3) return `M${points.map(at).join(" L")} Z`;
+  const corners = points.map((p, i) => {
+    const a = points[(i + count - 1) % count]!;
+    const b = points[(i + 1) % count]!;
+    const ux = a[0] - p[0];
+    const uy = a[1] - p[1];
+    const vx = b[0] - p[0];
+    const vy = b[1] - p[1];
+    const lu = Math.hypot(ux, uy) || 1;
+    const lv = Math.hypot(vx, vy) || 1;
+    const angle = Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (lu * lv))));
+    if (angle < 1.05 || angle > 3.05) return { p, start: p, end: p };
+    const r = Math.min(3, lu * 0.35, lv * 0.35);
+    return { p, start: [p[0] + (ux / lu) * r, p[1] + (uy / lu) * r] as P, end: [p[0] + (vx / lv) * r, p[1] + (vy / lv) * r] as P };
+  });
+  const first = corners[0]!;
+  let d = `M${at(first.end)}`;
+  for (let i = 1; i <= count; i++) {
+    const c = corners[i % count]!;
+    d += c.start === c.p ? ` L${at(c.p)}` : ` L${at(c.start)} Q${at(c.p)} ${at(c.end)}`;
+  }
+  return `${d} Z`;
+}
 
 /** An open line through the points, for detail lines. */
 export const line = (...points: P[]) => `M${points.map(at).join(" L")}`;
 
 /** A circle. */
 export const disc = (c: P, r: number) => `M${n(c[0] - r)},${n(c[1])} a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`;
-
-/** A limb or shaft from `a` to `b`, `wa` wide at the start and `wb` at the end. */
-export function limb(a: P, b: P, wa: number, wb: number = wa): string {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len / 2;
-  const ny = dx / len / 2;
-  return pts([a[0] + nx * wa, a[1] + ny * wa], [b[0] + nx * wb, b[1] + ny * wb], [b[0] - nx * wb, b[1] - ny * wb], [a[0] - nx * wa, a[1] - ny * wa]);
-}
 
 /** The point a share `t` of the way from `a` to `b`. */
 export const along = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -33,46 +50,6 @@ export const part = (role: Role, d: string, lines?: string): Part => (lines ? { 
 
 /** Marks parts as gear, as the figure's model does: what it holds, and the few small pieces the model counts as gear. */
 export const held = (...parts: (Part | readonly Part[])[]): Part[] => parts.flat().map((p) => ({ ...p, gear: true }));
-
-/** An arm: upper arm, forearm and hand. */
-export function arm(shoulder: P, elbow: P, hand: P, sleeve: Role, opts: { fore?: Role; hand?: Role; w?: number } = {}): Part[] {
-  const w = opts.w ?? 9;
-  return [
-    part(sleeve, limb(shoulder, elbow, w, w - 1)),
-    part(opts.fore ?? sleeve, limb(elbow, hand, w - 1, w - 2.5)),
-    part(opts.hand ?? "skin", disc(hand, w * 0.55)),
-  ];
-}
-
-/** A leg: thigh, shin and foot. `toe` is -1 for a foot pointing left, 1 for right, 0 for straight on. */
-export function leg(hip: P, knee: P, foot: P, thigh: Role, shin: Role, opts: { toe?: number; w?: number; boot?: Role } = {}): Part[] {
-  const w = opts.w ?? 12;
-  const toe = opts.toe ?? 0;
-  const [fx, fy] = foot;
-  const half = w / 2 - 0.5;
-  return [
-    part(thigh, limb(hip, knee, w, w - 2)),
-    part(shin, limb(knee, foot, w - 2, w - 3.5)),
-    part(opts.boot ?? shin, pts([fx - half, fy - 3], [fx + half, fy - 3], [fx + half + (toe > 0 ? 10 : 2), 244], [fx - half - (toe < 0 ? 10 : 2), 244])),
-  ];
-}
-
-/** A torso between the shoulders and the hips. */
-export function torso(shL: P, shR: P, hipL: P, hipR: P, role: Role, lines?: string): Part {
-  return part(role, pts([shL[0] - 3, shL[1] - 3], [shR[0] + 3, shR[1] - 3], [hipR[0] + 5, hipR[1] + 2], [hipL[0] - 5, hipL[1] + 2]), lines);
-}
-
-/** A belt across the hips. */
-export function belt(hipL: P, hipR: P, role: Role = "sash"): Part {
-  return part(role, pts([hipL[0] - 5.5, hipL[1] - 7], [hipR[0] + 5.5, hipR[1] - 7], [hipR[0] + 6, hipR[1] + 2.5], [hipL[0] - 6, hipL[1] + 2.5]));
-}
-
-/** A head with eyes: `look` is -1 for a head turned left, 1 for right, 0 for facing us. */
-export function head(c: P, look = 0, r = 11): Part {
-  const [x, y] = c;
-  const eyes = look === 0 ? `${line([x - 6, y - 1], [x - 2, y - 1])} ${line([x + 2, y - 1], [x + 6, y - 1])}` : line([x + look * 8, y - 1.5], [x + look * 3.5, y - 1.5]);
-  return part("skin", disc(c, r), eyes);
-}
 
 /** Joints for a soldier kneeling side-on and aiming a long gun to the left. */
 export const KNEELING_AIM = {
@@ -164,9 +141,8 @@ export function squad(figures: readonly Figure[], own: { tall?: readonly Spot[] 
 }
 
 // ---- Curved shapes ----------------------------------------------------------
-// The helpers below draw the same parts as `limb`, `arm`, `leg`, `torso` and `head`, but with
-// curved outlines: limbs that swell and round off, hands, shaped boots, a waist and a face. Redrawn
-// drawings use them in place of the straight-sided helpers.
+// Body parts with curved outlines: limbs that swell and round off, hands, shaped boots, a waist,
+// a neck and a face, so that figures are not built from a few straight-sided shapes.
 
 /** A unit vector from `a` towards `b`, and the normal to its left. */
 function axis(a: P, b: P): { d: P; n: P; len: number } {
@@ -212,7 +188,7 @@ export function fist(wrist: P, hand: P, w: number, role: Role = "skin"): Part {
 }
 
 /** An arm with a swelling upper arm, a tapering forearm, a cuff and a fist. */
-export function armC(shoulder: P, elbow: P, hand: P, sleeve: Role, opts: { fore?: Role; hand?: Role; w?: number; cuff?: Role } = {}): Part[] {
+export function arm(shoulder: P, elbow: P, hand: P, sleeve: Role, opts: { fore?: Role; hand?: Role; w?: number; cuff?: Role } = {}): Part[] {
   const w = opts.w ?? 9;
   const { d } = axis(elbow, hand);
   const wrist = off(hand, d, -w * 0.55);
@@ -240,7 +216,7 @@ export function boot(foot: P, w: number, toe: number, role: Role, top = 10): Par
 }
 
 /** A leg with a swelling thigh, a calf and a shaped boot. */
-export function legC(hip: P, knee: P, foot: P, thigh: Role, shin: Role, opts: { toe?: number; w?: number; boot?: Role } = {}): Part[] {
+export function leg(hip: P, knee: P, foot: P, thigh: Role, shin: Role, opts: { toe?: number; w?: number; boot?: Role } = {}): Part[] {
   const w = opts.w ?? 12;
   const ankle: P = [foot[0], foot[1] - 4];
   return [part(thigh, swell(hip, knee, w + 0.5, w - 2, 1.2)), part(shin, swell(knee, ankle, w - 1.5, w - 4, 1.4)), boot(foot, w - 2, opts.toe ?? 0, opts.boot ?? shin)];
@@ -250,7 +226,7 @@ export function legC(hip: P, knee: P, foot: P, thigh: Role, shin: Role, opts: { 
 export const kneeGuard = (knee: P, w: number, role: Role = "plate"): Part => part(role, oval(knee, w * 0.55, w * 0.42), line([knee[0] - w * 0.3, knee[1] + 1.5], [knee[0], knee[1] + w * 0.32], [knee[0] + w * 0.3, knee[1] + 1.5]));
 
 /** A torso with rounded shoulders that narrows to the waist and flares to the hips. */
-export function torsoC(shL: P, shR: P, hipL: P, hipR: P, role: Role, lines?: string, waist = 4): Part {
+export function torso(shL: P, shR: P, hipL: P, hipR: P, role: Role, lines?: string, waist = 4): Part {
   const my = (shL[1] + hipL[1]) / 2 + 8;
   const d = `M${at([shL[0] - 4, shL[1] + 3])} Q${at([shL[0] - 3, shL[1] - 4])} ${at([shL[0] + 5, shL[1] - 4])} L${at([shR[0] - 5, shR[1] - 4])} Q${at([shR[0] + 3, shR[1] - 4])} ${at([shR[0] + 4, shR[1] + 3])} C${at([shR[0] + 4, my - 14])} ${at([hipR[0] + 1 - waist, my])} ${at([hipR[0] + 5, hipR[1] + 2])} L${at([hipL[0] - 5, hipL[1] + 2])} C${at([hipL[0] - 1 + waist, my])} ${at([shL[0] - 4, my - 14])} ${at([shL[0] - 4, shL[1] + 3])} Z`;
   return part(role, d, lines);
@@ -336,3 +312,23 @@ export const neck = (x: number, top: number, bottom: number, w = 9, role: Role =
   const h = w / 2;
   return part(role, `M${n(x - h)},${n(top)} L${n(x + h)},${n(top)} C${n(x + h - 0.5)},${n(bottom - 6)} ${n(x + h + 1)},${n(bottom - 2)} ${n(x + h + 4)},${n(bottom)} L${n(x - h - 4)},${n(bottom)} C${n(x - h - 1)},${n(bottom - 2)} ${n(x - h + 0.5)},${n(bottom - 6)} ${n(x - h)},${n(top)} Z`);
 };
+
+/** A limb or shaft from `a` to `b`, `wa` wide at the start and `wb` at the end, with rounded ends and a slight swell. */
+export const limb = (a: P, b: P, wa: number, wb: number = wa): string => swell(a, b, wa, wb, (wa + wb) * 0.04);
+
+/** A belt with a buckle across the hips. */
+export function belt(hipL: P, hipR: P, role: Role = "sash"): Part[] {
+  const l = hipL[0] - 5.5;
+  const r = hipR[0] + 5.5;
+  const y = (hipL[1] + hipR[1]) / 2;
+  const m = (l + r) / 2;
+  return [
+    part(role, `M${n(l)},${n(y - 7)} Q${n(m)},${n(y - 4)} ${n(r)},${n(y - 7)} L${n(r + 0.5)},${n(y + 2.5)} Q${n(m)},${n(y + 5.5)} ${n(l - 0.5)},${n(y + 2.5)} Z`),
+    part("metal", `M${n(m - 4)},${n(y - 5.5)} h8 v8.5 h-8 Z`, `M${n(m - 2)},${n(y - 3.5)} h4 v4.5 h-4 Z`),
+  ];
+}
+
+/** A head on its neck: the neck runs from under the chin down to `neckEnd` (the shoulders). */
+export function head(c: P, look = 0, r = 10.5, opts: { mood?: "calm" | "fierce"; neckEnd?: number; neckRole?: Role } = {}): Part[] {
+  return [neck(c[0] - look * 1.5, c[1] + 6, opts.neckEnd ?? c[1] + 26, 9, opts.neckRole ?? "skin"), face(c, look, r, opts.mood)];
+}
