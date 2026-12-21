@@ -1,4 +1,4 @@
-import { arm, disc, held, leg, limb, line, type P, part, pts, solo, squad, torso } from "../build";
+import { arm, disc, held, leg, limb, line, neck, type P, part, pts, solo, squad, chest, turned } from "../build";
 import type { Drawing, Figure, Part } from "../types";
 
 /** A bare skull with lit or empty sockets. */
@@ -9,6 +9,10 @@ const skull = (x: number, y: number, eyes: "glow" | "boot"): Part[] => [
   part(eyes, disc([x + 4.6, y - 1], 2.8)),
   part("boot", pts([x, y + 2.5], [x - 1.8, y + 6.5], [x + 1.8, y + 6.5])),
 ];
+
+/** A skeleton's neck: vertebrae from under the skull at (x, top) down to the shoulders. */
+const spineNeck = (x: number, top: number, bottom: number): Part =>
+  part("bone", `M${x - 3},${top} L${x + 3},${top} L${x + 3.5},${bottom} L${x - 3.5},${bottom} Z`, `M${x - 3},${top + (bottom - top) / 3} h6 M${x - 3},${top + ((bottom - top) * 2) / 3} h6`);
 
 /** A small skull to top a staff. */
 const skullTop = (x: number, y: number): Part[] => [
@@ -37,7 +41,7 @@ const vorhal: Figure = (() => {
       ...leg(hipL, [86, 196], [82, 238], "armor", "plate", { toe: -1, w: 14 }),
       ...leg(hipR, [114, 196], [118, 238], "armor", "plate", { toe: 1, w: 14 }),
       part("plate", pts([81, 142], [119, 142], [124, 172], [76, 172]), line([93, 144], [90, 170]) + line([107, 144], [110, 170])),
-      torso(shL, shR, hipL, hipR, "armor", `${line([100, 88], [100, 140])} ${line([82, 102], [100, 108], [118, 102])} ${line([84, 118], [100, 124], [116, 118])}`),
+      ...chest(shL, shR, hipL, hipR, "armor", `${line([100, 88], [100, 140])} ${line([82, 102], [100, 108], [118, 102])} ${line([84, 118], [100, 124], [116, 118])}`, { neck: "bone", neckW: 7 }),
       part("bone", pts([82, 138], [118, 138], [119, 146], [81, 146])),
       ...held(
         part("blade", pts([95.5, 136], [104.5, 136], [103.5, 224], [100, 238], [96.5, 224]), line([100, 138], [100, 230])),
@@ -73,6 +77,7 @@ const legionGuard: Figure = (() => {
     parts: [
       ...leg(hipL, [90, 194], [88, 238], "bone", "bone", { toe: -1, w: 8 }),
       ...leg(hipR, [110, 194], [112, 238], "bone", "bone", { toe: 1, w: 8 }),
+      spineNeck(100, 72, 88),
       part("cape", pts([82, 84], [118, 84], [117, 150], [110, 164], [105, 150], [98, 166], [93, 150], [86, 162], [83, 148])),
       part("bone", pts([89, 92], [111, 92], [109, 118], [91, 118]), `${line([90, 98], [110, 98])} ${line([90, 104], [110, 104])} ${line([91, 110], [109, 110])} ${line([100, 92], [100, 118])}`),
       ...held(part("wood", limb([128, 240], [128, 22], 3.4)), part("blade", pts([128, 4], [133.5, 24], [122.5, 24]))),
@@ -99,6 +104,7 @@ const legionThrust: Figure = (() => {
       part("cape", pts([112, 86], [134, 100], [146, 150], [136, 144], [134, 160], [124, 146], [118, 120])),
       ...leg(hipR, [124, 192], [136, 238], "bone", "bone", { toe: 1, w: 8 }),
       ...leg(hipL, [80, 194], [68, 238], "bone", "bone", { toe: -1, w: 8 }),
+      spineNeck(102, 74, 90),
       part("cape", pts([86, 86], [120, 84], [120, 148], [113, 162], [107, 150], [100, 164], [95, 150], [88, 160])),
       part("bone", pts([91, 94], [113, 92], [112, 118], [94, 120]), `${line([92, 100], [112, 98])} ${line([93, 106], [112, 104])} ${line([94, 112], [112, 110])}`),
       ...arm(shR, [126, 108], [120, 102.5], "bone", { hand: "bone", w: 6.5 }),
@@ -185,6 +191,7 @@ const bonebowLoosing: Figure = (() => {
       part("leather", pts([116, 84], [127, 80], [138, 116], [127, 120])),
       ...leg(hipR, [116, 194], [122, 238], "bone", "bone", { toe: 1, w: 8 }),
       ...leg(hipL, [90, 194], [84, 238], "bone", "bone", { toe: -1, w: 8 }),
+      spineNeck(104, 76, 90),
       part("cape", pts([88, 86], [120, 84], [120, 148], [113, 162], [107, 150], [100, 164], [95, 150], [89, 160])),
       part("bone", pts([92, 94], [114, 92], [113, 118], [95, 120]), `${line([93, 100], [113, 98])} ${line([94, 106], [113, 104])} ${line([95, 112], [113, 110])}`),
       ...arm(shR, [140, 92], [122, 96], "bone", { hand: "bone", w: 6.5 }),
@@ -215,6 +222,7 @@ const bonebowNocking: Figure = (() => {
       part("wood", `${pts([112, 62], [116, 61], [120, 80], [116, 81])} ${pts([119, 60], [123, 59], [126, 77], [122, 78])}`),
       ...leg(hipL, [90, 194], [88, 238], "bone", "bone", { toe: -1, w: 8 }),
       ...leg(hipR, [110, 194], [112, 238], "bone", "bone", { toe: 1, w: 8 }),
+      spineNeck(100, 72, 88),
       part("cape", pts([82, 84], [118, 84], [117, 150], [110, 164], [105, 150], [98, 166], [93, 150], [86, 162], [83, 148])),
       part("bone", pts([89, 92], [111, 92], [109, 118], [91, 118]), `${line([90, 98], [110, 98])} ${line([90, 104], [110, 104])} ${line([91, 110], [109, 110])}`),
       ...held(part("wood", "M58,96 Q46,150 70,196 L72.8,194 Q52,150 61,97 Z", "M59.5,97 L71.5,195")),
@@ -236,14 +244,16 @@ const orcHead = (x: number, y: number, look: number): Part[] => [
   part("hair", pts([x - 4, y - 10], [x - 2, y - 28], [x + 3, y - 14], [x + 8, y - 26], [x + 8, y - 10])),
 ];
 
-/** A throwing axe from the hand toward `to`. */
+/** A throwing axe from the hand toward `to`: a short haft and a broad bearded head with a curved edge. */
 const handAxe = (hand: P, to: P): Part[] => {
-  const dx = (to[0] - hand[0]) / 30;
-  const dy = (to[1] - hand[1]) / 30;
-  const tip: P = [hand[0] + dx * 30, hand[1] + dy * 30];
+  const deg = (Math.atan2(to[1] - hand[1], to[0] - hand[0]) * 180) / Math.PI;
+  const len = Math.hypot(to[0] - hand[0], to[1] - hand[1]);
+  const t = turned(hand, deg);
+  const side = to[0] > hand[0] ? 1 : -1;
+  const q = (x: number, v: number) => t(x, v * side).map((c) => Math.round(c * 10) / 10).join(",");
   return held(
-    part("wood", limb([hand[0] - dx * 8, hand[1] - dy * 8], tip, 3.6)),
-    part("blade", pts([tip[0] - dx * 9, tip[1] - dy * 9], [tip[0] - dx * 6 - dy * 15, tip[1] - dy * 6 + dx * 15], [tip[0] + dx * 4 - dy * 13, tip[1] + dy * 4 + dx * 13], [tip[0] + dx * 1, tip[1] + dy * 1])),
+    part("wood", limb(t(-8, 0), t(len + 3, 0), 3.6)),
+    part("blade", `M${q(len - 11, -1)} Q${q(len - 16, -8)} ${q(len - 22, -15)} Q${q(len - 6, -22)} ${q(len + 7, -14)} Q${q(len + 2, -7)} ${q(len + 1, -1)} Z`, `M${q(len - 18, -14)} Q${q(len - 6, -19)} ${q(len + 4, -13)}`),
   );
 };
 
@@ -264,6 +274,7 @@ const orcHurling: Figure = (() => {
       ...handAxe([146, 52], [158, 22]),
       ...leg(hipR, [124, 196], [134, 238], "cloth", "leather", { toe: 1, w: 15 }),
       ...leg(hipL, [80, 196], [70, 238], "cloth", "leather", { toe: -1, w: 15 }),
+      neck(103, 70, 92, 15),
       part("skin", pts([82, 88], [124, 86], [118, 150], [86, 150]), `${line([102, 96], [102, 140])} ${line([88, 112], [102, 118], [118, 110])}`),
       part("cape", pts([84, 142], [118, 142], [124, 176], [112, 170], [102, 180], [92, 170], [80, 176])),
       part("bone", pts([86, 140], [118, 140], [119, 148], [85, 148])),
@@ -288,6 +299,7 @@ const orcBellowing: Figure = (() => {
     parts: [
       ...leg(hipL, [82, 196], [76, 238], "cloth", "leather", { toe: -1, w: 15 }),
       ...leg(hipR, [118, 196], [124, 238], "cloth", "leather", { toe: 1, w: 15 }),
+      neck(100, 68, 92, 15),
       part("skin", pts([78, 88], [122, 88], [116, 150], [84, 150]), `${line([100, 96], [100, 140])} ${line([86, 112], [100, 118], [114, 112])}`),
       part("cape", pts([82, 142], [118, 142], [124, 176], [112, 170], [100, 180], [88, 170], [76, 176])),
       part("bone", pts([84, 140], [116, 140], [117, 148], [83, 148])),
@@ -341,6 +353,7 @@ const ghoulLoping: Figure = (() => {
       claws([86, 190], [-0.5, 0.87]),
       ...leg(hipR, [142, 202], [134, 238], "skin", "skin", { toe: -1, w: 11 }),
       ...leg(hipL, [96, 206], [102, 238], "skin", "skin", { toe: -1, w: 11 }),
+      part("skin", limb([82, 118], [98, 130], 8, 10)),
       part("skin", pts([88, 126], [116, 118], [132, 164], [106, 178]), `${line([96, 134], [112, 128])} ${line([100, 144], [118, 138])} ${line([104, 154], [122, 148])}`),
       part("cape", pts([104, 168], [132, 160], [140, 186], [128, 182], [124, 196], [114, 184], [106, 194])),
       ...arm(shL, [72, 160], [52, 176], "skin", { w: 8 }),
@@ -363,6 +376,7 @@ const ghoulShrieking: Figure = (() => {
     parts: [
       ...leg(hipL, [74, 206], [80, 238], "skin", "skin", { toe: -1, w: 11 }),
       ...leg(hipR, [126, 206], [120, 238], "skin", "skin", { toe: 1, w: 11 }),
+      neck(100, 108, 126, 8),
       part("skin", pts([80, 122], [120, 122], [114, 178], [86, 178]), `${line([88, 134], [112, 134])} ${line([89, 144], [111, 144])} ${line([90, 154], [110, 154])} ${line([100, 124], [100, 164])}`),
       part("cape", pts([86, 172], [114, 172], [120, 196], [110, 190], [100, 200], [90, 190], [80, 196])),
       ...arm(shL, [62, 122], [48, 98], "skin", { w: 8 }),
