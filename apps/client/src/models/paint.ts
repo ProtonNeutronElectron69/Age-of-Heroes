@@ -16,6 +16,7 @@ export type Paint =
   | "ghoul" | "orc" | "faeWing"
   | "alien" | "brain" | "tongue"
   | "water" | "foam" | "basalt" | "magma" | "ice" | "frost" | "glowIce" | "mud" | "reed"
+  | "plate" | "livery" | "amber" | "navy" | "hairBrown" | "skinTan" | "lip"
   // The ground on a base, at high quality (`ground.ts`).
   | "earth" | "stone" | "ash" | "wetSand" | "shell" | "coral" | "gravel" | "flower" | "brass";
 
@@ -113,6 +114,15 @@ export function paintLook(p: Paint, { scheme, main, faction }: PaintContext): Pa
     case "glowIce": return look("#d4f4ff", 0.7, 0, true);
     case "mud": return look("#5d5236", 0.85);
     case "reed": return look("#9c8a52", 0.8);
+    // The Dawnhold Covenant, as on its cards: ivory plate, red cloth, amber trim and a scholar's
+    // blue. In a player's colour the plate is steel and the cloth is theirs, so the army still reads.
+    case "plate": return scheme === "faction" ? look(blend(main, "#ffffff", 0.35), 0.35, 0.05) : look("#c8d0d8", 0.3, 0.3);
+    case "livery": return look(scheme === "faction" ? "#b8322f" : blend(main, "#000000", 0.35));
+    case "amber": return look("#d4951c", 0.6);
+    case "navy": return look(scheme === "faction" ? "#2f4a7a" : blend(main, "#000000", 0.45));
+    case "hairBrown": return look("#6e4524");
+    case "skinTan": return look("#b98660");
+    case "lip": return look("#9c5444");
     case "earth": return look("#5e4a34", 0.9);
     case "stone": return look("#8f8a80", 0.8);
     case "ash": return look("#5d5956", 0.95);
