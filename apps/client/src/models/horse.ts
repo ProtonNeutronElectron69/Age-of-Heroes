@@ -1,4 +1,6 @@
-import { both, limb, plate, spine } from "./build";
+import { ball, both, limb, spine, tube } from "./build";
+import { between, cut, paint } from "./dress";
+import type { Paint } from "./paint";
 import type { Part } from "./types";
 
 /** A leg as four points in z and y: where it leaves the body, the knee or hock, the fetlock and the hoof. */
@@ -29,84 +31,90 @@ export const TROT: HorsePose = {
 
 const LEG_X = 0.118;
 
-function leg(points: HorseLeg, x: number, hind: boolean, sides: number): Part {
+function leg(points: HorseLeg, x: number, hind: boolean, coat: Paint): Part[] {
   const [a, b, c, d] = points;
-  const thick = hind ? 0.115 : 0.095;
-  return spine(
-    [
-      [a[0], a[1], 0.075, thick],
-      [b[0], b[1], 0.052, 0.06],
-      [c[0], c[1], 0.042, 0.046],
-      [d[0], d[1] + 0.05, 0.056, 0.062],
-      [d[0] + 0.014, d[1], 0.064, 0.07],
-    ],
-    { sides, x },
-  );
+  const thick = hind ? 0.125 : 0.1;
+  // The muscle of the thigh or the forearm swells above the joint.
+  const swell = between([0, a[1], a[0]], [0, b[1], b[0]], 0.45);
+  return [
+    ...paint(
+      [
+        spine(
+          [
+            [a[0], a[1] + 0.04, 0.06, thick * 0.9],
+            [swell[2], swell[1], 0.07, thick * 0.86],
+            [b[0], b[1], 0.046, 0.054],
+            [c[0] + (b[0] - c[0]) * 0.12, c[1] + (b[1] - c[1]) * 0.12, 0.032, 0.038],
+            [c[0], c[1], 0.042, 0.046],
+            [d[0], d[1] + 0.045, 0.036, 0.042],
+          ],
+          { sides: 5, x },
+        ),
+      ],
+      coat,
+    ),
+    ...paint([spine([[d[0], d[1] + 0.055, 0.046, 0.05], [d[0] + 0.014, d[1], 0.062, 0.07]], { sides: 6, x })], "hoof"),
+  ];
 }
 
 /**
- * A horse, written to the same scale as `human` (a standing rider is 1 tall):
- * its back is 0.89 high and it is 1.45 long from nose to tail. `sides` makes the barrel and legs
- * coarser, to leave triangles for a painted horse's tack.
+ * A painted horse, written to the same scale as `human` (a standing rider is 1 tall): its back is
+ * 0.89 high and it is 1.45 long from nose to tail.
  */
-export function horse(pose: HorsePose, sides: { barrel: number; leg: number } = { barrel: 8, leg: 6 }): Part[] {
+export function horse(pose: HorsePose, coat: Paint, mane: Paint): Part[] {
   return [
-    // Barrel, from the rump to the chest.
-    spine(
+    ...paint(
       [
-        [-0.52, 0.76, 0.06, 0.07],
-        [-0.46, 0.75, 0.15, 0.16],
-        [-0.3, 0.73, 0.195, 0.18],
-        [0, 0.72, 0.185, 0.17],
-        [0.26, 0.73, 0.185, 0.19],
-        [0.38, 0.78, 0.13, 0.16],
-        [0.43, 0.8, 0.06, 0.08],
+        // Barrel, from the rump over the withers to the chest.
+        spine(
+          [
+            [-0.53, 0.76, 0.06, 0.07],
+            [-0.46, 0.755, 0.15, 0.15],
+            [-0.32, 0.74, 0.195, 0.175],
+            [-0.08, 0.715, 0.182, 0.168],
+            [0.14, 0.715, 0.188, 0.178],
+            [0.3, 0.745, 0.172, 0.19],
+            [0.42, 0.79, 0.09, 0.12],
+          ],
+          { sides: 7 },
+        ),
+        // An arched neck, and a head with a brow, a slim nose and a muzzle.
+        spine(
+          [
+            [0.24, 0.8, 0.13, 0.2],
+            [0.37, 0.96, 0.098, 0.15],
+            [0.46, 1.1, 0.076, 0.115],
+            [0.53, 1.2, 0.06, 0.08],
+          ],
+          { sides: 6 },
+        ),
+        spine(
+          [
+            [0.47, 1.235, 0.045, 0.05],
+            [0.55, 1.185, 0.076, 0.088],
+            [0.65, 1.085, 0.066, 0.074],
+            [0.76, 0.985, 0.046, 0.05],
+            [0.82, 0.935, 0.052, 0.05],
+            [0.85, 0.905, 0.034, 0.03],
+          ],
+          { sides: 6 },
+        ),
+        ...both([limb([0.045, 1.22, 0.52], [0.062, 1.33, 0.5], 0.028, 0, 4)]),
       ],
-      { sides: sides.barrel },
+      coat,
     ),
-    // Neck and head.
-    spine(
+    // A mane in locks down the neck, a forelock, and a full tail.
+    ...paint(
       [
-        [0.26, 0.8, 0.125, 0.19],
-        [0.43, 0.98, 0.095, 0.14],
-        [0.55, 1.15, 0.072, 0.1],
+        cut([[0.55, 1.29], [0.6, 1.2], [0.52, 1.25], [0.5, 1.15], [0.44, 1.17], [0.44, 1.06], [0.37, 1.09], [0.37, 0.97], [0.3, 1.0], [0.29, 0.89], [0.2, 0.93], [0.3, 1.09], [0.42, 1.24]], 0.05),
+        tube([[0, 0.8, -0.5], [0, 0.82, -0.6], [0, 0.68, -0.69], [0, 0.48, -0.71], [0, 0.3, -0.66]], [0.035, 0.05, 0.075, 0.07, 0.012], 5),
       ],
-      { sides: 6 },
+      mane,
     ),
-    spine(
-      [
-        [0.5, 1.2, 0.055, 0.06],
-        [0.6, 1.13, 0.08, 0.09],
-        [0.75, 0.99, 0.06, 0.064],
-        [0.83, 0.92, 0.05, 0.048],
-      ],
-      { sides: 6 },
-    ),
-    ...both([limb([0.05, 1.2, 0.53], [0.07, 1.31, 0.5], 0.03, 0, 4)]),
-    // Mane and tail.
-    plate(
-      [
-        [0.29, 0.98],
-        [0.4, 1.1],
-        [0.5, 1.24],
-        [0.57, 1.22],
-        [0.47, 1.05],
-        [0.36, 0.92],
-      ],
-      0.05,
-    ),
-    spine(
-      [
-        [-0.5, 0.8, 0.04, 0.045],
-        [-0.6, 0.75, 0.06, 0.07],
-        [-0.66, 0.52, 0.07, 0.08],
-        [-0.63, 0.3, 0.025, 0.035],
-      ],
-      { sides: 5 },
-    ),
-    leg(pose.frontL, LEG_X, false, sides.leg),
-    leg(pose.frontR, -LEG_X, false, sides.leg),
-    leg(pose.hindL, LEG_X, true, sides.leg),
-    leg(pose.hindR, -LEG_X, true, sides.leg),
+    ...paint(both([ball([0.07, 1.165, 0.585], [0.012, 0.018, 0.02], 0)]), "eye"),
+    ...leg(pose.frontL, LEG_X, false, coat),
+    ...leg(pose.frontR, -LEG_X, false, coat),
+    ...leg(pose.hindL, LEG_X, true, coat),
+    ...leg(pose.hindR, -LEG_X, true, coat),
   ];
 }

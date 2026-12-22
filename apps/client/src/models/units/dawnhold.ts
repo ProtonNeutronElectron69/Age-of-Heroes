@@ -1,9 +1,11 @@
-import { ball, both, box, figure, gear, lathe, limb, mirror, place, shell, skirt, spine, squad, tube, wrap, type Level } from "../build";
+import { ball, both, box, gear, lathe, limb, mirror, place, shell, skirt, spine, tube, wrap, type Level } from "../build";
 import {
-  bare,
+  band,
+  bellSleeve,
   belted,
   between,
   blade,
+  byLook,
   cut,
   dressed,
   feather,
@@ -11,35 +13,34 @@ import {
   fine,
   flag,
   fletched,
+  hero,
+  looks,
   onForearm,
   paint,
   plateLimbs,
   ring,
+  robe,
   shortHair,
   shoulderPlates,
   star,
   straps,
+  strideOf,
   strungBow,
   stud,
   sunBadge,
   tassets,
   turns,
 } from "../dress";
-import { human, type Human, type HumanBuild, type HumanPose } from "../human";
+import { human, type Human, type HumanPose } from "../human";
 import type { Paint } from "../paint";
 import { AIM_TURN, DRAWN, aiming, loosing } from "../poses";
-import type { FigureModel, Part, UnitModel, V3 } from "../types";
+import type { Part, UnitModel, V3 } from "../types";
 
 /**
  * The Dawnhold Covenant's figures, made to match its redrawn cards: ivory plate, red cloth, amber
  * trim and the rayed sun. As with the Sunken Hive, each builder makes the painted, detailed figure
  * and the classic model is the same shape without the paint or the fine detail.
  */
-
-const person = (pose: HumanPose, build: HumanBuild = {}): Human => human(pose, { ...build, shaped: true });
-
-/** How far apart a pose's feet are, front to back, from the hips: a skirt gives the legs that much room. */
-const strideOf = ({ footL, footR }: HumanPose): number => Math.max(Math.abs(footL[2]), Math.abs(footR[2]));
 
 // ---------- Shared by the Covenant ----------
 
@@ -86,22 +87,12 @@ const openBook = (at: V3): Part[] => {
   );
 };
 
-/** A long robe with folds, from the waist to the ground. */
-const robe = (pelvis: V3, hem: number): Part =>
-  place([skirt([[0.13, 0.112, 0.084], [0.02, 0.132, 0.102, 0, 0.004], [-0.2, 0.17, 0.138, 0, 0.012], [-pelvis[1] + 0.025, hem, hem * 0.84, -0.01, 0.022]], 16, 8)], { at: pelvis })[0]!;
-
-/** A bell sleeve over a forearm: close at the elbow, wide and dark inside at the wrist. */
-const bellSleeve = (b: Human, side: 0 | 1, p: Paint, hem: Paint): Part[] => [
-  ...onForearm(b, side, [[-0.12, 0.05], [0.25, 0.066], [0.84, 0.094]], p, 8),
-  ...fine([...onForearm(b, side, [[0.72, 0.092], [0.8, 0.098]], hem, 8), ...onForearm(b, side, [[0.8, 0.08], [0.85, 0.08]], "coatDark", 8)]),
-];
-
 // ---------- Dame Rowena Ashgrove ----------
 
 /** Dame Rowena Ashgrove: ivory plate and a red cape, sword raised, the sun on her shield. */
 const dameRowena = (): Part[] => {
   const pelvis: V3 = [0, 0.49, 0];
-  const body = person(
+  const body = human(
     { pelvis, lean: 4, twist: -16, look: 12, handR: [-0.34, 1.0, 0], elbowR: [-1, -0.3, -0.5], handL: [0.15, 0.64, 0.26], footL: [0.1, 0, 0.17], footR: [-0.11, 0, -0.13] },
     { shoulders: 0.178, bulk: 1.04 },
   );
@@ -201,7 +192,7 @@ function axe(at: V3, turn: V3): Part[] {
 /** A Huscarl: a riveted helm with a nose guard, a full beard, a fur collar and a mail shirt over a tunic. */
 function huscarl(pose: HumanPose & { pelvis: V3 }, beard: Paint, shield: [V3, V3], axeTurn: V3): Part[] {
   const { pelvis } = pose;
-  const body = person(pose, HUSCARL);
+  const body = human(pose, HUSCARL);
   const stride = strideOf(pose);
   return [
     ...dressed(body, { hips: "tunic", chest: "mail", sleeve: "mail", forearm: "leather", hand: "skin", thigh: "hakama", shin: "leather", foot: "leather" }),
@@ -279,7 +270,7 @@ const huscarlResting = () =>
 /** A Crossbowman: a kettle helm, a red tabard with the sun over mail, and a quiver of bolts at the hip. */
 function crossbowman(pose: HumanPose & { pelvis: V3 }, crossbowTurn: V3, skin: Paint): Part[] {
   const { pelvis } = pose;
-  const body = person(pose);
+  const body = human(pose);
   const stride = strideOf(pose);
   // The tabard follows the chest, then falls loose below the belt.
   const levels = (grow: number): Level[] => [
@@ -383,7 +374,7 @@ function pinion(root: readonly [number, number], tip: readonly [number, number],
 /** Solenne, Herald of Dawn: winged and haloed, a small sun in one hand and a pennoned spear in the other. */
 const solenne = (): Part[] => {
   const pelvis: V3 = [0, 0.62, 0];
-  const body = person(
+  const body = human(
     { pelvis, lean: -4, handR: [-0.3, 0.86, 0.12], handL: [0.3, 1.0, 0.16], elbowL: [1, -0.5, -0.2], footL: [0.05, 0.14, 0.05], footR: [-0.06, 0.2, 0] },
     { shoulders: 0.155, bulk: 0.88 },
   );
@@ -455,7 +446,7 @@ const solenne = (): Part[] => {
 /** Magister Orrin Vael: white-bearded in a scholar's robe and blue mantle, a book open in one hand and lightning leaping from the other. */
 const orrinVael = (): Part[] => {
   const pelvis: V3 = [0, 0.5, 0];
-  const body = person(
+  const body = human(
     { pelvis, lean: 2, twist: -14, look: 10, handR: [-0.28, 0.94, 0.24], elbowR: [-1, -0.6, -0.2], handL: [0.2, 0.7, 0.24], footL: [0.08, 0, 0.06], footR: [-0.09, 0, -0.03] },
     { bulk: 0.95 },
   );
@@ -542,7 +533,7 @@ function lance(butt: V3, tip: V3, flagTurn: V3): Part[] {
 /** A Silverlance Knight: ivory plate from great helm to foot, with a crest of gold feathers. */
 function knight(pose: HumanPose & { pelvis: V3 }, held: Part[]): Part[] {
   const { pelvis } = pose;
-  const body = person(pose, { shoulders: 0.18, bulk: 1.06 });
+  const body = human(pose, { shoulders: 0.18, bulk: 1.06 });
   return [
     ...dressed(body, { hips: "mail", chest: "plate", sleeve: "plate", hand: "steel", thigh: "plate", shin: "plate", foot: "steel", neck: "mail", skin: null }),
     ...body.onHead([
@@ -594,7 +585,7 @@ const knightCharging = () =>
 /** A Dawn Acolyte: a long robe with bell sleeves, a red mantle and an amber stole. */
 function acolyte(pose: HumanPose & { pelvis: V3 }, look: { hair: Paint; skin: Paint; singing: boolean }, held: Part[]): Part[] {
   const { pelvis } = pose;
-  const body = person(pose, { shoulders: 0.158, bulk: 0.9 });
+  const body = human(pose, { shoulders: 0.158, bulk: 0.9 });
   // The stole's two ends hang down the front of the robe, from under the mantle.
   const strip = (out: number): V3[][] =>
     ([[0.24, 0.112], [0.1, 0.1], [0.02, 0.112], [-0.12, 0.138], [-0.28, 0.168]] as const).map(([y, z]) => [0, 1].map((t): V3 => [0.034 + t * 0.046 + Math.max(0, -y) * 0.05, y, z + out - t * 0.012]));
@@ -654,7 +645,7 @@ const acolyteBlessing = () =>
 
 /** A Sunbound Archer: a quilted coat, a red cape, a gold brow band and a quiver on the back. `hips` turns the coat's skirt with the legs. */
 function sunbound(pose: HumanPose, hips: number, hair: Paint, skin: Paint, held: (b: Human) => Part[]): Part[] {
-  const body = person(pose, { shoulders: 0.165, bulk: 0.95 });
+  const body = human(pose, { shoulders: 0.165, bulk: 0.95 });
   const stride = strideOf(pose);
   const arrows = [[-0.02, 0.01], [0.012, 0.018], [0.004, -0.018]] as const;
   return [
@@ -711,14 +702,7 @@ const sunboundWaiting = () =>
 
 // ---------- The units ----------
 
-/** A unit's poses in each look: the classic one plain, the detailed one painted. */
-function looks(poses: Part[][], finish: (poses: Part[][]) => FigureModel[]): { classic: UnitModel; detailed: UnitModel } {
-  return { classic: { figures: finish(poses.map(bare)) }, detailed: { figures: finish(poses) } };
-}
-const hero = (height: number) => (poses: Part[][]) => [figure(poses[0]!, height)];
-const band = (height: number) => (poses: Part[][]) => squad(poses, height);
-
-const UNITS: Record<string, { classic: UnitModel; detailed: UnitModel }> = {
+const UNITS = byLook({
   solenne: looks([solenne()], hero(6)),
   "stormwake-huscarls": looks([huscarlStriking(), huscarlResting()], band(5)),
   "dame-rowena": looks([dameRowena()], hero(5)),
@@ -727,10 +711,10 @@ const UNITS: Record<string, { classic: UnitModel; detailed: UnitModel }> = {
   "silverlance-knights": looks([knightAtAttention(), knightCharging()], band(5)),
   "dawn-acolytes": looks([acolyteSinging(), acolyteBlessing()], band(5)),
   "sunbound-archers": looks([sunboundLoosing(), sunboundWaiting()], band(5)),
-};
+});
 
 /** The classic models. */
-export const DAWNHOLD: Record<string, UnitModel> = Object.fromEntries(Object.entries(UNITS).map(([id, u]) => [id, u.classic]));
+export const DAWNHOLD: Record<string, UnitModel> = UNITS.classic;
 
 /** The detailed, painted models. */
-export const DAWNHOLD_DETAILED: Record<string, UnitModel> = Object.fromEntries(Object.entries(UNITS).map(([id, u]) => [id, u.detailed]));
+export const DAWNHOLD_DETAILED: Record<string, UnitModel> = UNITS.detailed;

@@ -169,6 +169,16 @@ export function skirt(levels: readonly Level[], sides = 12, folds = 0, role: Rol
   return stacked(rings, role);
 }
 
+/** Like a `skirt`, but with flat sides and cut corners: machines, crates, boxy armour. `corner` is how much of each side its corners take. */
+export function block(levels: readonly Level[], corner = 0.25, role: Role = "body"): Part {
+  const rings = levels.map(([y, w, d, z = 0]) => {
+    const c = Math.min(w, d) * corner;
+    const quarter: [number, number][] = [[w - c, d], [w, d - c], [w, c - d], [w - c, -d], [c - w, -d], [-w, c - d], [-w, d - c], [c - w, d]];
+    return quarter.map(([x, deep]): V3 => [x, y, z + deep]);
+  });
+  return stacked(rings, role);
+}
+
 /** A sheet between two grids of points with the same rows and columns: `front` its outer face and `back` its inner one. */
 export function shell(front: readonly (readonly V3[])[], back: readonly (readonly V3[])[], role: Role = "body"): Part {
   const out: Tri[] = [];
