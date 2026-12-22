@@ -4,14 +4,11 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 996 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #138 (Dawnhold's figure models redone to match its card art).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,055 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #138 (Dawnhold's figure models redone to match its card art).
 
 ## Next
 
 Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is loading, touch, and the two pieces on hold. The owner picks what comes next.
-
-**Figure models to match the card art**
-- Dawnhold's are done (#138). The owner judges the look on them first; the other seven factions follow if they like it.
 
 **Loading**
 - **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
@@ -46,6 +43,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- The other seven factions' figure models (#139): the remaining 56 units' 3D models redone to match their redrawn cards, as Dawnhold's were, so the classic and the detailed look of every unit now come from one set of poses. The pieces whose flat faces were inside out (17 units, such as Cinderjaw's wings) are fixed. Their line of sight shapes changed with them.
 - Dawnhold's figure models (#138): the eight units' 3D models redone to match their redrawn cards, with shaped bodies and faces, plate, capes, tabards, robes and feathered wings (new helpers in `models/build.ts` and `models/dress.ts`). Their line of sight shapes changed with them.
 - Card art redrawn, the other seven factions (#137): the drawing helpers themselves are now curved (limbs that swell and round off, hands, shaped boots, a waist, a face on a neck, rounded corners), so every figure gains them, each neck drawn with the body and behind what is held; the blockiest figures (Lady Asagiri, the Ashfang Oni, the Duskfang Prowlers) are redrawn by hand, and every head has a neck.
 - Card art redrawn, Dawnhold (#136): the hatched shadow is off every card, and the Dawnhold figures are redrawn with curved shapes, faces and detail (new helpers in `ui/art/build.ts`).

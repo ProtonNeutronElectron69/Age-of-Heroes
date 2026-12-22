@@ -659,7 +659,7 @@ After the Dawnhold redraw (#136), the owner asked for the remaining seven factio
 - [x] Necks only on humanoid figures: the lava and ice golems, the Marsh Glimmers and the Rot Mother have none
 - [x] Only the drawings changed: the models, hit shapes and rules did not, so every save replays as before
 
-### Figure models to match the cards: Dawnhold Covenant (#138)
+### Figure models to match the cards: Dawnhold Covenant (done, #138)
 The card redraw (#136, #137) changed only the flat drawings, so the 3D models no longer matched them. The owner asked for the models to follow, Dawnhold first, to judge the look before the other seven factions.
 - [x] All eight Dawnhold units rebuilt (`models/units/dawnhold.ts`) in their old poses, to look like their cards: ivory plate, red capes and tabards, amber trim and the rayed sun; great helms with gold feather crests, gauntlets and stepped plates on the Knights and Dame Rowena (now with an open helm, brown hair and a red cape); full beards, ragged fur collars, mail and quartered plank shields on the Huscarls; red tabards over mail on the Crossbowmen; red capes and strung bows on the Archers; folded robes, mantles and bell sleeves on the Acolytes and Orrin Vael (blue mantle and cap, gold lightning); layered feathers, long hair, a ring for a halo and a small sun in hand for Solenne
 - [x] A `shaped` build for `human()`: limbs that swell, a waist, a face with a jaw, a neck that shows, and shaped hands and boots. Other factions keep the plain build. New shapes in `build.ts` (`lathe`, `tube`, `skirt`, `wrap`, `shell`), and the clothes, armour and gear in `dress.ts`, ready for the other factions
@@ -668,3 +668,21 @@ The card redraw (#136, #137) changed only the flat drawings, so the 3D models no
 - [x] Every figure keeps its Height, base and fit, and the budget of 3,000 triangles with its ground. At Low a figure is about 1,300 to 2,200 triangles, up from about 1,000 to 1,200, in the same number of draw calls
 - [x] Dame Rowena's crest is now gear, as the Knights' plumes are, on the model and on her card's hit zone picture
 - [x] The hit shapes of the eight Dawnhold units changed (`hitShapes.json`), so line of sight to and past them changes a little in games with hit zones, and a save with them may not replay exactly. No other unit's did
+
+### Figure models to match the cards: the other seven factions (#139)
+The owner liked Dawnhold's models (#138) and asked for the other seven factions the same way, and for the smaller faults found on the way to be fixed.
+- [x] All 56 units rebuilt in much the same poses (Nerith now holds the ring overhead, as on the card), to look like their cards:
+  - **Iron Concord:** cocked hats, shakos and mitre caps, coats with turned-back tails, crossbelts, braid and epaulettes, and a rounder horse
+  - **House Kagero:** laced plates in rows, flat war hats and straw hats, robes with folds, a tiger pelt and beads on the Ashfang Oni
+  - **Verdant Court:** a green dragon with fingered wings, golden-winged fae in petal gowns, blue-grey wolves with ruffs, a walking tree with a face, and a beast under a round mossy shell
+  - **Nexus Collective:** round helmets with one lit slot, blocky pale shoulder plates, metal limbs, a boxy Sentinel with a hexagon of light, and a walker with a window, a badge and triple guns
+  - **Ashen Host:** skulls with sockets and teeth, ribs showing through torn tunics, tusked orcs with mohawks and hide kilts, a crowned Vorhal, and a wyrm of ringed vertebrae
+  - **Sunken Hive:** tall skulls that sweep back, feelers and slit eyes, plated jerkins with lime spines, an egg-shaped brain for Vothrek, and a great toad with teeth
+  - **Elemental Fracture:** folded robes of water with foam hems and wave hair, boulders split by glowing cracks, slabs of ice with spikes, leaf-shaped marsh lights, and a bog hag with bulrushes on her hood
+- [x] Every unit's classic and detailed models now come from one set of poses in its faction's file (`byLook` and `looks` in `dress.ts`); `detailed.ts`, which held about 1,800 lines of second models, only gathers them
+- [x] The shared clothes, armour and gear moved to `dress.ts` (hats, robes, sleeves, hoods, quivers, straps, greaves, ragged cloth, slit eyes); `block` in `build.ts` makes boxy armour. The plain and hollow builds of `human()` and the old spears, bows and shields in `gear.ts` are gone, as nothing uses them
+- [x] Flat pieces that were inside out, and so drawn dark or see-through (17 units, such as Cinderjaw's and Queen Ilyth's wings), are fixed: they are cut with `cut`, which takes an outline either way round
+- [x] Paints for each faction's card colours. Cloth, fur and robes that are not the faction's colour on the card take the player's in player colours, so an army still reads at a glance. The Ruinmaw Raiders', Grubnak's and the Ghoul Pack's kilts do too, which shows more of it than the mohawk, loincloth and hips that did before
+- [x] Every figure keeps its Height, base and fit, and the budget of 3,000 triangles with its ground
+- [x] The Rot Mother's reeds are now gear, on the model and on her card's hit zone picture, as antlers and plumes are; so are the leaves on Sylvanne's crook on her card. Smoke, jet flames and sparks are only drawn at High and never block line of sight
+- [x] The hit shapes of these 56 units changed (`hitShapes.json`), so line of sight to and past them changes in games with hit zones, and a save with them may not replay exactly. Dawnhold's did not change
