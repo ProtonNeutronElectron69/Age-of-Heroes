@@ -5,6 +5,7 @@ import { GALLOP, TROT, horse, type HorseLeg, type HorsePose } from "./horse";
 import type { Paint } from "./paint";
 import { AIM_TURN, DRAWN, aiming, loosing } from "./poses";
 import type { FigureModel, Part, UnitModel, V3 } from "./types";
+import { DAWNHOLD_DETAILED } from "./units/dawnhold";
 import { ELEMENTALS_DETAILED } from "./units/elementals";
 import { HIVE_DETAILED } from "./units/hive";
 
@@ -82,17 +83,6 @@ function rivets(points: readonly V3[], paintAs: Paint = "gold", r = 0.012): Part
 function hoopRing(radius: number, y: number, paintAs: Paint, r = 0.008, n = 10): Part[] {
   const pts: V3[] = Array.from({ length: n }, (_, i) => [Math.cos((i / n) * Math.PI * 2) * radius, y, Math.sin((i / n) * Math.PI * 2) * radius]);
   return paint(pts.map((p, i) => limb(p, pts[(i + 1) % n]!, r, r, 3)), paintAs);
-}
-/** A plume of feathers sweeping back and up from `at`, the outer ones a second colour. */
-function plume(at: V3, paintAs: Paint, tips: Paint = paintAs, length = 0.24): Part[] {
-  const out: Part[] = [];
-  for (let i = 0; i < 5; i++) {
-    const side = (i - 2) * 0.022;
-    const end: V3 = [at[0] + side, at[1] + length * (0.45 + 0.08 * (2 - Math.abs(i - 2))), at[2] - length];
-    const mid: V3 = [at[0] + side * 0.6, at[1] + length * 0.5, at[2] - length * 0.35];
-    out.push(...paint([limb(at, mid, 0.03, 0.026, 5)], paintAs), ...paint([limb(mid, end, 0.026, 0, 5)], Math.abs(i - 2) === 2 ? tips : paintAs));
-  }
-  return out;
 }
 /** Plate guards over the knees and elbows of a `human()`. */
 function jointGuards(b: Human, paintAs: Paint, r = 0.06): Part[] {
@@ -649,107 +639,6 @@ const vorhalDetailed = (() => {
   return figure([...parts, ...ghostEyes(body), ...crown, ...armour, ...greatsword, ...finery], 6);
 })();
 
-// ---------- Dame Rowena Ashgrove, stage 2 ----------
-const SUN_SHIELD: [number, number][] = [[-0.17, 0.2], [0.17, 0.2], [0.17, -0.02], [0, -0.28], [-0.17, -0.02]];
-function sunShieldP(at: V3, turn: V3, size = 1): Part[] {
-  return gear(place([
-    ...paint([plate(SUN_SHIELD, 0.036, "front")], "coat"),
-    // At high quality: a gold rim round its edge, and studs at its corners.
-    ...fine(paint(SUN_SHIELD.map(([x, y], i) => { const [nx, ny] = SUN_SHIELD[(i + 1) % SUN_SHIELD.length]!; return limb([x, y, 0.02], [nx, ny, 0.02], 0.011, 0.011, 3); }), "gold")),
-    ...fine(rivets(SUN_SHIELD.map(([x, y]): V3 => [x * 0.85, y * 0.88 + 0.01, 0.024]), "gold", 0.014)),
-    ...paint([ball([0, 0.03, 0.03], [0.075, 0.075, 0.035], 0)], "gold"),
-    // Rays of the sun round the boss.
-    ...paint([0, 60, 120, 180, 240, 300].flatMap((a) => place([box([0.016, 0.06, 0.012], [0, 0.11, 0.022])], { at: [0, 0.03, 0], turn: [0, 0, a] })), "gold"),
-  ], { at, turn, scale: size }));
-}
-const rowenaDetailed = (() => {
-  const pelvis: V3 = [0, 0.49, 0];
-  const body = human({ pelvis, lean: 4, twist: -16, look: 12, handR: [-0.34, 1.0, 0], elbowR: [-1, -0.3, -0.5], handL: [0.15, 0.64, 0.26], footL: [0.1, 0, 0.17], footR: [-0.11, 0, -0.13] }, { shoulders: 0.185, bulk: 1.1 });
-  const parts = paintBody(body, { hips: "steel", chest: "steel", sleeve: "steel", hand: "steel", thigh: "steel", shin: "steel", foot: "steel" });
-  const armour = [
-    ...body.onHead([
-      ...paint([ball([0, 0.02, -0.01], [0.102, 0.1, 0.106])], "steel"),
-      ...paint([plate([[-0.13, 0.03], [-0.1, 0.17], [0.02, 0.2], [0.1, 0.12], [0.05, 0.1]], 0.026)], "coat"),
-    ]),
-    ...body.onChest([
-      ...paint([ball([0.205, 0.335, 0], [0.105, 0.08, 0.11], 0), ball([-0.205, 0.335, 0], [0.105, 0.08, 0.11], 0)], "steel"),
-      ...paint([spine([[-0.08, 0.35, 0.13, 0.034], [-0.12, 0.12, 0.18, 0.04], [-0.18, -0.2, 0.21, 0.03]], { sides: 6 })], "coatDark"),
-      // A surcoat over the breastplate, with a gold sun.
-      ...paint([box([0.17, 0.26, 0.02], [0, 0.2, 0.108])], "coat"),
-      ...paint([ball([0, 0.22, 0.12], [0.03, 0.03, 0.01], 0)], "gold"),
-    ]),
-    ...place(paint([spine([[0, 0.12, 0.14, 0.1], [0, -0.17, 0.2, 0.155]], { sides: 6 })], "coat"), { at: pelvis }),
-    ...belt(pelvis, "leather", 0.1, [0.146, 0.106]),
-  ];
-  const sword = gear(place([
-    ...paint([plate([[0.024, 0.06], [0.024, 0.52], [0, 0.62], [-0.024, 0.52], [-0.024, 0.06]], 0.022)], "steel"),
-    ...paint([box([0.03, 0.028, 0.18], [0, 0.045, 0])], "gold"),
-    ...paint([limb([0, -0.08, 0], [0, 0.04, 0], 0.018, 0.018, 5)], "leather"),
-    // At high quality: a dark fuller down the blade and a gold pommel.
-    ...fine([...paint([box([0.026, 0.36, 0.008], [0, 0.3, 0])], "ironDark"), ...paint([ball([0, -0.095, 0], 0.026, 0)], "gold")]),
-  ], { at: body.handR, turn: [22, 0, 14] }));
-  // At high quality: a plume, gold rivets on the pauldrons, gold trim on the surcoat, and guards over knees and elbows.
-  const finery = fine([
-    ...body.onHead(plume([0, 0.11, -0.04], "white", "coat")),
-    ...body.onChest([
-      ...rivets(([1, -1] as const).flatMap((sx): V3[] => [[sx * 0.205, 0.39, 0.075], [sx * 0.27, 0.37, 0.06], [sx * 0.14, 0.37, 0.07]])),
-      ...trimRect(0.17, 0.26, [0, 0.2, 0.119]),
-    ]),
-    ...jointGuards(body, "steel", 0.055),
-    ...paint([box([0.05, 0.04, 0.02], [pelvis[0], pelvis[1] + 0.1, pelvis[2] + 0.115])], "gold"),
-  ]);
-  return figure([...parts, ...face(body, "hairLight"), ...armour, ...sword, ...sunShieldP([0.17, 0.62, 0.33], [0, 14, 0]), ...finery], 5);
-})();
-
-// ---------- Stormwake Huscarls, stage 2 ----------
-const HUSCARL = { shoulders: 0.19, bulk: 1.15 };
-const huscarlKitP = (body: Human, pelvis: V3): Part[] => [
-  ...body.onHead([
-    ...paint([limb([0, 0.015, 0], [0, 0.18, 0], 0.102, 0.026, 8), box([0.028, 0.1, 0.022], [0, -0.01, 0.094])], "steel"),
-    ...paint([limb([0, -0.05, 0.07], [0, -0.17, 0.09], 0.055, 0.012, 5)], "beard"),
-  ]),
-  ...faceOnly(body),
-  ...body.onChest(paint([spine([[0, 0.375, 0.09, 0.085], [-0.01, 0.31, 0.225, 0.135], [-0.02, 0.235, 0.23, 0.14]], { sides: 8 })], "pelt")),
-  ...place(paint([spine([[0, 0.12, 0.145, 0.105], [0, -0.15, 0.2, 0.155]], { sides: 8 })], "mail"), { at: pelvis }),
-  ...belt(pelvis, "leather", 0.1, [0.15, 0.11]),
-  // At high quality: a gold band round the helm, braids in the beard with gold beads, and a belt buckle.
-  ...fine([
-    ...body.onHead([
-      ...hoopRing(0.1, 0.03, "gold", 0.009, 10),
-      ...paint(([1, -1] as const).map((sx) => limb([sx * 0.03, -0.13, 0.085], [sx * 0.036, -0.22, 0.08], 0.014, 0.01, 4)), "beard"),
-      ...rivets(([1, -1] as const).map((sx): V3 => [sx * 0.036, -0.225, 0.08]), "gold", 0.016),
-    ]),
-    ...paint([box([0.05, 0.045, 0.02], [pelvis[0], pelvis[1] + 0.1, pelvis[2] + 0.118])], "gold"),
-  ]),
-];
-const huscarlBody = (b: Human) => paintBody(b, { hips: "coat", chest: "mail", sleeve: "coat", hand: "skin", thigh: "hakama", shin: "leather", foot: "boot" });
-function axeP(at: V3, turn: V3): Part[] {
-  return gear(place([
-    ...paint([limb([0, -0.12, 0], [0, 0.42, 0], 0.019, 0.019, 5)], "wood"),
-    ...paint([plate([[0.015, 0.41], [0.15, 0.47], [0.175, 0.36], [0.15, 0.25], [0.015, 0.31]], 0.026)], "steel"),
-    // At high quality: leather wraps round the haft.
-    ...fine(paint([limb([0, -0.02, 0], [0, 0.02, 0], 0.025, 0.025, 5), limb([0, 0.16, 0], [0, 0.2, 0], 0.025, 0.025, 5)], "leather")),
-  ], { at, turn }));
-}
-const huscarlShield = (at: V3, turn: V3) => [
-  ...each(roundShield(at, 0.25, turn), ["coat", "steel"]),
-  // At high quality: an iron rim and a ring of studs.
-  ...gear(fine(place([
-    ...place(hoopRing(0.245, 0, "ironDark", 0.014, 14), { turn: [90, 0, 0] }),
-    ...rivets(Array.from({ length: 8 }, (_, i): V3 => [Math.cos((i / 8) * Math.PI * 2) * 0.19, Math.sin((i / 8) * Math.PI * 2) * 0.19, 0.026]), "steel", 0.016),
-  ], { at, turn }))),
-];
-const huscarlStrikingP = (() => {
-  const pelvis: V3 = [0, 0.48, 0];
-  const body = human({ pelvis, lean: 6, twist: -15, look: 12, handL: [0.14, 0.66, 0.3], handR: [-0.33, 0.98, 0.02], elbowR: [-1, -0.3, -0.5], footL: [0.1, 0, 0.16], footR: [-0.11, 0, -0.12] }, HUSCARL);
-  return [...huscarlBody(body), ...huscarlKitP(body, pelvis), ...huscarlShield([0.14, 0.64, 0.37], [0, 10, 0]), ...axeP(body.handR, [20, 0, 15])];
-})();
-const huscarlRestingP = (() => {
-  const pelvis: V3 = [0, 0.5, 0];
-  const body = human({ pelvis, handR: [-0.2, 0.78, 0.12], elbowR: [-0.6, -1, 0.3], handL: [0.27, 0.52, 0.04], footL: [0.1, 0, 0.03], footR: [-0.1, 0, -0.02] }, HUSCARL);
-  return [...huscarlBody(body), ...huscarlKitP(body, pelvis), ...huscarlShield([0.32, 0.5, 0.04], [0, 90, 0]), ...axeP(body.handR, [-62, 0, 0])];
-})();
-
 // ---------- Gatewarden Pikemen, stage 2 ----------
 const pikemanKitP = (body: Human, pelvis: V3): Part[] => [
   ...body.onHead(paint([
@@ -1272,55 +1161,6 @@ const bonebowNockingP = (() => {
   return [...skeletonBody(body), ...bonebowKitP(body), ...paint(bow(body.handL, 0, [0, 0, 35]), "horn"), ...bonebowArrow(body.handR, [body.handL[0] + 0.03, body.handL[1] + 0.02, body.handL[2] + 0.02])];
 })();
 
-// ---------- Covenant Crossbowmen, stage 2 ----------
-const crossbowmanBody = (b: Human) => paintBody(b, { hips: "coatDark", chest: "mail", sleeve: "mail", hand: "leather", thigh: "coatDark", shin: "boot", foot: "boot" });
-const crossbowmanKitP = (body: Human, pelvis: V3): Part[] => [
-  ...body.onHead(paint([ball([0, 0.03, 0], [0.097, 0.081, 0.099], 0), limb([0, 0.02, 0], [0, 0.04, 0], 0.18, 0.165, 10)], "steel")),
-  ...faceOnly(body),
-  ...place(paint([spine([[0, 0.13, 0.125, 0.095], [0, -0.2, 0.175, 0.135]], { sides: 6 })], "coat"), { at: pelvis }),
-  ...belt(pelvis, "leather", 0.1, [0.135, 0.103]),
-  ...body.onChest([
-    // The tabard's front over the mail, with a gold sun on it.
-    ...paint([box([0.17, 0.26, 0.012], [0, 0.2, 0.098]), box([0.17, 0.26, 0.012], [0, 0.2, -0.096])], "coat"),
-    ...paint([ball([0, 0.24, 0.105], [0.035, 0.035, 0.008], 0)], "gold"),
-    ...paint([box([0.07, 0.2, 0.07], [0.15, 0, -0.1])], "leather"),
-    ...gear(paint([-0.015, 0.015].map((dx) => limb([0.15 + dx, 0.1, -0.1], [0.15 + dx, 0.15, -0.1], 0.01, 0.006, 3)), "white")),
-  ]),
-  // At high quality: rivets round the kettle hat's brim, gold trim on the tabard, and a dagger at the belt.
-  ...fine([
-    ...body.onHead(rivets(Array.from({ length: 8 }, (_, i): V3 => [Math.cos((i / 8) * Math.PI * 2) * 0.165, 0.045, Math.sin((i / 8) * Math.PI * 2) * 0.165]), "steel", 0.011)),
-    ...body.onChest([...trimRect(0.17, 0.26, [0, 0.2, 0.105]), ...trimRect(0.17, 0.26, [0, 0.2, -0.103])]),
-    ...place([
-      ...paint([limb([0, 0, 0], [0, -0.15, 0.02], 0.014, 0, 4)], "steel"),
-      ...paint([limb([0, 0, 0], [0, 0.06, 0], 0.012, 0.012, 4)], "leather"),
-      ...paint([box([0.06, 0.012, 0.016], [0, 0, 0])], "gold"),
-    ], { at: [pelvis[0] + 0.145, pelvis[1] + 0.06, pelvis[2] + 0.05] }),
-  ]),
-];
-function crossbowP(at: V3, turn: V3): Part[] {
-  return gear(place([
-    ...paint([box([0.042, 0.05, 0.44], [0, 0.02, 0.09])], "wood"),
-    ...paint([plate([[-0.22, 0.2], [-0.11, 0.275], [0, 0.3], [0.11, 0.275], [0.22, 0.2], [0.11, 0.245], [0, 0.265], [-0.11, 0.245]], 0.026, "top", 0.03)], "steel"),
-    ...paint([limb([-0.215, 0.045, 0.205], [0, 0.05, 0.06], 0.004, 0.004, 3), limb([0.215, 0.045, 0.205], [0, 0.05, 0.06], 0.004, 0.004, 3)], "black"),
-    ...paint([box([0.012, 0.05, 0.05], [0, -0.025, 0.0])], "steel"),
-    // At high quality: a stirrup at the front, and brass rivets down the stock.
-    ...fine([
-      ...paint([limb([-0.03, 0.02, 0.31], [-0.035, 0.02, 0.37], 0.007, 0.007, 3), limb([0.03, 0.02, 0.31], [0.035, 0.02, 0.37], 0.007, 0.007, 3), limb([-0.035, 0.02, 0.37], [0.035, 0.02, 0.37], 0.007, 0.007, 3)], "steel"),
-      ...rivets([0, 0.1, 0.2].flatMap((z): V3[] => [[0.022, 0.03, z], [-0.022, 0.03, z]]), "brass", 0.008),
-    ]),
-  ], { at, turn }));
-}
-const crossbowmanAimingP = (() => {
-  const pose = aiming(false);
-  const body = human(pose);
-  return [...crossbowmanBody(body), ...crossbowmanKitP(body, pose.pelvis), ...crossbowP(body.handR, AIM_TURN)];
-})();
-const crossbowmanMarchingP = (() => {
-  const pelvis: V3 = [0, 0.5, 0];
-  const body = human({ pelvis, lean: 3, handR: [-0.2, 0.72, 0.14], elbowR: [-0.6, -1, 0.3], handL: [0.22, 0.5, -0.08], footL: [0.09, 0, 0.18], footR: [-0.09, 0, -0.14] });
-  return [...crossbowmanBody(body), ...crossbowmanKitP(body, pelvis), ...crossbowP(body.handR, [-125, 0, 0])];
-})();
-
 const MOUNT = 0.84;
 // ---------- Brass Hussars, stage 2 ----------
 /**
@@ -1425,215 +1265,6 @@ const grenadierLightingP = (() => {
   const end: V3 = [body.handR[0] + 0.1, body.handR[1] + 0.03, body.handR[2] + 0.06];
   const match = gear([...paint([limb(body.handR, end, 0.012, 0.008, 4)], "blanket"), ...paint([ball(end, 0.016, 0)], "glow")]);
   return [...grenadierBody(body), ...faceOnly(body), ...grenadierKitP(body, pelvis), ...cuffs(body, "facing", 0.05), ...grenadeP([body.handL[0], body.handL[1] + 0.07, body.handL[2]], false), ...match];
-})();
-
-// ---------- Solenne, stage 2 ----------
-const solenneDetailed = (() => {
-  const body = human({ pelvis: [0, 0.62, 0], lean: -4, handR: [-0.3, 0.86, 0.12], handL: [0.3, 1.0, 0.16], elbowL: [1, -0.5, -0.2], footL: [0.05, 0.14, 0.02], footR: [-0.06, 0.2, -0.04] }, { shoulders: 0.16, bulk: 0.9 });
-  const parts = paintBody(body, { hips: "coat", chest: "coat", sleeve: "coat", hand: "skin", thigh: "coat", shin: "coat", foot: "gold" });
-  const gown = place([
-    ...paint([spine([[0, 0.12, 0.11, 0.085], [-0.01, -0.1, 0.16, 0.125], [-0.05, -0.36, 0.18, 0.135], [-0.14, -0.56, 0.1, 0.06], [-0.2, -0.62, 0.03, 0.02]])], "coat"),
-    ...paint([spine([[-0.01, -0.12, 0.163, 0.128], [-0.015, -0.16, 0.168, 0.131]])], "gold"),
-  ], { at: [0, 0.62, 0] });
-  // A gold breastplate and belt, and long fair hair down her back.
-  const armour = [
-    ...body.onChest(paint([ball([0, 0.215, 0.02], [0.15, 0.13, 0.112], 0)], "gold")),
-    ...body.onHead(paint([limb([0, 0.0, -0.07], [0, -0.2, -0.11], 0.06, 0.03, 5)], "hairLight")),
-  ];
-  const outline: [number, number][] = [[0.03, 0.88], [0.26, 1.12], [0.52, 1.23], [0.74, 1.2], [0.7, 1.02], [0.76, 0.88], [0.6, 0.8], [0.62, 0.64], [0.44, 0.62], [0.42, 0.48], [0.24, 0.52], [0.05, 0.68]];
-  // Each wing white, with a gold covert of shorter feathers along its top.
-  const wing = place([
-    ...paint([plate(outline, 0.04, "front")], "white"),
-    ...paint([plate([[0.06, 0.9], [0.26, 1.12], [0.52, 1.22], [0.5, 1.1], [0.3, 1.0], [0.08, 0.82]], 0.05, "front")], "lace"),
-    // At high quality: the shafts of the long flight feathers, on both faces of the wing.
-    ...fine(paint(([[0.74, 1.18], [0.72, 1.0], [0.74, 0.88], [0.6, 0.8], [0.6, 0.66]] as const).flatMap(([x, y]) =>
-      [0.025, -0.025].map((z) => limb([0.22, 0.84, z], [x * 0.96, y, z], 0.006, 0.004, 3))), "lace")),
-  ], { at: [0, 0, -0.1], turn: [0, 14, 0] });
-  const halo = gear(body.onHead(paint([limb([0, 0.07, -0.11], [0, 0.07, -0.09], 0.16, 0.16, 10)], "glow")));
-  const pennon = gear(paint([plate([[0.12, 1.32], [-0.12, 1.29], [-0.03, 1.235], [-0.14, 1.18], [0.12, 1.15]], 0.014, "side", -0.3)], "gold"));
-  const spearP = each(spear([-0.3, 0.16, 0.11], [-0.3, 1.5, 0.14]), ["gold", "steel"]);
-  // At high quality: a sun on the breastplate, and bands round the spear.
-  const finery = fine([
-    ...body.onChest([
-      ...paint([ball([0, 0.23, 0.132], [0.032, 0.032, 0.01], 0)], "white"),
-      ...paint([0, 45, 90, 135, 180, 225, 270, 315].flatMap((a) => place([box([0.012, 0.045, 0.008], [0, 0.065, 0])], { at: [0, 0.23, 0.134], turn: [0, 0, a] })), "gold"),
-    ]),
-    ...paint([0.55, 0.62, 0.75].map((t) => limb([-0.3, 0.16 + 1.34 * t, 0.11 + 0.03 * t], [-0.3, 0.19 + 1.34 * t, 0.11 + 0.03 * t], 0.022, 0.022, 6)), "white"),
-  ]);
-  return figure([...parts, ...face(body, "hairLight"), ...gown, ...armour, ...wing, ...mirror(wing), ...halo, ...spearP, ...pennon, ...finery], 6);
-})();
-
-// ---------- Magister Orrin Vael, stage 2 ----------
-const openBookP = (at: V3): Part[] => gear([
-  ...paint([...place([box([0.13, 0.02, 0.18], [0.065, 0, 0])], { at, turn: [0, 0, 16] }), ...place([box([0.13, 0.02, 0.18], [-0.065, 0, 0])], { at, turn: [0, 0, -16] })], "lace"),
-  ...paint([...place([box([0.14, 0.012, 0.19], [0.068, -0.014, 0])], { at, turn: [0, 0, 16] }), ...place([box([0.14, 0.012, 0.19], [-0.068, -0.014, 0])], { at, turn: [0, 0, -16] })], "sash"),
-]);
-const orrinDetailed = (() => {
-  const pelvis: V3 = [0, 0.5, 0];
-  const body = human({ pelvis, lean: 2, twist: -14, look: 10, handR: [-0.28, 0.94, 0.24], elbowR: [-1, -0.6, -0.2], handL: [0.2, 0.7, 0.24], footL: [0.08, 0, 0.06], footR: [-0.09, 0, -0.03] }, { bulk: 0.95 });
-  const parts = paintBody(body, { hips: "coat", chest: "coat", sleeve: "coat", hand: "skin", thigh: "coat", shin: "boot", foot: "boot" });
-  const scholar = [
-    ...body.onHead([
-      ...paint([limb([0, 0.045, -0.005], [0, 0.115, -0.015], 0.1, 0.08, 8)], "coatDark"),
-      ...paint([limb([0, -0.05, 0.07], [0, -0.26, 0.1], 0.06, 0.016, 5), box([0.08, 0.018, 0.02], [0, -0.032, 0.09])], "white"),
-      ...paint([ball([0, -0.005, -0.03], [HEAD * 0.95, HEAD * 0.85, HEAD * 0.92], 0)], "white"),
-    ]),
-    ...place([
-      ...paint([spine([[0, 0.12, 0.12, 0.09], [0, -0.1, 0.175, 0.135], [-0.01, -0.44, 0.235, 0.19]])], "coat"),
-      ...paint([spine([[-0.01, -0.405, 0.229, 0.185], [-0.01, -0.44, 0.24, 0.195]])], "gold"),
-    ], { at: pelvis }),
-    ...belt(pelvis, "lace", 0.1, [0.125, 0.094]),
-    ...body.onChest(paint([spine([[0.01, 0.37, 0.085, 0.075], [0.02, 0.26, 0.17, 0.12]], { sides: 6 })], "gold")),
-    ...paint([ball([body.handL[0] + 0.02, body.handL[1] - 0.08, body.handL[2] - 0.07], [0.07, 0.1, 0.09], 0), ball([body.handR[0] + 0.02, body.handR[1] - 0.09, body.handR[2] - 0.07], [0.07, 0.1, 0.09], 0)], "coat"),
-  ];
-  const [bx, by, bz] = body.handL;
-  const [x, y, z] = body.handR;
-  const bolt = gear(paint([
-    limb([x, y + 0.02, z + 0.04], [x - 0.04, y + 0.12, z + 0.2], 0.026, 0.02, 4),
-    limb([x - 0.04, y + 0.12, z + 0.2], [x + 0.04, y + 0.04, z + 0.34], 0.02, 0.016, 4),
-    limb([x + 0.04, y + 0.04, z + 0.34], [x - 0.02, y + 0.14, z + 0.54], 0.016, 0, 4),
-    limb([x + 0.04, y + 0.04, z + 0.34], [x + 0.1, y - 0.06, z + 0.46], 0.014, 0, 4),
-  ], "glowCyan"));
-  // At high quality: spectacles, a gold band down the robe's front, and a pouch and scroll at the belt.
-  const lens = (cx: number): Part[] => {
-    const pts: V3[] = Array.from({ length: 8 }, (_, i) => [cx + Math.cos((i / 8) * Math.PI * 2) * 0.024, 0.016 + Math.sin((i / 8) * Math.PI * 2) * 0.024, 0.097]);
-    return pts.map((p, i) => limb(p, pts[(i + 1) % 8]!, 0.004, 0.004, 3));
-  };
-  const finery = fine([
-    ...body.onHead(paint([...lens(0.032), ...lens(-0.032), limb([0.008, 0.02, 0.097], [-0.008, 0.02, 0.097], 0.004, 0.004, 3)], "gold")),
-    ...place([
-      ...paint([limb([0, 0.12, 0.094], [0, -0.44, 0.198], 0.018, 0.018, 4)], "gold"),
-      ...paint([box([0.06, 0.07, 0.04], [0.13, 0.04, 0.08])], "leather"),
-      ...paint([limb([0.09, 0.09, 0.11], [0.18, 0.13, 0.08], 0.02, 0.02, 6)], "lace"),
-    ], { at: pelvis }),
-  ]);
-  return figure([...parts, ...faceOnly(body), ...scholar, ...openBookP([bx, by + 0.05, bz + 0.02]), ...bolt, ...finery], 5);
-})();
-
-// ---------- Silverlance Knights, stage 2 ----------
-const KNIGHT = { shoulders: 0.185, bulk: 1.1 };
-const knightBody = (b: Human) => paintBody(b, { hips: "mail", chest: "steel", sleeve: "steel", hand: "steel", thigh: "steel", shin: "steel", foot: "steel", skin: "mail" });
-const knightKitP = (body: Human, pelvis: V3): Part[] => [
-  ...body.onHead([
-    ...paint([limb([0, -0.095, 0], [0, 0.085, 0], 0.102, 0.104, 8), limb([0, 0.085, 0], [0, 0.115, 0], 0.104, 0.07, 8)], "steel"),
-    // The eye slit, breaths and a gold cross over the face.
-    ...paint([box([0.15, 0.016, 0.012], [0, 0.02, 0.099])], "black"),
-    ...paint([box([0.016, 0.12, 0.012], [0, -0.03, 0.101])], "gold"),
-    ...gear(paint([limb([0, 0.11, -0.02], [0, 0.26, -0.08], 0.034, 0.012, 5)], "sash")),
-  ]),
-  ...body.onChest([
-    ...paint([ball([0.205, 0.335, 0], [0.1, 0.075, 0.105], 0), ball([-0.205, 0.335, 0], [0.1, 0.075, 0.105], 0)], "steel"),
-    // The surcoat's front and back over the plate, with a gold sun.
-    ...paint([box([0.18, 0.28, 0.012], [0, 0.19, 0.104]), box([0.18, 0.28, 0.012], [0, 0.19, -0.1])], "coat"),
-    ...paint([ball([0, 0.22, 0.111], [0.04, 0.04, 0.008], 0)], "gold"),
-  ]),
-  ...place(paint([spine([[0, 0.13, 0.135, 0.1], [0, -0.24, 0.19, 0.15]], { sides: 6 })], "coat"), { at: pelvis }),
-  ...belt(pelvis, "leather", 0.11, [0.14, 0.104]),
-  // At high quality: gold rivets on the pauldrons and down the visor, gold trim on the surcoat, and guards over knees and elbows.
-  ...fine([
-    ...body.onChest([
-      ...rivets(([1, -1] as const).flatMap((sx): V3[] => [[sx * 0.205, 0.39, 0.07], [sx * 0.27, 0.37, 0.056], [sx * 0.14, 0.37, 0.066]])),
-      ...trimRect(0.18, 0.28, [0, 0.19, 0.111]),
-      ...trimRect(0.18, 0.28, [0, 0.19, -0.107]),
-    ]),
-    ...body.onHead(rivets([-0.06, -0.03, 0.03, 0.06].map((x): V3 => [x, -0.06, 0.1]), "gold", 0.009)),
-    ...jointGuards(body, "steel", 0.06),
-  ]),
-];
-function lanceP(butt: V3, tip: V3): Part[] {
-  const [a, b] = [lerp(butt, tip, 0.78), lerp(butt, tip, 0.9)];
-  // At high quality: a vamplate, the cone that guards the hand on the lance.
-  const vamplate = fine(paint([limb(lerp(butt, tip, 0.2), lerp(butt, tip, 0.25), 0.075, 0.02, 8)], "steel"));
-  return [...each(spear(butt, tip, 0.018), ["wood", "steel"]), ...gear(paint([limb(b, [a[0] - 0.16, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], 0.045, 0, 4)], "gold")), ...gear(vamplate)];
-}
-const knightAtAttentionP = (() => {
-  const pelvis: V3 = [0, 0.5, 0];
-  const body = human({ pelvis, handR: [-0.27, 0.72, 0.1], handL: [0.22, 0.6, 0.16], footL: [0.09, 0, 0.04], footR: [-0.09, 0, -0.02] }, KNIGHT);
-  return [...knightBody(body), ...knightKitP(body, pelvis), ...lanceP([-0.27, 0, 0.1], [-0.27, 1.95, 0.1]), ...sunShieldP([0.25, 0.6, 0.24], [0, 30, 0], 0.8)];
-})();
-const knightChargingP = (() => {
-  const pelvis: V3 = [0, 0.46, 0];
-  const body = human({ pelvis, lean: 20, twist: -10, handR: [-0.163, 0.657, 0], elbowR: [-1, -0.2, -0.6], handL: [0.16, 0.62, 0.3], footL: [0.09, 0, 0.26], footR: [-0.1, 0, -0.24] }, KNIGHT);
-  return [...knightBody(body), ...knightKitP(body, pelvis), ...lanceP([-0.2, 0.62, -0.5], [-0.1, 0.72, 0.85]), ...sunShieldP([0.17, 0.6, 0.38], [0, 12, 0], 0.8)];
-})();
-
-// ---------- Dawn Acolytes, stage 2 ----------
-const ACOLYTE = { shoulders: 0.16, bulk: 0.9 };
-const acolyteBody = (b: Human) => paintBody(b, { hips: "coat", chest: "coat", sleeve: "coat", hand: "skin", thigh: "coat", shin: "coat", foot: "boot" });
-const acolyteKitP = (body: Human, pelvis: V3): Part[] => [
-  ...body.onHead(paint([limb([0, 0.045, -0.005], [0, 0.09, -0.01], 0.09, 0.06, 8)], "gold")),
-  ...place([
-    ...paint([spine([[0, 0.12, 0.115, 0.085], [0, -0.1, 0.17, 0.13], [-0.01, -0.44, 0.225, 0.18]])], "coat"),
-    ...paint([spine([[-0.01, -0.405, 0.219, 0.175], [-0.01, -0.44, 0.23, 0.185]])], "gold"),
-  ], { at: pelvis }),
-  ...belt(pelvis, "lace", 0.1, [0.12, 0.09]),
-  ...body.onChest([
-    ...paint([spine([[0, 0.38, 0.08, 0.075], [-0.005, 0.31, 0.18, 0.115], [-0.01, 0.25, 0.19, 0.12]], { sides: 8 }), ball([0, 0.35, -0.11], [0.09, 0.065, 0.07], 0)], "coatDark"),
-    ...paint([0.062, -0.062].map((x) => spine([[0.118, 0.3, 0.03, 0.014], [0.128, 0.02, 0.03, 0.014], [0.168, -0.3, 0.033, 0.014]], { sides: 4, x })), "gold"),
-  ]),
-  ...paint([ball([body.handL[0] + 0.02, body.handL[1] - 0.08, body.handL[2] - 0.07], [0.07, 0.1, 0.09], 0), ball([body.handR[0] - 0.02, body.handR[1] - 0.08, body.handR[2] - 0.07], [0.07, 0.1, 0.09], 0)], "coat"),
-  // At high quality: a sun pendant on a gold chain, and the cord's tassels hanging from the belt.
-  ...fine([
-    ...body.onChest([
-      ...paint([limb([0.07, 0.36, 0.095], [0, 0.26, 0.128], 0.004, 0.004, 3), limb([-0.07, 0.36, 0.095], [0, 0.26, 0.128], 0.004, 0.004, 3)], "gold"),
-      ...paint([ball([0, 0.245, 0.132], [0.03, 0.03, 0.01], 0)], "gold"),
-      ...paint([ball([0, 0.245, 0.139], [0.014, 0.014, 0.006], 0)], "glow"),
-    ]),
-    ...place(paint([0.05, 0.085].flatMap((x) => [limb([x, 0.09, 0.09], [x + 0.01, -0.12, 0.12], 0.008, 0.008, 3), ball([x + 0.01, -0.13, 0.12], 0.016, 0)]), "lace"), { at: pelvis }),
-  ]),
-];
-const acolyteSingingP = (() => {
-  const pelvis: V3 = [0, 0.5, 0];
-  const body = human({ pelvis, lean: -3, handL: [0.1, 0.74, 0.25], handR: [-0.1, 0.74, 0.25], footL: [0.08, 0, 0.04], footR: [-0.08, 0, -0.02] }, ACOLYTE);
-  return [...acolyteBody(body), ...face(body, "hair"), ...acolyteKitP(body, pelvis), ...openBookP([0, 0.79, 0.27])];
-})();
-const acolyteBlessingP = (() => {
-  const pelvis: V3 = [0, 0.5, 0];
-  const body = human({ pelvis, twist: -8, look: 6, handR: [-0.26, 0.98, 0.2], elbowR: [-1, -0.5, -0.2], handL: [0.25, 0.66, 0.22], elbowL: [1, -0.8, -0.2], footL: [0.08, 0, 0.06], footR: [-0.09, 0, -0.03] }, ACOLYTE);
-  const sun: V3 = [-0.236, 1.42, 0.246];
-  const staff = gear([
-    ...paint([limb([-0.29, 0.28, 0.13], [-0.24, 1.33, 0.24], 0.017, 0.015, 5)], "wood"),
-    ...place([
-      ...paint([limb([0, 0, -0.016], [0, 0, 0.016], 0.085, 0.085, 10)], "glow"),
-      ...paint([0, 45, 90, 135, 180, 225, 270, 315].flatMap((turn) => place([limb([0, 0.09, 0], [0, 0.16, 0], 0.022, 0, 4)], { turn: [0, 0, turn] })), "gold"),
-    ], { at: sun }),
-  ]);
-  return [...acolyteBody(body), ...face(body, "hair"), ...acolyteKitP(body, pelvis), ...staff];
-})();
-
-// ---------- Sunbound Archers, stage 2 ----------
-const SUNBOUND = { shoulders: 0.165, bulk: 0.95 };
-const sunboundBody = (b: Human) => paintBody(b, { hips: "leather", chest: "tunic", sleeve: "tunic", hand: "skin", thigh: "leather", shin: "boot", foot: "boot" });
-const sunboundKitP = (body: Human, hips: number): Part[] => [
-  ...body.onHead([
-    ...paint([limb([0, 0.03, 0], [0, 0.062, 0], 0.097, 0.097, 8), ball([0, 0.046, 0.094], [0.034, 0.034, 0.016], 0)], "gold"),
-    ...paint([limb([0, 0.03, -0.07], [0, -0.09, -0.135], 0.042, 0.016, 5)], "hairLight"),
-  ]),
-  ...place([
-    ...paint([spine([[0, 0.13, 0.12, 0.09], [0, -0.2, 0.165, 0.13]], { sides: 6 })], "coat"),
-    ...paint([spine([[0, -0.17, 0.161, 0.127], [0, -0.2, 0.168, 0.133]], { sides: 6 })], "gold"),
-  ], { at: [0, 0.5, 0], turn: [0, hips, 0] }),
-  ...body.onChest([
-    ...paint([ball([0.195, 0.335, 0], [0.09, 0.065, 0.1], 0)], "steel"),
-    ...paint([box([0.15, 0.24, 0.012], [0, 0.2, 0.094])], "coat"),
-    ...paint([ball([0, 0.24, 0.1], [0.032, 0.032, 0.008], 0)], "gold"),
-    ...paint(place([box([0.035, 0.4, 0.014])], { at: [0, 0.2, 0.1], turn: [0, 0, 36] }), "leather"),
-  ]),
-  ...wardenQuiver(body),
-  // At high quality: a bracer on the bow arm, gold trim on the tabard, and a glowing stone in the circlet.
-  ...fine([
-    ...bracer(body, true, "leather", "gold"),
-    ...body.onChest(trimRect(0.15, 0.24, [0, 0.2, 0.101])),
-    ...body.onHead(paint([ball([0, 0.046, 0.106], 0.014, 0)], "glow")),
-  ]),
-];
-const sunboundLoosingP = (() => {
-  const body = human(loosing(), SUNBOUND);
-  return [...sunboundBody(body), ...face(body, "hairLight"), ...sunboundKitP(body, -78), ...paint(bow(body.handL, 0.09, [0, 0, 0], 1.25), "wood"), ...wardenArrow(...DRAWN)];
-})();
-const sunboundWaitingP = (() => {
-  const body = human({ twist: 16, look: -12, handL: [0.21, 0.55, 0.2], handR: [0.03, 0.57, 0.14], footL: [0.09, 0, 0.06], footR: [-0.09, 0, -0.04] }, SUNBOUND);
-  return [...sunboundBody(body), ...face(body, "hairLight"), ...sunboundKitP(body, 0), ...paint(bow(body.handL, 0.03, [0, 48, 50], 1.25), "wood"), ...wardenArrow(body.handR, [body.handL[0] + 0.05, body.handL[1] - 0.01, body.handL[2] + 0.06])];
 })();
 
 // ---------- Hollow Reed Shinobi, stage 2 ----------
@@ -2147,8 +1778,6 @@ export const DETAILED_MODELS: Readonly<Record<string, UnitModel>> = {
   "siege-walker-atlas": { figures: [atlasDetailed] },
   "barrow-legion": { figures: squad([legionGuardingP, legionLungingP], 5) },
   vorhal: { figures: [vorhalDetailed] },
-  "dame-rowena": { figures: [rowenaDetailed] },
-  "stormwake-huscarls": { figures: squad([huscarlStrikingP, huscarlRestingP], 5) },
   "gatewarden-pikemen": { figures: squad([pikemanGuardingP, pikemanBracedP], 5) },
   "sister-maren": { figures: [marenDetailed] },
   "teppo-gunners": { figures: squad([teppoGunnerP(false), teppoGunnerP(true)], 5) },
@@ -2162,14 +1791,8 @@ export const DETAILED_MODELS: Readonly<Record<string, UnitModel>> = {
   "sentinel-k7": { figures: [sentinelDetailed] },
   "nexus-breachers": { figures: squad([breacherClosingP, breacherChargedP], 5) },
   "bonebow-archers": { figures: squad([bonebowLoosingP, bonebowNockingP], 5) },
-  "covenant-crossbowmen": { figures: squad([crossbowmanAimingP, crossbowmanMarchingP], 5) },
   "brass-hussars": { figures: squad([hussarP(GALLOP, [-0.27, 0.89 * MOUNT + 0.64, 0.16], [30, 0, 14]), hussarP(TROT, [-0.28, 0.89 * MOUNT + 0.46, 0.26], [48, 0, 10])], 6) },
   "concord-grenadiers": { figures: squad([grenadierLobbingP, grenadierLightingP], 5) },
-  solenne: { figures: [solenneDetailed] },
-  "orrin-vael": { figures: [orrinDetailed] },
-  "silverlance-knights": { figures: squad([knightAtAttentionP, knightChargingP], 5) },
-  "dawn-acolytes": { figures: squad([acolyteSingingP, acolyteBlessingP], 5) },
-  "sunbound-archers": { figures: squad([sunboundLoosingP, sunboundWaitingP], 5) },
   "hollow-reed-shinobi": { figures: squad([shinobiCrouchedP, shinobiBlowpipeP], 4) },
   "ashfang-oni": { figures: [oniDetailed] },
   "lady-suzume": { figures: [suzumeDetailed] },
@@ -2185,7 +1808,8 @@ export const DETAILED_MODELS: Readonly<Record<string, UnitModel>> = {
   "old-rootback": { figures: [rootbackDetailed] },
   "queen-ilyth": { figures: [ilythDetailed] },
   "briar-sprites": { figures: squad([spriteThrowingP, spriteHoveringP], 3) },
-  // The Sunken Hive and Elemental Fracture build both looks from one set of poses (`units/hive.ts`, `units/elementals.ts`).
+  // The Dawnhold Covenant, the Sunken Hive and Elemental Fracture build both looks from one set of poses (`units/`).
+  ...DAWNHOLD_DETAILED,
   ...HIVE_DETAILED,
   ...ELEMENTALS_DETAILED,
 };

@@ -90,27 +90,124 @@ export function box(size: V3, at: V3 = [0, 0, 0], role: Role = "body"): Part {
   return solid(out, role);
 }
 
-/** A straight, round limb from `a` to `b`, `ra` thick at the start and `rb` at the end. */
-export function limb(a: V3, b: V3, ra: number, rb = ra, sides = 6, role: Role = "body"): Part {
+/** Rings of `sides` corners square to the line from `a` to `b`, one for each stop. */
+function ringsAlong(a: V3, b: V3, stops: readonly Stop[], sides: number): V3[][] {
   const from = new Vector3(...a);
   const axis = new Vector3(...b).sub(from);
   const dir = axis.clone().normalize();
   const side = Math.abs(dir.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0);
   const u = new Vector3().crossVectors(dir, side).normalize();
   const v = new Vector3().crossVectors(dir, u);
-  const ring = (centre: Vector3, r: number): V3[] =>
-    Array.from({ length: sides }, (_, i) => {
+  return stops.map(([along, r]) => {
+    const centre = from.clone().addScaledVector(axis, along);
+    return Array.from({ length: sides }, (_, i): V3 => {
       const t = (i / sides) * Math.PI * 2;
       const p = centre.clone().addScaledVector(u, Math.cos(t) * r).addScaledVector(v, Math.sin(t) * r);
       return [p.x, p.y, p.z];
     });
-  const start = ring(from, ra);
-  const end = ring(from.clone().add(axis), rb);
+  });
+}
+
+/** Close a row of rings into one solid. */
+function stacked(rings: readonly (readonly V3[])[], role: Role): Part {
   const out: Tri[] = [];
-  band(out, start, end);
-  cap(out, start, true);
-  cap(out, end, false);
+  for (let i = 0; i + 1 < rings.length; i++) band(out, rings[i]!, rings[i + 1]!);
+  cap(out, rings[0]!, true);
+  cap(out, rings[rings.length - 1]!, false);
   return solid(out, role);
+}
+
+/** A straight, round limb from `a` to `b`, `ra` thick at the start and `rb` at the end. */
+export function limb(a: V3, b: V3, ra: number, rb = ra, sides = 6, role: Role = "body"): Part {
+  return lathe(a, b, [[0, ra], [1, rb]], sides, role);
+}
+
+/** A ring of a `lathe`: how far along its line (0 at the start, 1 at the end; past either end is allowed) and its radius. */
+export type Stop = readonly [along: number, radius: number];
+
+/** A round shape turned about the line from `a` to `b`: a limb that swells, a helmet, a shoulder plate, a blade when squashed flat. */
+export function lathe(a: V3, b: V3, stops: readonly Stop[], sides = 8, role: Role = "body"): Part {
+  return stacked(ringsAlong(a, b, stops, sides), role);
+}
+
+/** A round tube bent along a row of points, `radii` thick at each: a bow, a horn, a braid. */
+export function tube(points: readonly V3[], radii: readonly number[], sides = 5, role: Role = "body"): Part {
+  const at = points.map((p) => new Vector3(...p));
+  const last = at.length - 1;
+  // Each ring leans on the one before it, so the tube does not twist where it bends.
+  let u = new Vector3();
+  const rings = at.map((p, i) => {
+    const dir = at[Math.min(last, i + 1)]!.clone().sub(at[Math.max(0, i - 1)]!).normalize();
+    if (i === 0) u.crossVectors(dir, Math.abs(dir.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0));
+    u = u.addScaledVector(dir, -u.dot(dir)).normalize();
+    const v = new Vector3().crossVectors(dir, u);
+    return Array.from({ length: sides }, (_, k): V3 => {
+      const t = (k / sides) * Math.PI * 2;
+      const q = p.clone().addScaledVector(u, Math.cos(t) * radii[i]!).addScaledVector(v, Math.sin(t) * radii[i]!);
+      return [q.x, q.y, q.z];
+    });
+  });
+  return stacked(rings, role);
+}
+
+/** One level of a `skirt` or a `wrap`: its height, how far it reaches to the side and to the front, how far its middle is forward, and how deep its folds are. */
+export type Level = readonly [y: number, halfWidth: number, halfDepth: number, z?: number, fold?: number];
+
+const onLevel = ([y, w, d, z = 0, fold = 0]: Level, angle: number, wave: number, inset = 0): V3 => {
+  const out = 1 + (fold * wave - inset) / Math.max(w, d);
+  return [Math.sin(angle) * w * out, y, z + Math.cos(angle) * d * out];
+};
+
+/** A closed shape of level rings round the figure, with folds: a skirt, a robe, a fur collar, a stack of armour plates. */
+export function skirt(levels: readonly Level[], sides = 12, folds = 0, role: Role = "body"): Part {
+  const rings = levels.map((level) =>
+    Array.from({ length: sides }, (_, i) => {
+      const t = i / sides;
+      return onLevel(level, t * Math.PI * 2, Math.cos(t * Math.PI * 2 * folds));
+    }),
+  );
+  return stacked(rings, role);
+}
+
+/** A sheet between two grids of points with the same rows and columns: `front` its outer face and `back` its inner one. */
+export function shell(front: readonly (readonly V3[])[], back: readonly (readonly V3[])[], role: Role = "body"): Part {
+  const out: Tri[] = [];
+  const rows = front.length - 1;
+  const cols = front[0]!.length - 1;
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const face = (g: readonly (readonly V3[])[]) => [g[i]![j]!, g[i + 1]![j]!, g[i + 1]![j + 1]!, g[i]![j + 1]!] as const;
+      const [a, b, c, d] = face(front);
+      const [e, f, g, h] = face(back);
+      out.push([a, b, c], [a, c, d], [e, g, f], [e, h, g]);
+    }
+  }
+  // Its edges, once round.
+  const edge: [number, number][] = [];
+  for (let j = 0; j < cols; j++) edge.push([0, j]);
+  for (let i = 0; i < rows; i++) edge.push([i, cols]);
+  for (let j = cols; j > 0; j--) edge.push([rows, j]);
+  for (let i = rows; i > 0; i--) edge.push([i, 0]);
+  edge.forEach(([i, j], k) => {
+    const [m, n] = edge[(k + 1) % edge.length]!;
+    out.push([front[i]![j]!, front[m]![n]!, back[m]![n]!], [front[i]![j]!, back[m]![n]!, back[i]![j]!]);
+  });
+  return solid(out, role);
+}
+
+/**
+ * Cloth or plate wrapped part of the way round the figure, from one angle to another (0 is the
+ * front, 90 its left and 180 its back): a cape, a tabard, long hair, the open side of a helmet.
+ */
+export function wrap(from: number, to: number, levels: readonly Level[], { cols = 6, thick = 0.014, folds = 0 }: { cols?: number; thick?: number; folds?: number } = {}, role: Role = "body"): Part {
+  const grid = (inset: number) =>
+    levels.map((level) =>
+      Array.from({ length: cols + 1 }, (_, j) => {
+        const t = j / cols;
+        return onLevel(level, ((from + (to - from) * t) * Math.PI) / 180, Math.cos(t * Math.PI * 2 * folds), inset);
+      }),
+    );
+  return shell(grid(0), grid(thick), role);
 }
 
 /** A ball, or an egg when given three radii. `detail` 0 has 20 faces and 1 has 80. */
@@ -164,7 +261,8 @@ export function spine(sections: readonly Section[], options: SpineOptions = {}):
 }
 
 /**
- * A flat plate cut to an outline, `thickness` thick.
+ * A flat plate cut to an outline, `thickness` thick. Give the outline counter-clockwise: the other
+ * way round, its sides face out but its flat faces do not (`cut` in `dress.ts` takes either).
  * - `side`: the outline is drawn in z and y, as seen from the figure's side.
  * - `front`: in x and y, as seen from the front.
  * - `top`: in x and z, as seen from above.
