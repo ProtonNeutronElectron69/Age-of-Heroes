@@ -190,12 +190,27 @@ try {
   const closeDice = page.getByRole("button", { name: "Close dice" });
   if (await closeDice.count()) await closeDice.click({ timeout: 3000 }).catch(() => {});
   // The furthest move to a hex in plain sight on the board, so the figure hops a few times.
-  const at = await page.evaluate(() =>
+  const inSight = await page.evaluate(() =>
     window.__aohUi.moves
-      .map((m) => window.__aoh.project(m.hex.q, m.hex.r, m.elevation))
+      .map((m) => ({ hex: m.hex, ...window.__aoh.project(m.hex.q, m.hex.r, m.elevation) }))
       .filter((p) => document.elementFromPoint(p.x, p.y)?.tagName === "CANVAS")
-      .pop(),
+      .reverse(),
   );
+  // Another figure's model can stand over the hex and take the click: use one whose hover shows the move.
+  let at = null;
+  for (const p of inSight) {
+    await page.mouse.move(p.x, p.y);
+    const shown = await page
+      .waitForFunction(({ q, r }) => {
+        const to = window.__aohUi?.preview?.to.hex;
+        return to?.q === q && to.r === r;
+      }, p.hex, { timeout: 5000 })
+      .then(() => true, () => false);
+    if (shown) {
+      at = p;
+      break;
+    }
+  }
   if (!at) fail("No move to a hex in sight");
   await page.mouse.click(at.x, at.y);
   await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: MOVE_TIMEOUT });

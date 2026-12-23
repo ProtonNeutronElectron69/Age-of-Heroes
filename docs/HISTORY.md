@@ -669,7 +669,7 @@ The card redraw (#136, #137) changed only the flat drawings, so the 3D models no
 - [x] Dame Rowena's crest is now gear, as the Knights' plumes are, on the model and on her card's hit zone picture
 - [x] The hit shapes of the eight Dawnhold units changed (`hitShapes.json`), so line of sight to and past them changes a little in games with hit zones, and a save with them may not replay exactly. No other unit's did
 
-### Figure models to match the cards: the other seven factions (#139)
+### Figure models to match the cards: the other seven factions (done, #139)
 The owner liked Dawnhold's models (#138) and asked for the other seven factions the same way, and for the smaller faults found on the way to be fixed.
 - [x] All 56 units rebuilt in much the same poses (Nerith now holds the ring overhead, as on the card), to look like their cards:
   - **Iron Concord:** cocked hats, shakos and mitre caps, coats with turned-back tails, crossbelts, braid and epaulettes, and a rounder horse
@@ -687,10 +687,25 @@ The owner liked Dawnhold's models (#138) and asked for the other seven factions 
 - [x] The Rot Mother's reeds are now gear, on the model and on her card's hit zone picture, as antlers and plumes are; so are the leaves on Sylvanne's crook on her card. Smoke, jet flames and sparks are only drawn at High and never block line of sight
 - [x] The hit shapes of these 56 units changed (`hitShapes.json`), so line of sight to and past them changes in games with hit zones, and a save with them may not replay exactly. Dawnhold's did not change
 
+### Figure models: the owner's feedback (#140)
+After playing with the new models (#138, #139), the owner sent seven notes. No number divides Large from Huge: it is each card's own category (Large units are 6 to 8 tall, Huge ones 9 or 10, and the long, low Marrowcoil 6).
+- [x] The **Brass Hussars** are Large 7 on 2 hexes (they were Large 6 on 1), so their horses are full size under their riders
+- [x] The **Cinderhurlers** are Medium 5 (they were Medium 4)
+- [x] **Cinderjaw** is Huge 9 on 2 hexes (it was Large 7 on 1), with a new model: a dragon on all fours, wings up, its tail trailing behind. Huge 9 is the middle of the Huge sizes
+- [x] **Old Rootback** stands on 4 hexes (it had 2), broader and a third bigger: its shell now reaches Height 9 by itself. The saplings on its back stand above that and are gear, on the model and on the card's hit zone picture
+- [x] Figures of any footprint can now fly and breathe fire; the engine allowed only one-hex figures to. A flight is counted from the front hex and may land facing any way; Fire Breath starts from the front hex and never goes through the figure itself. Pyroth and the other units play as before
+- [x] Sentinel K-7's shield is fixed to its left fist; it floated in front of it
+- [x] Archers of every faction (Sunbound Archers, Glade Wardens, Bonebow Archers, Lady Suzume, Ixaru) draw the string beside the face with the elbow out to the side; the hand went into the head
+- [x] The spikes in the Briar Sprites' and the Rot Mother's hands are gone; so are the thorns in the Sprites' hands on their card, so that its hit zone picture matches
+- [x] Points stay as they were: the balance model puts all four resized units within 7% of their cost
+- [x] Tests: flying and breathing on several hexes (`multihex.test.ts`); the roster's footprints; the big units deployed in every start zone of every premade map
+- [x] The hit shapes of the 12 units changed (`hitShapes.json`), and four of them their size or base, so a save with any of them may not replay exactly
+- [x] Two browser tests fixed: `full-game` drafts a mix of units (it had drafted only Brass Hussars), and `graphics` checks that a hex shows its move before clicking it, as a big figure can stand over the hex on screen
+
 ### Lower walls (#141)
 The owner asked how much of the roster each piece of scenery hides, and set a goal: against a Height 5 shooter, the most common Height, the large wall should protect most units but not all, and the small ruined wall only some. The shares below count a unit right behind the wall, in its best position, that a Height 5 shooter straight across cannot target.
-- [x] The **small ruined wall** is 4 levels tall, down from 5: it protects 42% of the roster (27 of 64 units), down from 92%: every unit of Height 3 or 4, 15 of the 35 of Height 5, and 2 taller ones
-- [x] The **large wall** is 6 levels tall, down from 7: it protects 94% (60 of 64), down from 100%. The Siege Walker Atlas, Old Rootback, Pyroth and the Mossback Treefolk show over it; Cinderjaw will too if it grows to Height 9 (92%)
+- [x] The **small ruined wall** is 4 levels tall, down from 5: it protects 42% of the roster (27 of 64 units), down from 91%: every unit of Height 3 or 4, 16 of the 36 of Height 5, and 2 of Height 6
+- [x] The **large wall** is 6 levels tall, down from 7: it protects 92% (59 of 64), down from 100%. Only the units of Height 8 or more show over it: the Siege Walker Atlas, Cinderjaw, Old Rootback, Pyroth and the Mossback Treefolk
 - [x] A new rule option, `wallHeights: "low"`. Games saved before it keep the walls at 5 and 7 levels (their `oldHeight`) for line of sight and Fire Breath, so they replay as before, though the board draws the new heights
 - [x] A test holds both walls to the goal (`packages/content/test/walls.test.ts`)
 - Found on the way, and not changed: a shot exactly along the join between two wall hexes slips through the wall, as each hex is checked a hair narrower than it is. The shares above leave those lines out
