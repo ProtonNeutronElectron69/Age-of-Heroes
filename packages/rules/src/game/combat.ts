@@ -980,8 +980,8 @@ export function breathLine(state: GameState, figureId: string, first: Hex, ctx: 
   const facing = facingOf(state, a.figure);
   if (facing !== null && !seesAny(facing, [{ hex: from.hex, elevation: from.elevation }], [{ hex: first, elevation: from.elevation }])) return null;
   const top = from.elevation + card.height;
-  // Games without `ruinHeight` keep the small ruined wall's old height; trees always stop flames at their full one.
-  const tall = (r: SceneryRules) => (state.config.ruinHeight !== "low" && !r.canopy ? (r.oldHeight ?? r.height) : r.height);
+  // Games without `wallHeights` keep the walls' old heights; trees always stop flames at their full one.
+  const tall = (r: SceneryRules) => (state.config.wallHeights !== "low" && !r.canopy ? (r.oldHeight ?? r.height) : r.height);
   const line: Hex[] = [];
   for (let k = 1; k <= power.range; k++) {
     const h = { q: from.hex.q + dir.q * k, r: from.hex.r + dir.r * k };

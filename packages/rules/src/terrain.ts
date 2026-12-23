@@ -77,7 +77,7 @@ export interface SceneryRules {
   readonly canopy?: { readonly trunkRadius: number; readonly leavesFrom: number; readonly leavesRadius: number };
   /**
    * The height older games see, where it has changed since: large trees were 12 (games without
-   * `treeShapes`) and small ruined walls 5 (games without `ruinHeight`).
+   * `treeShapes`), small ruined walls 5 and large walls 7 (games without `wallHeights`).
    */
   readonly oldHeight?: number;
   /** Display colour. */

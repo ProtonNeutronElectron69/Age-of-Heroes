@@ -71,12 +71,16 @@ describe("walls as shelter from a Height 5 shooter", () => {
     expect(share(safe)).toBeLessThan(0.6);
   });
 
-  it("the large wall protects nearly all of them", () => {
-    expect(share(safeUnits("large-wall"))).toBeGreaterThan(0.9);
+  it("the large wall protects nearly all of them, but not the biggest", () => {
+    expect(SCENERY_TABLE.get("large-wall")).toMatchObject({ height: 6, oldHeight: 7 });
+    const safe = safeUnits("large-wall");
+    expect(share(safe)).toBeGreaterThan(0.9);
+    expect(safe.has("mossback-treefolk")).toBe(false);
   });
 
-  it("games saved before the small ruined wall was lowered keep it at 5 levels", () => {
-    const { ruinHeight: _, ...older } = NEW_GAME_RULES;
+  it("games saved before the walls were lowered keep them at 5 and 7 levels", () => {
+    const { wallHeights: _, ...older } = NEW_GAME_RULES;
     expect(share(safeUnits("small-ruin", older))).toBeGreaterThan(0.8);
+    expect(safeUnits("large-wall", older).has("mossback-treefolk")).toBe(true);
   });
 });

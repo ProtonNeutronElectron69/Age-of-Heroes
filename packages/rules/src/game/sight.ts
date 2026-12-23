@@ -75,7 +75,7 @@ export function sightBlockers(state: GameState, ctx: RulesContext, except: reado
   const open = brokenGates(state, ctx);
   const gates = open.size > 0 ? { openGates: open } : {};
   const trees = state.config.treeShapes === "canopy" ? { canopies: true } : {};
-  const walls = state.config.ruinHeight === "low" ? {} : { oldWalls: true };
+  const walls = state.config.wallHeights === "low" ? {} : { oldWalls: true };
   return shaped ? { shapes, ...gates, ...trees, ...walls } : { blockers, ...gates, ...trees, ...walls };
 }
 

@@ -33,7 +33,7 @@ export interface SightOptions {
   readonly openGates?: ReadonlySet<string>;
   /** Trees block the view with their trunk and cone of leaves (games with `treeShapes: "canopy"`). */
   readonly canopies?: boolean;
-  /** Walls that were once taller keep their `oldHeight` (games without `ruinHeight`). */
+  /** Walls that were once taller keep their `oldHeight` (games without `wallHeights`). */
   readonly oldWalls?: boolean;
 }
 
