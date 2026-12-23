@@ -54,6 +54,8 @@ declare global {
       /** The hovered move: where the chosen figure would end, its facing then (degrees) and the path. */
       preview: { to: UiStep & { rotation?: number }; facing: number; path: (UiStep & { rotation?: number })[] } | null;
       /** How many attack intros a click has skipped so far. */
+      /** The enemy whose reach is shown, and how many spots are in it. */
+      reach: { id: string; moves: number; strikes: number } | null;
       introsSkipped: () => number;
       /** Which way a figure faces now, in degrees (null in games without facing). */
       facingOf: (id: string) => number | null;

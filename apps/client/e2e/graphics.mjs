@@ -90,6 +90,26 @@ async function boardRests() {
   );
 }
 
+/** Two 500-point armies, drafted at random and placed on Twin Fords (it has water), up to the pass screen of the tokens. */
+async function startOnTwinFords() {
+  await page.getByRole("radio", { name: "500", exact: true }).click();
+  await page.getByRole("combobox", { name: "Map", exact: true }).click();
+  await page.getByRole("option", { name: /Twin Fords/ }).click();
+  await page.getByRole("button", { name: "Start draft" }).click();
+  await page.getByRole("button", { name: "Go to the draft" }).click();
+  const finish = page.getByRole("button", { name: "Finish the draft" });
+  while (await page.getByRole("heading", { name: "Draft", exact: true }).count()) {
+    if (await finish.count()) await finish.click();
+    else await page.getByRole("button", { name: "Random pick" }).click();
+  }
+  await page.getByRole("region", { name: "Deployment" }).waitFor();
+  while (!(await page.locator(".pass-card").count())) {
+    const rest = page.getByRole("button", { name: "Place the rest of my army" });
+    if ((await rest.count()) && (await rest.isEnabled().catch(() => false))) await rest.click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(100);
+  }
+}
+
 /** Place each player's tokens behind the pass screen, one on each unit, until a turn begins. */
 async function playToFirstTurn() {
   for (let i = 0; i < 400; i++) {
@@ -121,9 +141,7 @@ async function chooseGraphics(name, shadows) {
 
 try {
   await page.goto(url);
-  // The test game: two armies already on Twin Fords, tokens to place behind the pass screen.
-  await page.getByRole("button", { name: "Test game" }).click();
-  await page.locator(".pass-card").waitFor();
+  await startOnTwinFords();
   await page.locator(".pass-card button").click();
   await page.waitForFunction(() => window.__aoh?.canvas.isConnected, null, { timeout: 60000 });
   await steadyCamera();
@@ -181,7 +199,7 @@ try {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
   await page.goto(url);
-  await page.getByRole("button", { name: "Test game" }).click();
+  await startOnTwinFords();
   await page.waitForFunction(() => window.__aoh?.canvas.isConnected, null, { timeout: 60000 });
   await playToFirstTurn();
   await steadyCamera();

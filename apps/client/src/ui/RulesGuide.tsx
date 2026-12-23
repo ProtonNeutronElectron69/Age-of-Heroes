@@ -185,7 +185,7 @@ function QuickStart() {
         </li>
       </Steps>
       <Tip>
-        <b>Test game</b> on the main menu starts a small game with both armies already placed, the quickest way to try the controls.
+        <b>Quick battle</b> on the main menu drafts random armies on a random map and starts at deployment, the quickest way into a game.
       </Tip>
     </>
   );
@@ -254,13 +254,16 @@ function Setup() {
         <li>
           Press <b>Done drafting</b> to stop early. The draft ends when nobody can or will pick.
         </li>
+        <li>
+          <b>Undo pick</b> takes back the latest pick (online, your own), until the draft ends.
+        </li>
       </ul>
       <h3>Deployment</h3>
       <ul>
         <li>Units are placed one at a time, in the order they were drafted (online, one unit each in turn, roll-off winner first).</li>
         <li>Your start zone is drawn in your colour. On the premade maps it grows to fit your army.</li>
         <li>
-          Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. R turns a big figure.
+          Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. R turns a big figure. <b>Place the rest of my army</b> does it all for you.
         </li>
         <li>Figures start facing the middle of the battlefield. Then the glyphs are scattered.</li>
       </ul>
@@ -322,9 +325,12 @@ function Turn() {
         <li>
           A <b>red ring</b> marks an enemy it can attack: click it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet.
         </li>
+        <li>
+          Click any <b>other enemy</b> to see its reach: a thick red outline round where it could move next turn, and a thin one round what it could then attack. For an enemy with a red ring, click its card on the table.
+        </li>
         <li>R turns the figure to face another way; turning is free until it attacks.</li>
         <li>
-          Press <b>End turn</b> (Space) when you are done, or <b>Undo</b> (U) to take back a move.
+          Press <b>End turn</b> (Space) when you are done, or <b>Undo</b> (U) to take back a move. If some figures have not acted, it asks for a second press.
         </li>
       </Steps>
       <Tip>The help line on the turn sheet always says what you can do next. Click a line of the log to see where it happened.</Tip>

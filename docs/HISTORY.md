@@ -701,3 +701,16 @@ After playing with the new models (#138, #139), the owner sent seven notes. No n
 - [x] Tests: flying and breathing on several hexes (`multihex.test.ts`); the roster's footprints; the big units deployed in every start zone of every premade map
 - [x] The hit shapes of the 12 units changed (`hitShapes.json`), and four of them their size or base, so a save with any of them may not replay exactly
 - [x] Two browser tests fixed: `full-game` drafts a mix of units (it had drafted only Brass Hussars), and `graphics` checks that a hex shows its move before clicking it, as a big figure can stand over the hex on screen
+
+### Game flow: enemy reach, quick battle and more (#142)
+The owner asked for ideas to polish the game's flow, menus and screens. A play-through found two bugs and ten ideas; the owner approved the fixes and six ideas, and declined four (under "Considered and closed" in PLAN).
+- [x] Fixed: while the initiative dice were up, Space ended the first player's turn unseen. No key reaches the board until they are gone, and holding Space down counts once
+- [x] Fixed: **Start draft** and the Test game replaced the unfinished game kept under **Continue** without a word. They ask first, as loading a save did; a game with nothing played, or already over, is replaced without asking
+- [x] **Enemy reach**: a left click on an enemy (not hover, at the owner's request) outlines in red where it could move on its next turn, with a thinner line round what it could then attack (`figureReach` in the rules, which counts special actions and line of sight). A click on a target still attacks, so a target's reach is shown from its card on the table
+- [x] **End turn reminder**: with figures that have not moved or attacked and still could, End turn says how many and asks for a second press
+- [x] The **initiative result** fades by itself after 5 seconds; attack dice still stay until closed
+- [x] **Place the rest of my army** at deployment, hot-seat and online: each unit goes down as its turn comes, and Stop hands the placing back
+- [x] **Undo pick** in the draft (`draftUndo`): in a snake draft the latest pick of all, in an open draft each player's own, "Done drafting" too. The pick that ends the draft asks first, as it cannot be taken back
+- [x] **Quick battle** replaces the Test game: random armies and a random premade map for the players, points and rules chosen on the menu, opening at deployment
+- [x] No older save plays differently: the draft's list of picks is new, and nothing else in the rules changed
+- [x] Tests: `draft-undo`, `reach` and `quickBattle`; the browser tests cover each of the above, and `graphics` now drafts its own game on Twin Fords

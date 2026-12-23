@@ -54,7 +54,7 @@ const COLOURS: Record<MenuCommand["id"], readonly [string, string]> = {
   editor: ["#4a3a5e", "#2c2238"],
   gallery: ["#6b5a3a", "#3a2e18"],
   rules: ["#2f6366", "#1a3a3c"],
-  test: ["#5b6470", "#33393f"],
+  quick: ["#5b6470", "#33393f"],
 };
 
 function useFit(): { compact: boolean; scale: number } {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HEX_SIZE, hexNeighbors, hexToWorld, type Step } from "@aoh/rules";
-import { DANGER_COLOR, PATH_COLOR, REACH_COLOR, REACH_INSET, pathLine, reachOutline } from "../src/scene/moveRange";
+import { HEX_SIZE, hexNeighbors, hexKey, hexToWorld, type Hex, type Step } from "@aoh/rules";
+import { DANGER_COLOR, PATH_COLOR, REACH_COLOR, REACH_INSET, THREAT_MOVE_COLOR, THREAT_MOVE_INSET, areaOutline, gapsWithin, pathLine, reachOutline } from "../src/scene/moveRange";
 
 const at = (q: number, r: number, elevation = 0): Step => ({ hex: { q, r }, elevation });
 /** Segments in a list of positions (two points of three numbers each). */
@@ -70,5 +70,25 @@ describe("the path line", () => {
 
   it("draws nothing for an empty path", () => {
     expect(pathLine(at(0, 0), []).positions).toEqual([]);
+  });
+});
+
+describe("an enemy's reach", () => {
+  it("is outlined in its own colour, inside the chosen figure's outline", () => {
+    const out = areaOutline([at(0, 0), { hex: hexNeighbors({ q: 0, r: 0 })[0]!, elevation: 0 }], THREAT_MOVE_INSET, THREAT_MOVE_COLOR);
+    expect(count(out.positions)).toBe(10);
+    expect(out.colors.slice(0, 3)).toEqual([...THREAT_MOVE_COLOR]);
+    expect(THREAT_MOVE_INSET).toBeLessThan(REACH_INSET);
+  });
+
+  it("passes over a boulder or figure in its middle, but not one at its edge", () => {
+    const middle = { q: 0, r: 0 };
+    const ring = hexNeighbors(middle);
+    const area = ring.map((hex) => ({ hex, elevation: 0 }));
+    const edge = hexNeighbors(ring[0]!).find((h) => hexKey(h) !== hexKey(middle) && !ring.some((r) => hexKey(r) === hexKey(h)))!;
+    const taken = (h: Hex) => [middle, edge].some((x) => hexKey(x) === hexKey(h));
+    const gaps = gapsWithin(area, taken, () => true);
+    expect([...gaps]).toEqual([hexKey(middle)]);
+    expect(count(areaOutline(area, THREAT_MOVE_INSET, THREAT_MOVE_COLOR, gaps).positions)).toBe(18);
   });
 });

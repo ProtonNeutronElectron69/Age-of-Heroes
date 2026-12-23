@@ -179,6 +179,7 @@ A random battlefield is made from three choices and a map number (the seed), so 
 ### Drafting
 Armies are drafted from a shared pool. Hot-seat games use a **snake draft** (online games use an open draft; see Playing online): the pick order reverses each round of picks (seat 1, 2, 3, 3, 2, 1, 1, 2, 3 and so on). The first picker is decided by a d20 roll.
 - **Points**: each pick must fit within the player's remaining points. A player may press "Done drafting" to stop; a player who cannot afford anything that fits is skipped. The draft ends when nobody can or will pick.
+- **Undo**: until the draft ends, the latest pick (or "Done drafting") can be taken back, then the one before it, and so on. In a snake draft that is the last one anyone made, and that player picks again; in an open draft each player takes back their own latest.
 - **Uniques**: a unique unit can be drafted by only one player. Common units can be drafted any number of times by anyone (online, every unit can be drafted only once; see Playing online). **Assumption.**
 - **Room to deploy**: an army can never need more hexes than its start zone has (a multi-hex figure needs one hex per footprint hex). The draft does not allow a card that would not fit, and a player with no room left skips their remaining picks. On a map whose zones grow (all premade maps), a zone counts as 40 hexes here, since it grows at deployment.
 

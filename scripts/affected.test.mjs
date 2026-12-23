@@ -85,11 +85,11 @@ describe("affected checks", () => {
     }
   });
 
-  it("runs only the gallery test for the map gallery, and only the menu test for the test game", () => {
+  it("runs only the gallery test for the map gallery, and only the menu test for the quick battle", () => {
     for (const f of ["apps/client/src/screens/MapGalleryScreen.tsx", "apps/client/src/screens/map-gallery.css"]) {
       expect(pick([f]).e2e).toEqual(["gallery"]);
     }
-    expect(pick(["apps/client/src/testGame.ts"]).e2e).toEqual(["menu"]);
+    expect(pick(["apps/client/src/quickBattle.ts"]).e2e).toEqual(["menu"]);
   });
 
   it("runs only the client tests for a change to them", () => {

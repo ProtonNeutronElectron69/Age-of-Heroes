@@ -44,7 +44,7 @@ import {
 export const MAX_BUDGET = 9999;
 
 /**
- * The rule options every new game sets, hot-seat, online and the test game alike. A save made
+ * The rule options every new game sets, hot-seat, online and quick battles alike. A save made
  * before an option existed leaves it out and keeps the older rule, so it replays exactly; a new
  * option goes here (and in `GameSetup`, `GameConfig` and the protocol's `setupSchema`).
  * Online games add their own `draft` and `initiative`; `glyphs` is chosen per game.

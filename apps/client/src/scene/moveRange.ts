@@ -54,7 +54,8 @@ export const THREAT_STRIKE_INSET = 0.94;
 type Rgb = readonly [number, number, number];
 export const REACH_COLOR: Rgb = [0.62, 1, 0.38];
 export const DANGER_COLOR: Rgb = [1, 0.55, 0];
-export const THREAT_COLOR: Rgb = [1, 0.36, 0.32];
+export const THREAT_MOVE_COLOR: Rgb = [1, 0.42, 0.34];
+export const THREAT_STRIKE_COLOR: Rgb = [0.8, 0.08, 0.1];
 export const PATH_COLOR: Rgb = [1, 0.92, 0.23];
 
 function push(out: { positions: number[]; colors: number[] }, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, color: Rgb) {
@@ -62,10 +63,39 @@ function push(out: { positions: number[]; colors: number[] }, a: { x: number; y:
   out.colors.push(...color, ...color);
 }
 
-/** The outline of an area: an edge of a hex in it is drawn where the hex across it is not, at its own spot's height. */
-export function areaOutline(area: readonly Step[], inset: number, color: Rgb): Segments {
-  const out = { positions: [] as number[], colors: [] as number[] };
+/**
+ * The hexes in the middle of an area that are only outside it because nobody could be there: `taken`
+ * says a hex is one (a figure stands on it, a boulder fills it). Groups of them that touch anything
+ * else outside the area are not in its middle. With them filled, the outline is the area's true edge.
+ */
+export function gapsWithin(area: readonly Step[], taken: (hex: Hex) => boolean, onBoard: (hex: Hex) => boolean): Set<string> {
   const inside = new Set(area.map((s) => hexKey(s.hex)));
+  const gaps = new Set<string>();
+  const seen = new Set<string>();
+  for (const start of area.flatMap((s) => hexNeighbors(s.hex))) {
+    if (inside.has(hexKey(start)) || seen.has(hexKey(start)) || !taken(start)) continue;
+    const group = [start];
+    let enclosed = true;
+    seen.add(hexKey(start));
+    for (const hex of group) {
+      for (const n of hexNeighbors(hex)) {
+        const key = hexKey(n);
+        if (inside.has(key) || seen.has(key) || !onBoard(n)) continue;
+        if (taken(n)) {
+          seen.add(key);
+          group.push(n);
+        } else enclosed = false;
+      }
+    }
+    if (enclosed) for (const hex of group) gaps.add(hexKey(hex));
+  }
+  return gaps;
+}
+
+/** The outline of an area: an edge of a hex in it is drawn where the hex across it is not (nor in `gaps`), at its own spot's height. */
+export function areaOutline(area: readonly Step[], inset: number, color: Rgb, gaps: ReadonlySet<string> = new Set()): Segments {
+  const out = { positions: [] as number[], colors: [] as number[] };
+  const inside = new Set([...gaps, ...area.map((s) => hexKey(s.hex))]);
   for (const s of area) {
     const c = hexToWorld(s.hex, HEX_SIZE);
     const y = s.elevation * LEVEL_HEIGHT + LIFT;

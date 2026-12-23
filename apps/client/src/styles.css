@@ -1276,7 +1276,7 @@ p.bad {
   }
 }
 
-/* Under the clicked enemy's card: what the two red outlines on the board are (THREAT_COLOR in moveRange.ts). */
+/* Under the clicked enemy's card: what the two red outlines on the board are (the THREAT colours in moveRange.ts). */
 .hud-right .reach-key {
   align-self: flex-end;
   display: grid;
@@ -1294,11 +1294,11 @@ p.bad {
   width: 18px;
   margin-right: 8px;
   vertical-align: middle;
-  border-top: 4px solid #ff5c52;
+  border-top: 4px solid #ff6b57;
 }
 
 .reach-key .reach-strike::before {
-  border-top-width: 2px;
+  border-top: 2px solid #cc1419;
 }
 
 /* ---- The attack intro: the board shows the fight; a click anywhere skips it (PlayScreen.tsx) ---- */
