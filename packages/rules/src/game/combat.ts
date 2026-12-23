@@ -40,6 +40,7 @@ import { checkGameOver, destroyFigure, figureHealed, reviveFigure, woundFigure }
 import { figureInSight, sightBlockers, spotInSight } from "./sight";
 import { canReach, elevationBonus, resolve, tokens } from "./strike";
 import type { ScenerySpot } from "../board";
+import type { SceneryRules } from "../terrain";
 import type { ActiveTurn, GameEvent, GameState, PlayerId, RulesContext, Step, UnitState } from "./types";
 
 
@@ -981,13 +982,15 @@ export function breathLine(state: GameState, figureId: string, first: Hex, ctx: 
   const facing = facingOf(state, a.figure);
   if (facing !== null && !seesAny(facing, [{ hex: from.hex, elevation: from.elevation }], [{ hex: first, elevation: from.elevation }])) return null;
   const top = from.elevation + card.height;
+  // Games without `wallHeights` keep the walls' old heights; trees always stop flames at their full one.
+  const tall = (r: SceneryRules) => (state.config.wallHeights !== "low" && !r.canopy ? (r.oldHeight ?? r.height) : r.height);
   const line: Hex[] = [];
   for (let k = 1; k <= power.range; k++) {
     const h = { q: from.hex.q + dir.q * k, r: from.hex.r + dir.r * k };
     const surfaces = ctx.board.surfaces(h);
     if (surfaces.length === 0) break;
     if (Math.max(...surfaces.map((s) => s.elevation)) > top) break;
-    if (ctx.board.sceneryIn(h).some((s) => s.placement.elevation + s.rules.height > top)) break;
+    if (ctx.board.sceneryIn(h).some((s) => s.placement.elevation + tall(s.rules) > top)) break;
     line.push(h);
   }
   return line.length > 0 ? line : null;
