@@ -707,5 +707,7 @@ The owner asked how much of the roster each piece of scenery hides, and set a go
 - [x] The **small ruined wall** is 4 levels tall, down from 5: it protects 42% of the roster (27 of 64 units), down from 91%: every unit of Height 3 or 4, 16 of the 36 of Height 5, and 2 of Height 6
 - [x] The **large wall** is 6 levels tall, down from 7: it protects 92% (59 of 64), down from 100%. Only the units of Height 8 or more show over it: the Siege Walker Atlas, Cinderjaw, Old Rootback, Pyroth and the Mossback Treefolk
 - [x] A new rule option, `wallHeights: "low"`. Games saved before it keep the walls at 5 and 7 levels (their `oldHeight`) for line of sight and Fire Breath, so they replay as before, though the board draws the new heights
+- [x] The small ruined wall is drawn fuller: shallower gaps (at least three quarters of its height; they were as low as half) and slimmer pillars, as at 4 levels the old drawing looked like a broken fence
 - [x] A test holds both walls to the goal (`packages/content/test/walls.test.ts`)
+- [x] `full-game` no longer counts a click that chooses another figure as a move, which made it fail in CI
 - Found on the way, and not changed: a shot exactly along the join between two wall hexes slips through the wall, as each hex is checked a hair narrower than it is. The shares above leave those lines out
