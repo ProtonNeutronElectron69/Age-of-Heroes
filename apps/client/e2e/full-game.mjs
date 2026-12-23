@@ -919,9 +919,14 @@ try {
           // pointer, so no preview shows: try the next hex. The end of the game fails if none ever did.
           if (!preview) continue;
         }
+        const linesBefore = await page.locator(".log-lines li").count();
         await page.mouse.click(p.x, p.y);
         await page.waitForTimeout(120);
-        const after = await page.evaluate(() => window.__aohUi);
+        const { after, lines } = await page.evaluate(() => ({ after: window.__aohUi, lines: document.querySelectorAll(".log-lines li").length }));
+        // A big figure's model can stand over the hex and take the click, which chooses that figure: its
+        // moves differ, but nothing moved and the log has no new line. Leave that figure to the loop. (A
+        // move that rolled dice holds its line back while its show plays, and the show is on the page.)
+        if (after.selected !== ui.selected && lines === linesBefore && !(await page.locator(".fight-intro, [role=dialog]").count())) break;
         if (after.moves.length === 0 || JSON.stringify(after.moves) !== JSON.stringify(ui.moves)) {
           moves++;
           if (preview) {
