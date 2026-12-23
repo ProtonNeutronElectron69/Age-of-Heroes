@@ -1,5 +1,5 @@
 import { currentDeployment, deploymentPlacements, sameStep, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { canControl, dispatch, type Session } from "../../session";
 import type { Pending } from "./types";
 
@@ -56,14 +56,21 @@ export function useDeployment(session: Session, state: GameState, ctx: RulesCont
 
   // The rest of an army: units go down in turn, so each of the player's is placed as its turn comes.
   const [placingRest, setPlacingRest] = useState<readonly string[]>([]);
-  const placeRest = (player: string, on: boolean) => setPlacingRest((list) => (on ? [...list.filter((p) => p !== player), player] : list.filter((p) => p !== player)));
+  /** The unit sent last: if its turn has not passed, the server refused it, so it is not sent again. */
+  const restSent = useRef<string | null>(null);
+  const placeRest = (player: string, on: boolean) => {
+    if (on) restSent.current = null;
+    setPlacingRest((list) => (on ? [...list.filter((p) => p !== player), player] : list.filter((p) => p !== player)));
+  };
   const restNow = !!deploying && placingRest.includes(deploying.player) && !session.pending;
   useEffect(() => {
     if (!restNow || !deploying || !deployUnit) return;
     const timer = window.setTimeout(() => {
       const items = filled();
+      const again = restSent.current === deployUnit.id;
+      restSent.current = deployUnit.id;
       // No room for it on the first free spots, or refused: the player places it by hand.
-      if (items.length < deployUnit.figures.length || !deploy(items)) placeRest(deploying.player, false);
+      if (again || items.length < deployUnit.figures.length || !deploy(items)) placeRest(deploying.player, false);
     }, PLACE_REST_MS);
     return () => window.clearTimeout(timer);
   }, [restNow, deployUnit?.id]);

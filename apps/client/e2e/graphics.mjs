@@ -92,7 +92,7 @@ async function boardRests() {
 
 /** Two 500-point armies, drafted at random and placed on Twin Fords (it has water), up to the pass screen of the tokens. */
 async function startOnTwinFords() {
-  await page.getByRole("radio", { name: "500", exact: true }).click();
+  await page.getByRole("radio", { name: "500 points", exact: true }).click();
   await page.getByRole("combobox", { name: "Map", exact: true }).click();
   await page.getByRole("option", { name: /Twin Fords/ }).click();
   await page.getByRole("button", { name: "Start draft" }).click();

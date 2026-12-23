@@ -982,26 +982,24 @@ try {
       for (const m of order.slice(0, 8)) {
         const p = await screenPoint(m.hex.q, m.hex.r, m.elevation);
         if (!p) continue;
-        // Once a game: hovering the hex shows where the figure ends and which way it will face, and the move leaves it so.
-        let preview = null;
-        if (!previewChecked) {
-          await page.mouse.move(p.x, p.y);
-          preview = await page
-            .waitForFunction(({ q, r }) => {
-              const v = window.__aohUi?.preview;
-              return v && v.to.hex.q === q && v.to.hex.r === r ? v : null;
-            }, m.hex, { timeout: 5000 })
-            .then((h) => h.jsonValue(), () => null);
-          // Another figure's model can stand over the hex (big cavalry crowded together) and take the
-          // pointer, so no preview shows: try the next hex. The end of the game fails if none ever did.
-          if (!preview) continue;
-        }
+        // Hovering the hex shows where the figure ends and which way it will face, and the move leaves it so (checked once).
+        await page.mouse.move(p.x, p.y);
+        const preview = await page
+          .waitForFunction(({ q, r }) => {
+            const v = window.__aohUi?.preview;
+            return v && v.to.hex.q === q && v.to.hex.r === r ? v : null;
+          }, m.hex, { timeout: previewChecked ? 2000 : 5000 })
+          .then((h) => h.jsonValue(), () => null);
+        // Another figure's model can stand over the hex (big cavalry crowded together) and take the
+        // pointer, so no preview shows: try the next hex, as a click would choose that figure instead.
+        // The end of the game fails if none ever did.
+        if (!preview) continue;
         await page.mouse.click(p.x, p.y);
         await page.waitForTimeout(120);
         const after = await page.evaluate(() => window.__aohUi);
         if (after.moves.length === 0 || JSON.stringify(after.moves) !== JSON.stringify(ui.moves)) {
           moves++;
-          if (preview) {
+          if (!previewChecked) {
             const facing = await page.evaluate((id) => window.__aohUi.facingOf(id), ui.selected);
             if (facing !== preview.facing) fail(`The preview showed ${ui.selected} ending its move facing ${preview.facing} degrees, but it faces ${facing}`);
             previewChecked = true;
@@ -1019,7 +1017,7 @@ try {
             if (await undo.isEnabled()) {
               const label = await undo.innerText();
               await undo.click();
-              await page.locator(".log-lines li", { hasText: "takes back" }).waitFor();
+              await page.locator(".log-lines li", { hasText: "'s move (" }).waitFor();
               const went = await page
                 .waitForFunction(({ id, at }) => window.__aohUi?.selected === id && JSON.stringify(window.__aohUi.selectedAt) === at, { id: ui.selected, at: JSON.stringify(ui.selectedAt) }, { timeout: 5000 })
                 .then(() => true, () => false);
