@@ -43,7 +43,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- The small ruined wall, lowered (#140): 4 levels tall, down from 5, so it protects some units from a Height 5 shooter while the large wall protects most. Older saves keep it at 5 (`ruinHeight`).
+- The small ruined wall, lowered (#141): 4 levels tall, down from 5, so it protects some units from a Height 5 shooter while the large wall protects most. Older saves keep it at 5 (`ruinHeight`).
 - The other seven factions' figure models (#139): the remaining 56 units' 3D models redone to match their redrawn cards, as Dawnhold's were, so the classic and the detailed look of every unit now come from one set of poses. The pieces whose flat faces were inside out (17 units, such as Cinderjaw's wings) are fixed. Their line of sight shapes changed with them.
 - Dawnhold's figure models (#138): the eight units' 3D models redone to match their redrawn cards, with shaped bodies and faces, plate, capes, tabards, robes and feathered wings (new helpers in `models/build.ts` and `models/dress.ts`). Their line of sight shapes changed with them.
 - Card art redrawn, the other seven factions (#137): the drawing helpers themselves are now curved (limbs that swell and round off, hands, shaped boots, a waist, a face on a neck, rounded corners), so every figure gains them, each neck drawn with the body and behind what is held; the blockiest figures (Lady Asagiri, the Ashfang Oni, the Duskfang Prowlers) are redrawn by hand, and every head has a neck.

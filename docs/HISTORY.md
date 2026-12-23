@@ -687,7 +687,7 @@ The owner liked Dawnhold's models (#138) and asked for the other seven factions 
 - [x] The Rot Mother's reeds are now gear, on the model and on her card's hit zone picture, as antlers and plumes are; so are the leaves on Sylvanne's crook on her card. Smoke, jet flames and sparks are only drawn at High and never block line of sight
 - [x] The hit shapes of these 56 units changed (`hitShapes.json`), so line of sight to and past them changes in games with hit zones, and a save with them may not replay exactly. Dawnhold's did not change
 
-### The small ruined wall, lowered (#140)
+### The small ruined wall, lowered (#141)
 The owner asked how much of the roster each piece of scenery hides, and set a goal: against a Height 5 shooter, the most common Height, the large wall should protect most units and the small ruined wall only some.
 - [x] The **small ruined wall** is 4 levels tall, down from 5. A unit right behind it, in its best position, cannot be targeted by a Height 5 shooter straight across for 42% of the roster (27 of 64 units), down from 92%: every unit of Height 3 or 4, 15 of the 35 of Height 5, and 2 taller ones. The large wall stays at 7 levels, where the figure is 100%
 - [x] A new rule option, `ruinHeight: "low"`. Games saved before it keep the wall at 5 levels (its `oldHeight`) for line of sight and Fire Breath, so they replay as before, though the board draws the wall at 4
