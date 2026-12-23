@@ -62,6 +62,8 @@ export const NEW_GAME_RULES = {
   iceSlip: "stop",
   // Trees block sight as they are drawn: a trunk and a cone of leaves.
   treeShapes: "canopy",
+  // The small ruined wall is 4 levels tall, down from 5, and the large wall 6, down from 7.
+  wallHeights: "low",
   // Glyphs are picked up as a turn ends, only melee units strike from behind, and engaged figures may use special actions.
   glyphPickup: "turnEnd",
   strikeFromBehind: "meleeOnly",
@@ -135,6 +137,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.swampRoll ? { swampRoll: setup.swampRoll } : {}),
       ...(setup.iceSlip ? { iceSlip: setup.iceSlip } : {}),
       ...(setup.treeShapes ? { treeShapes: setup.treeShapes } : {}),
+      ...(setup.wallHeights ? { wallHeights: setup.wallHeights } : {}),
       ...(setup.zoneOfControl ? { zoneOfControl: true } : {}),
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),

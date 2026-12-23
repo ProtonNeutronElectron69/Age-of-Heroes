@@ -702,6 +702,16 @@ After playing with the new models (#138, #139), the owner sent seven notes. No n
 - [x] The hit shapes of the 12 units changed (`hitShapes.json`), and four of them their size or base, so a save with any of them may not replay exactly
 - [x] Two browser tests fixed: `full-game` drafts a mix of units (it had drafted only Brass Hussars), and `graphics` checks that a hex shows its move before clicking it, as a big figure can stand over the hex on screen
 
+### Lower walls (#141)
+The owner asked how much of the roster each piece of scenery hides, and set a goal: against a Height 5 shooter, the most common Height, the large wall should protect most units but not all, and the small ruined wall only some. The shares below count a unit right behind the wall, in its best position, that a Height 5 shooter straight across cannot target.
+- [x] The **small ruined wall** is 4 levels tall, down from 5: it protects 42% of the roster (27 of 64 units), down from 91%: every unit of Height 3 or 4, 16 of the 36 of Height 5, and 2 of Height 6
+- [x] The **large wall** is 6 levels tall, down from 7: it protects 92% (59 of 64), down from 100%. Only the units of Height 8 or more show over it: the Siege Walker Atlas, Cinderjaw, Old Rootback, Pyroth and the Mossback Treefolk
+- [x] A new rule option, `wallHeights: "low"`. Games saved before it keep the walls at 5 and 7 levels (their `oldHeight`) for line of sight and Fire Breath, so they replay as before, though the board draws the new heights
+- [x] The small ruined wall is drawn fuller: shallower gaps (at least three quarters of its height; they were as low as half) and slimmer pillars, as at 4 levels the old drawing looked like a broken fence
+- [x] A test holds both walls to the goal (`packages/content/test/walls.test.ts`)
+- [x] `full-game` no longer counts a click that chooses another figure as a move, which made it fail in CI
+- Found on the way, and not changed: a shot exactly along the join between two wall hexes slips through the wall, as each hex is checked a hair narrower than it is. The shares above leave those lines out
+
 ### Game flow: enemy reach, quick battle and more (#142)
 The owner asked for ideas to polish the game's flow, menus and screens. A play-through found two bugs and ten ideas; the owner approved the fixes and six ideas, and declined four (under "Considered and closed" in PLAN).
 - [x] Fixed: while the initiative dice were up, Space ended the first player's turn unseen. No key reaches the board until they are gone, and holding Space down counts once

@@ -75,7 +75,8 @@ export function sightBlockers(state: GameState, ctx: RulesContext, except: reado
   const open = brokenGates(state, ctx);
   const gates = open.size > 0 ? { openGates: open } : {};
   const trees = state.config.treeShapes === "canopy" ? { canopies: true } : {};
-  return shaped ? { shapes, ...gates, ...trees } : { blockers, ...gates, ...trees };
+  const walls = state.config.wallHeights === "low" ? {} : { oldWalls: true };
+  return shaped ? { shapes, ...gates, ...trees, ...walls } : { blockers, ...gates, ...trees, ...walls };
 }
 
 /** A figure as a target for line of sight with hit zones. */

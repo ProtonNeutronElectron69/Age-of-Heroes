@@ -794,7 +794,7 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
   }
 
   if (rules.id === "small-ruin") {
-    // A broken wall: stretches of uneven height between thicker pillars.
+    // A broken wall: stretches of uneven height between thicker pillars, never far below its Height.
     const parts = 5;
     const w = (span * 0.92) / parts;
     return (
@@ -802,7 +802,7 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
         {plates}
         <group rotation={[0, yaw, 0]}>
           {Array.from({ length: parts }, (_, i) => {
-            const tall = h * (0.5 + 0.45 * steady(placement.id, i));
+            const tall = h * (0.74 + 0.2 * steady(placement.id, i));
             return (
               <mesh key={i} position={[-span * 0.46 + w * (i + 0.5), tall / 2, 0]} {...handlers}>
                 <boxGeometry args={[w * 1.01, tall, 0.36 * HEX_SIZE]} {...uv(1.1)} />
@@ -811,10 +811,10 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
             );
           })}
           {[-0.46, 0, 0.46].map((at, i) => {
-            const tall = h * (0.85 + 0.15 * steady(placement.id, 10 + i));
+            const tall = h * (0.94 + 0.06 * steady(placement.id, 10 + i));
             return (
               <mesh key={`p${i}`} position={[at * span, tall / 2, 0]} rotation={[0, 0, (steady(placement.id, 20 + i) - 0.5) * 0.08]} {...handlers}>
-                <boxGeometry args={[0.34 * HEX_SIZE, tall, 0.5 * HEX_SIZE]} {...uv(0.9)} />
+                <boxGeometry args={[0.28 * HEX_SIZE, tall, 0.44 * HEX_SIZE]} {...uv(0.9)} />
                 {m(lighter(rules.color, 0.05), "greystone")}
               </mesh>
             );

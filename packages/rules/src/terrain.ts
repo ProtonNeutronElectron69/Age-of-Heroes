@@ -75,7 +75,10 @@ export interface SceneryRules {
    * over neighbouring hexes, as the drawing does.
    */
   readonly canopy?: { readonly trunkRadius: number; readonly leavesFrom: number; readonly leavesRadius: number };
-  /** The height games without `treeShapes` see, where it has changed since (large trees were 12). */
+  /**
+   * The height older games see, where it has changed since: large trees were 12 (games without
+   * `treeShapes`), small ruined walls 5 and large walls 7 (games without `wallHeights`).
+   */
   readonly oldHeight?: number;
   /** Display colour. */
   readonly color: string;
