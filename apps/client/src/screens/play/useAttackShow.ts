@@ -148,6 +148,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     }
     if (initiativeIn(events)) {
       if (dice !== "none") setShow({ stamp, kind: "initiative", events });
+      else setDoneStamp((d) => Math.max(d, stamp)); // so switching the dice on later does not open it
       return;
     }
     const rolls = attackRollsIn(events);
@@ -196,10 +197,12 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     if (next) dispatch({ type: "rollInitiative", player: next.id });
   }, [state, dice, busy]);
   // The initiative dice: waiting for every roll, then the result. The roll arrives a moment before the show
-  // records it, so read it from the last events meanwhile and keep the same dice on screen throughout.
-  const freshInitiative = together && closedInitiative.current !== session.events.length ? initiativeIn(session.lastEvents) : null;
+  // records it, so read it from the last events meanwhile: the dice cover the board from the first frame, and
+  // the same dice stay on screen throughout.
+  const closed = together ? closedInitiative.current === session.events.length : doneStamp >= session.events.length;
+  const freshInitiative = closed ? null : initiativeIn(session.lastEvents);
   const initiativeEvent = show?.kind === "initiative" ? initiativeIn(show.events) : freshInitiative;
-  const initiativeOpen = dice !== "none" && (together ? state.phase === "initiative" || initiativeEvent !== null : show?.kind === "initiative");
+  const initiativeOpen = dice !== "none" && ((together && state.phase === "initiative") || initiativeEvent !== null);
   /**
    * The last command has a show (an attack, or initiative with Dice rolls on) that has not ended yet.
    * Until it ends the screen keeps back what the command did (its log lines, Life, scores), so

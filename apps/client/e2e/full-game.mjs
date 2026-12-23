@@ -259,6 +259,8 @@ async function handleInitiative() {
     if (buttons > 0) fail(`On one device the initiative dice should throw by themselves, but ${buttons} wait for a click`);
     const logged = () => page.locator(".log-lines li").filter({ hasText: "Initiative:" }).count();
     const before = await logged();
+    const turnsEnded = () => page.evaluate(() => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")).commands.filter((c) => c.type === "endTurn").length);
+    const endedBefore = await turnsEnded();
     // Space behind the dice does nothing: it once ended the first player's turn unseen.
     await page.keyboard.press(" ");
     await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 15000 });
@@ -269,7 +271,7 @@ async function handleInitiative() {
     await dialog.waitFor({ state: "detached", timeout: 15000 });
     const log = (await page.locator(".log-lines li").filter({ hasText: "Initiative:" }).last().innerText()).trim();
     for (const v of values) if (!log.includes(v.trim())) fail(`The d20 showed ${v}, but the log says "${log}"`);
-    if (await page.evaluate(() => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")).commands.some((c) => c.type === "endTurn"))) fail("Space ended a turn behind the initiative dice");
+    if ((await turnsEnded()) !== endedBefore) fail("Space ended a turn behind the initiative dice");
     // The strip with the result goes by itself, with nothing clicked.
     await page.locator(".dice-overlay").waitFor({ state: "detached", timeout: 15000 });
     initiativeChecked = true;
@@ -307,14 +309,20 @@ async function handleAttackIntro() {
     return;
   }
   if (!introChecked) {
+    // Read the intro in one go: it lasts two seconds, and drawn in software it could close between two reads.
+    const read = await page.evaluate(() => {
+      const box = document.querySelector('[role="dialog"][aria-label="Attack begins"]');
+      if (!box) return null;
+      const last = [...document.querySelectorAll(".log-lines li")].at(-1);
+      return { kind: box.getAttribute("data-kind"), title: box.querySelector(".fight-title")?.innerText ?? "", wounds: window.__aoh.woundsShown(), log: (last?.innerText ?? "").trim() };
+    });
+    // Closed already: check the next attack's.
+    if (!read) return;
     introChecked = true;
-    // Read the intro first: it lasts two seconds, and in software rendering waiting on the music
-    // could outlast it.
-    woundsBefore = await page.evaluate(() => window.__aoh.woundsShown());
+    const { kind, title } = read;
+    woundsBefore = read.wounds;
     // Nothing gives the result away while the attack is shown: the log keeps its line back.
-    if (lastLogLineBefore !== null && (await lastLogLine()) !== lastLogLineBefore) fail("The log gave the attack's result away during its intro");
-    const kind = await intro.getAttribute("data-kind");
-    const title = await intro.locator(".fight-title").innerText();
+    if (lastLogLineBefore !== null && read.log !== lastLogLineBefore) fail("The log gave the attack's result away during its intro");
     await shot("6a-attack-intro");
     if (kind !== "melee" && kind !== "ranged") fail(`The intro shows no melee or ranged icon: ${kind}`);
     if (!/attacks|strikes|:/.test(title)) fail("The intro does not say who attacks whom");

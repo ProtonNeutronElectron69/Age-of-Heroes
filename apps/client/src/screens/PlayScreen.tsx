@@ -1188,7 +1188,7 @@ export function PlayScreen({ session }: { session: Session }) {
       )}
       {initiativeOpen && (
         <InitiativeShow
-          key={together ? `round-${state.round}` : show?.stamp}
+          key={together ? `round-${state.round}` : (show?.stamp ?? session.events.length)}
           event={initiativeEvent}
           players={state.players
             .filter((p) => !p.eliminated)

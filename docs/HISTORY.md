@@ -720,7 +720,7 @@ Found while measuring the walls (#141), and fixed at the owner's request: a shot
 
 ### Game flow: enemy reach, quick battle and more (#142)
 The owner asked for ideas to polish the game's flow, menus and screens. A play-through found two bugs and ten ideas; the owner approved the fixes and six ideas, and declined four (under "Considered and closed" in PLAN).
-- [x] Fixed: while the initiative dice were up, Space ended the first player's turn unseen. No key reaches the board until they are gone, and holding Space down counts once
+- [x] Fixed: while the initiative dice were up, Space ended the first player's turn unseen. The dice cover the board from the first frame, no key reaches it until they are gone, and holding Space down counts once
 - [x] Fixed: **Start draft** and the Test game replaced the unfinished game kept under **Continue** without a word. They ask first, as loading a save did; a game with nothing played, or already over, is replaced without asking
 - [x] **Enemy reach**: a left click on an enemy (not hover, at the owner's request) outlines in red where it could move on its next turn, with a thinner line round what it could then attack (`figureReach` in the rules, which counts special actions and line of sight).
 - [x] **Right click attacks**: a left click on a target used to attack it, which hid its reach. The owner chose to move attacking to the right click, with everything aimed in place of an attack (blasts, throws, Fire Breath, swaps, castle gates); a left click only chooses, moves and looks. A right drag still moves the camera
