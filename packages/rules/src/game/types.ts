@@ -308,6 +308,8 @@ export interface GameConfig {
    * a cylinder in each tree hex (large trees 12 levels tall).
    */
   readonly treeShapes?: TreeShapes;
+  /** "low": the small ruined wall is 4 levels tall. Left out by older games, where it keeps its `oldHeight` (5). */
+  readonly ruinHeight?: RuinHeight;
   /**
    * Zone of control: a figure gets one free step a turn that keeps it beside an enemy it was
    * already beside; each later such step draws a passing strike from every enemy it stays beside.
@@ -349,6 +351,7 @@ export type HitZones = "models";
 export type SwampRoll = "d20";
 export type IceSlip = "stop";
 export type TreeShapes = "canopy";
+export type RuinHeight = "low";
 export type GlyphPickup = "turnEnd";
 export type StrikeFromBehind = "meleeOnly";
 
@@ -449,6 +452,8 @@ export interface GameSetup {
   readonly iceSlip?: IceSlip;
   /** New games see trees as a trunk and a cone of leaves; older ones leave it out and see cylinders. */
   readonly treeShapes?: TreeShapes;
+  /** New games have the small ruined wall 4 levels tall; older ones leave it out and see 5. */
+  readonly ruinHeight?: RuinHeight;
   /** New games have zone of control; older ones leave it out. */
   readonly zoneOfControl?: boolean;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */

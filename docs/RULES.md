@@ -86,7 +86,7 @@ Scenery stands on the terrain and fills one hex or more:
 | **Boulder** | 2 levels | 1 hex |
 | **Large tree** | 14 levels (12 in games saved before tree shapes) | 4 hexes (a 2 by 2 block) |
 | **Large wall** | 7 levels | 3 hexes in a line |
-| **Small ruined wall** | 5 levels | 2 hexes in a line |
+| **Small ruined wall** | 4 levels (5 in games saved before it was lowered) | 2 hexes in a line |
 | **Low wall** | 3 levels | 3 hexes in a line; gives cover |
 | **Castle wall** | 10 levels | 1 hex; walkable on top (see Castles) |
 | **Castle gate** | 10 levels | 2 hexes in a line; walkable on top, a door under it (see Castles) |

@@ -167,6 +167,8 @@ const setupSchema = z
     iceSlip: z.enum(["stop"]).optional(),
     /** New games: trees block sight with a trunk and a cone of leaves. Older files leave it out (cylinders). */
     treeShapes: z.enum(["canopy"]).optional(),
+    /** New games: the small ruined wall is 4 levels tall. Older files leave it out (5). */
+    ruinHeight: z.enum(["low"]).optional(),
     /** New games: zone of control. Older files leave it out. */
     zoneOfControl: z.boolean().optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */

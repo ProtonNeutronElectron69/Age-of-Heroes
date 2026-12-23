@@ -21,8 +21,9 @@ export const SCENERY: readonly SceneryRules[] = [
   },
   // A broken castle wall three hexes long.
   { id: "large-wall", name: "Large wall", height: 7, shape: "prism", color: "#b8ad90", footprint: "3x1" },
-  // A broken stretch of wall two hexes long.
-  { id: "small-ruin", name: "Small ruined wall", height: 5, shape: "prism", color: "#b3a98d", footprint: "2x1" },
+  // A broken stretch of wall two hexes long: it hides small figures and about half of the Height 5
+  // ones from a Height 5 shooter. It was 5 levels tall (`oldHeight`, games without `ruinHeight`).
+  { id: "small-ruin", name: "Small ruined wall", height: 4, oldHeight: 5, shape: "prism", color: "#b3a98d", footprint: "2x1" },
   // A low stone wall three hexes long; figures behind it are harder to hit from range.
   { id: "low-wall", name: "Low wall", height: 3, shape: "prism", color: "#8f8b80", footprint: "3x1", cover: 1, climb: 1 },
   // A castle wall, one hex at a time: wall hexes beside each other join into one wall, with a

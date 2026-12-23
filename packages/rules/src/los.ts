@@ -33,6 +33,8 @@ export interface SightOptions {
   readonly openGates?: ReadonlySet<string>;
   /** Trees block the view with their trunk and cone of leaves (games with `treeShapes: "canopy"`). */
   readonly canopies?: boolean;
+  /** Walls that were once taller keep their `oldHeight` (games without `ruinHeight`). */
+  readonly oldWalls?: boolean;
 }
 
 const INRADIUS = (HEX_SIZE * Math.sqrt(3)) / 2;
@@ -241,7 +243,7 @@ function segmentBlocked(
       // Trees with leaves are checked below: their leaves can reach past the hexes near the line.
       if (rules.canopy && opts.canopies) continue;
       const y0 = placement.elevation * LEVEL_HEIGHT;
-      const tall = rules.canopy ? (rules.oldHeight ?? rules.height) : rules.height;
+      const tall = rules.canopy || opts.oldWalls ? (rules.oldHeight ?? rules.height) : rules.height;
       const y1 = y0 + (rules.gate?.passage ?? tall) * LEVEL_HEIGHT;
       const hit =
         rules.shape === "prism"
