@@ -384,11 +384,11 @@ const sentinelK7 = (): Part[] => {
       ],
       { at: body.handR },
     ),
-    // The deflector: a hexagon of light held ahead of the left arm.
+    // The deflector: a hexagon of light in a metal frame, gripped at its middle by the left hand.
     ...gear(
-      place([...hex(0.25, 0.012, "steel"), ...hex(0.215, 0.02, "glowPale"), ...fine(hex(0.14, 0.026, "shard")), ...fine(paint(turns(6).map((a) => stud([Math.sin(a) * 0.232, Math.cos(a) * 0.232, 0.014], 0.022)), "alloy"))], {
-        at: [x + 0.1, y + 0.02, z + 0.08],
-        turn: [0, 24, 0],
+      place([...paint([lathe([0, 0, -0.075], [0, 0, 0], [[0, 0.062], [0.5, 0.07], [1, 0.1]], 8)], "alloy"), ...hex(0.25, 0.012, "steel"), ...hex(0.215, 0.02, "glowPale"), ...fine(hex(0.14, 0.026, "shard")), ...fine(paint(turns(6).map((a) => stud([Math.sin(a) * 0.232, Math.cos(a) * 0.232, 0.014], 0.022)), "alloy"))], {
+        at: [x + 0.03, y, z + 0.075],
+        turn: [0, 20, 0],
       }),
     ),
   ];

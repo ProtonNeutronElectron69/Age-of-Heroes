@@ -453,8 +453,14 @@ try {
   if (cardFit.undrawn.length) fail(`Cards without unit art: ${cardFit.undrawn.join(", ")}`);
   await shot("2-draft");
   let mapReopened = false;
+  // A different unit each pick while there is one, so the armies mix one-hex figures (which R turns) with bigger ones.
+  const drafted = new Set();
   while (await page.getByRole("heading", { name: "Draft" }).count()) {
-    await page.locator(".draft-card button.primary:not([disabled])").first().click();
+    const open = page.locator(".draft-card").filter({ has: page.locator("button.primary:not([disabled])") });
+    const ids = await open.locator(".hex-card").evaluateAll((cards) => cards.map((c) => c.dataset.card));
+    const next = Math.max(0, ids.findIndex((id) => !drafted.has(id)));
+    drafted.add(ids[next]);
+    await open.nth(next).locator("button.primary").click();
     // The battlefield can be looked at again at any time during the draft.
     if (!mapReopened && (await page.getByRole("button", { name: "View map" }).count())) {
       mapReopened = true;

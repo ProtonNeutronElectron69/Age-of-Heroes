@@ -144,9 +144,9 @@
     "species": "Dragon",
     "unitClass": "Beast",
     "personality": "Wild",
-    "size": "large",
-    "height": 7,
-    "footprint": "1",
+    "size": "huge",
+    "height": 9,
+    "footprint": "2x1",
     "life": 5,
     "move": 6,
     "range": 1,
@@ -162,7 +162,7 @@
       {
         "id": "fire-breath",
         "name": "Fire Breath",
-        "text": "Instead of attacking, Cinderjaw breathes fire along a straight row of 4 hexes from its own, in front of it. Roll 3 attack dice against every figure in the row, friend or foe; each defends normally. Terrain or scenery higher than Cinderjaw's head stops the flames.",
+        "text": "Instead of attacking, Cinderjaw breathes fire along a straight row of 4 hexes from its front hex, in front of it. Roll 3 attack dice against every figure in the row, friend or foe; each defends normally. Terrain or scenery higher than Cinderjaw's head stops the flames.",
         "params": {
           "range": 4,
           "dice": 3
@@ -288,7 +288,7 @@
     "personality": "Patient",
     "size": "huge",
     "height": 9,
-    "footprint": "2x1",
+    "footprint": "2x2",
     "life": 7,
     "move": 4,
     "range": 1,

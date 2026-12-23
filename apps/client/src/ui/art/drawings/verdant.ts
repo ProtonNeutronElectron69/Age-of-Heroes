@@ -109,9 +109,9 @@ const spriteBody = (headAt: P): Figure["parts"] => {
   ];
 };
 
-const SPRITE_TINT = { skin: "#d3e4b4", hair: "#3f7d38", cape: "#b53b6e", wood: "#6b4a2e" };
+const SPRITE_TINT = { skin: "#d3e4b4", hair: "#3f7d38", cape: "#b53b6e" };
 
-/** A Briar Sprite winding up to throw a thorn. */
+/** A Briar Sprite winding up to throw. */
 const spriteThrowing: Figure = (() => {
   const h: P = [100, 120];
   return {
@@ -123,7 +123,6 @@ const spriteThrowing: Figure = (() => {
       ...spriteBody(h),
       ...arm([93, 133], [80, 142], [74, 130], "skin", { w: 5.5 }),
       ...arm([107, 133], [122, 126], [128, 110], "skin", { w: 5.5 }),
-      ...held(part("wood", pts([125, 112], [136, 86], [131, 113]))),
       ...head(h, -1, 9.5),
       part("hair", `M${h[0] - 10},${h[1] - 2} Q${h[0] - 12},${h[1] - 16} ${h[0]},${h[1] - 15} Q${h[0] + 14},${h[1] - 15} ${h[0] + 11},${h[1] + 4} Q${h[0] + 6},${h[1] - 7} ${h[0] - 3},${h[1] - 7} Z`),
       part("skin", pts([h[0] + 7, h[1] - 2], [h[0] + 19, h[1] - 10], [h[0] + 9, h[1] + 4])),
@@ -131,7 +130,7 @@ const spriteThrowing: Figure = (() => {
   };
 })();
 
-/** A Briar Sprite hovering, a thorn ready in each hand. */
+/** A Briar Sprite hovering, both hands out. */
 const spriteHovering: Figure = (() => {
   const h: P = [100, 118];
   return {
@@ -142,9 +141,7 @@ const spriteHovering: Figure = (() => {
     parts: [
       ...spriteBody(h),
       ...arm([93, 131], [80, 140], [72, 150], "skin", { w: 5.5 }),
-      ...held(part("wood", pts([70, 147], [60, 170], [75, 151]))),
       ...arm([107, 131], [120, 140], [128, 150], "skin", { w: 5.5 }),
-      ...held(part("wood", pts([130, 147], [140, 170], [125, 151]))),
       ...head(h, 0, 9.5),
       part("hair", `M${h[0] - 11},${h[1] + 2} Q${h[0] - 13},${h[1] - 15} ${h[0]},${h[1] - 15} Q${h[0] + 13},${h[1] - 15} ${h[0] + 11},${h[1] + 2} Q${h[0] + 6},${h[1] - 7} ${h[0]},${h[1] - 6} Q${h[0] - 6},${h[1] - 7} ${h[0] - 11},${h[1] + 2} Z`),
       part("skin", pts([h[0] - 8, h[1] - 2], [h[0] - 20, h[1] - 10], [h[0] - 9, h[1] + 4])),
@@ -286,10 +283,10 @@ const oldRootback: Figure = {
     part("cloth", `${limb([86, 200], [84, 238], 22, 18)} ${limb([134, 200], [138, 238], 22, 18)}`),
     part("leather", "M178,170 Q194,176 196,200 Q188,190 176,190 Z"),
     part("leather", "M36,160 Q60,148 120,150 Q172,150 188,168 Q192,198 176,206 Q120,216 60,208 Q38,202 36,160 Z"),
-    part("wood", `${limb([120, 74], [124, 44], 5.5, 4)} ${limb([152, 84], [158, 60], 4.6, 3.4)} ${limb([84, 82], [78, 62], 4, 3)}`),
+    // The saplings are gear, as on his model: an attack passes over them.
+    ...held(part("wood", `${limb([120, 74], [124, 44], 5.5, 4)} ${limb([152, 84], [158, 60], 4.6, 3.4)} ${limb([84, 82], [78, 62], 4, 3)}`)),
     part("armor", "M40,152 Q44,84 104,70 Q168,66 184,130 Q190,160 182,178 Q110,170 44,178 Z", `${line([70, 100], [62, 168])} ${line([104, 78], [102, 168])} ${line([142, 84], [148, 170])} ${line([56, 130], [176, 124])}`),
-    part("plate", `${disc([124, 34], 13)} ${disc([112, 46], 9)} ${disc([136, 46], 9)}`),
-    part("plate", `${disc([160, 52], 10)} ${disc([76, 56], 8)}`),
+    ...held(part("plate", `${disc([124, 34], 13)} ${disc([112, 46], 9)} ${disc([136, 46], 9)}`), part("plate", `${disc([160, 52], 10)} ${disc([76, 56], 8)}`)),
     part("plate", "M60,112 q10,-10 22,-4 q-4,12 -22,4 Z M120,104 q12,-8 24,0 q-8,10 -24,0 Z M150,140 q10,-8 20,0 q-8,8 -20,0 Z M84,146 q10,-8 20,0 q-8,8 -20,0 Z"),
     part("crest", `${disc([98, 92], 3.6)} ${disc([166, 104], 3)}`),
     part("leather", `${limb([62, 198], [56, 236], 24, 20)}`),

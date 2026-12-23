@@ -365,6 +365,7 @@ function Moving() {
       <h3>Flying</h3>
       <ul>
         <li>A flying figure counts its move in hexes straight to where it lands. Terrain, height and figures on the way do not matter, and it never takes falling damage.</li>
+        <li>A big flying figure counts from its front hex and may land facing any way it fits.</li>
         <li>It still draws passing strikes when it takes off from beside an enemy.</li>
       </ul>
     </>

@@ -271,6 +271,7 @@ New games give every figure a **facing**: the way it looks. Games saved before t
 - A flying figure's move is counted in hexes **straight to where it lands**. Terrain, height, scenery and figures on the way do not matter, and climbing costs nothing.
 - It can land on any free spot within its Move where it fits, at any height (not on scenery or another figure).
 - Terrain affects it only where it lands: lava rolls as usual and swamp hurts at the end of its turn. It never slips on ice and **never takes falling damage**.
+- A flying figure on several hexes (such as Cinderjaw) counts its move from its front hex to where its front hex lands, and may land facing any way it fits. Turning in place is free. **Assumption.**
 - It still takes passing strikes when it takes off from beside an engaged enemy and lands out of reach.
 
 ## 8. Attacking
@@ -408,7 +409,7 @@ General rulings:
 | **Circle Cut** (special action) | A normal attack on every enemy next to the figure, one after another, whichever way it faces. |
 | **Hurl** (power) | Pick up an adjacent Small or Medium single-hex enemy and throw it onto a free hex up to 3 hexes away that the figure can see. It lands as a forced move and takes 1 wound. |
 | **Quake Stomp** (power) | Every other figure next to the figure, friend or foe, rolls 1 defense die. On no shield it takes 1 wound and cannot move on its unit's next turn. |
-| **Fire Breath** (power) | Aimed through one of the six hexes next to the figure, in front of it: a straight row of 4 hexes. Roll 3 attack dice against every figure in the row (each defends normally), friend or foe. Terrain or scenery higher than the figure's head stops the flames there. |
+| **Fire Breath** (power) | Aimed through one of the hexes next to the figure's front hex, in front of it: a straight row of 4 hexes, never through the figure itself. Roll 3 attack dice against every figure in the row (each defends normally), friend or foe. Terrain or scenery higher than the figure's head stops the flames there. |
 | **Bonecall** (power) | One destroyed figure of a friendly Orc or Undead squad returns unwounded on a free hex next to the figure. |
 | **Call to Arms** | Once a round, the player picks a friendly Disciplined squad with a figure within 4 hexes of the figure's unit. When this turn ends, if the squad is still in reach, it takes a turn straight away without a token; then play moves on as it would have. |
 | **Grave Dread** (grave-dread) | An enemy figure next to the figure rolls the d20 before it attacks or uses a special action; on 1 to 6 the attack is lost (it still counts as made). |
