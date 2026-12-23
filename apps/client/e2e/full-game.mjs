@@ -247,7 +247,8 @@ async function setDiceRolls(value) {
 /** The second press, if the turn was ended with figures that had not acted. */
 async function endAnyway() {
   const anyway = page.getByRole("button", { name: "End turn anyway" });
-  if (await anyway.count()) await anyway.click({ timeout: 5000 });
+  // The next turn draws a new view, which is slow in software: the click gets the usual long timeout.
+  if (await anyway.count()) await anyway.click();
 }
 
 async function handleInitiative() {
