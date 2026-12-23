@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,062 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #138 (Dawnhold's figure models redone to match its card art).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,065 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #138 (Dawnhold's figure models redone to match its card art).
 
 ## Next
 
@@ -43,6 +43,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- No shots through wall joins (#143): a shot exactly along the join between two hexes of a wall or cliff is blocked; it went straight through. Older saves keep it as it was (`wallJoins`).
 - Lower walls (#141): the small ruined wall is 4 levels tall, down from 5, so it protects some units from a Height 5 shooter, and the large wall 6, down from 7, so it protects most but not the biggest. Older saves keep the old heights (`wallHeights`).
 - Feedback on the figure models (#140): the Brass Hussars (Large 7) and Cinderjaw (Huge 9) stand on 2 hexes and Old Rootback on 4, with models to fill them; the Cinderhurlers are Medium 5; figures on several hexes can fly and breathe fire; archers no longer draw into their own heads; Sentinel K-7's shield is in its hand; and the stray spikes in the Briar Sprites' and the Rot Mother's hands are gone. A save with these units may not replay exactly.
 - The other seven factions' figure models (#139): the remaining 56 units' 3D models redone to match their redrawn cards, as Dawnhold's were, so the classic and the detailed look of every unit now come from one set of poses. The pieces whose flat faces were inside out (17 units, such as Cinderjaw's wings) are fixed. Their line of sight shapes changed with them.

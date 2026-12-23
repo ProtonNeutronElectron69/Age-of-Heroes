@@ -711,3 +711,9 @@ The owner asked how much of the roster each piece of scenery hides, and set a go
 - [x] A test holds both walls to the goal (`packages/content/test/walls.test.ts`)
 - [x] `full-game` no longer counts a click that chooses another figure as a move, which made it fail in CI
 - Found on the way, and not changed: a shot exactly along the join between two wall hexes slips through the wall, as each hex is checked a hair narrower than it is. The shares above leave those lines out
+
+### No shots through wall joins (#143)
+Found while measuring the walls (#141), and fixed at the owner's request: a shot exactly along the join between two hexes of a wall or cliff went straight through it, as each hex is checked a hair narrower than it is (so a line may still run along the face of a wall).
+- [x] A new rule option, `wallJoins: "solid"`: a line that touches solid hexes on both its sides is blocked. A line along the face of a single hex still passes. Games saved before it leave it out and replay as before
+- [x] The shares of the roster the two walls protect (#141) are the same with the joins counted
+- [x] Tests: joins between hexes and the face of one hex (`los.test.ts`), and figures behind the large wall (`walls.test.ts`), which now also checks the lines along the joins

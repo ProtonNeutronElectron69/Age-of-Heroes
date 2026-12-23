@@ -311,6 +311,11 @@ export interface GameConfig {
   /** "low": the small ruined wall is 4 levels tall and the large wall 6. Left out by older games, where they keep their `oldHeight` (5 and 7). */
   readonly wallHeights?: WallHeights;
   /**
+   * "solid": a line exactly along the join between two solid hexes (of a wall or of terrain) is
+   * blocked. Left out by older games, where it slips through.
+   */
+  readonly wallJoins?: WallJoins;
+  /**
    * Zone of control: a figure gets one free step a turn that keeps it beside an enemy it was
    * already beside; each later such step draws a passing strike from every enemy it stays beside.
    * A figure ridden through (Trample) makes no passing strikes on the rider that turn. Left out
@@ -352,6 +357,7 @@ export type SwampRoll = "d20";
 export type IceSlip = "stop";
 export type TreeShapes = "canopy";
 export type WallHeights = "low";
+export type WallJoins = "solid";
 export type GlyphPickup = "turnEnd";
 export type StrikeFromBehind = "meleeOnly";
 
@@ -454,6 +460,8 @@ export interface GameSetup {
   readonly treeShapes?: TreeShapes;
   /** New games have the small ruined wall 4 levels tall and the large wall 6; older ones leave it out and see 5 and 7. */
   readonly wallHeights?: WallHeights;
+  /** New games block a line along the join between two solid hexes; older ones leave it out and let it through. */
+  readonly wallJoins?: WallJoins;
   /** New games have zone of control; older ones leave it out. */
   readonly zoneOfControl?: boolean;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */
