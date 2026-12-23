@@ -90,7 +90,7 @@ async function boardRests() {
   );
 }
 
-/** Two 500-point armies, drafted at random and placed on Twin Fords (it has water), up to the pass screen of the tokens. */
+/** Two 500-point armies placed on Twin Fords (it has water), up to the pass screen of the tokens. The picks are the same every run, so a failure can be repeated. */
 async function startOnTwinFords() {
   await page.getByRole("radio", { name: "500 points", exact: true }).click();
   await page.getByRole("combobox", { name: "Map", exact: true }).click();
@@ -98,9 +98,18 @@ async function startOnTwinFords() {
   await page.getByRole("button", { name: "Start draft" }).click();
   await page.getByRole("button", { name: "Go to the draft" }).click();
   const finish = page.getByRole("button", { name: "Finish the draft" });
-  while (await page.getByRole("heading", { name: "Draft", exact: true }).count()) {
+  const random = page.getByRole("button", { name: "Random pick" });
+  for (let pick = 1; await page.getByRole("heading", { name: "Draft", exact: true }).count(); pick++) {
     if (await finish.count()) await finish.click();
-    else await page.getByRole("button", { name: "Random pick" }).click();
+    else {
+      // The next random pick takes the card this number points at.
+      await random.evaluate((button, n) => {
+        const real = Math.random;
+        Math.random = () => n;
+        button.click();
+        Math.random = real;
+      }, (pick * 0.618034) % 1);
+    }
   }
   await page.getByRole("region", { name: "Deployment" }).waitFor();
   while (!(await page.locator(".pass-card").count())) {
@@ -214,8 +223,10 @@ try {
       .filter((p) => document.elementFromPoint(p.x, p.y)?.tagName === "CANVAS")
       .reverse(),
   );
-  // Another figure's model can stand over the hex and take the click: use one whose hover shows the move.
-  let at = null;
+  // Another figure's model can stand over the hex and take the click: use one whose hover shows the move, and
+  // whose click makes it.
+  const startedAt = await page.evaluate(() => JSON.stringify(window.__aohUi.selectedAt));
+  let moved = false;
   for (const p of inSight) {
     await page.mouse.move(p.x, p.y);
     const shown = await page
@@ -224,14 +235,19 @@ try {
         return to?.q === q && to.r === r;
       }, p.hex, { timeout: 5000 })
       .then(() => true, () => false);
-    if (shown) {
-      at = p;
-      break;
-    }
+    if (!shown) continue;
+    await page.mouse.click(p.x, p.y);
+    moved = await page
+      .waitForFunction((from) => JSON.stringify(window.__aohUi?.selectedAt) !== from, startedAt, { timeout: 15000 })
+      .then(() => true, () => false);
+    if (moved) break;
+    console.log(`The click on ${p.hex.q},${p.hex.r} made no move; trying another hex`);
   }
-  if (!at) fail("No move to a hex in sight");
-  await page.mouse.click(at.x, at.y);
-  await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: MOVE_TIMEOUT });
+  if (!moved) fail("No move to a hex in sight was made");
+  await page.waitForFunction((n) => window.__aoh.graphics().bursts > n, before, { timeout: MOVE_TIMEOUT }).catch(async () => {
+    const now = await page.evaluate(() => ({ ...window.__aoh.graphics(), frames: window.__aoh.stats().frames, at: window.__aohUi?.selectedAt }));
+    fail(`The figure moved from ${startedAt} but its landing kicked up no burst: ${JSON.stringify(now)}`);
+  });
   const { calls: burstCalls } = await page.evaluate(() => window.__aoh.stats());
   if (burstCalls > HIGH_CALL_BUDGET) fail(`A burst took the board to ${burstCalls} draw calls (budget ${HIGH_CALL_BUDGET})`);
   if (shots) await page.screenshot({ path: `${shots}/graphics-burst.png` });

@@ -170,6 +170,8 @@ const setupSchema = z
     treeShapes: z.enum(["canopy"]).optional(),
     /** New games: the small ruined wall is 4 levels tall and the large wall 6. Older files leave it out (5 and 7). */
     wallHeights: z.enum(["low"]).optional(),
+    /** New games: no line of sight along the join between two solid hexes. Older files leave it out (it slips through). */
+    wallJoins: z.enum(["solid"]).optional(),
     /** New games: zone of control. Older files leave it out. */
     zoneOfControl: z.boolean().optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */

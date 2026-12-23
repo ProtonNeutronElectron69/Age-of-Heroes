@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Board, hasLineOfSight, hex, sceneryTable, segmentHitsCone, terrainTable, segmentHitsCylinder, segmentHitsHexPrism, type PlacedPiece, type Token } from "../src";
+import { Board, HEX_SIZE, hexToWorld, shareInSight, hasLineOfSight, hex, sceneryTable, segmentHitsCone, terrainTable, segmentHitsCylinder, segmentHitsHexPrism, type PlacedPiece, type Token } from "../src";
 import { TERRAIN, rowMap } from "./fixtures";
 
 const board = (columns: [string, number][]) => Board.fromMap(rowMap(columns)).board;
@@ -101,5 +101,32 @@ describe("line of sight", () => {
     const blocker = token(1, 1, 9);
     expect(hasLineOfSight(b, token(0, 1), token(2, 1))).toBe(true);
     expect(hasLineOfSight(b, token(0, 1), token(2, 1), { blockers: [blocker] })).toBe(false);
+  });
+});
+
+describe("joins between solid hexes (wallJoins)", () => {
+  // Rows of grass at r -1 to 1; the hexes (0, 0) and (1, 0) meet on the line from (1, -1) to (0, 1).
+  function field(tall: [number, number][]) {
+    const pieces: PlacedPiece[] = [];
+    for (let r = -1; r <= 1; r++) for (let q = -1; q <= 2; q++) pieces.push({ id: `g${q}_${r}`, shape: "single", terrain: "grass", origin: hex(q, r), rotation: 0, layer: 0 });
+    for (const [q, r] of tall) for (let layer = 1; layer < 9; layer++) pieces.push({ id: `t${q}_${r}_${layer}`, shape: "single", terrain: "rock", origin: hex(q, r), rotation: 0, layer });
+    return Board.fromMap({ ...rowMap([["grass", 1]]), pieces, scenery: [] }).board;
+  }
+  const from: Token = { hex: hex(1, -1), elevation: 1, height: 5 };
+  // A figure seen only where its middle is: the line runs exactly along the join.
+  const middle = (b: Board, solidJoins: boolean) => {
+    const { x, z } = hexToWorld(hex(0, 1), HEX_SIZE);
+    return shareInSight(b, from, { tokens: [{ hex: hex(0, 1), elevation: 1, height: 5 }], shape: { boxes: [], centre: { x, y: 1, z }, radius: 0 }, samples: [{ x, y: 1, z }] }, { solidJoins });
+  };
+
+  it("blocks a line along the join of two solid hexes, which slips through in older games", () => {
+    const b = field([[0, 0], [1, 0]]);
+    expect(middle(b, true)).toBe(0);
+    expect(middle(b, false)).toBe(1);
+  });
+
+  it("still sees along the face of a single solid hex", () => {
+    expect(middle(field([[0, 0]]), true)).toBe(1);
+    expect(middle(field([[1, 0]]), true)).toBe(1);
   });
 });

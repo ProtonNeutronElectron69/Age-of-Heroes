@@ -18,11 +18,11 @@ function wallMap(kind: string): MapDefinition {
 }
 
 /**
- * The one-hex units that a Height 5 shooter across the wall can never target, 2, 4 or 6 rows
- * from it, with every figure right behind the wall and facing it. Rows in between would put the
- * shooter exactly in line with the join of two wall hexes, which line of sight can slip through.
+ * The one-hex units that a Height 5 shooter across the wall can never target, from the given rows
+ * beyond it, with every figure right behind the wall and facing it. Odd rows put the shooter
+ * exactly in line with the join between two wall hexes.
  */
-function safeUnits(kind: string, rules: Partial<GameSetup> = NEW_GAME_RULES): Set<string> {
+function safeUnits(kind: string, rules: Partial<GameSetup> = NEW_GAME_RULES, rows = [-1, -2, -3, -4, -5, -6]): Set<string> {
   const map = wallMap(kind);
   const { ctx } = contextFor(map);
   const cells = ctx.board.scenery()[0]!.cells;
@@ -46,7 +46,7 @@ function safeUnits(kind: string, rules: Partial<GameSetup> = NEW_GAME_RULES): Se
     const seen = unit!.figures.some((figure) => {
       figure.position = { hex: across(1), elevation: 1, rotation: 0 };
       figure.facing = 180;
-      const found = [-2, -4, -6].some((r) => {
+      const found = rows.some((r) => {
         eye.position = { hex: across(r), elevation: 1, rotation: 0 };
         expect(hexDistance(across(r), across(1))).toBeGreaterThan(1);
         return figureInSight(state, ctx, combatant(shooter!, eye, ctx), combatant(unit!, figure, ctx));
@@ -76,6 +76,14 @@ describe("walls as shelter from a Height 5 shooter", () => {
     const safe = safeUnits("large-wall");
     expect(share(safe)).toBeGreaterThan(0.9);
     expect(safe.has("mossback-treefolk")).toBe(false);
+  });
+
+  it("no shot slips through the join between two wall hexes; older games let it", () => {
+    // Fen Leapers are 3 tall: every line to one passes well below the top of a large wall.
+    expect(safeUnits("large-wall", NEW_GAME_RULES, [-1, -3, -5]).has("fen-leapers")).toBe(true);
+    const { wallJoins: _, ...older } = NEW_GAME_RULES;
+    expect(safeUnits("large-wall", older, [-1, -3, -5]).has("fen-leapers")).toBe(false);
+    expect(safeUnits("large-wall", older, [-2, -4, -6]).has("fen-leapers")).toBe(true);
   });
 
   it("games saved before the walls were lowered keep them at 5 and 7 levels", () => {

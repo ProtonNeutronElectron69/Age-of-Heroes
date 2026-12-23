@@ -712,6 +712,12 @@ The owner asked how much of the roster each piece of scenery hides, and set a go
 - [x] `full-game` no longer counts a click that chooses another figure as a move, which made it fail in CI
 - Found on the way, and not changed: a shot exactly along the join between two wall hexes slips through the wall, as each hex is checked a hair narrower than it is. The shares above leave those lines out
 
+### No shots through wall joins (#143)
+Found while measuring the walls (#141), and fixed at the owner's request: a shot exactly along the join between two hexes of a wall or cliff went straight through it, as each hex is checked a hair narrower than it is (so a line may still run along the face of a wall).
+- [x] A new rule option, `wallJoins: "solid"`: a line that touches solid hexes on both its sides is blocked. A line along the face of a single hex still passes. Games saved before it leave it out and replay as before
+- [x] The shares of the roster the two walls protect (#141) are the same with the joins counted
+- [x] Tests: joins between hexes and the face of one hex (`los.test.ts`), and figures behind the large wall (`walls.test.ts`), which now also checks the lines along the joins
+
 ### Game flow: enemy reach, quick battle and more (#142)
 The owner asked for ideas to polish the game's flow, menus and screens. A play-through found two bugs and ten ideas; the owner approved the fixes and six ideas, and declined four (under "Considered and closed" in PLAN).
 - [x] Fixed: while the initiative dice were up, Space ended the first player's turn unseen. No key reaches the board until they are gone, and holding Space down counts once
@@ -724,4 +730,4 @@ The owner asked for ideas to polish the game's flow, menus and screens. A play-t
 - [x] **Undo pick** in the draft (`draftUndo`): in a snake draft the latest pick of all, in an open draft each player's own, "Done drafting" too. The pick that ends the draft asks first, as it cannot be taken back
 - [x] **Quick battle** replaces the Test game: random armies and a random premade map for the players, points and rules chosen on the menu, opening at deployment
 - [x] No older save plays differently: the draft's list of picks is new, and nothing else in the rules changed
-- [x] Tests: `draft-undo`, `reach` and `quickBattle`; the browser tests cover each of the above, and `graphics` now drafts its own game on Twin Fords
+- [x] Tests: `draft-undo`, `reach` and `quickBattle`; the browser tests cover each of the above, and `graphics` now drafts its own game on Twin Fords, with the same armies every run, and checks that its click made the move
