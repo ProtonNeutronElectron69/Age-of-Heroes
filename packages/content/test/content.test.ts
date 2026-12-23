@@ -221,7 +221,7 @@ describe("cards", () => {
     expect(cardCatalog(CARDS).size).toBe(CARDS.length);
   });
 
-  it("has a roster of 64 units, 8 in each of 8 factions, four of them multi-hex", () => {
+  it("has a roster of 64 units, 8 in each of 8 factions, six of them multi-hex", () => {
     expect(CARDS).toHaveLength(64);
     expect(FACTIONS).toEqual([
       "Iron Concord",
@@ -235,9 +235,11 @@ describe("cards", () => {
     ]);
     for (const f of FACTIONS) expect(CARDS.filter((c) => c.faction === f), f).toHaveLength(8);
     expect(CARDS.filter((c) => c.footprint !== "1").map((c) => [c.id, c.footprint])).toEqual([
-      ["old-rootback", "2x1"],
+      ["cinderjaw", "2x1"],
+      ["old-rootback", "2x2"],
       ["siege-walker-atlas", "2x2"],
       ["marrowcoil", "3x1"],
+      ["brass-hussars", "2x1"],
       ["pyroth", "2x1"],
     ]);
     expect(new Set(CARDS.map((c) => c.tokenLabel)).size).toBe(CARDS.length);
@@ -375,7 +377,7 @@ describe("start zones that grow to fit the army", () => {
   it("fits the largest armies the draft allows, for every player count of every premade map", () => {
     // 600 points of 4-figure squads is the most figures a draft can produce; add the big figures too.
     const swarm = Array.from({ length: 8 }, () => "barrow-legion");
-    const giants = ["siege-walker-atlas", "marrowcoil", "old-rootback", "barrow-legion", "barrow-legion", "barrow-legion"];
+    const giants = ["siege-walker-atlas", "marrowcoil", "old-rootback", "brass-hussars", "barrow-legion"];
     for (const m of MAPS) {
       expect(m.growZones, m.id).toBe(true);
       const { ctx } = contextFor(m);

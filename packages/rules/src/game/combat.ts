@@ -972,10 +972,12 @@ export function breathLine(state: GameState, figureId: string, first: Hex, ctx: 
   if (!a?.figure.position) return null;
   const card = cardOf(a.unit, ctx);
   const power = powerOf(card, "fire-breath");
-  if (!power || card.footprint !== "1") return null;
+  if (!power) return null;
+  // A figure on several hexes breathes from its front hex, away from its own body.
   const from = a.figure.position;
   const dir = hexSub(first, from.hex);
   if (!DIRECTIONS.some((d) => hexEquals(d, dir))) return null;
+  if (figureSpots(a.figure, card.footprint, card.height, ctx).some((s) => hexEquals(s.hex, first))) return null;
   const facing = facingOf(state, a.figure);
   if (facing !== null && !seesAny(facing, [{ hex: from.hex, elevation: from.elevation }], [{ hex: first, elevation: from.elevation }])) return null;
   const top = from.elevation + card.height;

@@ -223,10 +223,10 @@ function strider(): Part[] {
 /** Ixaru Mirestrider: an archer of the Hive drawing a bow of bone on a long-legged strider. */
 const ixaru = (): Part[] => {
   const pelvis: V3 = [0, 1.2, -0.02];
-  const pose: HumanPose = { pelvis, hips: 0, twist: -70, look: 66, handL: [0.03, 1.52, 0.42], handR: [-0.04, 1.56, 0.04], elbowR: [0, 0.35, -1], footL: [0.23, 0.86, 0.1], footR: [-0.23, 0.86, 0.1], kneeL: [1, 0, 1], kneeR: [-1, 0, 1] };
+  const pose: HumanPose = { pelvis, hips: 0, twist: -70, look: 66, handL: [-0.09, 1.52, 0.4], handR: [-0.145, 1.545, 0.0], elbowR: [-1, 0.25, -0.7], footL: [0.23, 0.86, 0.1], footR: [-0.23, 0.86, 0.1], kneeL: [1, 0, 1], kneeR: [-1, 0, 1] };
   const build = { shoulders: 0.15, bulk: 0.84 };
   const body = human(pose, build);
-  const nock: V3 = [-0.04, 1.565, 0.0];
+  const nock: V3 = [-0.145, 1.545, 0.0];
   const repaint = (parts: Part[]) => parts.map((p): Part => ({ ...p, paint: p.paint === "wood" ? "bone" : p.paint === "gold" ? "pelt" : p.paint === "steel" ? "glowLime" : p.paint }));
   return [
     ...strider(),
@@ -237,7 +237,7 @@ const ixaru = (): Part[] => {
     ...backSpines(body, 3),
     ...chestStrap(body, [0.09, 0.33], [-0.09, 0.1], 0.022, "leather", build),
     ...onForearm(body, 0, [[0.35, 0.046], [0.9, 0.036]], "coatLight", 7),
-    ...repaint(gear([...strungBow(body.handL, 0.1, [0, 0, 0], 1.05, nock), ...fletched(nock, [0.03, 1.535, 0.58])])),
+    ...repaint(gear([...strungBow(body.handL, 0.1, [0, 0, 0], 1.05, nock), ...fletched(nock, [-0.08, 1.525, 0.56])])),
   ];
 };
 
