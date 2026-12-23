@@ -722,11 +722,12 @@ try {
           break;
         }
       }
-      // A left click on an enemy that is no target shows how far it could move and attack; Escape hides it.
+      // A left click on any enemy, a target first, never attacks: it shows how far it could move and attack; Escape hides it.
       if (acting && hoverChecked && !reachChecked) {
         const foes = await page.evaluate((owner) => {
           const targets = new Set(window.__aohUi.targets.map((t) => t.id));
-          return [...document.querySelectorAll(".label-anchor")].map((a) => a.dataset.id).filter((id) => id.split(":")[0] !== owner && !targets.has(id));
+          const ids = [...document.querySelectorAll(".label-anchor")].map((a) => a.dataset.id).filter((id) => id.split(":")[0] !== owner);
+          return ids.sort((a, b) => Number(targets.has(b)) - Number(targets.has(a)));
         }, acting.split(":")[0]);
         for (const id of foes) {
           const tag = await tagOf(id);
@@ -847,7 +848,8 @@ try {
         lastLogLineBefore = await lastLogLine();
         let opened = false;
         for (const p of spots) {
-          await page.mouse.click(p.x, p.y);
+          // A right click attacks; a left click only looks.
+          await page.mouse.click(p.x, p.y, { button: "right" });
           // Every attack opens with its intro on the board, whatever Dice rolls says.
           opened = await page.getByRole("dialog", { name: "Attack begins" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
           if (opened) break;

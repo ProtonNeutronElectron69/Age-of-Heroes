@@ -60,6 +60,7 @@ What each client feature does, and the code that holds it, is in "Client feature
 - **The table** must not change the camera (views and zoom limits come from the board alone), and `scene/tableLayout.ts` stays pure, with its unit tests. Decorations on the table go only where `placeDecor` finds room, never on the board or a card; the rooms round the table (the tavern, the game room and the workshop) stay round the camera's furthest view, and nothing hangs over the table but the game room's chandelier and the workshop's shop lights, which stay above that view.
 
 ### Play screen
+- **Left click looks, right click attacks:** choosing, moving and an enemy's reach are left clicks; an attack and anything aimed in place of one is a right click (`onAttack`, through `scene/RightClicks.tsx`).
 - **The dice show** only shows rolls the rules have made and never changes the game, except that online the initiative show's button sends the player's `rollInitiative`. Keep the dice simulation (`scene/diceRoll.ts`) pure; `test/dice.test.ts` checks every throw lands on the rolled faces.
 - **Results kept back:** while a command's show plays (`held` from `useAttackShow`), nothing gives its result away: a new place that shows Life, scores, cards or log lines reads `shown` (the game before the command) in `PlayScreen.tsx`, not `state`.
 - **Dialogs** use the sheet look (`ui/sheet.css`, `.panel.sheet`) and ask with `confirmChoice` (`ui/ConfirmDialog.tsx`), never `window.confirm` or `alert`.

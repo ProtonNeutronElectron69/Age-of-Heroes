@@ -323,10 +323,10 @@ function Turn() {
           A <b>green outline</b> rings where it can go; an <b>orange</b> outline inside a hex marks a risky move (lava, ice, a fall or a passing strike). Hover a hex to see the path and what it costs, then click it or drag the figure there.
         </li>
         <li>
-          A <b>red ring</b> marks an enemy it can attack: click it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet.
+          A <b>red ring</b> marks an enemy it can attack: <b>right-click</b> it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet; aim those with a right click too.
         </li>
         <li>
-          Click any <b>other enemy</b> to see its reach: a thick red outline round where it could move next turn, and a thin one round what it could then attack. For an enemy with a red ring, click its card on the table.
+          Click any <b>enemy</b> to see its reach: a thick red outline round where it could move next turn, and a thin one round what it could then attack.
         </li>
         <li>R turns the figure to face another way; turning is free until it attacks.</li>
         <li>
@@ -548,7 +548,7 @@ function Winning() {
 function Controls() {
   return (
     <>
-      <p className="rg-lead">Click to choose, move and attack. The keys below do the rest; the Keys tab on the play screen lists them too.</p>
+      <p className="rg-lead">Left-click to choose and move, right-click to attack. The keys below do the rest; the Keys tab on the play screen lists them too.</p>
       <dl className="rg-keys">
         {[...hotKeys(false), ["P", "Ping the spot under the pointer (online)"] as const].map(([key, does]) => (
           <div key={key}>

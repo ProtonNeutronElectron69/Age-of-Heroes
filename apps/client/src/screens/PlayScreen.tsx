@@ -27,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
 import { MoveLines, ReachLines } from "../scene/MoveLines";
+import { RightClicks } from "../scene/RightClicks";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
@@ -119,7 +120,7 @@ export function PlayScreen({ session }: { session: Session }) {
   /** A Glyph of Resurrection being used: the unit coming back and the spots chosen so far. */
   const [resurrect, setResurrect] = useState<Resurrect | null>(null);
   const [eyeView, setEyeView] = useState(false);
-  /** Which action an attack click uses: null for a normal attack, or a special action's id. */
+  /** Which action an attack uses: null for a normal attack, or a special action's id. */
   const [attackMode, setAttackMode] = useState<string | null>(null);
   /** A blast at a figure covering several hexes waits here while the player picks the hex to aim at. */
   const [aiming, setAiming] = useState<string | null>(null);
@@ -469,7 +470,7 @@ export function PlayScreen({ session }: { session: Session }) {
     const unit = state.units.find((u) => u.figures.some((f) => f.id === aiming));
     const height = unit ? ctx.cards.get(unit.cardId)!.height : 1;
     for (const s of aimSpots) {
-      markers.push({ step: s, color: "#e53935", opacity: 0.35, height, onClick: () => !busy && sendAttack(aiming, s) });
+      markers.push({ step: s, color: "#e53935", opacity: 0.35, height, onAttack: () => !busy && sendAttack(aiming, s) });
     }
   }
   for (const s of blastHexes) markers.push({ step: s, color: "#e53935", opacity: 0.3 });
@@ -482,7 +483,7 @@ export function PlayScreen({ session }: { session: Session }) {
         color: "#e53935",
         opacity: 0.3,
         height: gate.rules.gate!.passage,
-        onClick: () => !busy && active && selected && dispatch({ type: "attackGate", player: active.player, figureId: selected, gateId }),
+        onAttack: () => !busy && active && selected && dispatch({ type: "attackGate", player: active.player, figureId: selected, gateId }),
       });
     }
   }
@@ -502,13 +503,13 @@ export function PlayScreen({ session }: { session: Session }) {
   };
   // Hurl: orange hexes the picked-up enemy may be thrown onto.
   if (throwing && attackMode) {
-    for (const s of throwSpots) markers.push({ step: s, color: "#ff9800", opacity: 0.45, onClick: () => !busy && sendPower(attackMode, { targetId: throwing, at: s }) });
+    for (const s of throwSpots) markers.push({ step: s, color: "#ff9800", opacity: 0.45, onAttack: () => !busy && sendPower(attackMode, { targetId: throwing, at: s }) });
   }
   // Fire Breath: a red hex next to the figure for each way it may breathe; hovering one shows the row it burns.
   if (attackMode && breaths.length > 0) {
     const shown = hoverStep ? breaths.find((b) => b.line.some((h) => h.q === hoverStep.hex.q && h.r === hoverStep.hex.r)) : undefined;
     for (const b of breaths) {
-      markers.push({ step: b.first, color: "#e53935", opacity: shown === b ? 0.6 : 0.35, onClick: () => !busy && sendPower(attackMode, { at: b.first }) });
+      markers.push({ step: b.first, color: "#e53935", opacity: shown === b ? 0.6 : 0.35, onAttack: () => !busy && sendPower(attackMode, { at: b.first }) });
     }
     for (const h of shown?.line.slice(1) ?? []) {
       const top = Math.max(...ctx.board.surfaces(h).map((s) => s.elevation));
@@ -558,10 +559,6 @@ export function PlayScreen({ session }: { session: Session }) {
       }
       return;
     }
-    if (active && selected && attackMode && blastHexes.some((s) => sameStep(s, step))) {
-      dispatch({ type: "blast", player: active.player, figureId: selected, ability: attackMode, at: { hex: step.hex, elevation: step.elevation } });
-      return;
-    }
     if (active && selected) {
       const option = optionAt(step);
       if (option) dispatch(moveCommand(selected, option));
@@ -580,25 +577,27 @@ export function PlayScreen({ session }: { session: Session }) {
       if (i >= 0 && i < resurrecting.items.length) setResurrectItems(resurrecting.items.filter((_, j) => j !== i));
       return;
     }
-    if (active && selected && targets.has(id)) {
-      // Hurl: pick the enemy up, then click where to throw it.
-      if (modeKind === "throw") {
-        setThrowing(throwing === id ? null : id);
-        return;
-      }
-      // A blast at a figure on several hexes: the player picks which of its hexes to aim at.
-      if (blast && spotsOfFigure(id).length > 1) {
-        setAiming(aiming === id ? null : id);
-        return;
-      }
-      sendAttack(id);
-      return;
-    }
     if (active && activeUnit?.figures.some((f) => f.id === id) && canAct(id)) {
       setSelected(id);
       return;
     }
     setPinnedFigure(pinnedFigure === id ? null : id);
+  };
+
+  // A right click attacks (or aims, throws or swaps): the left button only chooses, moves and looks.
+  const onFigureAttack = (id: string) => {
+    if (busy || !active || !selected || !targets.has(id)) return;
+    setPinnedFigure(null);
+    // Hurl: pick the enemy up, then right-click where to throw it.
+    if (modeKind === "throw") setThrowing(throwing === id ? null : id);
+    // A blast at a figure on several hexes: the player picks which of its hexes to aim at.
+    else if (blast && spotsOfFigure(id).length > 1) setAiming(aiming === id ? null : id);
+    else sendAttack(id);
+  };
+  const onSurfaceAttack = (step: Step) => {
+    if (busy || !active || !selected || !attackMode || !blastHexes.some((s) => sameStep(s, step))) return;
+    setPinnedFigure(null);
+    dispatch({ type: "blast", player: active.player, figureId: selected, ability: attackMode, at: { hex: step.hex, elevation: step.elevation } });
   };
 
   // ---- Moving figures: hops, and dragging a figure to its hex (`useMoving`) ----
@@ -702,6 +701,7 @@ export function PlayScreen({ session }: { session: Session }) {
           markers={markers}
           openGates={openGates}
           onSurfaceClick={onSurfaceClick}
+          onSurfaceAttack={onSurfaceAttack}
           onSurfaceHover={setHoverStep}
           eyeView={eye}
           focus={focusRequest}
@@ -747,6 +747,7 @@ export function PlayScreen({ session }: { session: Session }) {
           <Figures
             figures={figures}
             onClick={onFigureClick}
+            onAttack={onFigureAttack}
             onHover={(id) => {
               setPointedFigure(id);
               hoverFigure(id);
@@ -764,6 +765,7 @@ export function PlayScreen({ session }: { session: Session }) {
             preview={preview}
           />
         </BoardScene>
+        <RightClicks />
         <PingInput
           enabled={canPing}
           center={center}

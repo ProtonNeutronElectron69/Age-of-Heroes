@@ -475,6 +475,8 @@ export function TurnClock({ endsAt, onTimeUp }: { endsAt: number; onTimeUp?: () 
 /** The play screen's keys and mouse controls, as [what to press, what it does]. */
 export function hotKeys(online: boolean): readonly (readonly [string, string])[] {
   return [
+    ["Left click", "Choose, move, or see an enemy's reach"],
+    ["Right click", "Attack"],
     ["Left drag", "Turn the camera"],
     ["Right drag", "Move the camera"],
     ["WASD", "Move the camera"],

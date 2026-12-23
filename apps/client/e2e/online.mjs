@@ -258,7 +258,7 @@ async function tryAct(p) {
     const pt = await screenPoint(page, t.hex.q, t.hex.r, t.elevation + t.height / 2);
     p.handled.add(`attack:${ui.selected}`);
     if (pt) {
-      await page.mouse.click(pt.x, pt.y);
+      await page.mouse.click(pt.x, pt.y, { button: "right" });
       attacks++;
       await page.waitForTimeout(250);
       return "attack";

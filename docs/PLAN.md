@@ -15,7 +15,7 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 - **First impressions:** a favicon and a short loading splash (`index.html` has neither).
 
 **Bigger pieces**
-- **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose and a long press for a unit's card, checked on a real tablet.
+- **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose, a way to attack (a right click with a mouse, #142) and a long press for a unit's card, checked on a real tablet.
 
 On hold:
 - **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words). The review found the computer opponent the largest gap in playability: there is no way to play alone. As the engine is a pure reducer (`applyCommand`), an opponent that tries each move and attack, scores the results and picks the best could run in a web worker.
@@ -45,7 +45,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Game flow (#142): a left click on an enemy shows how far it could move and attack next turn; **End turn** asks for a second press while figures have not acted; the initiative result fades by itself; **Place the rest of my army** at deployment; **Undo pick** in the draft, whose last pick now asks first; **Quick battle** in place of the Test game (random armies on a random premade map, starting at deployment). Fixed: Space behind the initiative dice ended the first turn unseen, and a new game replaced the unfinished one without asking.
+- Game flow (#142): a right click attacks, and a left click on any enemy shows how far it could move and attack next turn; **End turn** asks for a second press while figures have not acted; the initiative result fades by itself; **Place the rest of my army** at deployment; **Undo pick** in the draft, whose last pick now asks first; **Quick battle** in place of the Test game (random armies on a random premade map, starting at deployment). Fixed: Space behind the initiative dice ended the first turn unseen, and a new game replaced the unfinished one without asking.
 - Feedback on the figure models (#140): the Brass Hussars (Large 7) and Cinderjaw (Huge 9) stand on 2 hexes and Old Rootback on 4, with models to fill them; the Cinderhurlers are Medium 5; figures on several hexes can fly and breathe fire; archers no longer draw into their own heads; Sentinel K-7's shield is in its hand; and the stray spikes in the Briar Sprites' and the Rot Mother's hands are gone. A save with these units may not replay exactly.
 - The other seven factions' figure models (#139): the remaining 56 units' 3D models redone to match their redrawn cards, as Dawnhold's were, so the classic and the detailed look of every unit now come from one set of poses. The pieces whose flat faces were inside out (17 units, such as Cinderjaw's wings) are fixed. Their line of sight shapes changed with them.
 - Dawnhold's figure models (#138): the eight units' 3D models redone to match their redrawn cards, with shaped bodies and faces, plate, capes, tabards, robes and feathered wings (new helpers in `models/build.ts` and `models/dress.ts`). Their line of sight shapes changed with them.
