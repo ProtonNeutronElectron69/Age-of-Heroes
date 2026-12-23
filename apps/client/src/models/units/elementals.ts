@@ -295,7 +295,6 @@ const rotMother = (): Part[] => {
   const body = human({ pelvis, lean: 28, look: -6, handL: [0.24, 0.42, 0.34], handR: [-0.27, 0.48, 0.24], elbowL: [1, -0.2, -0.4], elbowR: [-1, -0.2, -0.4], ...HIDDEN_FEET }, { shoulders: 0.17, bulk: 0.98 });
   const gown: Level[] = [[0.6, 0.112, 0.086, 0.02], [0.47, 0.142, 0.118, 0.01, 0.004], [0.26, 0.194, 0.17, 0, 0.014], [0.06, 0.262, 0.235, -0.01, 0.022]];
   const mouthOf = (at: V3, size: number) => ball(at, [size, size, size * 0.5], 0);
-  const claws = (hand: V3, elbow: V3) => [-1, 0, 1].map((k) => { const tip = between(elbow, hand, 1.5); return lathe(between(elbow, hand, 1.15), [tip[0] + k * 0.035, tip[1] - 0.02, tip[2] + 0.02], [[0, 0.018], [1, 0]], 4); });
   return [
     ...spirit(body, "mud", "glowLime"),
     // A hood of moss that falls into a shawl, with reeds growing from it.
@@ -313,7 +312,6 @@ const rotMother = (): Part[] => {
       ...paint([mouthOf([-0.045, 0.19, 0.108], 0.022), mouthOf([0.05, 0.14, 0.1], 0.018), mouthOf([0.0, 0.115, 0.093], 0.014)], "glowLime"),
     ]),
     ...paint([ragged(0, 360, gown, 9, 0.045, 0.02)], "bogCloth"),
-    ...paint([...claws(body.handL, body.elbows[0]), ...claws(body.handR, body.elbows[1])], "bone"),
     ...fine([
       ...paint([ragged(20, 380, [[0.12, 0.248, 0.22, -0.008, 0.018], [0.07, 0.268, 0.24, -0.01, 0.02]], 9, 0.05, 0.02)], "bog"),
       ...paint([-50, -12, 26, 62, 140, 215].map((a) => crack(gown, [[a, 0.44], [a + 4, 0.28], [a - 2, 0.12]], 0.008)), "bog"),
@@ -332,7 +330,7 @@ const rotMother = (): Part[] => {
 const UNITS = byLook({
   "breakwater-surgers": looks([surger(8), surger(20)], band(5)),
   nerith: looks([nerith()], hero(6)),
-  cinderhurlers: looks([cinderhurler(0), cinderhurler(0.12)], band(4)),
+  cinderhurlers: looks([cinderhurler(0), cinderhurler(0.12)], band(5)),
   pyroth: looks([place(pyroth(), { scale: [0.78, 1, 0.92] })], hero(9)),
   rimehulks: looks([rimehulk(0), rimehulk(8)], band(6)),
   vashka: looks([vashka()], hero(5)),

@@ -27,16 +27,17 @@ export const AIM_TURN: V3 = [0, 28, 0];
 
 /**
  * An archer at full draw, side on, loosing along +z: the left hand holds the
- * bow out and the right is back at the cheek.
+ * bow out and the right draws the string back beside the cheek, out on the
+ * chest's side, so the hand and the forearm stay clear of the head.
  */
 export function loosing(): HumanPose {
   return {
     hips: -78,
     twist: -84,
     look: 78,
-    handL: [0.03, 0.8, 0.47],
-    handR: [-0.04, 0.85, 0.03],
-    elbowR: [0, 0.35, -1],
+    handL: [-0.1, 0.82, 0.46],
+    handR: [-0.15, 0.845, 0.0],
+    elbowR: [-1, 0.25, -0.7],
     footL: [0.02, 0, 0.18],
     footR: [-0.03, 0, -0.17],
     kneeL: [-0.4, 0, 1],
@@ -46,6 +47,6 @@ export function loosing(): HumanPose {
 
 /** The arrow on the string of an archer in the loosing pose: its nock and the neck of its head. */
 export const DRAWN: readonly [V3, V3] = [
-  [-0.04, 0.845, 0],
-  [0.03, 0.81, 0.54],
+  [-0.15, 0.845, 0.0],
+  [-0.095, 0.828, 0.54],
 ];

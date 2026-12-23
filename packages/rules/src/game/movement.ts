@@ -168,7 +168,7 @@ function moverFor(state: GameState, figureId: string, ctx: RulesContext): Mover 
     budget: bonus ?? stats.move + drums + glyphBonus(state, unit.id, "move", ctx) - (used?.spent ?? 0),
     bonusTerrainKept: !used?.offBonus,
     noStrikes: bonus !== undefined,
-    flying: card.footprint === "1" && hasAbility(card, "flying"),
+    flying: hasAbility(card, "flying"),
     trample: hasAbility(card, "trample"),
     wades: wadesThrough(card),
     lavaProof: lavaProof(card),
@@ -508,6 +508,15 @@ function search(
 }
 
 /**
+ * The spots a flight comes down on: all of them, unless a figure on several hexes only turns in
+ * place, which covers new ground just where it swings round (as a turn on foot does).
+ */
+function landedOn(mover: Mover, spots: readonly Step[]): Step[] {
+  const turning = mover.footprint !== "1" && hexEquals(spots[0]!.hex, mover.start.hex) && spots[0]!.elevation === mover.start.elevation;
+  return turning ? spots.filter((s) => !mover.startSpots.some((f) => hexEquals(f.hex, s.hex))) : [...spots];
+}
+
+/**
  * Flying: every free spot within Move hexes (counted straight across), at
  * any height. Terrain and figures in between do not matter; only where the
  * figure lands does.
@@ -517,21 +526,23 @@ function flightOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<s
   const enemies = enemiesOf(state, mover, ctx);
   const before = engagedIds(enemies, mover.startSpots, mover.stats.height);
   const options = new Map<string, MoveOption>();
+  const rotations = mover.footprint === "1" ? [0] : [0, 1, 2, 3, 4, 5];
   for (const hex of ctx.board.hexes()) {
     const cost = hexDistance(mover.start.hex, hex);
     if (cost > mover.budget) continue;
     for (const s of ctx.board.surfaces(hex)) {
-      const to: Placement = { hex, elevation: s.elevation, rotation: 0 };
-      if (placementKey(to) === placementKey(mover.start)) continue;
-      const spots = placementSpots("1", mover.stats.height, to, ctx);
-      if (!spots) continue;
-      const o = occ.get(stepKey(spots[0]!));
-      if (o && o.figure.id !== mover.figure.id) continue;
-      const after = engagedIds(enemies, spots, mover.stats.height);
-      const strikes = mover.noStrikes ? 0 : [...before].filter((id) => !after.has(id)).length;
-      const lava = !mover.lavaProof && ctx.terrain.get(s.terrain)?.entryDestroyOnOrBelow !== undefined ? 1 : 0;
-      const dest = asPathStep(to, "1");
-      options.set(placementKey(to), { to: dest, spots, path: [dest], cost, hazards: strikes + lava });
+      for (const rotation of rotations) {
+        const to: Placement = { hex, elevation: s.elevation, rotation };
+        if (placementKey(to) === placementKey(mover.start)) continue;
+        const spots = placementSpots(mover.footprint, mover.stats.height, to, ctx);
+        if (!spots) continue;
+        if (spots.some((at) => (occ.get(stepKey(at))?.figure.id ?? mover.figure.id) !== mover.figure.id)) continue;
+        const after = engagedIds(enemies, spots, mover.stats.height);
+        const strikes = mover.noStrikes ? 0 : [...before].filter((id) => !after.has(id)).length;
+        const lava = mover.lavaProof ? 0 : landedOn(mover, spots).filter((at) => terrainOf(at, ctx)?.entryDestroyOnOrBelow !== undefined).length;
+        const dest = asPathStep(to, mover.footprint);
+        options.set(placementKey(to), { to: dest, spots, path: [dest], cost, hazards: strikes + lava });
+      }
     }
   }
   return options;
@@ -590,7 +601,7 @@ function validatePath(state: GameState, mover: Mover, path: readonly PathStep[],
   if (path.length === 0) fail("The path is empty");
   if (mover.flying) {
     if (path.length !== 1) fail("A flying figure moves straight to where it lands");
-    const dest = toPlacement(path[0]!, mover.start, "1");
+    const dest = toPlacement(path[0]!, mover.start, mover.footprint);
     const option = flightOptions(state, mover, ctx).get(placementKey(dest));
     if (!option) {
       const cost = hexDistance(mover.start.hex, dest.hex);
@@ -677,7 +688,7 @@ export function moveFigure(
   }
   if (carry && !mover.flying) fail("Only a flying figure can carry a friend");
   const piece = validatePath(state, mover, path, ctx);
-  const carried = carry ? carryProblemOrFriend(state, mover, toPlacement(path[0]!, mover.start, "1"), carry, ctx) : null;
+  const carried = carry ? carryProblemOrFriend(state, mover, toPlacement(path[0]!, mover.start, mover.footprint), carry, ctx) : null;
   if (!active.moved.includes(figureId)) active.moved.push(figureId);
   // What this piece of the move used; a later piece has the rest (not for a bonus move after attacking).
   const record = mover.noStrikes ? null : ((active.moves ??= {})[figureId] ??= { spent: 0, ended: false, offBonus: false });
@@ -714,7 +725,7 @@ export function moveFigure(
   };
 
   if (mover.flying) {
-    flyTo(state, mover, toPlacement(path[0]!, from, "1"), rng, enemies, after, traversed, lavaRolls, ctx);
+    flyTo(state, mover, toPlacement(path[0]!, from, mover.footprint), rng, enemies, after, traversed, lavaRolls, ctx);
     // Wings of Refuge: the carried friend is set down beside where the flyer lands.
     if (carried && carry && !figure.destroyed) setDown(state, mover, carried, carry.to, rng, after, ctx);
     faceMoved(state, mover, traversed);
@@ -849,7 +860,7 @@ function flyTo(
   lavaRolls: (spots: readonly Step[]) => boolean,
   ctx: RulesContext,
 ): void {
-  const spots = placementSpots("1", mover.stats.height, to, ctx)!;
+  const spots = placementSpots(mover.footprint, mover.stats.height, to, ctx)!;
   if (!mover.noStrikes) {
     const before = engagedIds(enemies, mover.startSpots, mover.stats.height);
     const landed = engagedIds(enemies, spots, mover.stats.height);
@@ -859,9 +870,9 @@ function flyTo(
       if (mover.figure.destroyed) return;
     }
   }
-  mover.figure.position = { hex: to.hex, elevation: to.elevation, rotation: 0 };
-  traversed.push(asPathStep(to, "1"));
-  lavaRolls(spots);
+  mover.figure.position = { hex: to.hex, elevation: to.elevation, rotation: to.rotation };
+  traversed.push(asPathStep(to, mover.footprint));
+  lavaRolls(landedOn(mover, spots));
 }
 
 /**

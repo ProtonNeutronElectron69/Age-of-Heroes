@@ -477,8 +477,8 @@ const grenadierLighting = () =>
 
 // ---------- Brass Hussars ----------
 
-/** How much smaller than life the Hussars' horses are, so horse and rider stand Height 6. */
-const MOUNT = 0.84;
+/** The size of the Hussars' horses beside their riders, who are as big as the infantry. */
+const MOUNT = 1.06;
 const BACK = 0.89 * MOUNT;
 
 /** A Brass Hussar: a rider in a tall fur busby and a braided jacket on a galloping horse, sabre out. */
@@ -489,14 +489,14 @@ function hussar(pose: HorsePose, coats: [Paint, Paint], look: Face, sabreHand: V
     handL: [0.07, BACK + 0.2, 0.2],
     handR: sabreHand,
     elbowR: [-1, -0.4, -0.3],
-    footL: [0.24, BACK - 0.4, 0.08],
-    footR: [-0.24, BACK - 0.4, 0.08],
+    footL: [0.27, BACK - 0.37, 0.08],
+    footR: [-0.27, BACK - 0.37, 0.08],
     kneeL: [0.9, 0.2, 1],
     kneeR: [-0.9, 0.2, 1],
   });
   const [hx, hy, hz] = rider.handL;
   // The saddle cloth follows the horse's flanks, over its back.
-  const cloth = (z: number, grow: number): V3[] => [[-0.19, -0.2], [-0.182, -0.07], [-0.12, 0.012], [0, 0.03], [0.12, 0.012], [0.182, -0.07], [0.19, -0.2]].map(([x, y]) => [x! * (1 + grow), BACK + y! + grow * 0.1, z]);
+  const cloth = (z: number, grow: number): V3[] => [[-0.236, -0.25], [-0.226, -0.09], [-0.15, 0.012], [0, 0.034], [0.15, 0.012], [0.226, -0.09], [0.236, -0.25]].map(([x, y]) => [x! * (1 + grow), BACK + y! + grow * 0.1, z]);
   const drape = (z0: number, z1: number, grow: number): Part => {
     const sheet = (g: number) => [cloth(z0, g), cloth((z0 + z1) / 2, g + 0.02), cloth(z1, g)];
     const [outer, inner] = [sheet(grow), sheet(grow - 0.08)];
@@ -504,7 +504,7 @@ function hussar(pose: HorsePose, coats: [Paint, Paint], look: Face, sabreHand: V
   };
   return [
     ...place(horse(pose, ...coats), { scale: MOUNT }),
-    ...paint([drape(-0.27, 0.13, 0)], "coat"),
+    ...paint([drape(-0.33, 0.16, 0)], "coat"),
     ...paint([spine([[-0.2, BACK + 0.08, 0.09, 0.03], [-0.06, BACK + 0.035, 0.12, 0.03], [0.09, BACK + 0.075, 0.08, 0.026]], { sides: 6 })], "leather"),
     ...dressed(rider, { hips: "white", chest: "coat", sleeve: "coat", hand: look.skin, thigh: "white", shin: "boot", foot: "boot", skin: look.skin }),
     ...features(rider, look.hair, look.skin),
@@ -520,17 +520,12 @@ function hussar(pose: HorsePose, coats: [Paint, Paint], look: Face, sabreHand: V
       ...paint([skirt([[0.388, 0.064, 0.06], [0.34, 0.088, 0.074]], 9)], "amber"),
       // Bars of braid across the jacket.
       ...paint([0.3, 0.255, 0.21, 0.165].map((y) => wrap(-38, 38, [[y + 0.007, 0.162, 0.118 - Math.abs(y - 0.23) * 0.22], [y - 0.007, 0.162, 0.118 - Math.abs(y - 0.23) * 0.22]], { cols: 2, thick: 0.012 })), "amber"),
-      ...fine(paint([0.3, 0.255, 0.21, 0.165].map((y) => stud([0, y, 0.121 - Math.abs(y - 0.23) * 0.22], 0.016)), "gold")),
     ]),
     ...belted([0, BACK + 0.05, -0.04], "amber", [0.138, 0.106], 0.09),
     ...gear(paint(([1, -1] as const).map((s) => tube([[s * 0.045 * MOUNT, 0.96 * MOUNT, 0.77 * MOUNT], [s * 0.09, 0.93 * MOUNT, 0.5 * MOUNT], [hx + s * 0.02, hy, hz]], [0.007, 0.007, 0.007], 3)), "leather")),
     ...sabre(rider.handR, sabreTurn),
-    // At high quality: the bridle, the cloth's amber edge and the stirrups.
-    ...fine([
-      ...place(paint([skirt([[0.02, 0.06, 0.064], [0, 0.06, 0.064]], 6)].flatMap((p) => place([p], { at: [0, 1.0, 0.745], turn: [48, 0, 0] })), "leather"), { scale: MOUNT }),
-      ...paint([-0.27, 0.13].map((z) => tube(cloth(z, 0.03), cloth(z, 0).map(() => 0.013), 3)), "amber"),
-      ...paint(([1, -1] as const).map((s) => box([0.07, 0.012, 0.03], [s * 0.24, BACK - 0.405, 0.1])), "steel"),
-    ]),
+    // At high quality: the cloth's amber edge.
+    ...fine(paint([-0.33, 0.16].map((z) => tube(cloth(z, 0.03), cloth(z, 0).map(() => 0.013), 3)), "amber")),
   ];
 }
 
@@ -543,7 +538,7 @@ const UNITS = byLook({
       hussar(GALLOP, ["horse", "hairBrown"], { hair: "hair", skin: "skin" }, [-0.27, BACK + 0.64, 0.16], [30, 0, 14]),
       hussar(TROT, ["bay", "hair"], { hair: "hairBrown", skin: "skinTan" }, [-0.28, BACK + 0.46, 0.26], [48, 0, 10]),
     ],
-    band(6),
+    band(7),
   ),
   "concord-fusiliers": looks([fusilier(false), fusilier(true)], band(5)),
   "gatewarden-pikemen": looks([pikemanGuarding(), pikemanBraced()], band(5)),

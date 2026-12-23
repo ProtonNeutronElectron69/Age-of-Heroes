@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   Board,
   applyCommand,
+  breathLine,
   createGame,
   deploymentPlacements,
   engagedEnemies,
@@ -15,7 +16,7 @@ import {
   type RulesContext,
   type Token,
 } from "../src";
-import { CARDS, apply, makeCtx, fieldMap, rowMap, setup, turnState } from "./fixtures";
+import { CARDS, apply, makeCtx, fieldMap, rowMap, setup, testCard, turnState } from "./fixtures";
 
 const big = CARDS.find((c) => c.id === "big")!;
 const flatRow = (n: number): [string, number][] => Array.from({ length: n }, () => ["grass", 1]);
@@ -138,6 +139,67 @@ describe("multi-hex movement", () => {
       expect(terrain.every((t) => t === "lava")).toBe(true);
       expect(terrain.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("a flying figure on several hexes", () => {
+  const dragon = testCard("dragon", {
+    footprint: "2x1", size: "huge", height: 9, move: 4,
+    abilities: [
+      { id: "flying", name: "Flying", text: "Flies." },
+      { id: "fire-breath", name: "Fire Breath", text: "Breathes fire.", params: { range: 3, dice: 3 } },
+    ],
+  });
+  const flight = (columns: [string, number][], positions: Record<string, { q: number; r: number; elevation: number }>) => {
+    const map = rowMap(columns);
+    const ctx = makeCtx(map, [...CARDS, dragon]);
+    const base = createGame(setup(2, { mapId: map.id, armies: { p1: ["dragon"], p2: ["hero", "hero"] } }), ctx).state;
+    return { ctx, state: turnState(base, "p1:0", positions) };
+  };
+  const at = (q: number, elevation: number, rotation: number) => placementKey({ hex: hex(q, 0), elevation, rotation });
+
+  it("lands on any ground both its hexes fit, whatever lies between, facing either way", () => {
+    // It stands on 1 and 2, with a cliff at 3 far taller than a figure on foot could climb.
+    const { ctx, state } = flight([...flatRow(3), ["rock", 14], ...flatRow(4)], { "p1:0#1": { q: 1, r: 0, elevation: 1 } });
+    const options = moveOptions(state, "p1:0#1", ctx);
+    const over = options.get(at(4, 1, 0))!;
+    expect(over.cost).toBe(3);
+    expect(over.path).toHaveLength(1);
+    expect(over.spots.map((s) => hexKey(s.hex))).toEqual(["4,0", "5,0"]);
+    // Facing east its rear hex would be on the cliff, too steep to straddle.
+    expect(options.has(at(4, 1, 3))).toBe(false);
+    expect(options.has(at(5, 1, 3))).toBe(true);
+    // Five hexes away is past its Move of 4.
+    expect(options.has(at(6, 1, 0))).toBe(false);
+    const r = apply(state, { type: "move", player: "p1", figureId: "p1:0#1", path: options.get(at(5, 1, 3))!.path }, ctx);
+    expect(r.state.units[0]!.figures[0]!.position).toMatchObject({ hex: hex(5, 0), elevation: 1, rotation: 3 });
+  });
+
+  it("cannot land with any hex on another figure", () => {
+    const { ctx, state } = flight(flatRow(8), { "p1:0#1": { q: 0, r: 0, elevation: 1 }, "p2:0#1": { q: 5, r: 0, elevation: 1 } });
+    const options = moveOptions(state, "p1:0#1", ctx);
+    expect(options.has(at(4, 1, 0))).toBe(false);
+    expect(options.has(at(4, 1, 3))).toBe(true);
+  });
+
+  it("rolls for each lava hex it lands on, but not for one it stays on while it turns", () => {
+    const { ctx, state } = flight([...flatRow(3), ["lava", 1], ["lava", 1], ...flatRow(3)], { "p1:0#1": { q: 0, r: 0, elevation: 1 } });
+    const options = moveOptions(state, "p1:0#1", ctx);
+    expect(options.get(at(3, 1, 0))!.hazards).toBe(2);
+    expect(options.get(at(3, 1, 3))!.hazards).toBe(1);
+    const resting = flight([...flatRow(3), ["lava", 1], ["lava", 1], ...flatRow(3)], { "p1:0#1": { q: 3, r: 0, elevation: 1 } });
+    expect(moveOptions(resting.state, "p1:0#1", resting.ctx).get(at(3, 1, 3))!.hazards).toBe(0);
+  });
+
+  it("breathes fire from its front hex, never back over its own body", () => {
+    // Rotation 0 faces west: front on 4, body on 5.
+    const { ctx, state } = flight(flatRow(8), {
+      "p1:0#1": { q: 4, r: 0, elevation: 1 }, "p2:0#1": { q: 2, r: 0, elevation: 1 }, "p2:1#1": { q: 6, r: 0, elevation: 1 },
+    });
+    expect(breathLine(state, "p1:0#1", hex(3, 0), ctx)!.map(hexKey)).toEqual(["3,0", "2,0", "1,0"]);
+    expect(breathLine(state, "p1:0#1", hex(5, 0), ctx)).toBeNull();
+    const r = apply(state, { type: "power", player: "p1", figureId: "p1:0#1", ability: "fire-breath", at: { hex: hex(3, 0), elevation: 1 } }, ctx);
+    expect(r.events.filter((e) => e.type === "attackRolled").map((e) => (e.type === "attackRolled" ? e.targetId : ""))).toEqual(["p2:0#1"]);
   });
 });
 

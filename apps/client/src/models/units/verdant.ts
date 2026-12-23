@@ -199,11 +199,8 @@ const faeBody = (hands: Pick<HumanPose, "handL" | "handR" | "elbowR" | "elbowL">
   };
 };
 
-/** A thorn held like a dart, point along +y. */
-const thorn = (at: V3, turn: V3): Part[] => gear(place([...paint([lathe([0, -0.05, 0], [0, 0.2, 0], [[0, 0.01], [0.3, 0.024], [1, 0]], 5)], "timber"), ...fine(leaf([0, 0.02, 0.01], [40, 0, 30], 0.05))], { at, turn }));
-
 /** A Briar Sprite: small and winged, in a gown of petals and a cap of leaves. */
-function sprite(hands: Pick<HumanPose, "handL" | "handR" | "elbowR">, dress: Paint, cap: Paint, held: (b: Human) => Part[]): Part[] {
+function sprite(hands: Pick<HumanPose, "handL" | "handR" | "elbowR">, dress: Paint, cap: Paint): Part[] {
   const { body, parts } = faeBody(hands, dress, cap, 1);
   return [
     ...parts,
@@ -222,15 +219,14 @@ function sprite(hands: Pick<HumanPose, "handL" | "handR" | "elbowR">, dress: Pai
       { at: FAE_PELVIS },
     ),
     ...body.onChest(paint([ragged(0, 360, [[0.375, 0.05, 0.046], [0.34, 0.09, 0.066], [0.31, 0.12, 0.082]], 6, 0.034, 0.016)], "leaf")),
-    ...held(body),
   ];
 }
 
-/** A Briar Sprite winding up to throw a thorn. */
-const spriteThrowing = () => sprite({ handL: [0.24, 1.0, 0.22], handR: [-0.28, 1.3, -0.08], elbowR: [-1, -0.2, -0.6] }, "petal", "hairGreen", (b) => thorn(b.handR, [40, 0, 0]));
+/** A Briar Sprite with an arm up, about to cast. */
+const spriteThrowing = () => sprite({ handL: [0.24, 1.0, 0.22], handR: [-0.28, 1.3, -0.08], elbowR: [-1, -0.2, -0.6] }, "petal", "hairGreen");
 
-/** A Briar Sprite hovering, a thorn ready in each hand. */
-const spriteHovering = () => sprite({ handL: [0.28, 0.95, 0.14], handR: [-0.28, 0.95, 0.14] }, "marigold", "hairBrown", (b) => [...thorn(b.handL, [70, 0, -20]), ...thorn(b.handR, [70, 0, 20])]);
+/** A Briar Sprite hovering, arms out. */
+const spriteHovering = () => sprite({ handL: [0.28, 0.95, 0.14], handR: [-0.28, 0.95, 0.14] }, "marigold", "hairBrown");
 
 /** Queen Ilyth of the Thorns: winged like her sprites, crowned in gold, a spear in one hand and a burst of light in the other. */
 const queenIlyth = (): Part[] => {
@@ -281,65 +277,70 @@ function edgeOf(line: readonly Section[], i: number, up: boolean): { at: V3; out
 
 // ---------- Cinderjaw, Wyrmling of the Glade ----------
 
-/** Cinderjaw, Wyrmling of the Glade: a young dragon on the wing, breathing sparks, its tail trailing to the ground. */
+/** Cinderjaw, Wyrmling of the Glade: a dragon on all fours, wings up and breathing sparks, its tail trailing behind. */
 const cinderjaw = (): Part[] => {
   // One line from the tail's end over the back to the head.
   const line: Section[] = [
-    [-0.06, 0.05, 0.03, 0.028], [-0.24, 0.045, 0.052, 0.045], [-0.42, 0.12, 0.075, 0.07], [-0.5, 0.3, 0.1, 0.098], [-0.46, 0.5, 0.13, 0.13], [-0.34, 0.66, 0.18, 0.18],
-    [-0.2, 0.79, 0.25, 0.24], [-0.04, 0.96, 0.3, 0.285], [0.12, 1.13, 0.31, 0.29], [0.27, 1.29, 0.25, 0.24], [0.38, 1.44, 0.17, 0.175], [0.47, 1.6, 0.13, 0.135], [0.56, 1.75, 0.115, 0.12],
+    [-1.62, 0.3, 0.03, 0.028], [-1.44, 0.2, 0.056, 0.05], [-1.2, 0.26, 0.085, 0.08], [-0.98, 0.42, 0.125, 0.12], [-0.78, 0.62, 0.18, 0.175], [-0.56, 0.78, 0.26, 0.25],
+    [-0.3, 0.85, 0.33, 0.31], [-0.02, 0.87, 0.36, 0.33], [0.26, 0.92, 0.365, 0.34], [0.5, 1.04, 0.3, 0.29], [0.66, 1.24, 0.2, 0.21], [0.76, 1.46, 0.15, 0.155], [0.86, 1.66, 0.13, 0.135],
   ];
-  const wing: [number, number][] = [[0.12, 1.34], [0.3, 1.66], [0.62, 1.98], [0.8, 1.86], [0.96, 1.86], [0.88, 1.66], [0.98, 1.48], [0.8, 1.4], [0.8, 1.2], [0.6, 1.24], [0.46, 1.08], [0.32, 1.18], [0.15, 1.12]];
+  const wing: [number, number][] = [[0.1, 0], [0.36, 0.5], [0.8, 0.98], [1.0, 0.86], [1.24, 0.86], [1.16, 0.62], [1.32, 0.4], [1.08, 0.28], [1.1, 0.02], [0.82, 0.04], [0.66, -0.2], [0.44, -0.08], [0.14, -0.22]];
   const arm = (points: [number, number][], r: number[]) => tube(points.map(([x, y]): V3 => [x, y, 0]), r, 5);
   const wings = place(
     [
-      ...paint([cut(wing, 0.022, "front")], "coatDark"),
+      ...paint([cut(wing, 0.026, "front")], "coatDark"),
       // The wing's arm and its long fingers, with a claw at the bend.
-      ...paint([arm([[0.08, 1.3], [0.3, 1.66], [0.62, 1.98]], [0.05, 0.036, 0.012]), arm([[0.3, 1.66], [0.64, 1.8], [0.96, 1.86]], [0.026, 0.02, 0.006]), arm([[0.3, 1.66], [0.66, 1.62], [0.98, 1.48]], [0.024, 0.018, 0.006]), arm([[0.3, 1.64], [0.56, 1.44], [0.8, 1.2]], [0.022, 0.016, 0.006])], "coat"),
-      ...paint([lathe([0.3, 1.66, 0], [0.26, 1.8, 0.02], [[0, 0.03], [1, 0]], 5)], "bone"),
-      ...fine(paint([arm([[0.24, 1.55], [0.4, 1.3], [0.46, 1.08]], [0.016, 0.012, 0.005])], "coat")),
+      ...paint([arm([[0.06, -0.04], [0.36, 0.5], [0.8, 0.98]], [0.062, 0.044, 0.014]), arm([[0.36, 0.5], [0.82, 0.76], [1.24, 0.86]], [0.032, 0.024, 0.007]), arm([[0.36, 0.5], [0.86, 0.52], [1.32, 0.4]], [0.03, 0.022, 0.007]), arm([[0.36, 0.48], [0.74, 0.28], [1.1, 0.02]], [0.027, 0.02, 0.007])], "coat"),
+      ...paint([lathe([0.36, 0.5, 0], [0.31, 0.68, 0.02], [[0, 0.037], [1, 0]], 5)], "bone"),
+      ...fine(paint([arm([[0.28, 0.36], [0.54, 0.1], [0.66, -0.2]], [0.02, 0.015, 0.006])], "coat")),
     ],
-    { at: [0, 0, 0.03], turn: [0, 25, 0] },
+    { at: [0.05, 1.2, 0.26], turn: [0, 42, 0] },
   );
-  const claws = (at: V3, size: number) => [-1, 0, 1].map((s) => lathe([at[0] + s * size * 0.5, at[1], at[2]], [at[0] + s * size * 0.9, at[1] - size * 1.1, at[2] + size * 1.2], [[0, size * 0.32], [1, 0]], 4));
+  const claws = ([x, y, z]: V3, size: number) => [-1, 0, 1].map((s) => lathe([x + s * size * 0.75, y + size * 0.5, z], [x + s * size, y, z + size * 1.5], [[0, size * 0.42], [1, 0]], 4));
   const spike = (i: number, tall: number) => { const { at, out } = edgeOf(line, i, true); return lathe([0, at[1] - out[1] * 0.03, at[2] - out[2] * 0.03], [0, at[1] + out[1] * tall, at[2] + out[2] * tall - tall * 0.35], [[0, tall * 0.4], [1, 0]], 4); };
+  // A leg from the body to a splayed foot, the near ones a step ahead.
+  const leg = (top: V3, knee: V3, heel: V3, thick: number) => [
+    ...paint(
+      [
+        lathe(top, knee, [[0, thick], [0.4, thick * 0.96], [1, thick * 0.54]], 6),
+        lathe(knee, heel, [[0, thick * 0.56], [0.35, thick * 0.5], [1, thick * 0.38]], 6),
+        spine([[heel[2] - 0.07, 0.06, 0.07, 0.055], [heel[2] + 0.06, 0.055, 0.105, 0.055], [heel[2] + 0.17, 0.035, 0.08, 0.035]], { sides: 6, x: heel[0] }),
+      ],
+      "coat",
+    ),
+    ...paint(claws([heel[0], 0, heel[2] + 0.15], 0.072), "bone"),
+  ];
   return [
     ...paint([spine(line, { sides: 9 })], "coat"),
     // Amber plates down the throat and belly.
     ...paint([6, 7, 8, 9, 10, 11].map((i) => { const [a, b] = [line[i]!, line[i + 1]!]; const drop = (s: Section, j: number): Section => { const { out } = edgeOf(line, j, false); return [s[0] + out[2] * s[3] * 0.36, s[1] + out[1] * s[3] * 0.36, s[2] * 0.74, s[3] * 0.74]; }; return spine([drop(a, i), drop(b, i + 1)], { sides: 7 }); }), "amber"),
-    ...paint([spike(2, 0.08), spike(3, 0.1), spike(4, 0.12), spike(5, 0.13), spike(6, 0.14), spike(7, 0.16), spike(8, 0.16), spike(9, 0.14), spike(10, 0.11), spike(11, 0.09)], "bone"),
+    ...paint([spike(2, 0.09), spike(3, 0.12), spike(4, 0.14), spike(5, 0.16), spike(6, 0.17), spike(7, 0.18), spike(8, 0.18), spike(9, 0.17), spike(10, 0.14), spike(11, 0.11)], "bone"),
     // The tail ends in a barb.
-    ...paint([place([cut([[0, -0.05], [0.09, 0.02], [0, 0.17], [-0.09, 0.02]], 0.03, "top")], { at: [0, 0.055, -0.04] })[0]!], "bone"),
+    ...paint([place([cut([[0, -0.05], [0.1, 0.02], [0, 0.18], [-0.1, 0.02]], 0.035, "top")], { at: [0, 0.3, -1.6], turn: [28, 0, 0] })[0]!], "bone"),
     // The head: a heavy brow, a long snout, the jaw hanging open.
-    ...paint(
-      [
-        spine([[0.46, 1.8, 0.09, 0.1], [0.56, 1.84, 0.135, 0.13], [0.7, 1.855, 0.145, 0.125], [0.84, 1.82, 0.105, 0.085], [0.98, 1.785, 0.082, 0.062], [1.07, 1.765, 0.052, 0.04]], { sides: 8 }),
-        spine([[0.6, 1.75, 0.11, 0.05], [0.8, 1.67, 0.086, 0.036], [0.97, 1.605, 0.05, 0.024]], { sides: 6 }),
-        ...both([lathe([0.075, 1.93, 0.62], [0.085, 1.9, 0.84], [[0, 0.02], [0.5, 0.032], [1, 0.012]], 5), ball([0.04, 1.81, 1.03], [0.026, 0.02, 0.026], 0)]),
-      ],
-      "coat",
-    ),
-    ...paint(both([tube([[0.08, 1.92, 0.56], [0.12, 2.02, 0.44], [0.15, 2.07, 0.27]], [0.044, 0.032, 0.002], 5), lathe([0.12, 1.84, 0.56], [0.2, 1.84, 0.4], [[0, 0.032], [1, 0]], 5)]), "bone"),
-    ...paint(both([ball([0.118, 1.878, 0.73], [0.022, 0.024, 0.032], 0)]), "glow"),
-    ...paint([0.86, 0.94, 1.01].flatMap((z, i) => both([lathe([0.062 - i * 0.012, 1.765 - i * 0.012, z], [0.06 - i * 0.012, 1.7 - i * 0.01, z + 0.005], [[0, 0.013], [1, 0]], 3)])), "bone"),
-    // Sparks from its mouth.
-    ...fine(paint([ball([0, 1.7, 1.13], 0.055, 1), ball([0.06, 1.76, 1.24], 0.03, 0), ball([-0.05, 1.65, 1.26], 0.026, 0)], "magma")),
-    ...both([
+    ...place([
       ...paint(
         [
-          lathe([0.17, 0.82, -0.16], [0.31, 0.52, 0.1], [[0, 0.13], [0.35, 0.13], [1, 0.07]], 6),
-          lathe([0.31, 0.52, 0.1], [0.3, 0.3, -0.04], [[0, 0.074], [0.4, 0.062], [1, 0.042]], 6),
-          lathe([0.3, 0.3, -0.05], [0.31, 0.25, 0.07], [[0, 0.046], [1, 0.05]], 6),
-          lathe([0.24, 1.22, 0.24], [0.35, 1.02, 0.42], [[0, 0.085], [0.4, 0.08], [1, 0.05]], 6),
-          lathe([0.35, 1.02, 0.42], [0.33, 0.95, 0.54], [[0, 0.05], [1, 0.044]], 6),
+          spine([[0.46, 1.7, 0.1, 0.11], [0.56, 1.74, 0.145, 0.14], [0.7, 1.755, 0.155, 0.135], [0.84, 1.72, 0.115, 0.092], [0.98, 1.685, 0.09, 0.068], [1.08, 1.665, 0.056, 0.044]], { sides: 8 }),
+          spine([[0.6, 1.65, 0.12, 0.055], [0.8, 1.565, 0.094, 0.04], [0.98, 1.495, 0.055, 0.026]], { sides: 6 }),
+          ...both([lathe([0.082, 1.835, 0.62], [0.092, 1.805, 0.84], [[0, 0.022], [0.5, 0.035], [1, 0.013]], 5), ball([0.044, 1.71, 1.04], [0.028, 0.022, 0.028], 0)]),
         ],
         "coat",
       ),
-      ...paint([...claws([0.31, 0.26, 0.09], 0.06), ...claws([0.33, 0.95, 0.55], 0.052)], "bone"),
-    ]),
+      ...paint(both([tube([[0.085, 1.82, 0.56], [0.13, 1.93, 0.43], [0.165, 1.99, 0.24]], [0.048, 0.035, 0.002], 5), lathe([0.13, 1.74, 0.56], [0.215, 1.74, 0.39], [[0, 0.035], [1, 0]], 5)]), "bone"),
+      ...paint(both([ball([0.128, 1.78, 0.73], [0.024, 0.026, 0.035], 0)]), "glow"),
+      ...paint([0.86, 0.94, 1.02].flatMap((z, i) => both([lathe([0.068 - i * 0.013, 1.662 - i * 0.012, z], [0.066 - i * 0.013, 1.592 - i * 0.01, z + 0.005], [[0, 0.014], [1, 0]], 3)])), "bone"),
+      // Sparks from its mouth.
+      ...fine(paint([ball([0, 1.6, 1.14], 0.06, 1), ball([0.06, 1.66, 1.26], 0.033, 0), ball([-0.05, 1.55, 1.28], 0.028, 0)], "magma")),
+    ], { at: [0, 0.04, 0.3] }),
+    ...leg([0.2, 0.84, 0.42], [0.38, 0.47, 0.5], [0.36, 0.08, 0.76], 0.17),
+    ...leg([-0.2, 0.84, 0.4], [-0.38, 0.47, 0.34], [-0.36, 0.08, 0.5], 0.17),
+    ...leg([0.2, 0.78, -0.44], [0.41, 0.48, -0.34], [0.38, 0.08, -0.62], 0.22),
+    ...leg([-0.2, 0.78, -0.44], [-0.41, 0.48, -0.52], [-0.38, 0.08, -0.84], 0.22),
     ...wings,
     ...mirror(wings),
     // At high quality: scales in rows along its flanks.
-    ...fine(paint(line.slice(6, 10).flatMap(([z, y, w]) => both([ball([w * 0.93, y + 0.05, z - 0.03], [0.03, 0.036, 0.05], 0)])), "coatDark")),
+    ...fine(paint(line.slice(5, 9).flatMap(([z, y, w]) => both([ball([w * 0.93, y + 0.05, z - 0.03], [0.034, 0.04, 0.056], 0)])), "coatDark")),
   ];
 };
 
@@ -450,24 +451,24 @@ function sapling(foot: V3, top: V3, size: number): Part[] {
   const at = (x: number, y: number, z: number): V3 => [top[0] + x * size, top[1] + y * size, top[2] + z * size];
   return [
     ...paint([tube([foot, between(foot, at(0.2, 0, 0), 0.5), at(0, 0.3, 0)], [size * 0.34, size * 0.26, size * 0.2], 5)], "timber"),
-    ...paint([ball(at(0, 0.45, 0), size, 1), ball(at(-0.62, 0, 0.6), size * 0.7, 0), ball(at(0.62, 0.05, -0.5), size * 0.7, 0)], "leaf"),
+    ...paint([ball(at(0, 0.45, 0), size, size > 0.18 ? 1 : 0), ball(at(-0.62, 0, 0.6), size * 0.7, 0), ball(at(0.62, 0.05, -0.5), size * 0.7, 0)], "leaf"),
   ];
 }
 
 /** Old Rootback: a hill of a beast, a mossy shell and saplings growing on its back, tusks low to the ground. */
 const oldRootback = (): Part[] => {
   // The shell: a tall dome, its rim standing proud of the hide under it.
-  const dome: [y: number, w: number, d: number][] = [[1.98, 0.1, 0.16], [1.9, 0.38, 0.54], [1.7, 0.63, 0.86], [1.42, 0.79, 1.06], [1.12, 0.85, 1.15], [1.04, 0.86, 1.17], [1.02, 0.8, 1.1]];
+  const dome: [y: number, w: number, d: number][] = [[1.98, 0.12, 0.16], [1.9, 0.46, 0.54], [1.7, 0.77, 0.86], [1.42, 0.96, 1.06], [1.12, 1.04, 1.15], [1.04, 1.05, 1.17], [1.02, 0.98, 1.1]];
   const over = (a: number, lift = 0.012): V3[] => dome.slice(0, 5).map(([y, w, d]) => [Math.sin(a) * (w + lift), y + lift, Math.cos(a) * (d + lift) - 0.12]);
   const patch = (a: number, row: number, size: number) => { const [y, w, d] = dome[row]!; return place(leaf([0, 0, 0], [-62 + row * 14, 0, 0], size), { at: [Math.sin(a) * (w + 0.02), y + 0.02, Math.cos(a) * (d + 0.02) - 0.12], turn: [0, (a * 180) / Math.PI, 0] }); };
   const leg = (x: number, z: number, lean: number) => [
-    ...paint([lathe([x * 0.86, 0.86, z - lean], [x, 0.02, z], [[0, 0.25], [0.3, 0.3], [0.65, 0.235], [0.88, 0.25], [1, 0.28]], 9)], "hide"),
-    ...paint([-0.5, 0, 0.5].map((a) => ball([x + Math.sin(a) * 0.25, 0.05, z + Math.cos(a) * 0.25], [0.07, 0.06, 0.055], 0)), "bone"),
+    ...paint([lathe([x * 0.86, 0.86, z - lean], [x, 0.02, z], [[0, 0.27], [0.3, 0.32], [0.65, 0.25], [0.88, 0.26], [1, 0.29]], 7)], "hide"),
+    ...paint([-0.5, 0, 0.5].map((a) => lathe([x + Math.sin(a) * 0.21, 0.06, z + Math.cos(a) * 0.21], [x + Math.sin(a) * 0.35, 0.02, z + Math.cos(a) * 0.35], [[0, 0.075], [1, 0.03]], 4)), "bone"),
   ];
   return [
     ...paint(
       [
-        spine([[-1.32, 0.86, 0.14, 0.14], [-1.16, 0.88, 0.46, 0.34], [-0.7, 0.86, 0.68, 0.42], [-0.1, 0.84, 0.74, 0.44], [0.5, 0.86, 0.68, 0.42], [0.92, 0.9, 0.52, 0.4], [1.12, 0.92, 0.38, 0.34]], { sides: 10 }),
+        spine([[-1.32, 0.86, 0.14, 0.14], [-1.16, 0.88, 0.52, 0.34], [-0.7, 0.86, 0.82, 0.42], [-0.1, 0.84, 0.91, 0.44], [0.5, 0.86, 0.83, 0.42], [0.92, 0.9, 0.58, 0.4], [1.12, 0.92, 0.38, 0.34]], { sides: 10 }),
         // A round head with a blunt, beaked snout, and a stub of a tail.
         spine([[0.96, 0.94, 0.32, 0.3], [1.16, 0.92, 0.41, 0.38], [1.4, 0.84, 0.4, 0.36], [1.58, 0.74, 0.31, 0.28], [1.72, 0.66, 0.2, 0.17], [1.78, 0.61, 0.09, 0.08]], { sides: 9 }),
         spine([[1.2, 0.58, 0.28, 0.1], [1.48, 0.5, 0.24, 0.09], [1.66, 0.49, 0.12, 0.05]], { sides: 7 }),
@@ -480,17 +481,19 @@ const oldRootback = (): Part[] => {
     ...paint([spine([[0.98, 1.2, 0.2, 0.05], [1.18, 1.25, 0.34, 0.08], [1.42, 1.15, 0.3, 0.075], [1.58, 0.99, 0.12, 0.04]], { sides: 8 })], "moss"),
     ...paint(both([ball([0.345, 0.95, 1.42], [0.05, 0.055, 0.06], 0)]), "glow"),
     ...paint(both([tube([[0.24, 0.58, 1.46], [0.36, 0.42, 1.66], [0.42, 0.46, 1.84], [0.37, 0.68, 1.96]], [0.09, 0.09, 0.07, 0.004], 7)]), "bone"),
-    ...both([...leg(0.52, 0.72, 0.1), ...leg(0.54, -0.84, -0.06)]),
-    ...sapling([0.05, 1.86, -0.12], [0.1, 2.32, -0.04], 0.2),
-    ...sapling([-0.32, 1.72, 0.36], [-0.42, 2.06, 0.46], 0.15),
-    ...sapling([0.18, 1.74, -0.72], [0.24, 2.04, -0.82], 0.14),
+    ...both([...leg(0.68, 0.5, 0.06), ...leg(0.68, -0.6, -0.04)]),
+    // The saplings stand above its Height, like a plume or antlers.
+    ...gear([
+      ...sapling([0.05, 1.86, -0.12], [0.1, 2.32, -0.04], 0.2),
+      ...sapling([-0.4, 1.7, 0.36], [-0.52, 2.06, 0.46], 0.15),
+      ...sapling([0.26, 1.72, -0.72], [0.36, 2.04, -0.82], 0.14),
+    ]),
     ...[[0.7, 2], [1.7, 3], [2.5, 2], [-0.8, 3], [-1.6, 2], [-2.4, 3], [0.2, 3]].flatMap(([a, row]) => patch(a!, row!, 0.3)),
     // At high quality: the seams of the shell, roots hanging from its rim, flowers and mushrooms.
     ...fine([
       ...paint([0.35, 1.15, 1.95, 2.8, -0.35, -1.15, -1.95].map((a) => tube(over(a), [0.016, 0.02, 0.02, 0.02, 0.016], 3)), "coatDark"),
-      ...paint([0.5, 1.1, 1.6, 2.1, 2.7, -0.5, -1.1, -1.6, -2.1, -2.7].map((a) => limb([Math.sin(a) * 0.84, 1.06, Math.cos(a) * 1.14 - 0.12], [Math.sin(a) * 0.8, 0.78, Math.cos(a) * 1.08 - 0.12], 0.03, 0.008, 4)), "timber"),
-      ...paint([[0.5, 1.62, 0.5], [-0.62, 1.52, -0.3], [0.3, 1.86, 0.1], [-0.2, 1.88, -0.4], [0.7, 1.38, -0.4]].map(([x, y, z]) => ball([x!, y!, z!], 0.045, 0)), "flower"),
-      ...paint([[0.66, 1.5, 0.12], [0.6, 1.56, 0.24]].map(([x, y, z]) => ball([x!, y!, z!], [0.08, 0.035, 0.08], 0)), "shell"),
+      ...paint([0.7, 1.5, 2.4, -0.7, -1.5, -2.4].map((a) => limb([Math.sin(a) * 1.03, 1.06, Math.cos(a) * 1.14 - 0.12], [Math.sin(a) * 0.98, 0.78, Math.cos(a) * 1.08 - 0.12], 0.03, 0.008, 4)), "timber"),
+      ...paint([[0.6, 1.62, 0.5], [-0.76, 1.52, -0.3], [0.36, 1.86, 0.1], [-0.86, 1.38, 0.2]].map(([x, y, z]) => ball([x!, y!, z!], 0.045, 0)), "flower"),
       ...paint(both([ball([0.07, 0.72, 1.755], 0.024, 0)]), "black"),
     ]),
   ];
@@ -501,7 +504,7 @@ const oldRootback = (): Part[] => {
 const UNITS = byLook({
   "glade-wardens": looks([wardenLoosing(), wardenWatching()], band(5)),
   "old-rootback": looks([oldRootback()], hero(9)),
-  cinderjaw: looks([cinderjaw()], hero(7)),
+  cinderjaw: looks([cinderjaw()], hero(9)),
   "mossback-treefolk": looks([treefolk(0), treefolk(1)], band(8)),
   "queen-ilyth": looks([queenIlyth()], hero(4)),
   "briar-sprites": looks([spriteThrowing(), spriteHovering()], band(3)),
