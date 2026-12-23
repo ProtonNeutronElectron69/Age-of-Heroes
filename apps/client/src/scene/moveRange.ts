@@ -46,15 +46,38 @@ export interface Segments {
   readonly colors: number[];
 }
 
+/** An enemy's reach: where it could move, inside the chosen figure's own outline, and what it could attack, at the tile's edge. */
+export const THREAT_MOVE_INSET = 0.74;
+export const THREAT_STRIKE_INSET = 0.94;
+
 /** Colours as on screen (sRGB, 0 to 1). */
 type Rgb = readonly [number, number, number];
 export const REACH_COLOR: Rgb = [0.62, 1, 0.38];
 export const DANGER_COLOR: Rgb = [1, 0.55, 0];
+export const THREAT_COLOR: Rgb = [1, 0.36, 0.32];
 export const PATH_COLOR: Rgb = [1, 0.92, 0.23];
 
 function push(out: { positions: number[]; colors: number[] }, a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }, color: Rgb) {
   out.positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
   out.colors.push(...color, ...color);
+}
+
+/** The outline of an area: an edge of a hex in it is drawn where the hex across it is not, at its own spot's height. */
+export function areaOutline(area: readonly Step[], inset: number, color: Rgb): Segments {
+  const out = { positions: [] as number[], colors: [] as number[] };
+  const inside = new Set(area.map((s) => hexKey(s.hex)));
+  for (const s of area) {
+    const c = hexToWorld(s.hex, HEX_SIZE);
+    const y = s.elevation * LEVEL_HEIGHT + LIFT;
+    const around = hexNeighbors(s.hex);
+    for (let i = 0; i < 6; i++) {
+      if (inside.has(hexKey(around[EDGE_NEIGHBOUR[i]!]!))) continue;
+      const a = corner(i, inset);
+      const b = corner((i + 1) % 6, inset);
+      push(out, { x: c.x + a.x, y, z: c.z + a.z }, { x: c.x + b.x, y, z: c.z + b.z }, color);
+    }
+  }
+  return out;
 }
 
 /**
@@ -63,19 +86,8 @@ function push(out: { positions: number[]; colors: number[] }, a: { x: number; y:
  * each is drawn at its own spot's height, so the outline steps with the ground.
  */
 export function reachOutline(reach: readonly Step[], danger: readonly Step[]): Segments {
-  const out = { positions: [] as number[], colors: [] as number[] };
-  const reached = new Set(reach.map((s) => hexKey(s.hex)));
-  for (const s of reach) {
-    const c = hexToWorld(s.hex, HEX_SIZE);
-    const y = s.elevation * LEVEL_HEIGHT + LIFT;
-    const around = hexNeighbors(s.hex);
-    for (let i = 0; i < 6; i++) {
-      if (reached.has(hexKey(around[EDGE_NEIGHBOUR[i]!]!))) continue;
-      const a = corner(i, REACH_INSET);
-      const b = corner((i + 1) % 6, REACH_INSET);
-      push(out, { x: c.x + a.x, y, z: c.z + a.z }, { x: c.x + b.x, y, z: c.z + b.z }, REACH_COLOR);
-    }
-  }
+  const { positions, colors } = areaOutline(reach, REACH_INSET, REACH_COLOR);
+  const out = { positions: [...positions], colors: [...colors] };
   for (const s of danger) {
     const c = hexToWorld(s.hex, HEX_SIZE);
     const y = s.elevation * LEVEL_HEIGHT + LIFT;

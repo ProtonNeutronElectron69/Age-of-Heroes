@@ -21,6 +21,11 @@ export class Names {
     return unit ? this.ctx.cards.get(unit.cardId) : undefined;
   }
 
+  /** A card's name, for a unit that may no longer be in the game (a draft pick taken back). */
+  cardName(cardId: string): string {
+    return this.ctx.cards.get(cardId)?.name ?? cardId;
+  }
+
   unit(unitId: string): string {
     return this.card(unitId)?.name ?? unitId;
   }
@@ -74,7 +79,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     case "draftStarted":
       return `Draft roll-off: ${names.player(e.order[0]!)} picks first.`;
     case "cardDrafted":
-      return `${names.player(e.player)} drafts ${names.unit(e.unitId)}.`;
+      return `${names.player(e.player)} drafts ${names.cardName(e.cardId)}.`;
     case "draftEnded":
       return "The draft is complete.";
     case "initiativeReady":
@@ -167,6 +172,10 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
       return `${names.player(e.player)} is out of the game.`;
     case "draftPassed":
       return `${names.player(e.player)} is done drafting.`;
+    case "draftUndone":
+      return e.cardId === null
+        ? `${names.player(e.player)} goes on drafting.`
+        : `${names.player(e.player)} takes back ${names.cardName(e.cardId)}.`;
     case "abilityUsed": {
       // Details normally start with the ability's name; an older one may start with its id.
       const detail = e.detail.startsWith(`${e.ability}:`)

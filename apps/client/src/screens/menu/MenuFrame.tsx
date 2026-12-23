@@ -15,7 +15,7 @@ import "./menu.css";
 /** One choice on the main menu. */
 export interface MenuCommand {
   /** Also picks its place and colours in each style. */
-  readonly id: "local" | "online" | "continue" | "saves" | "editor" | "gallery" | "rules" | "test";
+  readonly id: "local" | "online" | "continue" | "saves" | "editor" | "gallery" | "rules" | "quick";
   readonly label: string;
   /** A short second line; it describes the button to screen readers too. */
   readonly sub?: string;

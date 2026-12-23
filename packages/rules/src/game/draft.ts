@@ -29,7 +29,7 @@ export function startDraft(state: GameState, events: GameEvent[]): void {
   state.phase = "draft";
   // An open draft has no turns; the roll-off order is kept to order deployment.
   const open = state.config.draft === "open";
-  state.draft = { order: open ? order : snakeOrder(order, POINTS_DRAFT_ROUNDS), index: 0, rolls, picks: [], passed: [] };
+  state.draft = { order: open ? order : snakeOrder(order, POINTS_DRAFT_ROUNDS), index: 0, rolls, picks: [], passed: [], actions: [] };
   events.push({ type: "draftStarted", rolls, order });
 }
 
@@ -159,6 +159,7 @@ export function draftPick(
   if (problem) fail(problem);
   const unit = createUnit(state, player, cardId, ctx);
   state.draft.picks.push({ player, cardId, unitId: unit.id });
+  state.draft.actions.push({ player, unitId: unit.id, index: state.draft.index });
   events.push({ type: "cardDrafted", player, cardId, unitId: unit.id });
   if (!isOpenDraft(state)) state.draft.index += 1;
   continueDraft(state, events, ctx);
@@ -169,9 +170,50 @@ export function draftPass(state: GameState, player: PlayerId, events: GameEvent[
   if (state.phase !== "draft" || !state.draft) fail("The draft is over");
   if (!drafters(state).includes(player)) fail(isOpenDraft(state) ? "You have finished drafting" : "It is not your pick");
   state.draft.passed.push(player);
+  state.draft.actions.push({ player, unitId: null, index: state.draft.index });
   events.push({ type: "draftPassed", player });
   if (!isOpenDraft(state)) state.draft.index += 1;
   continueDraft(state, events, ctx);
+}
+
+/**
+ * What a player may take back now: their latest pick (its unit) or "Done drafting" (`unitId` null),
+ * or null for nothing. In a snake draft only the latest pick of all can be, by whoever made it, so
+ * nobody's choice is changed after another player has answered it. In an open draft each player may
+ * take back their own latest. Once the draft has ended nothing can be.
+ */
+export function undoableDraft(state: GameState, player: PlayerId): { unitId: string | null } | null {
+  const d = state.draft;
+  if (state.phase !== "draft" || !d) return null;
+  const last = isOpenDraft(state) ? d.actions.findLast((a) => a.player === player) : d.actions.at(-1);
+  return last?.player === player ? { unitId: last.unitId } : null;
+}
+
+/** Take back a player's latest pick or "Done drafting": the unit leaves their army and it is their pick again. */
+export function draftUndo(state: GameState, player: PlayerId, events: GameEvent[], ctx: RulesContext): void {
+  const d = state.draft;
+  if (state.phase !== "draft" || !d) fail("The draft is over");
+  if (!undoableDraft(state, player)) fail("You have no pick to take back: only the latest pick can be, before anyone picks after it");
+  const [action] = d.actions.splice(d.actions.findLastIndex((a) => a.player === player), 1);
+  const { unitId, index } = action!;
+  if (unitId !== null) {
+    d.picks = d.picks.filter((p) => p.unitId !== unitId);
+    events.push({ type: "draftUndone", player, cardId: state.units.find((u) => u.id === unitId)!.cardId });
+    state.units = state.units.filter((u) => u.id !== unitId);
+  } else {
+    events.push({ type: "draftUndone", player, cardId: null });
+  }
+  if (!isOpenDraft(state)) {
+    d.passed = d.passed.filter((p) => p !== player || unitId !== null);
+    d.index = index;
+    return;
+  }
+  // Players counted as done only because nothing was left for them may be able to draft again.
+  const were = d.passed;
+  d.passed = were.filter((p) => d.actions.some((a) => a.player === p && a.unitId === null));
+  const settled: GameEvent[] = [];
+  continueDraft(state, settled, ctx);
+  events.push(...settled.filter((e) => e.type !== "draftPassed" || !were.includes(e.player)));
 }
 
 /**

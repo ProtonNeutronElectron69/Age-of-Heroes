@@ -6,6 +6,7 @@ import {
   callUnits,
   engagedEnemies,
   eyePoint,
+  figureReach,
   figureSpots,
   findFigure,
   gateById,
@@ -24,7 +25,7 @@ import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
-import { MoveLines } from "../scene/MoveLines";
+import { MoveLines, ReachLines } from "../scene/MoveLines";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
@@ -57,6 +58,7 @@ import { useBeat } from "./play/useBeat";
 import { useCameraFocus } from "./play/useCameraFocus";
 import { useDelayedHover } from "./play/useDelayedHover";
 import { useDeployment } from "./play/useDeployment";
+import { useEndTurn } from "./play/useEndTurn";
 import { useFightEffects } from "./play/useFightEffects";
 import { useFightScene } from "./play/useFightScene";
 import { useGlyphPickups } from "./play/useGlyphPickups";
@@ -149,7 +151,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- Deployment (`useDeployment`) ----
   const deployment = useDeployment(session, state, ctx, rotation);
-  const { nextDeployment, deploying, deployUnit, deployCard, deployBig, pending, setPending, deployOptions, deployAt, confirmDeploy, autoDeploy } = deployment;
+  const { nextDeployment, deploying, deployUnit, deployCard, deployBig, pending, setPending, deployOptions, deployAt, confirmDeploy, autoDeploy, placingRest, placeRest, unitsLeft } = deployment;
 
   // ---- Token placement (`useTokens`) ----
   const { tokenWaiting, tokenPlayer, tokenPanelOpen, setRevealedFor } = useTokens(session, state, busy);
@@ -163,6 +165,11 @@ export function PlayScreen({ session }: { session: Session }) {
   const resurrection = useResurrection(state, ctx, turn, rotation, resurrect, setResurrect);
   const { resurrectUnit, resurrecting, resurrectFigures, resurrectCard, resurrectBig, resurrectOptions, resurrectAt, setResurrectItems, autoResurrect, confirmResurrect } = resurrection;
   useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, followFigure, pendingFollow });
+
+  // ---- Ending the turn, with a reminder of figures that have not acted (`useEndTurn`) ----
+  const { reminder, endTurn } = useEndTurn(turn, state, ctx, selected);
+  // A figure clicked to read its card (and an enemy's reach) is let go as the next turn starts.
+  useEffect(() => setPinnedFigure(null), [turnKey]);
 
   // ---- Effects at high graphics quality: particle bursts and the figures' reactions in a fight (`useFightEffects`) ----
   const effects = useFightEffects(display.battleEffects);
@@ -214,6 +221,8 @@ export function PlayScreen({ session }: { session: Session }) {
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.querySelector(".page-overlay, .pass-screen")) return; // a dialog is open
+    // The initiative dice cover the board and the first turn waits behind them: no key may play it unseen.
+    if (initiativeOpen) return;
     const key = e.key.toLowerCase();
     if (key === "escape" && aiming) {
       setAiming(null);
@@ -221,6 +230,8 @@ export function PlayScreen({ session }: { session: Session }) {
       setThrowing(null);
     } else if (key === "escape" && resurrecting) {
       setResurrect(null);
+    } else if (key === "escape" && pinnedFigure) {
+      setPinnedFigure(null);
     } else if (key === "t") {
       toggleFigures();
     } else if (key === "b") {
@@ -262,11 +273,13 @@ export function PlayScreen({ session }: { session: Session }) {
       undoMove();
     } else if (key === " " && active && myTurn && !busy) {
       e.preventDefault();
+      // Held down, Space presses again and again: only the first press counts.
+      if (e.repeat) return;
       // A focused button would also take the Space press as a click.
       if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
       // Eye view has to close before a turn ends: the first press closes it.
       if (eyeView) setEyeView(false);
-      else dispatch({ type: "endTurn", player: active.player });
+      else endTurn();
     }
   };
   useEffect(() => {
@@ -393,6 +406,13 @@ export function PlayScreen({ session }: { session: Session }) {
     const all = [...least.values()];
     return { spots: all.map((r) => r.step), danger: all.filter((r) => r.hazards > 0).map((r) => r.step) };
   }, [options]);
+  // An enemy clicked: where it could move on its next turn, and what it could then attack. Not while a show
+  // keeps back what the last command did.
+  const viewer = isOnline ? me : (active?.player ?? deploying?.player ?? tokenPlayer);
+  const enemyClicked = pinnedFigure ? findFigure(state, pinnedFigure) : undefined;
+  const reachOf =
+    enemyClicked && enemyClicked.unit.owner !== viewer && enemyClicked.figure.position && !eyeView && !held && state.phase !== "gameOver" ? enemyClicked.figure.id : null;
+  const enemyReach = useMemo(() => (reachOf ? figureReach(state, reachOf, ctx) : null), [state, ctx, reachOf]);
   const movePath = useMemo(() => (hoverOption && moverAt ? { start: moverAt, steps: hoverOption.path } : null), [hoverOption, moverAt]);
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
@@ -604,7 +624,11 @@ export function PlayScreen({ session }: { session: Session }) {
   // device's player; on one device the player whose turn it is, or who is placing tokens.
   const tokenViewer = isOnline ? me : state.phase === "turns" ? (active?.player ?? null) : state.phase === "placeTokens" && tokenPanelOpen ? tokenPlayer : null;
   const cardsOnTable = tableUnits(state, ctx, (p) => names.playerColor(p), placing, tokenViewer);
-  const firstFigure = (unitId: string | null) => (unitId ? state.units.find((u) => u.id === unitId)?.figures[0]?.id ?? null : null);
+  /** The figure a card on the table stands for: the unit's first still on the board, else its first. */
+  const firstFigure = (unitId: string | null) => {
+    const figures = state.units.find((u) => u.id === unitId)?.figures;
+    return (figures?.find((f) => !f.destroyed && f.position) ?? figures?.[0])?.id ?? null;
+  };
 
   // ---- Unit cards: the acting unit's, and below it the one under the pointer or clicked ----
   const ownFigure =
@@ -679,6 +703,7 @@ export function PlayScreen({ session }: { session: Session }) {
           inset={viewInset}
         >
           {reach.spots.length > 0 && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
+          {enemyReach && <ReachLines reach={enemyReach} />}
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
@@ -767,9 +792,32 @@ export function PlayScreen({ session }: { session: Session }) {
               >
                 Confirm
               </button>
+              {unitsLeft(deploying.player) > 1 && (
+                <button
+                  type="button"
+                  disabled={busy || placingRest.includes(deploying.player)}
+                  title="Put this unit and each one after it on free hexes of your start zone, as its turn comes"
+                  onClick={() => placeRest(deploying.player, true)}
+                >
+                  Place the rest of my army
+                </button>
+              )}
             </div>
           </section>
         )}
+
+        {placingRest
+          .filter((p) => p !== deploying?.player && unitsLeft(p) > 0)
+          .map((p) => (
+            <section key={p} className="panel ledger-sheet placing-rest" aria-label={`${names.player(p)}'s army`}>
+              <Hint>The rest of {names.player(p)}'s army is placed as each unit's turn comes.</Hint>
+              <div className="actions">
+                <button type="button" onClick={() => placeRest(p, false)}>
+                  Stop, I will place them
+                </button>
+              </div>
+            </section>
+          ))}
 
         {nextDeployment && !deploying && (
           <section className="panel ledger-sheet" aria-label="Deployment">
@@ -923,7 +971,11 @@ export function PlayScreen({ session }: { session: Session }) {
                 Waiting for {othersWatching.map((p) => names.player(p)).join(", ")} to finish watching the attack.
               </p>
             )}
-            <Hint>{turnHint()}</Hint>
+            <Hint>
+              {reminder > 0
+                ? `${reminder === 1 ? "1 figure has" : `${reminder} figures have`} not acted yet. Press again to end the turn anyway.`
+                : turnHint()}
+            </Hint>
             {myTurn && (
               <div className="actions">
                 <button
@@ -931,9 +983,9 @@ export function PlayScreen({ session }: { session: Session }) {
                   className="primary"
                   disabled={busy || eyeView}
                   title={eyeView ? "Exit eye view before ending the turn" : "End the turn (Space)"}
-                  onClick={() => dispatch({ type: "endTurn", player: active.player })}
+                  onClick={endTurn}
                 >
-                  End turn
+                  {reminder > 0 ? "End turn anyway" : "End turn"}
                 </button>
                 <button
                   type="button"
@@ -1068,6 +1120,12 @@ export function PlayScreen({ session }: { session: Session }) {
           <div className="unit-card-other" aria-label="Other unit">
             {cardView(otherCard)}
           </div>
+        )}
+        {enemyReach && reachOf && (
+          <p className="reach-key" role="status">
+            <span className="reach-move">Where {names.figure(reachOf)} could move next turn</span>
+            <span className="reach-strike">What it could then attack</span>
+          </p>
         )}
         <div className="hud-corner">
           <GameMenu session={session} round />

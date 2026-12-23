@@ -230,6 +230,11 @@ export interface DraftState {
   picks: { player: PlayerId; cardId: string; unitId: string }[];
   /** Players who have finished drafting (points draft). */
   passed: PlayerId[];
+  /**
+   * Every pick and every "Done drafting" that still stands, oldest first, so the latest can be taken
+   * back (`draftUndo`). `unitId` is null for "Done drafting"; `index` is whose pick it was (`order`).
+   */
+  actions: { player: PlayerId; unitId: string | null; index: number }[];
 }
 
 export interface DeployState {
@@ -548,6 +553,8 @@ export type Command =
       readonly at?: Step;
     }
   | { readonly type: "draftPass"; readonly player: PlayerId }
+  /** Take back this player's latest pick or "Done drafting" (see `undoableDraft`). */
+  | { readonly type: "draftUndo"; readonly player: PlayerId }
   /** A player rolls for initiative (`initiative: "players"` games). */
   | { readonly type: "rollInitiative"; readonly player: PlayerId }
   /** End the turn. `timedOut`: the turn's time ran out (games with `turnTimer`), so the screen or server ended it. */
@@ -662,6 +669,8 @@ export type GameEvent =
   | { readonly type: "playerEliminated"; readonly player: PlayerId }
   | { readonly type: "gameOver"; readonly result: GameResult }
   | { readonly type: "draftPassed"; readonly player: PlayerId }
+  /** A pick was taken back (`cardId`), or a "Done drafting" (null). */
+  | { readonly type: "draftUndone"; readonly player: PlayerId; readonly cardId: string | null }
   | {
       /** A named ability did something worth logging. */
       readonly type: "abilityUsed";

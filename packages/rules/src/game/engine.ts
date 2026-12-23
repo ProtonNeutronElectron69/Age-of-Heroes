@@ -8,6 +8,7 @@ import {
   continueDraft,
   createUnit,
   draftPass,
+  draftUndo,
   drafters,
   draftPick,
   spaceNeeded,
@@ -202,6 +203,9 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         break;
       case "draftPass":
         draftPass(next, command.player, events, ctx);
+        break;
+      case "draftUndo":
+        draftUndo(next, command.player, events, ctx);
         break;
       case "rollInitiative":
         rollForInitiative(next, command.player, events, ctx);

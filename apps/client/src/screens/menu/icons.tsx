@@ -1,5 +1,5 @@
 /** Line icons for the main menu, drawn in the text colour. */
-export type IconName = "swords" | "globe" | "hourglass" | "scroll" | "map" | "cards" | "book" | "flask";
+export type IconName = "swords" | "globe" | "hourglass" | "scroll" | "map" | "cards" | "book" | "bolt";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   swords: (
@@ -47,12 +47,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M12 6v14" />
     </g>
   ),
-  flask: (
-    <g strokeLinejoin="round" strokeLinecap="round">
-      <path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3" />
-      <path d="M7 15h10" />
-    </g>
-  ),
+  bolt: <path d="M13.5 2.5L5 13.5h6l-1.5 8L19 10h-6.5z" strokeLinejoin="round" />,
 };
 
 export function Icon({ name }: { name: IconName }) {

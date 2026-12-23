@@ -24,6 +24,7 @@ export * from "./game/deploy";
 export * from "./game/movement";
 export * from "./game/strike";
 export * from "./game/sight";
+export * from "./game/reach";
 export * from "./game/combat";
 export * from "./game/glyphs";
 export * from "./game/facing";

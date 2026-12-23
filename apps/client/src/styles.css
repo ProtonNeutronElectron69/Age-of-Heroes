@@ -657,6 +657,17 @@ legend {
   font-size: 15px;
 }
 
+/* The initiative result goes by itself (INITIATIVE_STRIP_MS in panels.tsx). */
+.dice-overlay.passing {
+  animation: dice-overlay-fade 0.6s ease 4.4s forwards;
+}
+
+@keyframes dice-overlay-fade {
+  to {
+    opacity: 0;
+  }
+}
+
 .dice-overlay .roll {
   font-size: 15px;
 }
@@ -1263,6 +1274,31 @@ p.bad {
   .hud-right .unit-card-other {
     animation: none;
   }
+}
+
+/* Under the clicked enemy's card: what the two red outlines on the board are (THREAT_COLOR in moveRange.ts). */
+.hud-right .reach-key {
+  align-self: flex-end;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--panel-solid);
+  font-size: 13px;
+}
+
+.reach-key span::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-top: 4px solid #ff5c52;
+}
+
+.reach-key .reach-strike::before {
+  border-top-width: 2px;
 }
 
 /* ---- The attack intro: the board shows the fight; a click anywhere skips it (PlayScreen.tsx) ---- */
