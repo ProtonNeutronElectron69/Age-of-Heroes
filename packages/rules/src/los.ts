@@ -35,6 +35,8 @@ export interface SightOptions {
   readonly canopies?: boolean;
   /** Walls that were once taller keep their `oldHeight` (games without `wallHeights`). */
   readonly oldWalls?: boolean;
+  /** A line exactly along the join between two solid hexes is blocked (games with `wallJoins: "solid"`). */
+  readonly solidJoins?: boolean;
 }
 
 const INRADIUS = (HEX_SIZE * Math.sqrt(3)) / 2;
@@ -225,15 +227,24 @@ function segmentBlocked(
   cells: Hex[],
   opts: SightOptions,
 ): boolean {
+  // Each hex is checked a hair narrow, so a line may run along the face of a wall. With `solidJoins`
+  // a line that touches solid hexes on both its sides has no gap to pass through.
+  let left = false;
+  let right = false;
+  const prismBlocks = (x: number, z: number, y0: number, y1: number): boolean => {
+    if (segmentHitsHexPrism(eye, target, x, z, y0, y1)) return true;
+    if (!opts.solidJoins || !segmentHitsHexPrism(eye, target, x, z, y0, y1, INRADIUS + 2 * EPS)) return false;
+    if ((target.x - eye.x) * (z - eye.z) - (target.z - eye.z) * (x - eye.x) > 0) left = true;
+    else right = true;
+    return left && right;
+  };
   for (const h of cells) {
     const key = hexKey(h);
     const below = ground.get(key);
     const { x, z } = hexToWorld(h, HEX_SIZE);
     for (const cell of board.column(h)) {
       if (below !== undefined && cell.layer < below) continue;
-      if (segmentHitsHexPrism(eye, target, x, z, cell.layer * LEVEL_HEIGHT, (cell.layer + 1) * LEVEL_HEIGHT)) {
-        return true;
-      }
+      if (prismBlocks(x, z, cell.layer * LEVEL_HEIGHT, (cell.layer + 1) * LEVEL_HEIGHT)) return true;
     }
     // Scenery counts as terrain. Castle walls and the arch over a gate are solid cells already
     // (checked above); a gate's door fills its passage until it is broken; ladders hide nothing.
@@ -247,7 +258,7 @@ function segmentBlocked(
       const y1 = y0 + (rules.gate?.passage ?? tall) * LEVEL_HEIGHT;
       const hit =
         rules.shape === "prism"
-          ? segmentHitsHexPrism(eye, target, x, z, y0, y1)
+          ? prismBlocks(x, z, y0, y1)
           : segmentHitsCylinder(eye, target, x, z, (rules.radius ?? 0.6) * HEX_SIZE, y0, y1);
       if (hit) return true;
     }
