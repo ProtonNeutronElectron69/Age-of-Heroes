@@ -1,17 +1,18 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import type { Step } from "@aoh/rules";
+import { hexKey, hexNeighbors, type FigureReach, type Hex, type Step } from "@aoh/rules";
 import { Color, SRGBColorSpace } from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import { pathLine, reachOutline, type Segments } from "./moveRange";
+import { THREAT_MOVE_COLOR, THREAT_MOVE_INSET, THREAT_STRIKE_COLOR, THREAT_STRIKE_INSET, areaOutline, gapsWithin, pathLine, reachOutline, type Segments } from "./moveRange";
 import { glowing } from "./glow";
 import { useGlow } from "./PostEffects";
 
 /** The lines' widths, in world units (a hex is about 2 across). */
 const REACH_WIDTH = 0.12;
 const PATH_WIDTH = 0.13;
+const STRIKE_WIDTH = 0.06;
 
 /** One set of wide coloured lines, in a single draw call, made again when its points change. */
 function Lines({ segments, width }: { segments: Segments; width: number }) {
@@ -72,6 +73,29 @@ export function MoveLines({
     <>
       <Lines segments={outline} width={REACH_WIDTH} />
       {route && <Lines segments={route} width={PATH_WIDTH} />}
+    </>
+  );
+}
+
+/**
+ * An enemy's reach on its next turn: a red outline round where it could move, and a thinner, darker one
+ * round everywhere it could then attack. Figures and boulders in the middle get no outline (`taken`),
+ * and the attack line leaves out the board's edge. Still lines too, inside the board's group.
+ */
+export function ReachLines({ reach, taken, onBoard }: { reach: FigureReach; taken: (hex: Hex) => boolean; onBoard: (hex: Hex) => boolean }) {
+  const { moves, strikes } = useMemo(() => {
+    const all = [...reach.strikes, ...reach.moves];
+    const gaps = gapsWithin(all, taken, onBoard);
+    for (const s of all) for (const n of hexNeighbors(s.hex)) if (!onBoard(n)) gaps.add(hexKey(n));
+    return {
+      moves: areaOutline(reach.moves, THREAT_MOVE_INSET, THREAT_MOVE_COLOR, gapsWithin(reach.moves, taken, onBoard)),
+      strikes: areaOutline(all, THREAT_STRIKE_INSET, THREAT_STRIKE_COLOR, gaps),
+    };
+  }, [reach]);
+  return (
+    <>
+      <Lines segments={moves} width={REACH_WIDTH} />
+      <Lines segments={strikes} width={STRIKE_WIDTH} />
     </>
   );
 }

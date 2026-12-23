@@ -30,7 +30,7 @@ interface MoveInputs {
   readonly selected: string | null;
   /** A resurrection is being placed: the chosen figure has no moves or targets meanwhile. */
   readonly resurrecting: boolean;
-  /** Which action an attack click uses: null for a normal attack, or a special action's id. */
+  /** Which action an attack uses: null for a normal attack, or a special action's id. */
   readonly attackMode: string | null;
   /** Hurl: the enemy picked up, while the player picks where to throw it. */
   readonly throwing: string | null;

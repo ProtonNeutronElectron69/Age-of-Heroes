@@ -6,11 +6,13 @@ import {
   callUnits,
   engagedEnemies,
   eyePoint,
+  figureReach,
   figureSpots,
   findFigure,
   gateById,
   gateSpots,
   hexDistance,
+  hexKey,
   hexToWorld,
   raiseUnits,
   sameStep,
@@ -24,7 +26,8 @@ import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
-import { MoveLines } from "../scene/MoveLines";
+import { MoveLines, ReachLines } from "../scene/MoveLines";
+import { RightClicks } from "../scene/RightClicks";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
@@ -57,6 +60,7 @@ import { useBeat } from "./play/useBeat";
 import { useCameraFocus } from "./play/useCameraFocus";
 import { useDelayedHover } from "./play/useDelayedHover";
 import { useDeployment } from "./play/useDeployment";
+import { useEndTurn } from "./play/useEndTurn";
 import { useFightEffects } from "./play/useFightEffects";
 import { useFightScene } from "./play/useFightScene";
 import { useGlyphPickups } from "./play/useGlyphPickups";
@@ -116,7 +120,7 @@ export function PlayScreen({ session }: { session: Session }) {
   /** A Glyph of Resurrection being used: the unit coming back and the spots chosen so far. */
   const [resurrect, setResurrect] = useState<Resurrect | null>(null);
   const [eyeView, setEyeView] = useState(false);
-  /** Which action an attack click uses: null for a normal attack, or a special action's id. */
+  /** Which action an attack uses: null for a normal attack, or a special action's id. */
   const [attackMode, setAttackMode] = useState<string | null>(null);
   /** A blast at a figure covering several hexes waits here while the player picks the hex to aim at. */
   const [aiming, setAiming] = useState<string | null>(null);
@@ -149,7 +153,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- Deployment (`useDeployment`) ----
   const deployment = useDeployment(session, state, ctx, rotation);
-  const { nextDeployment, deploying, deployUnit, deployCard, deployBig, pending, setPending, deployOptions, deployAt, confirmDeploy, autoDeploy } = deployment;
+  const { nextDeployment, deploying, deployUnit, deployCard, deployBig, pending, setPending, deployOptions, deployAt, confirmDeploy, autoDeploy, placingRest, placeRest, unitsLeft } = deployment;
 
   // ---- Token placement (`useTokens`) ----
   const { tokenWaiting, tokenPlayer, tokenPanelOpen, setRevealedFor } = useTokens(session, state, busy);
@@ -163,6 +167,14 @@ export function PlayScreen({ session }: { session: Session }) {
   const resurrection = useResurrection(state, ctx, turn, rotation, resurrect, setResurrect);
   const { resurrectUnit, resurrecting, resurrectFigures, resurrectCard, resurrectBig, resurrectOptions, resurrectAt, setResurrectItems, autoResurrect, confirmResurrect } = resurrection;
   useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, followFigure, pendingFollow });
+
+  /** The unit being placed is one of an army that places the rest by itself. */
+  const placingNow = !!deploying && placingRest.includes(deploying.player);
+
+  // ---- Ending the turn, with a reminder of figures that have not acted (`useEndTurn`) ----
+  const { reminder, endTurn } = useEndTurn(turn, state, ctx, selected);
+  // A figure clicked to read its card (and an enemy's reach) is let go as the next turn starts.
+  useEffect(() => setPinnedFigure(null), [turnKey]);
 
   // ---- Effects at high graphics quality: particle bursts and the figures' reactions in a fight (`useFightEffects`) ----
   const effects = useFightEffects(display.battleEffects);
@@ -214,6 +226,8 @@ export function PlayScreen({ session }: { session: Session }) {
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.querySelector(".page-overlay, .pass-screen")) return; // a dialog is open
+    // The initiative dice cover the board and the first turn waits behind them: no key may play it unseen.
+    if (initiativeOpen) return;
     const key = e.key.toLowerCase();
     if (key === "escape" && aiming) {
       setAiming(null);
@@ -221,6 +235,8 @@ export function PlayScreen({ session }: { session: Session }) {
       setThrowing(null);
     } else if (key === "escape" && resurrecting) {
       setResurrect(null);
+    } else if (key === "escape" && pinnedFigure) {
+      setPinnedFigure(null);
     } else if (key === "t") {
       toggleFigures();
     } else if (key === "b") {
@@ -262,11 +278,13 @@ export function PlayScreen({ session }: { session: Session }) {
       undoMove();
     } else if (key === " " && active && myTurn && !busy) {
       e.preventDefault();
+      // Held down, Space presses again and again: only the first press counts.
+      if (e.repeat) return;
       // A focused button would also take the Space press as a click.
       if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
       // Eye view has to close before a turn ends: the first press closes it.
       if (eyeView) setEyeView(false);
-      else dispatch({ type: "endTurn", player: active.player });
+      else endTurn();
     }
   };
   useEffect(() => {
@@ -306,6 +324,16 @@ export function PlayScreen({ session }: { session: Session }) {
   // Players ping; spectators only watch. Not in eye view, where the pointer turns the view.
   const canPing = isOnline && me !== null && !eyeView && state.phase !== "gameOver";
 
+  // An enemy clicked: where it could move on its next turn, and what it could then attack. Not while a show
+  // keeps back what the last command did.
+  const viewer = isOnline ? me : (active?.player ?? deploying?.player ?? tokenPlayer);
+  const enemyClicked = pinnedFigure ? findFigure(state, pinnedFigure) : undefined;
+  const reachOf =
+    enemyClicked && enemyClicked.unit.owner !== viewer && enemyClicked.figure.position && !eyeView && !held && state.phase !== "gameOver" ? enemyClicked.figure.id : null;
+  const enemyReach = useMemo(() => (reachOf ? figureReach(state, reachOf, ctx) : null), [state, ctx, reachOf]);
+  /** The hexes figures stand on, which the outline of a reach passes over. */
+  const figuresOn = new Set(enemyReach ? state.units.flatMap((u) => u.figures.flatMap((f) => spotsOf(u.id, f.id).map((s) => hexKey(s.hex)))) : []);
+
   // Publish a read-only summary of the turn for automated browser tests.
   useEffect(() => {
     const positioned = state.units.flatMap((u) =>
@@ -324,10 +352,11 @@ export function PlayScreen({ session }: { session: Session }) {
       blastHexes,
       turning: turner ? { id: turner, facing: findFigure(state, turner)?.figure.facing ?? 0 } : null,
       preview: hoverOption ? { to: hoverOption.to, facing: facingAfter(hoverOption), path: hoverOption.path } : null,
+      reach: enemyReach && reachOf ? { id: reachOf, moves: enemyReach.moves.length, strikes: enemyReach.strikes.length } : null,
       introsSkipped: () => introsSkipped.current,
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
     };
-  }, [state, ctx, selected, options, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner]);
+  }, [state, ctx, selected, options, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach]);
 
   // ---- Figure's-eye view -------------------------------------------------
   const eye = useMemo(() => {
@@ -441,7 +470,7 @@ export function PlayScreen({ session }: { session: Session }) {
     const unit = state.units.find((u) => u.figures.some((f) => f.id === aiming));
     const height = unit ? ctx.cards.get(unit.cardId)!.height : 1;
     for (const s of aimSpots) {
-      markers.push({ step: s, color: "#e53935", opacity: 0.35, height, onClick: () => !busy && sendAttack(aiming, s) });
+      markers.push({ step: s, color: "#e53935", opacity: 0.35, height, onAttack: () => !busy && sendAttack(aiming, s) });
     }
   }
   for (const s of blastHexes) markers.push({ step: s, color: "#e53935", opacity: 0.3 });
@@ -454,7 +483,7 @@ export function PlayScreen({ session }: { session: Session }) {
         color: "#e53935",
         opacity: 0.3,
         height: gate.rules.gate!.passage,
-        onClick: () => !busy && active && selected && dispatch({ type: "attackGate", player: active.player, figureId: selected, gateId }),
+        onAttack: () => !busy && active && selected && dispatch({ type: "attackGate", player: active.player, figureId: selected, gateId }),
       });
     }
   }
@@ -474,13 +503,13 @@ export function PlayScreen({ session }: { session: Session }) {
   };
   // Hurl: orange hexes the picked-up enemy may be thrown onto.
   if (throwing && attackMode) {
-    for (const s of throwSpots) markers.push({ step: s, color: "#ff9800", opacity: 0.45, onClick: () => !busy && sendPower(attackMode, { targetId: throwing, at: s }) });
+    for (const s of throwSpots) markers.push({ step: s, color: "#ff9800", opacity: 0.45, onAttack: () => !busy && sendPower(attackMode, { targetId: throwing, at: s }) });
   }
   // Fire Breath: a red hex next to the figure for each way it may breathe; hovering one shows the row it burns.
   if (attackMode && breaths.length > 0) {
     const shown = hoverStep ? breaths.find((b) => b.line.some((h) => h.q === hoverStep.hex.q && h.r === hoverStep.hex.r)) : undefined;
     for (const b of breaths) {
-      markers.push({ step: b.first, color: "#e53935", opacity: shown === b ? 0.6 : 0.35, onClick: () => !busy && sendPower(attackMode, { at: b.first }) });
+      markers.push({ step: b.first, color: "#e53935", opacity: shown === b ? 0.6 : 0.35, onAttack: () => !busy && sendPower(attackMode, { at: b.first }) });
     }
     for (const h of shown?.line.slice(1) ?? []) {
       const top = Math.max(...ctx.board.surfaces(h).map((s) => s.elevation));
@@ -530,10 +559,6 @@ export function PlayScreen({ session }: { session: Session }) {
       }
       return;
     }
-    if (active && selected && attackMode && blastHexes.some((s) => sameStep(s, step))) {
-      dispatch({ type: "blast", player: active.player, figureId: selected, ability: attackMode, at: { hex: step.hex, elevation: step.elevation } });
-      return;
-    }
     if (active && selected) {
       const option = optionAt(step);
       if (option) dispatch(moveCommand(selected, option));
@@ -552,25 +577,27 @@ export function PlayScreen({ session }: { session: Session }) {
       if (i >= 0 && i < resurrecting.items.length) setResurrectItems(resurrecting.items.filter((_, j) => j !== i));
       return;
     }
-    if (active && selected && targets.has(id)) {
-      // Hurl: pick the enemy up, then click where to throw it.
-      if (modeKind === "throw") {
-        setThrowing(throwing === id ? null : id);
-        return;
-      }
-      // A blast at a figure on several hexes: the player picks which of its hexes to aim at.
-      if (blast && spotsOfFigure(id).length > 1) {
-        setAiming(aiming === id ? null : id);
-        return;
-      }
-      sendAttack(id);
-      return;
-    }
     if (active && activeUnit?.figures.some((f) => f.id === id) && canAct(id)) {
       setSelected(id);
       return;
     }
     setPinnedFigure(pinnedFigure === id ? null : id);
+  };
+
+  // A right click attacks (or aims, throws or swaps): the left button only chooses, moves and looks.
+  const onFigureAttack = (id: string) => {
+    if (busy || !active || !selected || !targets.has(id)) return;
+    setPinnedFigure(null);
+    // Hurl: pick the enemy up, then right-click where to throw it.
+    if (modeKind === "throw") setThrowing(throwing === id ? null : id);
+    // A blast at a figure on several hexes: the player picks which of its hexes to aim at.
+    else if (blast && spotsOfFigure(id).length > 1) setAiming(aiming === id ? null : id);
+    else sendAttack(id);
+  };
+  const onSurfaceAttack = (step: Step) => {
+    if (busy || !active || !selected || !attackMode || !blastHexes.some((s) => sameStep(s, step))) return;
+    setPinnedFigure(null);
+    dispatch({ type: "blast", player: active.player, figureId: selected, ability: attackMode, at: { hex: step.hex, elevation: step.elevation } });
   };
 
   // ---- Moving figures: hops, and dragging a figure to its hex (`useMoving`) ----
@@ -604,7 +631,11 @@ export function PlayScreen({ session }: { session: Session }) {
   // device's player; on one device the player whose turn it is, or who is placing tokens.
   const tokenViewer = isOnline ? me : state.phase === "turns" ? (active?.player ?? null) : state.phase === "placeTokens" && tokenPanelOpen ? tokenPlayer : null;
   const cardsOnTable = tableUnits(state, ctx, (p) => names.playerColor(p), placing, tokenViewer);
-  const firstFigure = (unitId: string | null) => (unitId ? state.units.find((u) => u.id === unitId)?.figures[0]?.id ?? null : null);
+  /** The figure a card on the table stands for: the unit's first still on the board, else its first. */
+  const firstFigure = (unitId: string | null) => {
+    const figures = state.units.find((u) => u.id === unitId)?.figures;
+    return (figures?.find((f) => !f.destroyed && f.position) ?? figures?.[0])?.id ?? null;
+  };
 
   // ---- Unit cards: the acting unit's, and below it the one under the pointer or clicked ----
   const ownFigure =
@@ -670,6 +701,7 @@ export function PlayScreen({ session }: { session: Session }) {
           markers={markers}
           openGates={openGates}
           onSurfaceClick={onSurfaceClick}
+          onSurfaceAttack={onSurfaceAttack}
           onSurfaceHover={setHoverStep}
           eyeView={eye}
           focus={focusRequest}
@@ -679,6 +711,13 @@ export function PlayScreen({ session }: { session: Session }) {
           inset={viewInset}
         >
           {reach.spots.length > 0 && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
+          {enemyReach && (
+            <ReachLines
+              reach={enemyReach}
+              taken={(h) => figuresOn.has(hexKey(h)) || !ctx.board.surfaces(h).some((s) => s.clearance >= 1 && !ctx.board.sceneryAt(h, s.elevation))}
+              onBoard={(h) => ctx.board.has(h)}
+            />
+          )}
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
@@ -708,6 +747,7 @@ export function PlayScreen({ session }: { session: Session }) {
           <Figures
             figures={figures}
             onClick={onFigureClick}
+            onAttack={onFigureAttack}
             onHover={(id) => {
               setPointedFigure(id);
               hoverFigure(id);
@@ -725,6 +765,7 @@ export function PlayScreen({ session }: { session: Session }) {
             preview={preview}
           />
         </BoardScene>
+        <RightClicks />
         <PingInput
           enabled={canPing}
           center={center}
@@ -740,7 +781,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
       <aside className="hud-left" ref={leftColumn}>
         {deploying && deployUnit && deployCard && (
-          <section className="panel ledger-sheet" aria-label="Deployment">
+          <section className="panel ledger-sheet" aria-label="Deployment" aria-busy={placingNow}>
             <Ribbon
               color={names.playerColor(deploying.player)}
               faction={deployCard.faction}
@@ -753,23 +794,46 @@ export function PlayScreen({ session }: { session: Session }) {
               {deployBig ? " R turns it." : ""}
             </Hint>
             <div className="actions">
-              <button type="button" onClick={autoDeploy} disabled={pending.length === deployUnit.figures.length}>
+              <button type="button" onClick={autoDeploy} disabled={placingNow || pending.length === deployUnit.figures.length}>
                 Auto place
               </button>
-              <button type="button" onClick={() => setPending([])} disabled={pending.length === 0}>
+              <button type="button" onClick={() => setPending([])} disabled={placingNow || pending.length === 0}>
                 Clear
               </button>
               <button
                 type="button"
                 className="primary"
-                disabled={pending.length !== deployUnit.figures.length || busy}
+                disabled={placingNow || pending.length !== deployUnit.figures.length || busy}
                 onClick={confirmDeploy}
               >
                 Confirm
               </button>
+              {unitsLeft(deploying.player) > 1 && (
+                <button
+                  type="button"
+                  disabled={busy || placingNow}
+                  title="Put this unit and each one after it on free hexes of your start zone, as its turn comes"
+                  onClick={() => placeRest(deploying.player, true)}
+                >
+                  Place the rest of my army
+                </button>
+              )}
             </div>
           </section>
         )}
+
+        {placingRest
+          .filter((p) => p !== deploying?.player && unitsLeft(p) > 0)
+          .map((p) => (
+            <section key={p} className="panel ledger-sheet placing-rest" aria-label={`${names.player(p)}'s army`}>
+              <Hint>The rest of {names.player(p)}'s army is placed as each unit's turn comes.</Hint>
+              <div className="actions">
+                <button type="button" onClick={() => placeRest(p, false)}>
+                  Stop, I will place them
+                </button>
+              </div>
+            </section>
+          ))}
 
         {nextDeployment && !deploying && (
           <section className="panel ledger-sheet" aria-label="Deployment">
@@ -923,7 +987,11 @@ export function PlayScreen({ session }: { session: Session }) {
                 Waiting for {othersWatching.map((p) => names.player(p)).join(", ")} to finish watching the attack.
               </p>
             )}
-            <Hint>{turnHint()}</Hint>
+            <Hint>
+              {reminder > 0
+                ? `${reminder === 1 ? "1 figure has" : `${reminder} figures have`} not acted yet. Press again to end the turn anyway.`
+                : turnHint()}
+            </Hint>
             {myTurn && (
               <div className="actions">
                 <button
@@ -931,9 +999,9 @@ export function PlayScreen({ session }: { session: Session }) {
                   className="primary"
                   disabled={busy || eyeView}
                   title={eyeView ? "Exit eye view before ending the turn" : "End the turn (Space)"}
-                  onClick={() => dispatch({ type: "endTurn", player: active.player })}
+                  onClick={endTurn}
                 >
-                  End turn
+                  {reminder > 0 ? "End turn anyway" : "End turn"}
                 </button>
                 <button
                   type="button"
@@ -1069,6 +1137,12 @@ export function PlayScreen({ session }: { session: Session }) {
             {cardView(otherCard)}
           </div>
         )}
+        {enemyReach && reachOf && (
+          <p className="reach-key" role="status">
+            <span className="reach-move">Where {names.figure(reachOf)} could move next turn</span>
+            <span className="reach-strike">What it could then attack</span>
+          </p>
+        )}
         <div className="hud-corner">
           <GameMenu session={session} round />
           <DisplayMenu />
@@ -1114,7 +1188,7 @@ export function PlayScreen({ session }: { session: Session }) {
       )}
       {initiativeOpen && (
         <InitiativeShow
-          key={together ? `round-${state.round}` : show?.stamp}
+          key={together ? `round-${state.round}` : (show?.stamp ?? session.events.length)}
           event={initiativeEvent}
           players={state.players
             .filter((p) => !p.eliminated)

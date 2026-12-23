@@ -56,6 +56,8 @@ export interface Marker {
   readonly opacity?: number;
   /** A marker that takes clicks: drawn as a see-through column this many levels tall, over any figure there. */
   readonly onClick?: () => void;
+  /** The same for a right click (`RightClicks`), which attacks. */
+  readonly onAttack?: () => void;
   readonly height?: number;
 }
 
@@ -72,6 +74,8 @@ interface Props {
   origin?: { x: number; z: number };
   markers?: readonly Marker[];
   onSurfaceClick?: (step: Step, cell: Cell) => void;
+  /** A right click on a surface (`RightClicks`): aims an attack at it. */
+  onSurfaceAttack?: (step: Step) => void;
   onSurfaceHover?: (step: Step | null, cell: Cell | null) => void;
   onSceneryClick?: (spot: ScenerySpot) => void;
   /** Castle gates broken open (in play): drawn without their doors. */
@@ -911,6 +915,7 @@ function SceneryModel({ spot, onClick, ghost, detailed, castle }: SceneryProps &
 
 interface CellHandlers {
   onSurfaceClick?: Props["onSurfaceClick"];
+  onSurfaceAttack?: Props["onSurfaceAttack"];
   onSurfaceHover?: Props["onSurfaceHover"];
   onCellPointer?: Props["onCellPointer"];
   dragging?: boolean;
@@ -964,6 +969,7 @@ function TerrainCells({
   geometry,
   material,
   onSurfaceClick,
+  onSurfaceAttack,
   onSurfaceHover,
   onCellPointer,
   dragging,
@@ -1011,6 +1017,13 @@ function TerrainCells({
         e.stopPropagation();
         const s = surfaceForCell(board, cell);
         if (s) onSurfaceClick?.(s, cell);
+      }}
+      onContextMenu={(e: ThreeEvent<MouseEvent>) => {
+        const cell = cellAt(e);
+        if (!cell) return;
+        e.stopPropagation();
+        const s = surfaceForCell(board, cell);
+        if (s) onSurfaceAttack?.(s);
       }}
       onPointerMove={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
@@ -1130,6 +1143,7 @@ export function BoardScene({
   origin,
   markers = [],
   onSurfaceClick,
+  onSurfaceAttack,
   onSurfaceHover,
   onSceneryClick,
   onCellPointer,
@@ -1217,6 +1231,7 @@ export function BoardScene({
             geometry={geometry}
             material={(detailed && detailedMaterials(terrainId, Math.min(8, anisotropy), high)) || (materials.get(terrainId) ?? fallback)}
             onSurfaceClick={onSurfaceClick}
+            onSurfaceAttack={onSurfaceAttack}
             onSurfaceHover={onSurfaceHover}
             onCellPointer={onCellPointer}
             dragging={dragging}
@@ -1240,7 +1255,7 @@ export function BoardScene({
         ))}
         {markers.map((m, i) => {
           const { x, z } = hexToWorld(m.step.hex, HEX_SIZE);
-          if (m.onClick) {
+          if (m.onClick || m.onAttack) {
             const tall = (m.height ?? 1) * LEVEL_HEIGHT + 0.3;
             return (
               <mesh
@@ -1248,10 +1263,19 @@ export function BoardScene({
                 geometry={markerGeometry}
                 scale={[1.12, tall / 0.03, 1.12]}
                 position={[x, m.step.elevation * LEVEL_HEIGHT + tall / 2, z]}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  m.onClick!();
-                }}
+                // Each only where it is used, so the other click goes on to what is under the marker.
+                {...(m.onClick && {
+                  onClick: (e: ThreeEvent<MouseEvent>) => {
+                    e.stopPropagation();
+                    m.onClick!();
+                  },
+                })}
+                {...(m.onAttack && {
+                  onContextMenu: (e: ThreeEvent<MouseEvent>) => {
+                    e.stopPropagation();
+                    m.onAttack!();
+                  },
+                })}
               >
                 <meshBasicMaterial color={m.color} transparent opacity={m.opacity ?? 0.35} depthWrite={false} />
               </mesh>

@@ -8,6 +8,7 @@ import {
   continueDraft,
   createUnit,
   draftPass,
+  draftUndo,
   drafters,
   draftPick,
   spaceNeeded,
@@ -43,7 +44,7 @@ import {
 export const MAX_BUDGET = 9999;
 
 /**
- * The rule options every new game sets, hot-seat, online and the test game alike. A save made
+ * The rule options every new game sets, hot-seat, online and quick battles alike. A save made
  * before an option existed leaves it out and keeps the older rule, so it replays exactly; a new
  * option goes here (and in `GameSetup`, `GameConfig` and the protocol's `setupSchema`).
  * Online games add their own `draft` and `initiative`; `glyphs` is chosen per game.
@@ -208,6 +209,9 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         break;
       case "draftPass":
         draftPass(next, command.player, events, ctx);
+        break;
+      case "draftUndo":
+        draftUndo(next, command.player, events, ctx);
         break;
       case "rollInitiative":
         rollForInitiative(next, command.player, events, ctx);

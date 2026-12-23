@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,065 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #138 (Dawnhold's figure models redone to match its card art).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,087 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #142 (game flow: enemy reach, quick battle and more).
 
 ## Next
 
@@ -15,7 +15,7 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 - **First impressions:** a favicon and a short loading splash (`index.html` has neither).
 
 **Bigger pieces**
-- **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose and a long press for a unit's card, checked on a real tablet.
+- **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose, a way to attack (a right click with a mouse, #142) and a long press for a unit's card, checked on a real tablet.
 
 On hold:
 - **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words). The review found the computer opponent the largest gap in playability: there is no way to play alone. As the engine is a pure reducer (`applyCommand`), an opponent that tries each move and attack, scores the results and picks the best could run in a web worker.
@@ -38,11 +38,14 @@ Considered and closed:
 - **Hit zones, further.** A few weapons are built into a model's body, so line of sight counts them as body (the Siege Walker Atlas's gun pods). Giving them the gear role and writing the hit shapes again would change line of sight for little gain.
 - **More battle effects.** Footprints in snow, flares on ice and lava, camera shake and slash streaks on melee blows were left out of the battle effects (#112) to keep the feel of a tabletop game, with effects that are short and seldom.
 - **A moving board behind every menu style.** The owner chose to keep the live board for War Table only, and to make the other three styles more beautiful in their own way instead (#114).
+- **Dice and odds before an attack.** From a review of the game's flow and menus (#142): show the dice each side would roll, and the chances, before an attack is made. The owner declined: they do not want players to look at the game mathematically, as it takes away some of the magic. Avoid ideas that show odds or numbers during play.
+- **A one-click rematch, Save and quit in one button, and the Display settings in the main menu.** From the same review (#142). The owner declined all three.
 - **The dice show, further.** In very large attack rolls (17 or more dice), a die that will not settle in time is set on the nearest free spot, a small jump (`placeFlat` in `scene/diceRoll.ts`). It is rare and harmless, so it stays.
 
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Game flow (#142): a right click attacks, and a left click on any enemy shows how far it could move and attack next turn; **End turn** asks for a second press while figures have not acted; the initiative result fades by itself; **Place the rest of my army** at deployment; **Undo pick** in the draft, whose last pick now asks first; **Quick battle** in place of the Test game (random armies on a random premade map, starting at deployment). Fixed: Space behind the initiative dice ended the first turn unseen, and a new game replaced the unfinished one without asking.
 - No shots through wall joins (#143): a shot exactly along the join between two hexes of a wall or cliff is blocked; it went straight through. Older saves keep it as it was (`wallJoins`).
 - Lower walls (#141): the small ruined wall is 4 levels tall, down from 5, so it protects some units from a Height 5 shooter, and the large wall 6, down from 7, so it protects most but not the biggest. Older saves keep the old heights (`wallHeights`).
 - Feedback on the figure models (#140): the Brass Hussars (Large 7) and Cinderjaw (Huge 9) stand on 2 hexes and Old Rootback on 4, with models to fill them; the Cinderhurlers are Medium 5; figures on several hexes can fly and breathe fire; archers no longer draw into their own heads; Sentinel K-7's shield is in its hand; and the stray spikes in the Briar Sprites' and the Rot Mother's hands are gone. A save with these units may not replay exactly.

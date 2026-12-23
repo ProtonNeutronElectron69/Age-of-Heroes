@@ -185,7 +185,7 @@ function QuickStart() {
         </li>
       </Steps>
       <Tip>
-        <b>Test game</b> on the main menu starts a small game with both armies already placed, the quickest way to try the controls.
+        <b>Quick battle</b> on the main menu drafts random armies on a random map and starts at deployment, the quickest way into a game.
       </Tip>
     </>
   );
@@ -254,13 +254,16 @@ function Setup() {
         <li>
           Press <b>Done drafting</b> to stop early. The draft ends when nobody can or will pick.
         </li>
+        <li>
+          <b>Undo pick</b> takes back the latest pick (online, your own), until the draft ends.
+        </li>
       </ul>
       <h3>Deployment</h3>
       <ul>
         <li>Units are placed one at a time, in the order they were drafted (online, one unit each in turn, roll-off winner first).</li>
         <li>Your start zone is drawn in your colour. On the premade maps it grows to fit your army.</li>
         <li>
-          Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. R turns a big figure.
+          Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. R turns a big figure. <b>Place the rest of my army</b> does it all for you.
         </li>
         <li>Figures start facing the middle of the battlefield. Then the glyphs are scattered.</li>
       </ul>
@@ -320,11 +323,14 @@ function Turn() {
           A <b>green outline</b> rings where it can go; an <b>orange</b> outline inside a hex marks a risky move (lava, ice, a fall or a passing strike). Hover a hex to see the path and what it costs, then click it or drag the figure there.
         </li>
         <li>
-          A <b>red ring</b> marks an enemy it can attack: click it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet.
+          A <b>red ring</b> marks an enemy it can attack: <b>right-click</b> it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet; aim those with a right click too.
+        </li>
+        <li>
+          Click any <b>enemy</b> to see its reach: a thick red outline round where it could move next turn, and a thin one round what it could then attack.
         </li>
         <li>R turns the figure to face another way; turning is free until it attacks.</li>
         <li>
-          Press <b>End turn</b> (Space) when you are done, or <b>Undo</b> (U) to take back a move.
+          Press <b>End turn</b> (Space) when you are done, or <b>Undo</b> (U) to take back a move. If some figures have not acted, it asks for a second press.
         </li>
       </Steps>
       <Tip>The help line on the turn sheet always says what you can do next. Click a line of the log to see where it happened.</Tip>
@@ -542,7 +548,7 @@ function Winning() {
 function Controls() {
   return (
     <>
-      <p className="rg-lead">Click to choose, move and attack. The keys below do the rest; the Keys tab on the play screen lists them too.</p>
+      <p className="rg-lead">Left-click to choose and move, right-click to attack. The keys below do the rest; the Keys tab on the play screen lists them too.</p>
       <dl className="rg-keys">
         {[...hotKeys(false), ["P", "Ping the spot under the pointer (online)"] as const].map(([key, does]) => (
           <div key={key}>

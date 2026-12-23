@@ -72,6 +72,12 @@ try {
   await page.getByRole("button", { name: "Go to the draft" }).click();
   while (await page.getByRole("heading", { name: "Draft" }).count()) {
     await page.locator(".draft-card button.primary:not([disabled])").first().click();
+    // The last pick asks before it ends the draft.
+    const finish = page.getByRole("button", { name: "Finish the draft" });
+    if (await finish.count()) {
+      await finish.click();
+      break;
+    }
   }
   await page.getByRole("region", { name: "Deployment" }).waitFor();
   while (await page.getByRole("region", { name: "Deployment" }).count()) {
@@ -98,6 +104,9 @@ try {
     if (await end.count()) {
       if (turns >= 2) break;
       await end.click();
+      // Nobody has acted, so it asks for a second press.
+      const anyway = page.getByRole("button", { name: "End turn anyway" });
+      if (await anyway.count()) await anyway.click();
       turns++;
       continue;
     }
@@ -136,6 +145,14 @@ try {
 
   // ---- Reload: the game is kept and offered to continue --------------------
   await page.reload();
+  // A new game would replace it, so Start draft and Quick battle ask first; Cancel keeps it.
+  for (const name of ["Start draft", "Quick battle"]) {
+    await page.getByRole("button", { name }).click();
+    const ask = page.getByRole("alertdialog", { name: "Replace your unfinished game?" });
+    await ask.waitFor();
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    await ask.waitFor({ state: "detached" });
+  }
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expectSameGame(before, "Continuing after a reload");
 

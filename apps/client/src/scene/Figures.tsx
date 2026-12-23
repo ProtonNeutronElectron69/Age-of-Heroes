@@ -103,6 +103,8 @@ export interface FigureReactions {
 interface Props {
   figures: readonly FigureView[];
   onClick?: (id: string) => void;
+  /** A right click (`RightClicks`): attack it. */
+  onAttack?: (id: string) => void;
   onHover?: (id: string | null) => void;
   motions?: FigureMotions | null;
   jump?: FigureJump | null;
@@ -704,6 +706,7 @@ const MODEL_RING_OUTER = BASE_RADIUS * 1.2;
 function ModelFigure({
   f,
   onClick,
+  onAttack,
   onHover,
   yaw,
   scheme,
@@ -713,6 +716,7 @@ function ModelFigure({
 }: {
   f: FigureView;
   onClick?: Props["onClick"];
+  onAttack?: Props["onAttack"];
   onHover?: Props["onHover"];
   yaw: number;
   scheme: Parameters<typeof figureColors>[0];
@@ -733,7 +737,7 @@ function ModelFigure({
   const pose = meshes.poses[f.pose % meshes.poses.length]!;
   // The ground on its base, in its faction's style.
   const model = fine ? withGround(pose, f.faction, f.footprint, seedOf(f.cardId) + f.pose) : pose;
-  const handlers = pointerHandlers(f.id, onClick, onHover, down);
+  const handlers = pointerHandlers(f.id, onClick, onAttack, onHover, down);
   const h = f.height * LEVEL_HEIGHT;
   const ground = Math.max(...f.spots.map((s) => s.elevation)) * LEVEL_HEIGHT;
   const cells = f.spots.map((s) => hexToWorld(s.hex, HEX_SIZE));
@@ -798,14 +802,18 @@ function ModelFigure({
   );
 }
 
-/** Click and hover for a figure's meshes. A drag that turns the camera is not a click. */
-function pointerHandlers(id: string, onClick?: Props["onClick"], onHover?: Props["onHover"], onDown?: Animation["onDown"]) {
+/** Clicks and hover for a figure's meshes. A drag that turns the camera is not a click. */
+function pointerHandlers(id: string, onClick?: Props["onClick"], onAttack?: Props["onAttack"], onHover?: Props["onHover"], onDown?: Animation["onDown"]) {
   return {
     onPointerDown: (e: ThreeEvent<PointerEvent>) => onDown?.(id, e),
     onClick: (e: ThreeEvent<MouseEvent>) => {
       if (e.delta > 5) return;
       e.stopPropagation();
       onClick?.(id);
+    },
+    onContextMenu: (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      onAttack?.(id);
     },
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
@@ -815,7 +823,7 @@ function pointerHandlers(id: string, onClick?: Props["onClick"], onHover?: Props
   };
 }
 
-function Token({ f, onClick, onHover }: { f: FigureView; onClick?: Props["onClick"]; onHover?: Props["onHover"] }) {
+function Token({ f, onClick, onAttack, onHover }: { f: FigureView; onClick?: Props["onClick"]; onAttack?: Props["onAttack"]; onHover?: Props["onHover"] }) {
   const ring = useRef<Mesh>(null);
   const h = f.height * LEVEL_HEIGHT;
   const bandStart = h * HIT_BAND_FROM;
@@ -833,7 +841,7 @@ function Token({ f, onClick, onHover }: { f: FigureView; onClick?: Props["onClic
     if (ring.current) ring.current.scale.set(scale, 1, scale);
   });
 
-  const handlers = pointerHandlers(f.id, onClick, onHover, down);
+  const handlers = pointerHandlers(f.id, onClick, onAttack, onHover, down);
 
   if (f.hitShape) {
     return (
@@ -1086,7 +1094,7 @@ function GhostFigure({ preview, drawn }: { preview: FigurePreview; drawn: "model
 /** Pointer travel (pixels) that turns a press on a figure into a drag. */
 const DRAG_PIXELS = 5;
 
-export function Figures({ figures, onClick, onHover, labels, style, motions = null, jump = null, shake = null, reactions = null, carry = null, canDrag, onDragStart, onDragEnd, onLand, preview = null }: Props) {
+export function Figures({ figures, onClick, onAttack, onHover, labels, style, motions = null, jump = null, shake = null, reactions = null, carry = null, canDrag, onDragStart, onDragEnd, onLand, preview = null }: Props) {
   const display = useDisplay();
   const high = useGraphics() === "high";
   const drawn = style ?? display.figures;
@@ -1141,6 +1149,7 @@ export function Figures({ figures, onClick, onHover, labels, style, motions = nu
             key={f.id}
             f={f}
             onClick={onClick}
+            onAttack={onAttack}
             onHover={onHover}
             yaw={f.facing !== undefined ? (f.facing * Math.PI) / 180 : (facing.get(f.id) ?? SIDES[0]!)}
             scheme={display.scheme}
@@ -1149,7 +1158,7 @@ export function Figures({ figures, onClick, onHover, labels, style, motions = nu
             glow={display.outlineGlow}
           />
         ) : (
-          <Token key={f.id} f={f} onClick={onClick} onHover={onHover} />
+          <Token key={f.id} f={f} onClick={onClick} onAttack={onAttack} onHover={onHover} />
         ),
       )}
       {figures.map((f) => f.cone && f.facing !== undefined && <FacingCone key={`cone:${f.id}`} spots={f.spots} facing={f.facing} />)}

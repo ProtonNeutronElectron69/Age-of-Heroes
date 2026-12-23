@@ -258,7 +258,7 @@ async function tryAct(p) {
     const pt = await screenPoint(page, t.hex.q, t.hex.r, t.elevation + t.height / 2);
     p.handled.add(`attack:${ui.selected}`);
     if (pt) {
-      await page.mouse.click(pt.x, pt.y);
+      await page.mouse.click(pt.x, pt.y, { button: "right" });
       attacks++;
       await page.waitForTimeout(250);
       return "attack";
@@ -290,6 +290,9 @@ async function tryAct(p) {
     }
   }
   await endTurn.click(QUICK);
+  // With figures that have not acted, it asks for a second press.
+  const anyway = page.getByRole("button", { name: "End turn anyway" });
+  if (await anyway.count()) await anyway.click(QUICK);
   await page.waitForTimeout(150);
   return "end";
 }
@@ -371,6 +374,7 @@ try {
     await shot(bob, "2b-draft-taken");
   }
   let reloaded = false;
+  let lastPickAsked = false;
   for (let i = 0; i < 60 && (await inDraft()); i++) {
     if (!reloaded) {
       // Drop Bob's connection mid-draft: the page must come back to his seat, with every pick so far.
@@ -389,6 +393,13 @@ try {
     let did = false;
     for (const p of [alice, bob]) {
       if (await p.page.locator("[data-pending]").count()) continue;
+      // The pick that ends the draft for everyone asks first.
+      const finish = p.page.getByRole("button", { name: "Finish the draft" });
+      if (await finish.count()) {
+        lastPickAsked = true;
+        await finish.click().then(() => (did = true), () => {});
+        continue;
+      }
       const pick = p.page.locator(".draft-card button.primary:not([disabled])").first();
       const done = p.page.getByRole("button", { name: "Done drafting" });
       if (await pick.count()) await pick.click().then(() => (did = true), () => {});
@@ -397,6 +408,7 @@ try {
     if (!did) await alice.page.waitForTimeout(50);
   }
   if (!reloaded) fail("Bob was never reloaded during the draft");
+  if (!lastPickAsked) fail("The draft ended without asking whoever finished it");
   if (await canDraft(carol)) fail("The spectator could draft");
 
   // ---- Deployment -------------------------------------------------------

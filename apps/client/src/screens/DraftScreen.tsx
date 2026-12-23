@@ -1,8 +1,9 @@
-import { currentDrafter, drafters, isOpenDraft, lockedFaction, pickProblem, playerZone, pointsSpent, type UnitCard } from "@aoh/rules";
+import { applyCommand, currentDrafter, drafters, isOpenDraft, lockedFaction, pickProblem, playerZone, pointsSpent, undoableDraft, type Command, type UnitCard } from "@aoh/rules";
 import { useEffect, useState, type CSSProperties } from "react";
 import { onPing } from "../online";
 import { canControl, dispatch, type Session } from "../session";
 import { Names } from "../describe";
+import { confirmChoice } from "../ui/ConfirmDialog";
 import { GameMenu } from "../ui/GameMenu";
 import { HexCard } from "../ui/HexCard";
 import { FactionSeal } from "../ui/Ledger";
@@ -81,11 +82,41 @@ export function DraftScreen({ session }: { session: Session }) {
   const problemOf = (card: UnitCard): string | null =>
     drafter ? pickProblem(state, ctx, card.id, drafter) : open ? (pickProblem(state, ctx, card.id) ?? "Not drafting") : "The draft is over";
   const mayPick = !!drafter && myPick && !session.pending;
+  /** Send a pick or "Done drafting". The one that ends the draft cannot be taken back, so it asks first. */
+  const send = async (command: Command) => {
+    const after = applyCommand(state, command, ctx);
+    if (after.ok && after.state.phase !== "draft") {
+      const sure = await confirmChoice({
+        title: "Finish the draft?",
+        message: `${command.type === "draftPick" ? `${names.cardName(command.cardId)} is the last pick` : "Nobody else is drafting"}, so the armies are placed next. Picks cannot be undone after that.`,
+        confirm: "Finish the draft",
+      });
+      if (!sure) return;
+    }
+    dispatch(command);
+  };
   const pick = (card: UnitCard) => {
     if (!drafter || !mayPick || problemOf(card) !== null) return;
     setPinned(null);
-    dispatch({ type: "draftPick", player: drafter, cardId: card.id });
+    void send({ type: "draftPick", player: drafter, cardId: card.id });
   };
+  // The pick (or "Done drafting") that can be taken back from this device: online this player's own; on one device the latest.
+  const undoer = session.kind === "online" ? session.me : open ? drafter : (state.draft?.actions.at(-1)?.player ?? null);
+  const undoable = undoer ? undoableDraft(state, undoer) : null;
+  const undoButton = undoer && undoable && (
+    <button
+      type="button"
+      disabled={session.pending}
+      title={
+        undoable.unitId === null
+          ? `${names.player(undoer)} goes on drafting`
+          : `Take back ${names.unit(undoable.unitId)}, ${names.player(undoer)}'s latest pick`
+      }
+      onClick={() => dispatch({ type: "draftUndo", player: undoer })}
+    >
+      {undoable.unitId === null ? "Undo done" : "Undo pick"}
+    </button>
+  );
   const shown = onMap ? [] : filterCards([...ctx.cards.values()], filters, sort.key, sort.descending).filter((c) => !draftableOnly || problemOf(c) === null);
   // Random pick: one of the cards shown that can be drafted, so the filters can narrow the choice.
   const pickable = shown.filter((c) => problemOf(c) === null);
@@ -166,8 +197,10 @@ export function DraftScreen({ session }: { session: Session }) {
               Waiting for {stillDrafting.map((id) => names.player(id)).join(" and ")} to finish drafting.
             </p>
           )}
+          {!(drafter && myPick) && undoButton && <div className="draft-turn-actions">{undoButton}</div>}
           {drafter && myPick && (
             <div className="draft-turn-actions">
+              {undoButton}
               {!onMap && (
                 <button
                   type="button"
@@ -178,7 +211,7 @@ export function DraftScreen({ session }: { session: Session }) {
                   Random pick
                 </button>
               )}
-              <button type="button" className="primary" disabled={session.pending} onClick={() => dispatch({ type: "draftPass", player: drafter })}>
+              <button type="button" className="primary" disabled={session.pending} onClick={() => void send({ type: "draftPass", player: drafter })}>
                 Done drafting
               </button>
             </div>

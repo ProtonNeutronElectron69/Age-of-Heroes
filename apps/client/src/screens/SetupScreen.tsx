@@ -25,7 +25,7 @@ import { RANDOM_MAP_ID, freshSeed, randomMapFor, setRandomChoice, sizeFor, useRa
 import { confirmChoice } from "../ui/ConfirmDialog";
 import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
-import { startTestGame } from "../testGame";
+import { startQuickBattle } from "../quickBattle";
 import { pageInvite } from "../invite";
 import { SERVER_STATE_TEXT, useServerStatus, type ServerState } from "../serverStatus";
 
@@ -154,13 +154,15 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     }
   };
 
-  /** Loading replaces the unfinished game kept from last time, so check first. */
-  const mayReplaceCurrent = async () =>
+  /** Loading or starting a game replaces the unfinished one kept from last time (one with something played in it), so check first. */
+  const mayReplaceCurrent = async (how: "load" | "start" = "load") =>
     !saved ||
+    saved.commands.length === 0 ||
+    saved.summary?.progress === "Game over" ||
     confirmChoice({
       title: "Replace your unfinished game?",
-      message: `Loading replaces your unfinished game${saved.summary ? ` (${describeSummary(saved.summary)})` : ""}. Save it first if you want to keep it.`,
-      confirm: "Load anyway",
+      message: `${how === "load" ? "Loading" : "A new game"} replaces your unfinished game${saved.summary ? ` (${describeSummary(saved.summary)})` : ""}. To keep it, choose Continue and save it first.`,
+      confirm: how === "load" ? "Load anyway" : "Start anyway",
     });
 
   const openSave = async (file: File) => {
@@ -211,26 +213,34 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     if (problem) setLoadError(problem);
   };
 
-  const start = () => {
-    startGame(
-      {
-        seed: seedFromString(`${Date.now()}:${Math.random()}`),
-        mapId: map.id,
-        roundLimit,
-        pointGoal,
-        budget: noLimit ? null : budget,
-        factionPure,
-        ...NEW_GAME_RULES,
-        glyphs,
-        ...(turnTimer > 0 ? { turnTimer } : {}),
-        players: Array.from({ length: players }, (_, i) => ({
-          id: `p${i + 1}`,
-          name: names[i]!.trim() || `Player ${i + 1}`,
-          color: SEAT_COLORS[i]!,
-        })),
-      },
-      map,
-    );
+  /** The choices of a game on this device, but for its map. */
+  const localSetup = (playing: number, points: number | null) => ({
+    seed: seedFromString(`${Date.now()}:${Math.random()}`),
+    roundLimit,
+    pointGoal,
+    budget: points,
+    factionPure,
+    ...NEW_GAME_RULES,
+    glyphs,
+    ...(turnTimer > 0 ? { turnTimer } : {}),
+    players: Array.from({ length: playing }, (_, i) => ({
+      id: `p${i + 1}`,
+      name: names[i]!.trim() || `Player ${i + 1}`,
+      color: SEAT_COLORS[i]!,
+    })),
+  });
+
+  const start = async () => {
+    if (await mayReplaceCurrent("start")) startGame({ ...localSetup(players, noLimit ? null : budget), mapId: map.id }, map);
+  };
+
+  // A quick battle takes the players, points and rules chosen for a game on this device; its map and armies are random.
+  const quickBudget = !noLimit && budgetOk ? budget : DEFAULT_BUDGET;
+  const quick = async () => {
+    setMenuError(null);
+    if (!(await mayReplaceCurrent("start"))) return;
+    const problem = startQuickBattle(localSetup(count, quickBudget));
+    if (problem) setMenuError(`The quick battle could not start: ${problem}`);
   };
 
   // ---- Settings shared by both ways to play --------------------------------
@@ -768,14 +778,11 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     { id: "gallery", label: "Unit gallery", sub: `All ${CARDS.length} units and their figures`, icon: "cards", onClick: onOpenUnits },
     { id: "rules", label: "How to play", sub: "Cards, turns and combat", icon: "book", onClick: () => openRulesGuide() },
     {
-      id: "test",
-      label: "Test game",
-      sub: "2 players, 500 points, ready on Twin Fords",
-      icon: "flask",
-      onClick: () => {
-        const problem = startTestGame();
-        if (problem) setMenuError(`The test game could not start: ${problem}`);
-      },
+      id: "quick",
+      label: "Quick battle",
+      sub: `Random armies and map, ${count} players`,
+      icon: "bolt",
+      onClick: quick,
     },
   ];
 

@@ -223,20 +223,29 @@ export function Die({ face, kind }: { face: DieFace; kind: "attack" | "defense" 
   );
 }
 
+/** How long the initiative result stays up before it goes by itself; its fade (styles.css) ends then too. */
+const INITIATIVE_STRIP_MS = 5000;
+
 /**
  * Shows the dice from the latest command: attacks, swamp, lava and ice rolls,
  * ability rolls and the initiative roll. It stays up until it is closed or the
- * next command replaces it.
+ * next command replaces it, but for the initiative roll, which fades by itself (the log keeps it).
  */
 export function DiceOverlay({ events, names, stamp }: { events: readonly GameEvent[]; names: Names; stamp: number }) {
   const rolls = events.filter(
     (e) => e.type === "attackRolled" || e.type === "terrainRoll" || e.type === "abilityRoll" || e.type === "initiativeRolled",
   );
   const [dismissed, setDismissed] = useState<number | null>(null);
+  const passing = rolls.length > 0 && rolls.every((e) => e.type === "initiativeRolled");
+  useEffect(() => {
+    if (!passing) return;
+    const timer = window.setTimeout(() => setDismissed(stamp), INITIATIVE_STRIP_MS);
+    return () => window.clearTimeout(timer);
+  }, [passing, stamp]);
   if (rolls.length === 0 || dismissed === stamp) return null;
 
   return (
-    <div className="panel sheet dice-overlay" role="status" aria-label="Dice">
+    <div className={`panel sheet dice-overlay${passing ? " passing" : ""}`} role="status" aria-label="Dice">
       <button type="button" className="dice-close" aria-label="Close dice" onClick={() => setDismissed(stamp)}>
         ×
       </button>
@@ -466,6 +475,8 @@ export function TurnClock({ endsAt, onTimeUp }: { endsAt: number; onTimeUp?: () 
 /** The play screen's keys and mouse controls, as [what to press, what it does]. */
 export function hotKeys(online: boolean): readonly (readonly [string, string])[] {
   return [
+    ["Left click", "Choose, move, or see an enemy's reach"],
+    ["Right click", "Attack"],
     ["Left drag", "Turn the camera"],
     ["Right drag", "Move the camera"],
     ["WASD", "Move the camera"],
@@ -481,7 +492,7 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["T", "Models or tokens"],
     ["N", "Name tags: all, on hover or off"],
     ["B", "Detailed or classic look"],
-    ["Esc", "Stop aiming a blast"],
+    ["Esc", "Stop aiming a blast, or hide an enemy's reach"],
     ...(online ? ([["P", "Ping the spot under the pointer"]] as const) : []),
   ];
 }

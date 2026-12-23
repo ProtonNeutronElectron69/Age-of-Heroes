@@ -244,6 +244,13 @@ async function setDiceRolls(value) {
  * time, the log must keep the result back while the dice roll, show the values the dice landed on once
  * the show is over, and the show must close by itself. Later shows are skipped and closed.
  */
+/** The second press, if the turn was ended with figures that had not acted. */
+async function endAnyway() {
+  const anyway = page.getByRole("button", { name: "End turn anyway" });
+  // The next turn draws a new view, which is slow in software: the click gets the usual long timeout.
+  if (await anyway.count()) await anyway.click();
+}
+
 async function handleInitiative() {
   const dialog = page.getByRole("dialog", { name: "Initiative" });
   if (!(await dialog.count())) return false;
@@ -252,6 +259,10 @@ async function handleInitiative() {
     if (buttons > 0) fail(`On one device the initiative dice should throw by themselves, but ${buttons} wait for a click`);
     const logged = () => page.locator(".log-lines li").filter({ hasText: "Initiative:" }).count();
     const before = await logged();
+    const turnsEnded = () => page.evaluate(() => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")).commands.filter((c) => c.type === "endTurn").length);
+    const endedBefore = await turnsEnded();
+    // Space behind the dice does nothing: it once ended the first player's turn unseen.
+    await page.keyboard.press(" ");
     await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 15000 });
     const values = await dialog.locator(".initiative-value").allInnerTexts();
     if ((await logged()) !== before) fail("The log gave the initiative result away before the show ended");
@@ -260,6 +271,9 @@ async function handleInitiative() {
     await dialog.waitFor({ state: "detached", timeout: 15000 });
     const log = (await page.locator(".log-lines li").filter({ hasText: "Initiative:" }).last().innerText()).trim();
     for (const v of values) if (!log.includes(v.trim())) fail(`The d20 showed ${v}, but the log says "${log}"`);
+    if ((await turnsEnded()) !== endedBefore) fail("Space ended a turn behind the initiative dice");
+    // The strip with the result goes by itself, with nothing clicked.
+    await page.locator(".dice-overlay").waitFor({ state: "detached", timeout: 15000 });
     initiativeChecked = true;
     return true;
   }
@@ -295,14 +309,20 @@ async function handleAttackIntro() {
     return;
   }
   if (!introChecked) {
+    // Read the intro in one go: it lasts two seconds, and drawn in software it could close between two reads.
+    const read = await page.evaluate(() => {
+      const box = document.querySelector('[role="dialog"][aria-label="Attack begins"]');
+      if (!box) return null;
+      const last = [...document.querySelectorAll(".log-lines li")].at(-1);
+      return { kind: box.getAttribute("data-kind"), title: box.querySelector(".fight-title")?.innerText ?? "", wounds: window.__aoh.woundsShown(), log: (last?.innerText ?? "").trim() };
+    });
+    // Closed already: check the next attack's.
+    if (!read) return;
     introChecked = true;
-    // Read the intro first: it lasts two seconds, and in software rendering waiting on the music
-    // could outlast it.
-    woundsBefore = await page.evaluate(() => window.__aoh.woundsShown());
+    const { kind, title } = read;
+    woundsBefore = read.wounds;
     // Nothing gives the result away while the attack is shown: the log keeps its line back.
-    if (lastLogLineBefore !== null && (await lastLogLine()) !== lastLogLineBefore) fail("The log gave the attack's result away during its intro");
-    const kind = await intro.getAttribute("data-kind");
-    const title = await intro.locator(".fight-title").innerText();
+    if (lastLogLineBefore !== null && read.log !== lastLogLineBefore) fail("The log gave the attack's result away during its intro");
     await shot("6a-attack-intro");
     if (kind !== "melee" && kind !== "ranged") fail(`The intro shows no melee or ranged icon: ${kind}`);
     if (!/attacks|strikes|:/.test(title)) fail("The intro does not say who attacks whom");
@@ -363,6 +383,8 @@ async function handleAttackShow() {
 let hoverChecked = false;
 let tagsChecked = false;
 let foldChecked = false;
+/** An enemy was clicked to see its reach. */
+let reachChecked = false;
 let followChecked = false;
 let attacks = 0;
 let eyeChecked = false;
@@ -453,6 +475,12 @@ try {
   if (cardFit.undrawn.length) fail(`Cards without unit art: ${cardFit.undrawn.join(", ")}`);
   await shot("2-draft");
   let mapReopened = false;
+  // A pick can be taken back: the unit leaves its army and can be drafted again.
+  await page.locator(".draft-card button.primary:not([disabled])").first().click();
+  await page.getByRole("button", { name: "Undo pick" }).click();
+  await page.waitForFunction(() => document.querySelectorAll(".armies li").length === 0);
+  if (await page.getByRole("button", { name: "Undo pick" }).count()) fail("Undo pick is offered with nothing drafted");
+  let lastPickAsked = false;
   // A different unit each pick while there is one, so the armies mix one-hex figures (which R turns) with bigger ones.
   const drafted = new Set();
   while (await page.getByRole("heading", { name: "Draft" }).count()) {
@@ -461,6 +489,13 @@ try {
     const next = Math.max(0, ids.findIndex((id) => !drafted.has(id)));
     drafted.add(ids[next]);
     await open.nth(next).locator("button.primary").click();
+    // The pick that ends the draft asks first, as it cannot be taken back.
+    const last = page.getByRole("alertdialog", { name: "Finish the draft?" });
+    if (await last.count()) {
+      lastPickAsked = true;
+      await last.getByRole("button", { name: "Finish the draft" }).click();
+      await page.getByRole("region", { name: "Deployment" }).waitFor();
+    }
     // The battlefield can be looked at again at any time during the draft.
     if (!mapReopened && (await page.getByRole("button", { name: "View map" }).count())) {
       mapReopened = true;
@@ -470,9 +505,10 @@ try {
     }
   }
   if (!mapReopened) fail("The draft ended before the map could be opened again");
+  if (!lastPickAsked) fail("The draft ended without asking");
 
   phase("deployment");
-  // Deployment: auto place each unit.
+  // Deployment: auto place the first unit, then each player places the rest of their army with one button.
   await page.getByRole("region", { name: "Deployment" }).waitFor();
   // The board's own canvas hook, once it has drawn a frame.
   await page.waitForFunction(() => window.__aoh?.canvas.isConnected && window.__aoh.stats().frames > 0);
@@ -481,8 +517,20 @@ try {
   const { calls } = await page.evaluate(() => window.__aoh.stats());
   if (calls > MAX_DRAW_CALLS) fail(`The board took ${calls} draw calls (limit ${MAX_DRAW_CALLS})`);
   let checkedFigures = false;
+  let restPlaced = false;
   while (await page.getByRole("region", { name: "Deployment" }).count()) {
-    await page.getByRole("button", { name: "Auto place" }).click();
+    if (await page.locator('[aria-label="Deployment"][aria-busy="true"]').count()) {
+      await page.waitForTimeout(50);
+      continue;
+    }
+    const rest = page.getByRole("button", { name: "Place the rest of my army" });
+    if (checkedFigures && (await rest.count())) {
+      restPlaced = await rest.click({ timeout: 3000 }).then(() => true, () => restPlaced);
+      continue;
+    }
+    // The last unit of an army placed by itself may go down before the click lands.
+    const auto = page.getByRole("button", { name: "Auto place" });
+    if (!(await auto.click({ timeout: 3000 }).then(() => true, () => false))) continue;
     if (!checkedFigures) {
       checkedFigures = true;
       // Placed figures are drawn as models; T swaps them for tokens, and the Display menu brings the models back.
@@ -537,6 +585,8 @@ try {
     await page.getByRole("button", { name: "Confirm" }).click();
   }
 
+  if (!restPlaced) fail("No army was placed with one button");
+
   phase("play");
   let glyphsChecked = false;
   const handled = new Set();
@@ -544,7 +594,7 @@ try {
   let roundSeen = "";
   /** Every one-off check is done: from here on, turns are ended at once. */
   const checksDone = () =>
-    dragged && jumpChecked && tipChecked && previewChecked && undoChecked && logChecked && followChecked && hoverChecked && tagsChecked && foldChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
+    dragged && jumpChecked && tipChecked && previewChecked && undoChecked && logChecked && followChecked && hoverChecked && reachChecked && tagsChecked && foldChecked && eyeChecked && sceneChecked && diceOnlyChecked && attacks >= ATTACKS_WANTED && (squadMoves === 0 || cycled > 0);
   for (let step = 0; step < 2000; step++) {
     if (await page.getByRole("dialog", { name: "Game over" }).count()) break;
     // The dice show covers the board: deal with it before anything else. A move can draw a passing
@@ -595,6 +645,13 @@ try {
       // The turn timer counts down from 15 minutes.
       const clock = (await turn.getByRole("timer").innerText()).trim();
       if (!/^1[45]:\d\d$/.test(clock)) fail(`The turn timer reads "${clock}" at the start of a turn`);
+      // Ending a turn with figures that have not acted asks for a second press; anything else in between takes that back.
+      await page.waitForFunction(() => window.__aohUi?.selected && window.__aohUi.moves.length > 0);
+      const banner = await turn.locator(".turn-banner").innerText();
+      await page.keyboard.press(" ");
+      await page.getByRole("button", { name: "End turn anyway" }).waitFor({ timeout: 5000 });
+      await turn.getByText(/not acted yet/).waitFor();
+      if ((await turn.locator(".turn-banner").innerText()) !== banner) fail("The first press of Space ended a turn nobody had acted in");
     }
     // Once, after the checks of the camera following the acting figure (a click on the log moves the camera
     // away): a line of the log turns the camera to where it happened; the filter shows only moves; the
@@ -673,6 +730,35 @@ try {
           break;
         }
       }
+      // A left click on any enemy, a target first, never attacks: it shows how far it could move and attack; Escape hides it.
+      if (acting && hoverChecked && !reachChecked) {
+        const foes = await page.evaluate((owner) => {
+          const targets = new Set(window.__aohUi.targets.map((t) => t.id));
+          const ids = [...document.querySelectorAll(".label-anchor")].map((a) => a.dataset.id).filter((id) => id.split(":")[0] !== owner);
+          return ids.sort((a, b) => Number(targets.has(b)) - Number(targets.has(a)));
+        }, acting.split(":")[0]);
+        for (const id of foes) {
+          const tag = await tagOf(id);
+          if (!tag) continue;
+          const at = { x: tag.x, y: tag.y + 30 };
+          if (!(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName === "CANVAS", at))) continue;
+          await page.mouse.move(at.x, at.y);
+          if (await page.evaluate(() => window.__aohUi.reach)) fail("Pointing at an enemy showed its reach without a click");
+          // Only a click that lands on an enemy: a hex in front of it may be a move.
+          if (!(await page.locator(".hud-right .unit-card-other").waitFor({ timeout: 3000 }).then(() => true, () => false))) continue;
+          await page.mouse.click(at.x, at.y);
+          const reach = await page.waitForFunction(() => window.__aohUi.reach, null, { timeout: 3000 }).then((h) => h.jsonValue(), () => null);
+          if (!reach) continue;
+          if (reach.strikes === 0) fail(`The reach of ${id} has nowhere it could attack`);
+          await page.locator(".reach-key").waitFor();
+          await shot("5b-enemy-reach");
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(() => !window.__aohUi.reach);
+          await page.mouse.move(120, 140);
+          reachChecked = true;
+          break;
+        }
+      }
       // N steps the name tags: on hover only the tag of the figure under the pointer shows, then none, then all again.
       if (acting && hoverChecked && !tagsChecked) {
         const tagsShown = () => page.evaluate(() => [...document.querySelectorAll(".figure-label:not(.tag-off)")].map((t) => t.parentElement.dataset.id));
@@ -736,6 +822,7 @@ try {
     if ((await closeDice.count()) && !(await closeDice.click({ timeout: 3000 }).then(() => true, () => false))) continue;
     if (checksDone()) {
       await page.getByRole("button", { name: "End turn" }).click();
+      await endAnyway();
       continue;
     }
 
@@ -769,7 +856,8 @@ try {
         lastLogLineBefore = await lastLogLine();
         let opened = false;
         for (const p of spots) {
-          await page.mouse.click(p.x, p.y);
+          // A right click attacks; a left click only looks.
+          await page.mouse.click(p.x, p.y, { button: "right" });
           // Every attack opens with its intro on the board, whatever Dice rolls says.
           opened = await page.getByRole("dialog", { name: "Attack begins" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
           if (opened) break;
@@ -947,7 +1035,7 @@ try {
             if (await undo.isEnabled()) {
               const label = await undo.innerText();
               await undo.click();
-              await page.locator(".log-lines li", { hasText: "takes back" }).waitFor();
+              await page.locator(".log-lines li", { hasText: "'s move (" }).waitFor();
               const went = await page
                 .waitForFunction(({ id, at }) => window.__aohUi?.selected === id && JSON.stringify(window.__aohUi.selectedAt) === at, { id: ui.selected, at: JSON.stringify(ui.selectedAt) }, { timeout: 5000 })
                 .then(() => true, () => false);
@@ -1017,6 +1105,7 @@ try {
       // Space ends the turn (the button does the same).
       if (step % 2 === 0) await page.keyboard.press(" ");
       else await endTurn.click();
+      await endAnyway();
     }
   }
 
@@ -1064,6 +1153,7 @@ try {
   if (!previewChecked) fail("The move preview was never checked");
   if (!followChecked) fail("The camera was never checked following the acting figure");
   if (!hoverChecked) fail("Resting the pointer on another unit never showed its card");
+  if (!reachChecked) fail("Clicking an enemy never showed its reach");
   if (!tagsChecked) fail("The N key never showed a name tag on hover alone");
   if (!foldChecked) fail("The unit card was never folded to its tab");
   if (!eyeChecked) fail("Eye view was never tried");

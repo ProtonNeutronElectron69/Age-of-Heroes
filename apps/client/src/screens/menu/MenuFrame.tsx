@@ -15,7 +15,7 @@ import "./menu.css";
 /** One choice on the main menu. */
 export interface MenuCommand {
   /** Also picks its place and colours in each style. */
-  readonly id: "local" | "online" | "continue" | "saves" | "editor" | "gallery" | "rules" | "test";
+  readonly id: "local" | "online" | "continue" | "saves" | "editor" | "gallery" | "rules" | "quick";
   readonly label: string;
   /** A short second line; it describes the button to screen readers too. */
   readonly sub?: string;
@@ -54,7 +54,7 @@ const COLOURS: Record<MenuCommand["id"], readonly [string, string]> = {
   editor: ["#4a3a5e", "#2c2238"],
   gallery: ["#6b5a3a", "#3a2e18"],
   rules: ["#2f6366", "#1a3a3c"],
-  test: ["#5b6470", "#33393f"],
+  quick: ["#5b6470", "#33393f"],
 };
 
 function useFit(): { compact: boolean; scale: number } {

@@ -12,7 +12,7 @@ import { preview } from "vite";
 const shots = process.env.E2E_SCREENSHOTS;
 const failureShots = process.env.E2E_FAILURE_SCREENSHOTS ?? shots;
 const STYLES = ["War Table", "Atlas", "Banner Hall", "Hex Command"];
-const CHOICES = ["Play on this device", "Play online", "Continue", "Saved games", "Map editor", "Unit gallery", "How to play", "Test game"];
+const CHOICES = ["Play on this device", "Play online", "Continue", "Saved games", "Map editor", "Unit gallery", "How to play", "Quick battle"];
 
 function fail(message) {
   throw new Error(message);
@@ -279,19 +279,14 @@ try {
   await phone.context().close();
   await page.context().close();
 
-  // The test game starts at once: two armies already on Twin Fords, every glyph down, tokens to place.
-  const test = await open({ width: 1280, height: 720 });
-  await test.getByRole("button", { name: "Test game" }).click();
-  await test.locator(".pass-card").waitFor();
-  // The pass screen covers the board; nothing here plays on, so pass the device to reach the Glyphs tab.
-  await test.locator(".pass-card button").click();
-  await test.getByRole("tab", { name: "Glyphs" }).click();
-  const glyphs = await test.getByRole("region", { name: "Glyphs" }).innerText();
-  if (!/11 face down/.test(glyphs)) fail(`The test game should have all 11 glyphs on the board: ${glyphs}`);
-  const armies = await test.evaluate(() => JSON.parse(localStorage.getItem("age-of-heroes:save:v2") ?? "null"));
-  if (armies && armies.setup && (armies.setup.mapId !== "twin-fords" || Object.keys(armies.setup.armies ?? {}).length !== 2)) {
-    fail(`The test game should be two armies on Twin Fords: ${JSON.stringify(armies.setup)}`);
-  }
+  // A quick battle starts at once at deployment: random armies, already drafted, on a premade map.
+  const quick = await open({ width: 1280, height: 720 });
+  await quick.getByRole("button", { name: "Quick battle" }).click();
+  await quick.getByRole("region", { name: "Deployment" }).waitFor();
+  const game = await quick.evaluate(() => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")));
+  const players = new Set(game.commands.filter((c) => c.type === "draftPick").map((c) => c.player));
+  if (players.size !== 2) fail(`A quick battle should draft two armies, not ${players.size}`);
+  if (/^random/.test(game.setup.mapId)) fail(`A quick battle should be on a premade map, not ${game.setup.mapId}`);
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
   console.log(`Menu test passed: all ${STYLES.length} styles fit at three window sizes, the chosen style is kept, the music plays and can be turned off, the menu answers with sounds, and How to play opens from the menu and the corner.`);

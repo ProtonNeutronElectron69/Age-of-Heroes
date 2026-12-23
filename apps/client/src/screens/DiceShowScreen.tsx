@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Names } from "../describe";
 import type { AttackRoll } from "../fight";
 import type { DiceShow } from "../settings";
-import { deployAll } from "../testGame";
+import { deployAll } from "../quickBattle";
 import { AttackShow, InitiativeShow, type InitiativeRoll } from "../ui/RollShow";
 
 /**

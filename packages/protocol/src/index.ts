@@ -64,6 +64,7 @@ const stepSchema = z.object({
 export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draftPick"), player: id, cardId: id }),
   z.object({ type: z.literal("draftPass"), player: id }),
+  z.object({ type: z.literal("draftUndo"), player: id }),
   z.object({ type: z.literal("rollInitiative"), player: id }),
   z.object({
     type: z.literal("deployUnit"),

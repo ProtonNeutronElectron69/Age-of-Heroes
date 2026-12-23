@@ -717,3 +717,17 @@ Found while measuring the walls (#141), and fixed at the owner's request: a shot
 - [x] A new rule option, `wallJoins: "solid"`: a line that touches solid hexes on both its sides is blocked. A line along the face of a single hex still passes. Games saved before it leave it out and replay as before
 - [x] The shares of the roster the two walls protect (#141) are the same with the joins counted
 - [x] Tests: joins between hexes and the face of one hex (`los.test.ts`), and figures behind the large wall (`walls.test.ts`), which now also checks the lines along the joins
+
+### Game flow: enemy reach, quick battle and more (#142)
+The owner asked for ideas to polish the game's flow, menus and screens. A play-through found two bugs and ten ideas; the owner approved the fixes and six ideas, and declined four (under "Considered and closed" in PLAN).
+- [x] Fixed: while the initiative dice were up, Space ended the first player's turn unseen. The dice cover the board from the first frame, no key reaches it until they are gone, and holding Space down counts once
+- [x] Fixed: **Start draft** and the Test game replaced the unfinished game kept under **Continue** without a word. They ask first, as loading a save did; a game with nothing played, or already over, is replaced without asking
+- [x] **Enemy reach**: a left click on an enemy (not hover, at the owner's request) outlines in red where it could move on its next turn, with a thinner line round what it could then attack (`figureReach` in the rules, which counts special actions and line of sight).
+- [x] **Right click attacks**: a left click on a target used to attack it, which hid its reach. The owner chose to move attacking to the right click, with everything aimed in place of an attack (blasts, throws, Fire Breath, swaps, castle gates); a left click only chooses, moves and looks. A right drag still moves the camera
+- [x] **End turn reminder**: with figures that have not moved or attacked and still could, End turn says how many and asks for a second press
+- [x] The **initiative result** fades by itself after 5 seconds; attack dice still stay until closed
+- [x] **Place the rest of my army** at deployment, hot-seat and online: each unit goes down as its turn comes, and Stop hands the placing back
+- [x] **Undo pick** in the draft (`draftUndo`): in a snake draft the latest pick of all, in an open draft each player's own, "Done drafting" too. The pick that ends the draft asks first, as it cannot be taken back
+- [x] **Quick battle** replaces the Test game: random armies and a random premade map for the players, points and rules chosen on the menu, opening at deployment
+- [x] No older save plays differently: the draft's list of picks is new, and nothing else in the rules changed
+- [x] Tests: `draft-undo`, `reach` and `quickBattle`; the browser tests cover each of the above, and `graphics` now drafts its own game on Twin Fords, with the same armies every run, and checks that its click made the move
