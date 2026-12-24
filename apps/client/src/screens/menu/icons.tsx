@@ -1,5 +1,5 @@
 /** Line icons for the main menu, drawn in the text colour. */
-export type IconName = "swords" | "globe" | "hourglass" | "scroll" | "map" | "cards" | "book" | "bolt";
+export type IconName = "swords" | "globe" | "hourglass" | "scroll" | "map" | "cards" | "book" | "bolt" | "helm";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   swords: (
@@ -45,6 +45,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <g strokeLinejoin="round" strokeLinecap="round">
       <path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z" />
       <path d="M12 6v14" />
+    </g>
+  ),
+  helm: (
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d="M5 11a7 7 0 0 1 14 0v6l-4 4v-6H9v6l-4-4z" />
+      <path d="M5 12h14M12 4v8M12 4c0-1.5 1-2 2.5-2" />
     </g>
   ),
   bolt: <path d="M13.5 2.5L5 13.5h6l-1.5 8L19 10h-6.5z" strokeLinejoin="round" />,

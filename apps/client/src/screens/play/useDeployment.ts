@@ -1,4 +1,4 @@
-import { currentDeployment, deploymentPlacements, sameStep, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
+import { currentDeployment, deploymentPlacements, sameStep, unitCard, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { canControl, dispatch, type Session } from "../../session";
 import type { Pending } from "./types";
@@ -17,7 +17,7 @@ export function useDeployment(session: Session, state: GameState, ctx: RulesCont
   // Online, only the deploying player's device places figures; everyone else waits.
   const deploying = nextDeployment && canControl(session, nextDeployment.player) ? nextDeployment : null;
   const deployUnit = deploying ? state.units.find((u) => u.id === deploying.unitId)! : null;
-  const deployCard = deployUnit ? ctx.cards.get(deployUnit.cardId)! : null;
+  const deployCard = deployUnit ? unitCard(deployUnit, ctx)! : null;
   const deployBig = deployCard ? deployCard.footprint !== "1" : false;
   const pending = deploying && pendingState.unitId === deploying.unitId ? pendingState.items : [];
   const setPending = (items: Pending[]) => setPendingState({ unitId: deploying?.unitId ?? null, items });

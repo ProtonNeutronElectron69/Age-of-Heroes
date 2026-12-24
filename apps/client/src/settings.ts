@@ -23,6 +23,8 @@ export interface DisplaySettings {
   readonly outlines: TileOutlines;
   /** How attacks and initiative show their dice. */
   readonly dice: DiceShow;
+  /** How long a CPU player shows what it is about to do before it does it. */
+  readonly cpuPace: CpuPace;
   /** Graphics quality: high turns every effect on (shadows, warmer light); low is the plainest and quickest. */
   readonly graphics: GraphicsQuality;
   /**
@@ -62,6 +64,14 @@ export const DICE_SHOWS: readonly { readonly id: DiceShow; readonly name: string
   { id: "scene", name: "Full scene" },
   { id: "dice", name: "Dice only" },
   { id: "none", name: "None" },
+];
+
+/** The CPU's pace: how many seconds it points out each move and attack before making it. */
+export type CpuPace = "slow" | "normal" | "fast";
+export const CPU_PACES: readonly { readonly id: CpuPace; readonly name: string; readonly seconds: number }[] = [
+  { id: "slow", name: "Slow", seconds: 3 },
+  { id: "normal", name: "Normal", seconds: 2 },
+  { id: "fast", name: "Fast", seconds: 0.8 },
 ];
 
 /** Which name tags the board shows; the N key on the play screen steps through them in this order. */
@@ -123,6 +133,7 @@ const DEFAULTS: DisplaySettings = {
   tiles: "detailed",
   outlines: "bold",
   dice: "scene",
+  cpuPace: "normal",
   graphics: "high",
   tableLight: 1,
   flow: true,
@@ -149,6 +160,7 @@ function load(): DisplaySettings {
       tiles: saved.tiles === "classic" ? "classic" : "detailed",
       outlines: saved.outlines === "soft" ? "soft" : "bold",
       dice: DICE_SHOWS.some((d) => d.id === saved.dice) ? saved.dice! : DEFAULTS.dice,
+      cpuPace: CPU_PACES.some((c) => c.id === saved.cpuPace) ? saved.cpuPace! : DEFAULTS.cpuPace,
       graphics: saved.graphics === "low" ? "low" : "high",
       tableLight:
         typeof saved.tableLight === "number" && saved.tableLight >= TABLE_LIGHT.min && saved.tableLight <= TABLE_LIGHT.max ? saved.tableLight : DEFAULTS.tableLight,

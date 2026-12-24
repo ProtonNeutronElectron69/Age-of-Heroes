@@ -1,4 +1,4 @@
-import { LEVEL_HEIGHT, figureSpots, findFigure, hexToWorld, type GameState, type RulesContext, type Step, type Vec3 } from "@aoh/rules";
+import { LEVEL_HEIGHT, figureSpots, findFigure, hexToWorld, unitCard, type GameState, type RulesContext, type Step, type Vec3 } from "@aoh/rules";
 import { useMemo } from "react";
 import type { CameraFocusRequest } from "../../scene/BoardScene";
 import type { DisplaySettings } from "../../settings";
@@ -16,7 +16,7 @@ export function useCameraFocus(follow: Follow | null, state: GameState, ctx: Rul
     const centre = (id: string): Vec3 | null => {
       const hit = findFigure(state, id);
       if (!hit) return null;
-      const card = ctx.cards.get(hit.unit.cardId)!;
+      const card = unitCard(hit.unit, ctx)!;
       // A figure the attack destroyed is still drawn where it fell.
       const spots = hit.figure.position ? figureSpots(hit.figure, card.footprint, card.height, ctx) : fallen.get(id);
       if (!spots?.length) return null;

@@ -19,6 +19,7 @@ import {
   type MoveOption,
   type RulesContext,
   type Step,
+  unitCard,
 } from "@aoh/rules";
 import { useMemo } from "react";
 import type { Turn } from "./useTurn";
@@ -102,7 +103,7 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     const unit = state.units.find((u) => u.figures.some((f) => f.id === aiming));
     const f = unit?.figures.find((x) => x.id === aiming);
     if (!unit || !f) return [];
-    const card = ctx.cards.get(unit.cardId)!;
+    const card = unitCard(unit, ctx)!;
     return figureSpots(f, card.footprint, card.height, ctx).filter(
       (s) => attackProblem(state, selected, aiming, ctx, attackMode, s.hex) === null,
     );
@@ -118,7 +119,7 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
   const moverSpots = useMemo(() => {
     const found = selected ? findFigure(state, selected) : undefined;
     if (!found || !moverAt) return [];
-    const card = ctx.cards.get(found.unit.cardId)!;
+    const card = unitCard(found.unit, ctx)!;
     return figureSpots(found.figure, card.footprint, card.height, ctx);
   }, [state, ctx, selected]);
   /** The way the chosen figure would face after a move. */

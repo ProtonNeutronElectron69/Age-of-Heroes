@@ -2,7 +2,7 @@ import { useState } from "react";
 import { COLOR_SCHEMES, type ColorScheme } from "../models";
 import { CornerIcon } from "./Ledger";
 import { SoundControls } from "./MusicControl";
-import { DICE_SHOWS, GRAPHICS_QUALITIES, NAME_TAGS, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, TILE_OUTLINES, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
+import { CPU_PACES, DICE_SHOWS, GRAPHICS_QUALITIES, NAME_TAGS, TABLE_LIGHT, TABLE_STYLES, TILE_LOOKS, TILE_OUTLINES, setDisplay, useDisplay, type DiceShow, type TableStyle } from "../settings";
 
 /**
  * How this screen draws the game: figure models or tokens, the colour scheme
@@ -173,6 +173,16 @@ export function DisplayMenu() {
             </select>
           </label>
           <p className="muted small">The full scene zooms in on each attack; a click skips it.</p>
+          <div className="field" title="How long a CPU player points out each move and attack before making it">
+            <span>CPU turns</span>
+            <div className="segmented" role="radiogroup" aria-label="CPU turns">
+              {CPU_PACES.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={display.cpuPace === c.id} className={display.cpuPace === c.id ? "on" : ""} onClick={() => setDisplay({ cpuPace: c.id })}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <fieldset className="checks">
             <legend>Camera follows the acting unit</legend>
             {(

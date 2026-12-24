@@ -59,7 +59,8 @@ declare global {
       introsSkipped: () => number;
       /** Which way a figure faces now, in degrees (null in games without facing). */
       facingOf: (id: string) => number | null;
-
+      /** A CPU's turn: the figure acting and what it is about to do (null once done, until the next). */
+      cpu: { player: string; figure: string | null; next: { path: readonly UiStep[] | null; targets: readonly string[] } | null; text: string } | null;
     };
   }
 }

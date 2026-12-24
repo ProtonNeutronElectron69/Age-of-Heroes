@@ -1316,6 +1316,13 @@ p.bad {
   pointer-events: auto;
 }
 
+/* A CPU's attack: the pointer goes through to the board, so the camera stays free (`cpu/useClickThrough.ts`). */
+.fight-intro.through,
+.roll-show.through,
+.roll-show.through * {
+  pointer-events: none !important;
+}
+
 .fight-title {
   padding: 8px 18px;
   border-radius: 999px;

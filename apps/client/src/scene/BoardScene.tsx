@@ -98,6 +98,8 @@ interface Props {
   dragging?: boolean;
   /** A middle click (not a drag) on the board: the surface under the pointer, and where on screen the click was. */
   onInspect?: (hit: HexInspect) => void;
+  /** The player has moved the camera by hand: dragged, zoomed or panned with the keys. */
+  onCameraTaken?: () => void;
   /**
    * How far the side panels reach over the canvas, in pixels from its left and right edges. The
    * picture is centred in the open space between them (`ViewInset`), and the first view pulls
@@ -295,12 +297,14 @@ function DepthRange({ eye }: { eye: boolean }) {
 const PAN_KEYS: Record<string, [number, number]> = { w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] };
 
 /** Pans the map camera with W, A, S and D, relative to where the camera faces. */
-function KeyboardPan() {
+function KeyboardPan({ onTaken }: { onTaken?: () => void }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update: () => void } | null;
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
   const held = useRef(new Set<string>());
+  const taken = useRef(onTaken);
+  taken.current = onTaken;
   useEffect(() => {
     const typing = (e: KeyboardEvent) =>
       e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
@@ -308,6 +312,7 @@ function KeyboardPan() {
       const k = e.key.toLowerCase();
       if (!(k in PAN_KEYS) || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       held.current.add(k);
+      taken.current?.();
       wake();
     };
     const up = (e: KeyboardEvent) => held.current.delete(e.key.toLowerCase());
@@ -1156,6 +1161,7 @@ export function BoardScene({
   backdrop = "#18202c",
   dragging = false,
   onInspect,
+  onCameraTaken,
   inset,
   children,
 }: Props) {
@@ -1294,7 +1300,7 @@ export function BoardScene({
         })}
         {children}
       </group>
-      {still ? null : eyeView ? <EyeCamera view={eyeView} center={center} /> : <KeyboardPan />}
+      {still ? null : eyeView ? <EyeCamera view={eyeView} center={center} /> : <KeyboardPan onTaken={onCameraTaken} />}
       {!still && <DepthRange eye={!!eyeView} />}
       {focus && !eyeView && !still && <CameraFocus focus={focus} center={center} />}
       {inset && !still && <ViewInset inset={inset} span={fitted.span} />}
@@ -1303,6 +1309,7 @@ export function BoardScene({
       {!still && <OrbitControls
         makeDefault
         enabled={!eyeView}
+        onStart={onCameraTaken}
         // The default damping (0.05) lets the camera trail the pointer and drift after release.
         dampingFactor={CAMERA_DAMPING}
         zoomSpeed={CAMERA_ZOOM_SPEED}

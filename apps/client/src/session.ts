@@ -52,7 +52,8 @@ export interface Session {
 /** Hot-seat: the turn's time runs from when the turn began here, and starts again with each new turn. */
 function localClock(previous: Session | null, state: GameState): Pick<Session, "turnEndsAt" | "clockKey"> {
   const minutes = state.config.turnTimer;
-  const key = minutes ? turnKey(state) : null;
+  // The CPU has no clock: its turns are slowed down for people to follow.
+  const key = minutes && !isCpu(state, state.active?.player) ? turnKey(state) : null;
   if (!key) return { turnEndsAt: null, clockKey: null };
   if (previous?.clockKey === key && previous.turnEndsAt !== null) return { turnEndsAt: previous.turnEndsAt, clockKey: key };
   return { turnEndsAt: Date.now() + minutes! * 60_000, clockKey: key };
@@ -179,10 +180,26 @@ export function setSessionError(message: string): void {
   emit();
 }
 
-/** May the person at this device act for `player`? Always yes in a hot-seat game. */
+/** Is this seat played by the computer (games on this device only)? */
+export function isCpu(state: GameState, player: string | null | undefined): boolean {
+  return state.players.some((p) => p.id === player && p.cpu !== undefined);
+}
+
+/** May the people at this device act for `player`? On one device yes, but for the seats the CPU plays. */
 export function canControl(s: Session, player: string | null | undefined): boolean {
   if (!player) return false;
-  return s.kind === "local" || s.me === player;
+  return s.kind === "local" ? !isCpu(s.state, player) : s.me === player;
+}
+
+/**
+ * The one person this screen belongs to: online this device's player; on one device the only
+ * person in a game against CPUs, who has nobody to hide anything from. Null when the screen is
+ * passed round, or for a spectator.
+ */
+export function onlyViewer(s: Session): string | null {
+  if (s.kind === "online") return s.me;
+  const people = s.state.players.filter((p) => !p.cpu);
+  return people.length === 1 ? people[0]!.id : null;
 }
 
 /** The full record of a game on this device, for a save. (Online, the host asks the server for it: `requestSave`.) */

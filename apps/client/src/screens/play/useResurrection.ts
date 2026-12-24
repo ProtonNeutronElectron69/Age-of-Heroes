@@ -1,4 +1,4 @@
-import { lostFigures, sameStep, summonOptions, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
+import { lostFigures, sameStep, summonOptions, unitCard, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
 import { useEffect, useMemo } from "react";
 import { dispatch } from "../../session";
 import type { Pending } from "./types";
@@ -33,7 +33,7 @@ export function useResurrection(
   const resurrecting = resurrectUnit ? resurrect : null;
   /** The figures coming back: all of a destroyed unit, or those a squad still standing has lost. */
   const resurrectFigures = resurrectUnit ? lostFigures(resurrectUnit) : [];
-  const resurrectCard = resurrectUnit ? ctx.cards.get(resurrectUnit.cardId)! : null;
+  const resurrectCard = resurrectUnit ? unitCard(resurrectUnit, ctx)! : null;
   const resurrectBig = resurrectCard ? resurrectCard.footprint !== "1" : false;
   const resurrectOptions = useMemo(
     () => (resurrecting && active ? summonOptions(state, active.player, resurrecting.unitId, ctx, resurrecting.items.flatMap((p) => p.spots)) : []),

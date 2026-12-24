@@ -8,6 +8,7 @@ import {
   type PlayerId,
   type RulesContext,
   type UnitCard,
+  unitCard,
 } from "@aoh/rules";
 
 /**
@@ -123,7 +124,7 @@ export function battleSummary(state: GameState, events: readonly GameEvent[], ct
   const zero = () => Object.fromEntries(players.map((p) => [p, 0])) as Record<PlayerId, number>;
   const cardOf = (unitId: string): UnitCard | undefined => {
     const unit = state.units.find((u) => u.id === unitId);
-    return unit ? ctx.cards.get(unit.cardId) : undefined;
+    return unit ? unitCard(unit, ctx) : undefined;
   };
   const worth = (unitId: string) => {
     const card = cardOf(unitId);
@@ -135,14 +136,14 @@ export function battleSummary(state: GameState, events: readonly GameEvent[], ct
   const units: UnitRecord[] = [];
   const named = new Map<string, number>();
   for (const unit of state.units) {
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card) continue;
     const key = `${unit.owner}|${card.id}`;
     named.set(key, (named.get(key) ?? 0) + 1);
   }
   const seen = new Map<string, number>();
   for (const unit of state.units) {
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card) continue;
     const key = `${unit.owner}|${card.id}`;
     const n = (seen.get(key) ?? 0) + 1;

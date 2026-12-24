@@ -15,7 +15,7 @@ import "./menu.css";
 /** One choice on the main menu. */
 export interface MenuCommand {
   /** Also picks its place and colours in each style. */
-  readonly id: "local" | "online" | "continue" | "saves" | "editor" | "gallery" | "rules" | "quick";
+  readonly id: "local" | "cpu" | "online" | "continue" | "saves" | "editor" | "gallery" | "rules" | "quick";
   readonly label: string;
   /** A short second line; it describes the button to screen readers too. */
   readonly sub?: string;
@@ -48,6 +48,7 @@ const MIN_ASPECT = 1.15;
 /** Banner and hex colours for each choice, from the faction palettes. */
 const COLOURS: Record<MenuCommand["id"], readonly [string, string]> = {
   local: ["#234573", "#142947"],
+  cpu: ["#7d4320", "#4a240e"],
   online: ["#8f1f2b", "#5a1018"],
   continue: ["#2f5d34", "#1b3a1f"],
   saves: ["#7a5a1e", "#4a360f"],
@@ -56,6 +57,9 @@ const COLOURS: Record<MenuCommand["id"], readonly [string, string]> = {
   rules: ["#2f6366", "#1a3a3c"],
   quick: ["#5b6470", "#33393f"],
 };
+
+/** The choices that say how the battle is played: one of them is always chosen. */
+const WAYS_TO_PLAY: ReadonlySet<MenuCommand["id"]> = new Set(["local", "cpu", "online"]);
 
 function useFit(): { compact: boolean; scale: number } {
   const [fit, setFit] = useState(() => measure());
@@ -89,7 +93,7 @@ function untilt(e: PointerEvent<HTMLButtonElement>) {
 function CommandButton({ c, index }: { c: MenuCommand; index: number }) {
   const subId = useId();
   const [colour, shade] = COLOURS[c.id];
-  const radio = c.id === "local" || c.id === "online";
+  const radio = WAYS_TO_PLAY.has(c.id);
   return (
     <button
       type="button"
@@ -180,10 +184,10 @@ export function MenuFrame({ commands, heading, sub, children, extras }: Props) {
   const { menu: style } = useDisplay();
   const low = useGraphics() === "low";
   const { compact, scale } = useFit();
-  // Hex Command keeps its seven hexes: How to play is the "?" in the corner there, as in every style.
+  // Hex Command keeps to its eight hexes: How to play is the "?" in the corner there, as in every style.
   const shown = style === "hex-command" ? commands.filter((c) => c.id !== "rules") : commands;
-  const where = shown.filter((c) => c.id === "local" || c.id === "online");
-  const rest = shown.filter((c) => c.id !== "local" && c.id !== "online");
+  const where = shown.filter((c) => WAYS_TO_PLAY.has(c.id));
+  const rest = shown.filter((c) => !WAYS_TO_PLAY.has(c.id));
   const order = (c: MenuCommand) => shown.indexOf(c);
 
   return (
@@ -234,7 +238,7 @@ export function MenuFrame({ commands, heading, sub, children, extras }: Props) {
             <p>{style === "banner-hall" ? "Choose your banner" : style === "atlas" ? "A tactics game for two to six commanders" : "A tactics game for 2 to 6 players"}</p>
           </header>
           <nav className="menu-cmds" aria-label="Main menu">
-            <div role="radiogroup" aria-label="Where to play" className="mc-where">
+            <div role="radiogroup" aria-label="How to play the battle" className="mc-where">
               {where.map((c) => (
                 <CommandButton key={c.id} c={c} index={order(c)} />
               ))}

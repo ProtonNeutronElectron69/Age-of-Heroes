@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@aoh/content": "workspace:*",
+    "@aoh/cpu": "workspace:*",
     "@aoh/protocol": "workspace:*",
     "@aoh/rules": "workspace:*",
     "@fontsource/alegreya-sans": "5.3.0",

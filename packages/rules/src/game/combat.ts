@@ -1000,7 +1000,9 @@ function breathe(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant
   const line = breathLine(state, actor.figure.id, first, ctx)!;
   events.push({ type: "abilityUsed", ability: power.id, figureId: actor.figure.id, detail: `${power.name}: flames along ${line.length} hex${line.length === 1 ? "" : "es"}` });
   const burned = new Set<string>();
-  const top = (actor.figure.position?.elevation ?? 0) + actor.card.height;
+  // Kept from before the flames: what they burn may strike back and destroy the breather.
+  const from = actor.figure.position!.hex;
+  const top = actor.figure.position!.elevation + actor.card.height;
   for (const h of line) {
     for (const c of figuresAt(state, ctx, h)) {
       if (c.figure.id === actor.figure.id || burned.has(c.figure.id) || c.figure.destroyed) continue;
@@ -1011,7 +1013,6 @@ function breathe(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant
     }
   }
   // A closed castle gate in the row, or the one that stops the flames, burns too.
-  const from = actor.figure.position!.hex;
   const dir = hexSub(first, from);
   const reach = [...line, { q: from.q + dir.q * (line.length + 1), r: from.r + dir.r * (line.length + 1) }];
   for (const g of gatesOf(ctx)) {

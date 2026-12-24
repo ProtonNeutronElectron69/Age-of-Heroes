@@ -1,7 +1,8 @@
 import { applyCommand, currentDrafter, drafters, isOpenDraft, lockedFaction, pickProblem, playerZone, pointsSpent, undoableDraft, type Command, type UnitCard } from "@aoh/rules";
 import { useEffect, useState, type CSSProperties } from "react";
 import { onPing } from "../online";
-import { canControl, dispatch, type Session } from "../session";
+import { useCpu } from "../cpu/useCpu";
+import { canControl, dispatch, isCpu, type Session } from "../session";
 import { Names } from "../describe";
 import { confirmChoice } from "../ui/ConfirmDialog";
 import { GameMenu } from "../ui/GameMenu";
@@ -82,6 +83,8 @@ export function DraftScreen({ session }: { session: Session }) {
   const problemOf = (card: UnitCard): string | null =>
     drafter ? pickProblem(state, ctx, card.id, drafter) : open ? (pickProblem(state, ctx, card.id) ?? "Not drafting") : "The draft is over";
   const mayPick = !!drafter && myPick && !session.pending;
+  // CPU players make their picks by themselves, one at a time.
+  useCpu(session, true);
   /** Send a pick or "Done drafting". The one that ends the draft cannot be taken back, so it asks first. */
   const send = async (command: Command) => {
     const after = applyCommand(state, command, ctx);
@@ -100,9 +103,18 @@ export function DraftScreen({ session }: { session: Session }) {
     setPinned(null);
     void send({ type: "draftPick", player: drafter, cardId: card.id });
   };
-  // The pick (or "Done drafting") that can be taken back from this device: online this player's own; on one device the latest.
-  const undoer = session.kind === "online" ? session.me : open ? drafter : (state.draft?.actions.at(-1)?.player ?? null);
-  const undoable = undoer ? undoableDraft(state, undoer) : null;
+  // The pick (or "Done drafting") that can be taken back from this device: online this player's own; on one device
+  // the latest a person made. The CPUs' picks since go back too, and they choose again.
+  const actions = state.draft?.actions ?? [];
+  const latest = session.kind === "online" || open ? undefined : actions.findLast((a) => !isCpu(state, a.player));
+  const since = latest ? actions.slice(actions.indexOf(latest) + 1).map((a) => a.player) : [];
+  const undoer = session.kind === "online" ? session.me : open ? drafter : (latest?.player ?? null);
+  const undoable = state.phase === "draft" && latest ? { unitId: latest.unitId } : undoer ? undoableDraft(state, undoer) : null;
+  const undo = () => {
+    if (!undoer) return;
+    for (const player of [...since].reverse()) dispatch({ type: "draftUndo", player });
+    dispatch({ type: "draftUndo", player: undoer });
+  };
   const undoButton = undoer && undoable && (
     <button
       type="button"
@@ -112,7 +124,7 @@ export function DraftScreen({ session }: { session: Session }) {
           ? `${names.player(undoer)} goes on drafting`
           : `Take back ${names.unit(undoable.unitId)}, ${names.player(undoer)}'s latest pick`
       }
-      onClick={() => dispatch({ type: "draftUndo", player: undoer })}
+      onClick={undo}
     >
       {undoable.unitId === null ? "Undo done" : "Undo pick"}
     </button>

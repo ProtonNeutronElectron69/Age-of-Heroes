@@ -1,4 +1,4 @@
-import { figureSpots, findFigure, hasHitZones, hitShapeOf, statsOf, type GameState, type RulesContext } from "@aoh/rules";
+import { figureSpots, findFigure, hasHitZones, hitShapeOf, statsOf, unitCard, type GameState, type RulesContext } from "@aoh/rules";
 import type { Names } from "../../describe";
 import type { FigureView } from "../../scene/Figures";
 import type { Ghost } from "./types";
@@ -34,7 +34,7 @@ export function boardFigures({ state, shown, ctx, names, turn, selected, targets
   /** A figure's wounds as shown: an attack still being shown has not dealt its wounds yet. */
   const woundsShown = (id: string, now: number) => (shown === state ? now : (findFigure(shown, id)?.figure.wounds ?? now));
   for (const unit of state.units) {
-    const card = ctx.cards.get(unit.cardId)!;
+    const card = unitCard(unit, ctx)!;
     const color = names.playerColor(unit.owner);
     const life = statsOf(card).life;
     for (const f of unit.figures) {
@@ -72,7 +72,7 @@ export function boardFigures({ state, shown, ctx, names, turn, selected, targets
   for (const g of ghosts) {
     const hit = findFigure(state, g.id);
     if (!hit || figures.some((f) => f.id === g.id)) continue;
-    const card = ctx.cards.get(hit.unit.cardId)!;
+    const card = unitCard(hit.unit, ctx)!;
     figures.push({
       id: g.id,
       cardId: card.id,
