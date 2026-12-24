@@ -9,6 +9,7 @@ import {
   type GameState,
   type RulesContext,
   type Step,
+  unitCard,
 } from "@aoh/rules";
 
 /**
@@ -50,7 +51,7 @@ export interface Fight {
 export function isRanged(roll: AttackRoll, state: GameState, ctx: RulesContext): boolean {
   if (roll.source !== "attack") return false;
   const hit = findFigure(state, roll.attackerId);
-  const card = hit ? ctx.cards.get(hit.unit.cardId) : undefined;
+  const card = hit ? unitCard(hit.unit, ctx) : undefined;
   if (!hit || !card) return false;
   if (!roll.ability && adjacent(roll.attackerId, roll.targetId, state, ctx)) return false;
   const range = (roll.ability ? areaAttackOf(card, roll.ability)?.range : undefined) ?? statsOf(card).range;
@@ -61,7 +62,7 @@ export function isRanged(roll: AttackRoll, state: GameState, ctx: RulesContext):
 function adjacent(aId: string, bId: string, state: GameState, ctx: RulesContext): boolean {
   const spotsOf = (id: string): readonly Step[] => {
     const hit = findFigure(state, id);
-    const card = hit ? ctx.cards.get(hit.unit.cardId) : undefined;
+    const card = hit ? unitCard(hit.unit, ctx) : undefined;
     return hit && card && hit.figure.position ? figureSpots(hit.figure, card.footprint, card.height, ctx) : [];
   };
   const b = spotsOf(bId);
@@ -134,7 +135,7 @@ export function fallenSpots(before: GameState, events: readonly GameEvent[], ctx
     } else if (e.type === "figureDestroyed") {
       const position = placeOf(e.figureId);
       const hit = findFigure(before, e.figureId);
-      const card = hit ? ctx.cards.get(hit.unit.cardId) : undefined;
+      const card = hit ? unitCard(hit.unit, ctx) : undefined;
       if (!position || !hit || !card) continue;
       fallen.set(e.figureId, figureSpots({ ...hit.figure, destroyed: false, position }, card.footprint, card.height, ctx));
     }

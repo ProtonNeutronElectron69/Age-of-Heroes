@@ -1,0 +1,20 @@
+{
+  "name": "@aoh/cpu",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The computer player: chooses commands for a seat from what that seat may see.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aoh/content": "workspace:*",
+    "@aoh/rules": "workspace:*"
+  },
+  "devDependencies": {
+    "@aoh/protocol": "workspace:*"
+  }
+}

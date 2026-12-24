@@ -1,7 +1,7 @@
-import { attackTargets, faceProblem, findFigure, gateTargets, moveOptions, specialActions, type GameState, type RulesContext } from "@aoh/rules";
+import { attackTargets, faceProblem, findFigure, gateTargets, moveOptions, specialActions, unitCard, type GameState, type RulesContext } from "@aoh/rules";
 import { useEffect, type MutableRefObject } from "react";
 import { attackRollsIn } from "../../fight";
-import { canControl, dispatch, type Session } from "../../session";
+import { canControl, dispatch, isCpu, type Session } from "../../session";
 
 interface TurnInputs {
   readonly session: Session;
@@ -34,7 +34,7 @@ interface SelectionInputs {
 export function useTurn({ session, state, ctx, busy, selected, setSelected, eyeView, setEyeView, resurrecting }: TurnInputs) {
   const active = state.phase === "turns" ? state.active : null;
   const activeUnit = active ? state.units.find((u) => u.id === active.unitId)! : null;
-  const activeCard = activeUnit ? ctx.cards.get(activeUnit.cardId)! : null;
+  const activeCard = activeUnit ? unitCard(activeUnit, ctx)! : null;
   const myTurn = canControl(session, active?.player);
   // A figure can act until it has attacked (moving first is optional); Smoke Step allows a move after.
   /** A figure of the acting unit that may be turned now (games with facing): before or after it moves, until it attacks. */
@@ -126,7 +126,8 @@ export function useTurnSelection(
     // The turn starts with this figure chosen, so the arrow and the camera agree.
     if (first && canAct(first)) setSelected(first);
     pendingFollow.current = null;
-    followFigure(first);
+    // A CPU's figures are followed as it points them out (`useCpu`), not before it has chosen one.
+    if (!isCpu(state, active.player)) followFigure(first);
   }, [turnKey]);
   useEffect(() => {
     if (!active || !activeUnit) {

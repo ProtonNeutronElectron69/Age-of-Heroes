@@ -3,7 +3,7 @@ import type { UnitCard } from "../schema";
 import { fail } from "./errors";
 import { figureSpots, tuningOf } from "./placement";
 import { DEFAULT_BATTLE_SCORE } from "../tuning";
-import { BLUFF_TOKEN, NUMBERED_TOKENS, type FigureState, type TokenId, type GameState, type PlayerId, type RulesContext, type Step, type UnitState } from "./types";
+import { BLUFF_TOKEN, NUMBERED_TOKENS, type FigureState, type TokenId, type GameState, type PlayerId, type RulesContext, type StatEdge, type Step, type UnitState } from "./types";
 
 /** A card's stats, with its Height alongside. */
 export interface EffectiveStats {
@@ -83,8 +83,39 @@ export function findFigure(state: GameState, figureId: string): { unit: UnitStat
   return undefined;
 }
 
+/** The most an edge may add to (or take from) one stat. */
+export const MAX_EDGE = 5;
+
+/** Cards with an edge applied, made once each: the engine reads a unit's card many times a move. */
+const edged = new WeakMap<UnitCard, Map<string, UnitCard>>();
+
+/** A card with its player's edge (`StatEdge`) added to its stats. Life and Attack never fall below 1, nor Defense below 0. */
+export function withEdge(card: UnitCard, edge: StatEdge | undefined): UnitCard {
+  if (!edge || (!edge.life && !edge.attack && !edge.defense)) return card;
+  const key = `${edge.life ?? 0},${edge.attack ?? 0},${edge.defense ?? 0}`;
+  let made = edged.get(card);
+  if (!made) edged.set(card, (made = new Map()));
+  let result = made.get(key);
+  if (!result) {
+    result = {
+      ...card,
+      life: Math.max(1, card.life + (edge.life ?? 0)),
+      attack: Math.max(1, card.attack + (edge.attack ?? 0)),
+      defense: Math.max(0, card.defense + (edge.defense ?? 0)),
+    };
+    made.set(key, result);
+  }
+  return result;
+}
+
+/** A unit's card as it plays, with its edge if it has one; undefined if the card is unknown. */
+export function unitCard(unit: Pick<UnitState, "cardId" | "edge">, ctx: Pick<RulesContext, "cards">): UnitCard | undefined {
+  const card = ctx.cards.get(unit.cardId);
+  return card && unit.edge ? withEdge(card, unit.edge) : card;
+}
+
 export function cardOf(unit: UnitState, ctx: RulesContext): UnitCard {
-  return ctx.cards.get(unit.cardId) ?? fail(`Unknown card "${unit.cardId}"`);
+  return unitCard(unit, ctx) ?? fail(`Unknown card "${unit.cardId}"`);
 }
 
 export interface Occupant {
@@ -96,7 +127,7 @@ export interface Occupant {
 export function occupancy(state: GameState, ctx: RulesContext): Map<string, Occupant> {
   const map = new Map<string, Occupant>();
   for (const unit of state.units) {
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     for (const figure of unit.figures) {
       if (figure.destroyed || !figure.position) continue;
       const spots = card ? figureSpots(figure, card.footprint, card.height, ctx) : [figure.position];
@@ -129,7 +160,7 @@ export function scoreOf(state: GameState, player: PlayerId, ctx: RulesContext): 
     const alive = unit.figures.filter((f) => !f.destroyed).length;
     if (alive === 0) continue;
     // Each figure is worth its share of the card's points (a controlled squad figure counts once).
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (card) score += Math.floor((card.points * alive) / card.figureCount);
   }
   return score;
@@ -160,7 +191,7 @@ export function battleTally(state: GameState, ctx: RulesContext): Record<PlayerI
     if (player !== null && player in won) won[player]! += points;
   };
   for (const unit of state.units) {
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card) continue;
     const worth = card.points / card.figureCount;
     for (const f of unit.figures) {

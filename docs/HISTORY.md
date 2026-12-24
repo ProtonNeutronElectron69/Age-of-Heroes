@@ -736,3 +736,18 @@ The owner asked for ideas to polish the game's flow, menus and screens. A play-t
 The owner saw the Quick battle hex lying over the Unit gallery and Map editor in the Hex Command menu.
 - [x] Its place in the honeycomb was still written for the Test game it replaced (#142), so it fell to the corner; it is back at the bottom left
 - [x] The `menu` browser test now checks that no two of the hexes overlap; it only looked for parts outside the window or under the sound controls
+
+### Play against the CPU (#145)
+The owner asked how good a CPU player could be in the browser, then approved building it: up to four players, army types, behaviors, good use of high ground and of cover from shooters, three difficulties that change the units' stats, and turns slow enough to follow without ever taking the camera away.
+- [x] Menu: "Play on this device" is now **Hot seat**, and **Play against CPU** is a choice of its own in all four styles (an eighth hex in Hex Command). Two to four armies, each played by a person or a CPU, with an army and a behavior for each CPU and one difficulty for the game
+- [x] The CPU (`packages/cpu`): weighs every place a figure could end by its best attack, height, glyphs and the points its enemies could take from it there, using the rules' own line of sight, so it takes hills and ends its moves behind walls and crests. It tries its likeliest actions on a copy of the game with fresh dice, which covers the special actions
+- [x] It sees only what a player in its seat would (`viewFor`), so it knows no hidden token, glyph or coming die roll. A test changes the secrets and checks that it plays the same
+- [x] Armies: balanced, melee heavy, ranged heavy, squad heavy, hero heavy, totally random. Behaviors: balanced, aggressive, defensive, opportunist, or a surprise
+- [x] Easy and Hard: 1 less or more Life, Attack and Defense on every unit of the CPU's (`edge` in the setup; cards on the table and in the panel show the changed numbers)
+- [x] Its turns: each figure ringed, its path and landing place drawn and its target ringed before it acts, 2 seconds by default (**CPU turns** under Display: Slow, Normal or Fast). Moving the camera by hand stops every glide until the CPU's turns are over, and its attacks do not cover the board
+- [x] With one person at the screen there are no pass screens. Undo pick also takes back the CPU's picks made since. A quick battle against the CPU works too. No turn timer on a CPU's turns
+- [x] The weights were found by playing hundreds of games between versions of the CPU: the balanced CPU now beats the first cautious version in 63% of 54 games; the other behaviors come within about 10 points of it. +1 to all three stats won 40 of 40 games against Normal at equal points, and -1 lost 53 of 57; +1 to a single stat wins about 60 to 80%
+- [x] The thinking runs in a web worker. The search behind `moveOptions` is faster for figures on several hexes, with the same answers
+- [x] Fixed on the way: a figure destroyed part way through its own Fire Breath (by the burst of what it destroyed) crashed the game
+- [x] No older save plays differently, apart from that crash
+- [x] Tests: `packages/cpu/test`, `edge`, `cpuSeats`, and a new browser test, `cpu`; `menu` checks the new panel in every style

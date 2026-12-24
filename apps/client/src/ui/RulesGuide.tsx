@@ -1,4 +1,4 @@
-import { CARD_CATALOG, CARDS, GLYPHS, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
+import { CARD_CATALOG, CARDS, CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, GLYPHS, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
 import { ONLINE_TURN_TIMER } from "@aoh/protocol";
 import { NEW_GAME_RULES, TURN_TIMER_CHOICES } from "@aoh/rules";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
@@ -100,6 +100,8 @@ const GOALS = TUNING.battleScore?.goals ?? [];
 const percents = (list: readonly number[]) => list.map((n) => `${n}%`).join(", ").replace(/, ([^,]*)$/, " or $1");
 const dice = (n: number) => `${n} ${n === 1 ? "die" : "dice"}`;
 const UNDOS = NEW_GAME_RULES.undos;
+/** Names in a sentence: "balanced, melee heavy or totally random". */
+const listed = (list: readonly { readonly name: string }[]) => list.map((x) => x.name.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " or $1");
 const TIMERS = TURN_TIMER_CHOICES.map((n) => `${n}`).join(", ").replace(/, ([^,]*)$/, " or $1");
 
 const EXAMPLE = CARD_CATALOG.get("marisol-vance") ?? CARDS[0]!;
@@ -166,7 +168,7 @@ function QuickStart() {
       <h3>Your first game</h3>
       <Steps>
         <li>
-          On the main menu, choose <b>Play on this device</b> to share one screen, or <b>Play online</b> to play on separate devices.
+          On the main menu, choose <b>Play against CPU</b> to play alone, <b>Hot seat</b> to share one screen, or <b>Play online</b> to play on separate devices.
         </li>
         <li>
           Pick the number of players, the army points and a battlefield, then press <b>Start draft</b>.
@@ -234,6 +236,9 @@ function Setup() {
         </li>
         <li>
           <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there. Online games always have one ({ONLINE_TURN_TIMER} minutes unless the host picks another), so a player who has gone does not hold everyone up.
+        </li>
+        <li>
+          <b>CPU players</b> (Play against CPU): up to four armies, each led by the CPU or by a person at this screen. Each CPU has a kind of army ({listed(CPU_ARMIES)}) and a behavior ({listed(CPU_STYLES)}, or a surprise). One difficulty goes for all of them: {CPU_DIFFICULTIES.filter((d) => d.edge).map((d) => `on ${d.name}, ${d.text}`).join(" ")} The CPU sees only what a player in its seat would, never your hidden tokens.
         </li>
         <li>
           <b>One faction per army:</b> every unit must share the faction of your first pick.
@@ -559,7 +564,7 @@ function Controls() {
           </div>
         ))}
       </dl>
-      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, music and sound. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
+      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, how long the CPU points out each action (CPU turns), music and sound. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
     </>
   );
 }

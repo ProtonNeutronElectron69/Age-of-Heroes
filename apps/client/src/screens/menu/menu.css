@@ -484,6 +484,47 @@
   flex: 1;
 }
 
+/* Against the CPU: a row for each army, with who plays it and how. */
+.mp-seats {
+  display: grid;
+  gap: 5px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mp-seats li {
+  display: grid;
+  grid-template-columns: auto 62px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+
+.mp-seats input {
+  grid-column: 3 / -1;
+}
+
+.mp-seats select {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 4px 0;
+  font-size: 14px;
+}
+
+.ms-atlas .mp-seats select {
+  font-size: 15px;
+}
+
+.mp-you {
+  padding-left: 8px;
+}
+
+.mp-difficulty {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
 .mp-mhex {
   width: 20px;
   height: 23px;
@@ -829,13 +870,13 @@
   top: 200px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .ms-war-table .mc {
   width: 340px;
   overflow: hidden;
-  padding: 4px 16px 4px 12px;
+  padding: 2px 16px 2px 12px;
   color: #f3ead9;
   background: linear-gradient(90deg, rgba(48, 36, 20, 0.92), rgba(26, 20, 13, 0.88));
   border: 1px solid rgba(217, 177, 92, 0.38);
@@ -1106,10 +1147,10 @@
 
 .atlas-rose {
   position: absolute;
-  left: 440px;
-  bottom: 70px;
-  width: 110px;
-  height: 110px;
+  left: 466px;
+  bottom: 80px;
+  width: 78px;
+  height: 78px;
   opacity: 0.5;
   color: #6d5640;
 }
@@ -1144,7 +1185,7 @@
 }
 
 .ms-atlas .mc {
-  padding: 6px 4px 6px 26px;
+  padding: 5px 4px 5px 26px;
   color: #33241a;
   transition: transform 0.25s ease, color 0.25s;
 }
@@ -1628,15 +1669,15 @@
 }
 
 .ms-banner-hall .menu-cmds {
-  left: 96px;
-  right: 96px;
+  left: 84px;
+  right: 84px;
   top: 100px;
   display: flex;
   justify-content: space-between;
 }
 
 .ms-banner-hall .mc {
-  width: 124px;
+  width: 114px;
   height: 212px;
   transform-origin: 50% 0;
   transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -1728,7 +1769,7 @@
   flex-direction: column;
   justify-content: flex-start;
   gap: 9px;
-  padding: 28px 10px 0;
+  padding: 28px 8px 0;
 }
 
 .ms-banner-hall .mc-icon {
@@ -2125,37 +2166,42 @@
 }
 
 .ms-hex-command .mc-local {
-  left: 156px;
+  left: 78px;
+  top: 135px;
+}
+
+.ms-hex-command .mc-cpu {
+  left: 234px;
   top: 135px;
 }
 
 .ms-hex-command .mc-online {
-  left: 234px;
+  left: 156px;
   top: 0;
 }
 
 .ms-hex-command .mc-continue {
   left: 312px;
-  top: 135px;
+  top: 270px;
 }
 
 .ms-hex-command .mc-saves {
-  left: 234px;
-  top: 270px;
+  left: 312px;
+  top: 0;
 }
 
 .ms-hex-command .mc-editor {
   left: 0;
-  top: 135px;
+  top: 270px;
 }
 
 .ms-hex-command .mc-gallery {
-  left: 78px;
+  left: 0;
   top: 0;
 }
 
 .ms-hex-command .mc-quick {
-  left: 78px;
+  left: 156px;
   top: 270px;
 }
 

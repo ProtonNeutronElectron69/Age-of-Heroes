@@ -165,7 +165,14 @@ Game options:
 - **Round limit**: none (the default), or a number of rounds.
 - **Point goal**: none (the default), or 25%, 50% or 75% of the average army's points *(tunable)*. With neither a round limit nor a point goal, the game goes on until only one army is left (see Winning).
 - **Glyphs**: how many glyphs are scattered on the battlefield, from none to all 11 (default 4; see Glyphs).
-- **Turn timer**: off (the default), or 5, 10 or 15 minutes for each turn. A turn's time starts when the turn begins; when it runs out, the turn ends at once, as if its player had ended it, and the log says so. Taking back a move does not start the time again. Hot-seat, the screen keeps the time; online, the game server does. A game loaded from a save starts the current turn's time again. Games saved before the timer existed have none.
+- **Turn timer**: off (the default), or 5, 10 or 15 minutes for each turn. It does not run on a CPU player's turns. A turn's time starts when the turn begins; when it runs out, the turn ends at once, as if its player had ended it, and the log says so. Taking back a move does not start the time again. Hot-seat, the screen keeps the time; online, the game server does. A game loaded from a save starts the current turn's time again. Games saved before the timer existed have none.
+
+### Playing against the CPU
+On one device, up to four armies may be led by any mix of people and CPU players, with at least one person. Every rule is the same for a CPU player: it drafts, deploys, places its tokens and takes its turns with the actions a person has.
+- **What it knows**: only what a player in its seat could see. It does not know where a rival's tokens lie or their numbers, which glyphs a rival holds, what a face-down glyph is, or how any dice will fall.
+- **Army**: each CPU drafts the kind of army it is given: balanced, melee heavy, ranged heavy, squad heavy, hero heavy or totally random.
+- **Behavior**: balanced (weighs each attack against the danger), aggressive (closes in fast and trades blows), defensive (holds high ground and cover), opportunist (hunts the wounded and grabs glyphs), or a surprise, which picks one of them and does not say which. Every CPU seeks high ground and tries to end its moves out of its enemies' sight. The longer a game lasts, the harder every CPU presses forward, so a game always comes to an end.
+- **Difficulty**: one for all the CPU players in the game. On **Normal** their units have the stats on the card. On **Easy** each has 1 less Life, Attack and Defense, and on **Hard** 1 more *(tunable)*; Life and Attack never fall below 1. The difficulty changes nothing else: a unit costs the same and is worth the same points, and the CPU thinks as well on each.
 
 ### Random battlefields
 A random battlefield is made from three choices and a map number (the seed), so the same choices and number always make the same battlefield. It is an ordinary map: it plays, saves and replays like any other, and can be changed and saved in the map editor.

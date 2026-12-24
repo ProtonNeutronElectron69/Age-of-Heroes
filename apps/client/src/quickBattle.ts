@@ -1,4 +1,6 @@
 import { MAPS, buildBoard, contextFor } from "@aoh/content";
+import { think } from "@aoh/cpu";
+import { stateFromView } from "@aoh/protocol";
 import {
   applyCommand,
   cardOf,
@@ -7,10 +9,12 @@ import {
   currentDrafter,
   deploymentPlacements,
   draftableCards,
+  viewFor,
   type Command,
   type GameSetup,
   type GameState,
   type MapDefinition,
+  type PlayerId,
   type RulesContext,
   type Step,
 } from "@aoh/rules";
@@ -24,7 +28,8 @@ export function quickMaps(players: number): MapDefinition[] {
 /**
  * Draft picks that build every army at random, each player in turn until nobody can add a unit. They
  * are ordinary picks, so the budget, the start zones and One faction per army hold as in any draft.
- * A unit nobody has yet is taken first, so the armies differ.
+ * A unit nobody has yet is taken first, so the armies differ. A CPU drafts the kind of army it was
+ * given, as it would in a draft.
  */
 export function randomDraft(state: GameState, ctx: RulesContext, random: () => number): Command[] {
   const commands: Command[] = [];
@@ -32,16 +37,22 @@ export function randomDraft(state: GameState, ctx: RulesContext, random: () => n
   while (s.phase === "draft") {
     const player = currentDrafter(s);
     if (!player) break;
-    const open = draftableCards(s, ctx, player);
-    const fresh = open.filter((id) => !s.units.some((u) => u.cardId === id));
-    const from = fresh.length > 0 ? fresh : open;
-    const command: Command = { type: "draftPick", player, cardId: from[Math.floor(random() * from.length)]! };
+    const command = s.players.some((p) => p.id === player && p.cpu)
+      ? think(stateFromView(viewFor(s, player)), player, ctx, Math.floor(random() * 2 ** 31))[0]!
+      : randomPick(s, player, ctx, random);
     const result = applyCommand(s, command, ctx);
     if (!result.ok) throw new Error(result.error);
     s = result.state;
     commands.push(command);
   }
   return commands;
+}
+
+function randomPick(s: GameState, player: PlayerId, ctx: RulesContext, random: () => number): Command {
+  const open = draftableCards(s, ctx, player);
+  const fresh = open.filter((id) => !s.units.some((u) => u.cardId === id));
+  const from = fresh.length > 0 ? fresh : open;
+  return { type: "draftPick", player, cardId: from[Math.floor(random() * from.length)]! };
 }
 
 /** The deploy commands that place every unit, one after another, on the first free spots of each zone. */

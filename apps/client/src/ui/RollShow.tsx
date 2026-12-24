@@ -1,5 +1,5 @@
 import { Canvas } from "@react-three/fiber";
-import { LEVEL_HEIGHT, findFigure, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
+import { LEVEL_HEIGHT, findFigure, unitCard, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Names } from "../describe";
 import type { AttackRoll } from "../fight";
@@ -61,7 +61,7 @@ function resultText(roll: AttackRoll) {
 function SceneModel({ figureId, state, ctx, names, x, yaw }: { figureId: string; state: GameState; ctx: RulesContext; names: Names; x: number; yaw: number }) {
   const hit = findFigure(state, figureId);
   if (!hit) return null;
-  const card = ctx.cards.get(hit.unit.cardId)!;
+  const card = unitCard(hit.unit, ctx)!;
   return (
     <group position={[x, -FELT_HEIGHT, -0.4]} rotation={[0, yaw, 0]} scale={figureScale(card.height, card.footprint)}>
       <CastShadows>
@@ -81,7 +81,7 @@ function SceneModel({ figureId, state, ctx, names, x, yaw }: { figureId: string;
 /** How far a unit's figure reaches from its middle at the tray's scale, and how tall it stands. */
 function figureReach(figureId: string, state: GameState, ctx: RulesContext): { reach: number; height: number } {
   const hit = findFigure(state, figureId);
-  const card = hit ? ctx.cards.get(hit.unit.cardId) : undefined;
+  const card = hit ? unitCard(hit.unit, ctx) : undefined;
   if (!card) return { reach: 1, height: 2 };
   const scale = figureScale(card.height, card.footprint);
   const hexes = card.footprint === "1" ? 1 : card.footprint === "2x2" ? 2 : card.footprint === "3x1" ? 3 : 2;
@@ -91,7 +91,7 @@ function figureReach(figureId: string, state: GameState, ctx: RulesContext): { r
 function SceneCard({ figureId, state, ctx, names, side }: { figureId: string; state: GameState; ctx: RulesContext; names: Names; side: string }) {
   const hit = findFigure(state, figureId);
   if (!hit) return null;
-  const card = ctx.cards.get(hit.unit.cardId)!;
+  const card = unitCard(hit.unit, ctx)!;
   return (
     <div className={`scene-card ${side}`}>
       <HexCard card={card} ownerColor={names.playerColor(hit.unit.owner)} wounds={hit.figure.wounds} />
@@ -109,6 +109,7 @@ export function AttackShow({
   onClose,
   onSkip,
   hint = "Click to skip",
+  through = false,
 }: {
   rolls: readonly AttackRoll[];
   mode: Exclude<DiceShow, "none">;
@@ -121,6 +122,8 @@ export function AttackShow({
   onSkip: () => void;
   /** The line at the bottom: how to skip, or (online) who has still to skip. */
   hint?: string;
+  /** Let the pointer through to the board behind, so the camera stays free (a CPU's attack). */
+  through?: boolean;
 }) {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -161,7 +164,7 @@ export function AttackShow({
   const tallest = Math.max(attacker?.height ?? 0, defender?.height ?? 0, 1);
   return (
     <div
-      className={`roll-show attack-show ${full ? "full" : "dice-only sheet"}`}
+      className={`roll-show attack-show ${full ? "full" : "dice-only sheet"}${through ? " through" : ""}`}
       role="dialog"
       aria-label="Attack"
       data-done={done ? "true" : undefined}

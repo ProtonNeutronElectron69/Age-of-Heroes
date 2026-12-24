@@ -1,6 +1,6 @@
-import { CARDS, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, TUNING, buildBoard, contextFor, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
+import { CARDS, CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, TUNING, buildBoard, contextFor, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
 import { MAX_NAME_LENGTH, ONLINE_TURN_TIMER, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
-import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type MapDefinition } from "@aoh/rules";
+import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type CpuArmy, type CpuDifficulty, type MapDefinition } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { customMaps, deleteCustomMap, findMap } from "../maps";
 import {
@@ -26,6 +26,7 @@ import { confirmChoice } from "../ui/ConfirmDialog";
 import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startQuickBattle } from "../quickBattle";
+import { FIRST_SEATS, MAX_CPU_PLAYERS, SURPRISE, cpuSeat, type SeatChoice } from "../cpuSeats";
 import { pageInvite } from "../invite";
 import { SERVER_STATE_TEXT, useServerStatus, type ServerState } from "../serverStatus";
 
@@ -59,7 +60,8 @@ interface Props {
   onOpenMaps: (mapId: string, random?: { readonly map: MapDefinition; readonly players: number }) => void;
 }
 
-type Where = "local" | "online";
+/** Hot seat, against the CPU, or online. */
+type Where = "local" | "cpu" | "online";
 
 /** The invite link this page was opened with is used by the first menu shown, then forgotten. */
 let inviteUsed = false;
@@ -85,7 +87,11 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const resumeInput = useRef<HTMLInputElement>(null);
   const [resumeChoice, setResumeChoice] = useState<ResumeChoice | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
-  const [count, setCount] = useState(2);
+  const [chosenCount, setCount] = useState(2);
+  const count = where === "cpu" ? Math.min(chosenCount, MAX_CPU_PLAYERS) : chosenCount;
+  /** Against the CPU: who plays each seat, and how hard its CPUs are to beat. */
+  const [seats, setSeats] = useState<readonly SeatChoice[]>(FIRST_SEATS);
+  const [difficulty, setDifficulty] = useState<CpuDifficulty>("normal");
   const [names, setNames] = useState<string[]>(SEAT_COLOR_NAMES.map((c) => `${c} Player`));
   const [budget, setBudget] = useState(DEFAULT_BUDGET);
   const [budgetText, setBudgetText] = useState(String(DEFAULT_BUDGET));
@@ -109,7 +115,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const map = isRandom ? randomMapFor(random, randomPlayers) : (MAPS.find((m) => m.id === mapId) ?? mine.find((m) => m.id === mapId) ?? MAPS[0]!);
   const mapCounts = useMemo(() => buildBoard(map).board.playerCounts(), [map]);
   // Any number of players can have a random battlefield: a bigger one is made if the size chosen is too small.
-  const counts = isRandom && where === "local" ? [2, 3, 4, 5, 6] : mapCounts;
+  const counts = (isRandom && where !== "online" ? [2, 3, 4, 5, 6] : mapCounts).filter((n) => where !== "cpu" || n <= MAX_CPU_PLAYERS);
   const players = counts.includes(count) ? count : (counts[0] ?? MIN_PLAYERS);
   const saved = savedGame();
   const seat = savedSeat();
@@ -184,6 +190,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     try {
       const { state } = replayGame(record.setup, record.commands, contextFor(record.map).ctx);
       if (state.phase === "gameOver") throw new Error("That game is already over.");
+      if (record.setup.players.some((p) => p.cpu)) throw new Error("Games with CPU players can only be played on one device, so this one cannot be hosted online.");
       setResumeChoice({
         record,
         label,
@@ -227,6 +234,8 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       id: `p${i + 1}`,
       name: names[i]!.trim() || `Player ${i + 1}`,
       color: SEAT_COLORS[i]!,
+      // Against the CPU: seats it plays have a name, a kind of army and a behavior of their own.
+      ...(where === "cpu" && seats[i]?.cpu ? cpuSeat(i, seats[i], difficulty) : {}),
     })),
   });
 
@@ -258,7 +267,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       <section className="mp-sec mp-players">
         <h3 className="mp-label">Players</h3>
         <div className="mp-seg" role="radiogroup" aria-label="Number of players">
-          {Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS).map((n) => (
+          {Array.from({ length: (where === "cpu" ? MAX_CPU_PLAYERS : MAX_PLAYERS) - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS).map((n) => (
             <button
               key={n}
               type="button"
@@ -273,6 +282,66 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
             </button>
           ))}
         </div>
+        {where === "cpu" && (
+          <ol className="mp-seats" aria-label="Who plays each army">
+            {seats.slice(0, players).map((seat, i) => {
+              const who = `${SEAT_COLOR_NAMES[i]}`;
+              const change = (next: Partial<SeatChoice>) => setSeats(seats.map((x, j) => (j === i ? { ...x, ...next } : x)));
+              return (
+                <li key={i}>
+                  <span className="swatch" style={{ background: SEAT_COLORS[i] }} />
+                  {i === 0 ? (
+                    <span className="mp-you">You</span>
+                  ) : (
+                    <select className="mp-input" aria-label={`${who} is played by`} value={seat.cpu ? "cpu" : "person"} onChange={(e) => change({ cpu: e.target.value === "cpu" })}>
+                      <option value="cpu">CPU</option>
+                      <option value="person">Person</option>
+                    </select>
+                  )}
+                  {seat.cpu ? (
+                    <>
+                      <select
+                        className="mp-input"
+                        aria-label={`${who} CPU army`}
+                        title={CPU_ARMIES.find((a) => a.id === seat.army)?.text}
+                        value={seat.army}
+                        onChange={(e) => change({ army: e.target.value as CpuArmy })}
+                      >
+                        {CPU_ARMIES.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        className="mp-input"
+                        aria-label={`${who} CPU behavior`}
+                        title={CPU_STYLES.find((b) => b.id === seat.style)?.text ?? SURPRISE.text}
+                        value={seat.style}
+                        onChange={(e) => change({ style: e.target.value as SeatChoice["style"] })}
+                      >
+                        {[SURPRISE, ...CPU_STYLES].map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  ) : (
+                    <input
+                      className="mp-input"
+                      aria-label={`Player ${i + 1} name`}
+                      value={names[i]}
+                      maxLength={24}
+                      onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {where === "local" && (
         <ol className="mp-names" aria-label="Player names, in turn order">
           {Array.from({ length: players }, (_, i) => (
             <li key={i}>
@@ -287,6 +356,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
             </li>
           ))}
         </ol>
+        )}
       </section>
     );
 
@@ -344,8 +414,20 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       </div>
       {(noLimit || !budgetOk) && (
         <p className={`mp-hint${budgetOk ? "" : " bad"}`}>
-          {noLimit ? "Players draft until they stop or their start zone is full." : `Any whole number from ${MIN_POINTS} to ${MAX_BUDGET}.`}
+          {noLimit ? (where === "cpu" ? "Draft all you like: the CPU keeps up." : "Players draft until they stop or their start zone is full.") : `Any whole number from ${MIN_POINTS} to ${MAX_BUDGET}.`}
         </p>
+      )}
+      {where === "cpu" && (
+        <div className="mp-difficulty">
+          <h3 className="mp-label">CPU difficulty</h3>
+          <div className="mp-seg" role="radiogroup" aria-label="CPU difficulty">
+            {CPU_DIFFICULTIES.map((d) => (
+              <button key={d.id} type="button" role="radio" aria-checked={difficulty === d.id} className={difficulty === d.id ? "on" : ""} title={d.text} onClick={() => setDifficulty(d.id)}>
+                {d.name}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </section>
   );
@@ -370,7 +452,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const randomOptions = (
     <div className="mp-rand">
       {randomRow<MapSize>("Size", ["small", "medium", "large"], MAP_SIZES, shownSize, (size) => setRandomChoice({ size }), (v) =>
-        where === "local" && !sizeFits(v, count) ? `A ${v} battlefield is for up to ${MAP_SIZES[v].maxPlayers} players` : null,
+        where !== "online" && !sizeFits(v, count) ? `A ${v} battlefield is for up to ${MAP_SIZES[v].maxPlayers} players` : null,
       )}
       {randomRow<MapRelief>("Ground", ["flat", "moderate", "mountainous"], MAP_RELIEFS, random.relief, (relief) => setRandomChoice({ relief }))}
       {randomRow<MapCover>("Cover", ["low", "medium", "high"], MAP_COVERS, random.cover, (cover) => setRandomChoice({ cover }))}
@@ -629,11 +711,13 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       </div>
       <div className="mp-foot">
         <p className="mp-hint">
-          {where === "local"
-            ? `${players} players on ${map.name}. Turns pass in the order above.`
+          {where !== "online"
+            ? where === "cpu"
+              ? CPU_DIFFICULTIES.find((d) => d.id === difficulty)!.text
+              : `${players} players on ${map.name}. Turns pass in the order above.`
             : "Create a room with these settings and share its code, or join a friend's room above."}
         </p>
-        {where === "local" ? (
+        {where !== "online" ? (
           <button type="button" className="mp-go" onClick={start} disabled={counts.length === 0 || !budgetOk}>
             Start draft
           </button>
@@ -661,7 +745,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
             <span>{saved.summary ? describeSummary(saved.summary) : "Kept automatically"}</span>
           </div>
           <div className="mp-row">
-            {where === "local" ? (
+            {where !== "online" ? (
               <button type="button" className="mp-btn mp-strong" onClick={() => resumeSavedGame()}>
                 Resume
               </button>
@@ -689,7 +773,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
                 </span>
               </div>
               <div className="mp-row">
-                {where === "local" ? (
+                {where !== "online" ? (
                   <button type="button" className="mp-btn" onClick={() => loadSlot(slot)} aria-label={`Load ${slot.name}`}>
                     Load
                   </button>
@@ -727,7 +811,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
         </p>
       )}
       <div className="mp-foot">
-        <p className="mp-hint">{where === "local" ? "A save file holds a whole game; load one from your device." : "Pick a save above to host it in a new room."}</p>
+        <p className="mp-hint">{where !== "online" ? "A save file holds a whole game; load one from your device." : "Pick a save above to host it in a new room."}</p>
         <button type="button" className="mp-go" onClick={() => saveInput.current?.click()}>
           Load a save file
         </button>
@@ -738,12 +822,23 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
   const commands: MenuCommand[] = [
     {
       id: "local",
-      label: "Play on this device",
-      sub: "Hot-seat, pass the screen",
+      label: "Hot seat",
+      sub: "Take turns on this device",
       icon: "swords",
       on: view === "play" && where === "local",
       onClick: () => {
         setWhere("local");
+        setView("play");
+      },
+    },
+    {
+      id: "cpu",
+      label: "Play against CPU",
+      sub: "Up to 4 players",
+      icon: "helm",
+      on: view === "play" && where === "cpu",
+      onClick: () => {
+        setWhere("cpu");
         setView("play");
       },
     },
@@ -780,21 +875,23 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     {
       id: "quick",
       label: "Quick battle",
-      sub: `Random armies and map, ${count} players`,
+      sub: where === "cpu" ? `Random map, ${count === 2 ? "against a CPU" : `${count} armies`}` : `Random armies and map, ${count} players`,
       icon: "bolt",
       onClick: quick,
     },
   ];
 
-  const heading = view === "saves" ? "Saved games" : where === "local" ? "Play on this device" : "Play online";
+  const heading = view === "saves" ? "Saved games" : where === "local" ? "Hot seat" : where === "cpu" ? "Play against CPU" : "Play online";
   const sub =
     view === "saves"
-      ? where === "local"
+      ? where !== "online"
         ? "Load a game saved in this browser, or a save file."
         : "Host a saved game in a new online room."
       : where === "local"
-        ? "Hot-seat for 2 to 6 players on one screen."
-        : "Each player on their own device, connected through a game server.";
+        ? "For 2 to 6 players taking turns on this device."
+        : where === "cpu"
+          ? "For 1 to 3 people on this device, with CPU players for the rest."
+          : "Each player on their own device, connected through a game server.";
 
   return (
     <MenuFrame

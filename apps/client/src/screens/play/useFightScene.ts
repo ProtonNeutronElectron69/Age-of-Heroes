@@ -1,4 +1,4 @@
-import { findFigure, type RulesContext } from "@aoh/rules";
+import { findFigure, unitCard, type RulesContext } from "@aoh/rules";
 import { useMemo } from "react";
 import type { Names } from "../../describe";
 import { attackRollsIn, fightIn } from "../../fight";
@@ -48,7 +48,7 @@ export function useFightScene({ ctx, names, me, beat, watching, seen, effects, a
     const pair = fight?.pairs[0];
     if (!fx || !beat || !fight || !pair) return null;
     const hit = findFigure(seen.current.before, pair.attackerId);
-    const card = hit ? ctx.cards.get(hit.unit.cardId) : undefined;
+    const card = hit ? unitCard(hit.unit, ctx) : undefined;
     const effect = card ? fightEffect(card, attackRollsIn(beat.events)[0]?.ability, pair.ranged) : null;
     if (!effect) return null;
     return { effect, others: fight.targets.filter((id) => id !== pair.targetId).flatMap((id) => anchorFor(id) ?? []), bursts };

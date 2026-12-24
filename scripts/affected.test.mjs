@@ -19,7 +19,7 @@ describe("affected checks", () => {
   it("runs the content tests and its dependents, but no browser tests, for unit stats", () => {
     expect(pick(["packages/content/src/cards/legends.json"])).toEqual({
       check: true,
-      unit: ["packages/content", "packages/protocol", "apps/server", "apps/client"],
+      unit: ["packages/content", "packages/protocol", "packages/cpu", "apps/server", "apps/client"],
       e2e: [],
     });
   });
@@ -92,6 +92,15 @@ describe("affected checks", () => {
     expect(pick(["apps/client/src/quickBattle.ts"]).e2e).toEqual(["menu"]);
   });
 
+  it("runs the CPU player's tests, the menu and the CPU browser test for the CPU player", () => {
+    expect(pick(["packages/cpu/src/turn.ts"])).toEqual({ check: true, unit: ["packages/cpu", "apps/client"], e2e: ["menu", "cpu"] });
+    expect(pick(["packages/cpu/test/cpu.test.ts"])).toEqual({ check: true, unit: ["packages/cpu"], e2e: [] });
+    for (const f of ["apps/client/src/cpu/useCpu.ts", "apps/client/src/cpuSeats.ts"]) {
+      expect(pick([f])).toEqual({ check: true, unit: ["apps/client"], e2e: ["menu", "cpu"] });
+    }
+    expect(pick(["apps/client/e2e/cpu.mjs"]).e2e).toEqual(["cpu"]);
+  });
+
   it("runs only the client tests for a change to them", () => {
     expect(pick(["apps/client/test/models.test.ts"])).toEqual({ check: true, unit: ["apps/client"], e2e: [] });
   });
@@ -122,6 +131,7 @@ describe("affected checks", () => {
         "apps/client/e2e/models.mjs",
         "apps/client/e2e/gallery.mjs",
         "apps/client/e2e/menu.mjs",
+        "apps/client/e2e/cpu.mjs",
         "apps/client/e2e/graphics.mjs",
       ]).e2e,
     ).toBe("all");

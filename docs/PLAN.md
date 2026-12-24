@@ -4,11 +4,11 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,087 unit and simulation tests and 8 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #142 (game flow: enemy reach, quick battle and more).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players for games on one device, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,106 unit and simulation tests and 9 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #145 (play against the CPU).
 
 ## Next
 
-Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is loading, touch, and the two pieces on hold. The owner picks what comes next.
+Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is loading, touch, and the piece on hold. The owner picks what comes next.
 
 **Loading**
 - **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
@@ -18,7 +18,10 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 - **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose, a way to attack (a right click with a mouse, #142) and a long press for a unit's card, checked on a real tablet.
 
 On hold:
-- **A computer opponent** and **an interactive tutorial** (Phase 6; How to play, #105, explains the rules in words). The review found the computer opponent the largest gap in playability: there is no way to play alone. As the engine is a pure reducer (`applyCommand`), an opponent that tries each move and attack, scores the results and picks the best could run in a web worker.
+- **An interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
+
+Possible, not asked for:
+- **CPU players in online games.** The CPU (#145) plays only on one device. Online, the server would run it, or the host's browser would.
 
 Considered and closed:
 - **Screens in the parchment look.** The roadmap from #125 proposed moving the online lobby, the map editor's panels, the unit gallery's filters and the Atlas menu's bars to the ledger look, with a shared kit of themed controls. The owner declined: they like the variety of looks between the menus and screens, and do not want everything in parchment.
@@ -45,6 +48,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Play against the CPU (#145): up to four armies, any mix of people and CPU players on one device, from its own choice in all four menus ("Play on this device" is now "Hot seat"). Each CPU has a kind of army and a behavior; Easy and Hard take 1 from or add 1 to its units' Life, Attack and Defense. It uses high ground and hides from shooters, sees only what its seat may, and points out each action for about 2 seconds first, with the camera left to the player.
 - Hex Command's Quick battle hex (#144): back in its own place in the honeycomb; since #142 it sat on top of the Unit gallery and Map editor.
 - Game flow (#142): a right click attacks, and a left click on any enemy shows how far it could move and attack next turn; **End turn** asks for a second press while figures have not acted; the initiative result fades by itself; **Place the rest of my army** at deployment; **Undo pick** in the draft, whose last pick now asks first; **Quick battle** in place of the Test game (random armies on a random premade map, starting at deployment). Fixed: Space behind the initiative dice ended the first turn unseen, and a new game replaced the unfinished one without asking.
 - No shots through wall joins (#143): a shot exactly along the join between two hexes of a wall or cliff is blocked; it went straight through. Older saves keep it as it was (`wallJoins`).
@@ -94,7 +98,8 @@ Each phase or drop is one pull request from a working branch, with CI green befo
 |---|---|
 | Platform | Browser game: TypeScript, Three.js (via React Three Fiber), React for menus and cards |
 | Players | 2 to 6 in every mode |
-| Play modes | Hot-seat and online (done); computer opponent on hold |
+| Play modes | Hot-seat, online and against the CPU, on one device only (done) |
+| CPU players | Up to 4 armies in all. Difficulty changes the units' stats, not the thinking. It decides from its own seat's view, never the full state |
 | Online hosting | Game server in a Docker image; Render recommended (free tier, deploys from `render.yaml`, redeploying on every merge to `main`). The server keeps rooms in memory only: the host's browser keeps the server's automatic saves and brings a room back by itself after a restart, and the host can save a game to a file to resume it later. See [HOSTING.md](HOSTING.md) |
 | Line of sight | Automatic check from the eye point to each figure's body, made as boxes from its model (a fifth must be in sight; gear only blocks), plus a figure's-eye camera. Games saved before hit zones keep tokens and the hit band |
 | Winning | Battle scoring: points won for enemy figures destroyed (shared by the wounds dealt) less 0.8 of the points of your own that fall; a revival undoes both. The game ends when one army is left (the default), at an optional round limit or at an optional point goal, and the best score wins. Games saved before #107 score the points left on the board |

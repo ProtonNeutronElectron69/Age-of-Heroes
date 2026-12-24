@@ -1,0 +1,222 @@
+import { CPU_ARMIES, CPU_STYLES, MAPS, contextFor, cpuEdge } from "@aoh/content";
+import { stateFromView } from "@aoh/protocol";
+import {
+  NEW_GAME_RULES,
+  Rng,
+  applyCommand,
+  createGame,
+  hex,
+  isSquad,
+  pointsSpent,
+  replayGame,
+  hasLineOfSight,
+  tokens,
+  turnKey,
+  unitsOf,
+  viewFor,
+  waitingOn,
+  type Command,
+  type CpuArmy,
+  type CpuDifficulty,
+  type CpuStyle,
+  type GameSetup,
+  type GameState,
+  type MapDefinition,
+  type PlacedPiece,
+  type RulesContext,
+} from "@aoh/rules";
+import { describe, expect, it } from "vitest";
+import { think } from "../src";
+
+interface Seat {
+  readonly army?: CpuArmy;
+  readonly style?: CpuStyle;
+  readonly difficulty?: CpuDifficulty;
+}
+
+function setupOf(mapId: string, seats: readonly Seat[], extra: Partial<GameSetup> = {}): GameSetup {
+  return {
+    ...NEW_GAME_RULES,
+    seed: 5,
+    mapId,
+    roundLimit: 4,
+    budget: 400,
+    glyphs: 4,
+    players: seats.map((s, i) => {
+      const cpu = { difficulty: s.difficulty ?? "normal", army: s.army ?? "balanced", style: s.style ?? "balanced" };
+      const edge = cpuEdge(cpu);
+      return { id: `p${i + 1}`, name: `P${i + 1}`, color: "#fff", cpu, ...(edge ? { edge } : {}) };
+    }),
+    ...extra,
+  };
+}
+
+/** What a seat decides, from what it may see. */
+const decide = (state: GameState, player: string, ctx: RulesContext, seed: number) => think(stateFromView(viewFor(state, player)), player, ctx, seed);
+
+/** Plays CPU seats against each other until `stop` says so or the game ends, as the client does: one plan at a time. */
+function play(setup: GameSetup, stop: (s: GameState) => boolean = () => false) {
+  const { ctx } = contextFor(MAPS.find((m) => m.id === setup.mapId)!);
+  let { state } = createGame(setup, ctx);
+  const commands: Command[] = [];
+  const over = () => state.phase === "gameOver";
+  const rng = new Rng(setup.seed);
+  const send = (command: Command) => {
+    const result = applyCommand(state, command, ctx);
+    if (!result.ok) return result.error;
+    state = result.state;
+    commands.push(command);
+    return null;
+  };
+  for (let decisions = 0; !over() && !stop(state); decisions++) {
+    if (decisions > 5000) throw new Error("The game does not end");
+    const player = waitingOn(state)[0]!;
+    const plan = decide(state, player, ctx, rng.int(1, 1e9));
+    const turn = turnKey(state);
+    // The first command of a plan is always allowed; dice may spoil the rest.
+    expect(send(plan[0]!)).toBeNull();
+    for (const command of plan.slice(1)) {
+      if (over() || turnKey(state) !== turn || send(command) !== null) break;
+    }
+  }
+  return { state, ctx, commands };
+}
+
+const drafted = (army: CpuArmy, seed: number) => {
+  const { state, ctx } = play(setupOf("twin-fords", [{ army }, { army }], { seed, budget: 800 }), (s) => s.phase !== "draft");
+  return state.players.map((p) => {
+    const cards = unitsOf(state, p.id).map((u) => ctx.cards.get(u.cardId)!);
+    const points = pointsSpent(state, p.id, ctx);
+    const share = (is: (c: (typeof cards)[number]) => boolean) => cards.reduce((n, c) => n + (is(c) ? c.points : 0), 0) / points;
+    return { points, ranged: share((c) => c.range > 1), heroes: share((c) => !isSquad(c)), ids: cards.map((c) => c.id) };
+  });
+};
+
+describe("a CPU's army", () => {
+  it("is of the kind it was given, and spends its points", () => {
+    const mean = (army: CpuArmy, of: "ranged" | "heroes" | "points") => {
+      const armies = [1, 2, 3].flatMap((seed) => drafted(army, seed));
+      return armies.reduce((n, a) => n + a[of], 0) / armies.length;
+    };
+    expect(mean("melee", "ranged")).toBeLessThan(0.3);
+    expect(mean("ranged", "ranged")).toBeGreaterThan(0.65);
+    expect(mean("squads", "heroes")).toBeLessThan(0.3);
+    expect(mean("heroes", "heroes")).toBeGreaterThan(0.7);
+    for (const of of ["ranged", "heroes"] as const) {
+      expect(mean("balanced", of)).toBeGreaterThan(0.3);
+      expect(mean("balanced", of)).toBeLessThan(0.65);
+    }
+    for (const { id } of CPU_ARMIES) expect(mean(id, "points")).toBeGreaterThan(id === "random" ? 650 : 760);
+  });
+
+  it("differs from game to game", () => {
+    const armies = [1, 2, 3, 4].map((seed) => drafted("balanced", seed)[0]!.ids.sort().join());
+    expect(new Set(armies).size).toBe(4);
+  });
+});
+
+/** Which way a CPU plays an open field, 14 hexes by 5, with columns of rock `heights` levels tall by "x,row". */
+function field(heights: Readonly<Record<string, number>>, mine: { card: string; x: number; row: number }, theirs: { card: string; at: [number, number][] }, style: CpuStyle) {
+  const at = (x: number, row: number) => hex(x - Math.floor(row / 2), row);
+  const pieces: PlacedPiece[] = [];
+  const zones: [ReturnType<typeof hex>[], ReturnType<typeof hex>[]] = [[], []];
+  const surface = new Map<string, number>();
+  for (let x = 0; x < 14; x++) {
+    for (let row = 0; row < 5; row++) {
+      const height = heights[`${x},${row}`] ?? 1;
+      surface.set(`${x},${row}`, height);
+      for (let layer = 0; layer < height; layer++) {
+        pieces.push({ id: `${x}-${row}-${layer}`, shape: "single", terrain: height > 1 ? "rock" : "grass", origin: at(x, row), rotation: 0, layer });
+      }
+      if (x < 2) zones[0].push(at(x, row));
+      else if (x > 11) zones[1].push(at(x, row));
+    }
+  }
+  const map: MapDefinition = {
+    formatVersion: 1,
+    id: "field",
+    name: "Field",
+    description: "",
+    pieces,
+    startZones: zones.map((hexes, seat) => ({ seat, hexes })),
+    layouts: {},
+    scenery: [],
+  };
+  const { ctx } = contextFor(map);
+  const setup = { ...setupOf("field", [{}, { style }], { glyphs: 0 }), armies: { p1: [theirs.card], p2: [mine.card] } };
+  const state: GameState = JSON.parse(JSON.stringify(createGame(setup, ctx).state));
+  const [foes, unit] = ["p1", "p2"].map((p) => state.units.find((u) => u.owner === p)!);
+  const put = (f: (typeof unit & object)["figures"][number], x: number, row: number, facing: number) => {
+    f.position = { hex: at(x, row), elevation: surface.get(`${x},${row}`)!, rotation: 0 };
+    f.facing = facing;
+  };
+  foes!.figures.forEach((f, i) => put(f, ...theirs.at[i]!, 90));
+  put(unit!.figures[0]!, mine.x, mine.row, 270);
+  state.phase = "turns";
+  state.round = 1;
+  state.deploy = null;
+  state.tokens = { p1: { "1": foes!.id }, p2: { "1": unit!.id } };
+  state.initiative = ["p2", "p1"];
+  state.pointer = { token: "1", orderIndex: 0 };
+  state.active = { player: "p2", unitId: unit!.id, token: "1", moved: [], attacked: [], attackLog: [], bonusMoves: {} };
+  const plan = decide(state, "p2", ctx, 3);
+  const move = plan.find((c) => c.type === "move");
+  const end = move ? move.path.at(-1)! : unit!.figures[0]!.position!;
+  const seen = foes!.figures.filter((f) => hasLineOfSight(ctx.board, tokens([f.position!], 5), tokens([end], ctx.cards.get(mine.card)!.height))).length;
+  return { plan, end, seen };
+}
+
+describe("a CPU on the ground", () => {
+  const WALL = Object.fromEntries([1, 2, 3].map((row) => [`7,${row}`, 9]));
+
+  it("ends its move out of the gunners' sight, behind a wall, when it cannot reach them", () => {
+    for (const style of ["balanced", "defensive"] as const) {
+      const { end, seen } = field(WALL, { card: "brannock", x: 11, row: 0 }, { card: "teppo-gunners", at: [[2, 1], [2, 2], [2, 3]] }, style);
+      expect(seen, JSON.stringify(end)).toBe(0);
+      expect([1, 2, 3]).toContain(end.hex.r);
+    }
+  });
+
+  it("takes a hill to shoot from", () => {
+    const hill = Object.fromEntries([1, 2, 3].map((row) => [`9,${row}`, 3]));
+    for (const style of ["balanced", "defensive"] as const) {
+      const { plan, end } = field(hill, { card: "lady-suzume", x: 11, row: 2 }, { card: "rot-mother", at: [[3, 2]] }, style);
+      expect(end.elevation).toBe(3);
+      expect(plan.some((c) => c.type === "attack")).toBe(true);
+    }
+  });
+});
+
+describe("a CPU's turns", () => {
+  it("plays whole games by the rules, with every behavior and up to four seats", () => {
+    const styles = CPU_STYLES.map((s) => ({ style: s.id }));
+    for (const setup of [setupOf("twin-fords", styles.slice(0, 2)), setupOf("stonecrag-keep", styles.slice(2)), setupOf("the-mesa", styles)]) {
+      const game = play(setup);
+      expect(game.state.phase).toBe("gameOver");
+      expect(game.commands.some((c) => c.type === "attack")).toBe(true);
+      expect(replayGame(setup, game.commands, game.ctx).state).toEqual(game.state);
+    }
+  }, 60_000);
+
+  it("fights to the last army without a round limit", () => {
+    const { state } = play(setupOf("twin-fords", [{ style: "defensive" }, { style: "defensive" }], { roundLimit: null, budget: 250 }));
+    expect(state.phase).toBe("gameOver");
+    expect(state.round).toBeLessThan(40);
+  }, 60_000);
+
+  it("decides from what its player may see: not the dice to come, nor a rival's tokens", () => {
+    const { state, ctx } = play(setupOf("twin-fords", [{}, {}]), (s) => s.phase === "turns" && s.round === 2);
+    const me = state.active!.player;
+    const rival = state.players.find((p) => p.id !== me)!.id;
+    const held = Object.entries(state.tokens[rival]!).filter(([t]) => !state.active || t !== state.active.token);
+    // The same field with other dice ahead, and the rival's tokens the other way round.
+    const swapped = Object.fromEntries(held.map(([t], i) => [t, held[held.length - 1 - i]![1]]));
+    const other: GameState = { ...state, rng: state.rng + 12345, tokens: { ...state.tokens, [rival]: { ...state.tokens[rival], ...swapped } } };
+    expect(decide(other, me, ctx, 9)).toEqual(decide(state, me, ctx, 9));
+  }, 30_000);
+
+  it("passes when the game is not waiting for it", () => {
+    const { state, ctx } = play(setupOf("twin-fords", [{}, {}]), (s) => s.phase === "turns");
+    expect(think(state, state.players.find((p) => p.id !== state.active!.player)!.id, ctx, 1)).toEqual([]);
+  });
+});

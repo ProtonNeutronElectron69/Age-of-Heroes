@@ -3,8 +3,10 @@
 // menu music plays and can be turned off; the sound controls and credits are on every style, and the
 // menu buttons make their hover and click sounds unless sounds are off. The map picker's list stays inside the
 // menu in every style, dims maps that cannot host the chosen number of players, and works from the keyboard.
-// How to play opens from its choice (in every style but Hex Command, whose seven hexes leave it to the "?")
+// How to play opens from its choice (in every style but Hex Command, whose eight hexes leave it to the "?")
 // and from the "?" in the corner, which covers nothing, and fits a phone. Hex Command's hexes never overlap.
+// Play against CPU offers up to four seats, each a CPU or a person, with an army and a behavior for each CPU and
+// one difficulty, and fits with all of them; a quick battle against the CPU gives it a drafted army of its own.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -12,7 +14,7 @@ import { preview } from "vite";
 const shots = process.env.E2E_SCREENSHOTS;
 const failureShots = process.env.E2E_FAILURE_SCREENSHOTS ?? shots;
 const STYLES = ["War Table", "Atlas", "Banner Hall", "Hex Command"];
-const CHOICES = ["Play on this device", "Play online", "Continue", "Saved games", "Map editor", "Unit gallery", "How to play", "Quick battle"];
+const CHOICES = ["Hot seat", "Play against CPU", "Play online", "Continue", "Saved games", "Map editor", "Unit gallery", "How to play", "Quick battle"];
 
 function fail(message) {
   throw new Error(message);
@@ -88,7 +90,7 @@ async function fits(page, what) {
   if (r.panel) fail(`${what}: the settings panel overflows`);
 }
 
-/** Hex Command's seven hexes each have their own place in the honeycomb: no two middles closer than a hex is wide. */
+/** Hex Command's eight hexes each have their own place in the honeycomb: no two middles closer than a hex is wide. */
 async function hexesApart(page, what) {
   const over = await page.evaluate(() => {
     // Where the styles place each hex, before any transform (they pop into place as the style opens).
@@ -158,8 +160,34 @@ async function randomFits(page, what) {
   await page.getByRole("radio", { name: "Online" }).click();
   await page.getByRole("button", { name: "Create room" }).waitFor();
   await fits(page, `${what} online with a random battlefield`);
-  await page.getByRole("radio", { name: "Play on this device" }).click();
+  await page.getByRole("radio", { name: "Hot seat" }).click();
   await chooseMap(page, "Proving Grounds");
+}
+
+/** Play against CPU: a seat for each player, an army and a behavior for each CPU, one difficulty; all of it fits. */
+async function cpuFits(page, what) {
+  await page.getByRole("radio", { name: "Play against CPU" }).click();
+  if (await page.getByRole("radio", { name: "5", exact: true }).count()) fail(`${what}: more than four players offered against the CPU`);
+  await page.getByRole("radio", { name: "4", exact: true }).click();
+  if ((await page.getByRole("list", { name: "Who plays each army" }).getByRole("listitem").count()) !== 4) fail(`${what}: not four seats against the CPU`);
+  for (const [select, choices] of [["CPU army", 6], ["CPU behavior", 5]]) {
+    const each = page.getByRole("combobox", { name: new RegExp(`${select}$`) });
+    if ((await each.count()) !== 3 || (await each.first().locator("option").count()) !== choices) fail(`${what}: not a ${select} with ${choices} choices for each of three CPUs`);
+  }
+  const levels = page.getByRole("radiogroup", { name: "CPU difficulty" });
+  if ((await levels.getByRole("radio").allInnerTexts()).join() !== "Easy,Normal,Hard") fail(`${what}: the difficulties are not Easy, Normal and Hard`);
+  await fits(page, `${what} against three CPUs`);
+  // The tallest the panel gets: a random battlefield and no points limit as well.
+  await chooseMap(page, "Random battlefield");
+  await page.getByLabel("No limit").check();
+  await fits(page, `${what} against three CPUs, with a random battlefield and no points limit`);
+  await page.getByLabel("No limit").uncheck();
+  // A seat can be another person's instead.
+  await page.getByRole("combobox", { name: /is played by$/ }).first().selectOption("person");
+  if ((await page.getByRole("combobox", { name: /CPU army$/ }).count()) !== 2) fail(`${what}: a seat given to a person still chooses a CPU army`);
+  await page.getByRole("combobox", { name: /is played by$/ }).first().selectOption("cpu");
+  await chooseMap(page, "Proving Grounds");
+  await page.getByRole("radio", { name: "Hot seat" }).click();
 }
 
 try {
@@ -170,10 +198,10 @@ try {
       await page.getByRole("radiogroup", { name: "Menu style" }).getByRole("radio", { name: style }).click();
       const id = style.toLowerCase().replace(/ /g, "-");
       await page.locator(`[data-menu-style="${id}"]`).waitFor();
-      // Hex Command keeps its seven hexes: How to play is the "?" in the corner there (every style has it).
+      // Hex Command keeps its eight hexes: How to play is the "?" in the corner there (every style has it).
       for (const name of CHOICES) {
         const want = style === "Hex Command" && name === "How to play" ? 0 : 1;
-        if ((await page.getByRole("navigation", { name: "Main menu" }).getByRole(name.startsWith("Play") ? "radio" : "button", { name, exact: true }).count()) !== want) {
+        if ((await page.getByRole("navigation", { name: "Main menu" }).getByRole(name === "Hot seat" || name.startsWith("Play") ? "radio" : "button", { name, exact: true }).count()) !== want) {
           fail(want ? `${style}: no "${name}" choice` : `${style}: a "${name}" hex as well as the "?"`);
         }
       }
@@ -212,11 +240,12 @@ try {
       await page.getByRole("button", { name: "Saved games" }).click();
       await page.getByRole("button", { name: "Load a save file" }).waitFor();
       await fits(page, `${style} saved games at ${size}`);
-      await page.getByRole("radio", { name: "Play on this device" }).click();
+      await page.getByRole("radio", { name: "Hot seat" }).click();
       await page.getByRole("radio", { name: "6", exact: true }).click();
       await fits(page, `${style} with six players at ${size}`);
       await mapListWorks(page, `${style} at ${size}`, size === "1280x720");
       await randomFits(page, `${style} at ${size}`);
+      await cpuFits(page, `${style} at ${size}`);
       if (shots && size === "1280x720") await page.screenshot({ path: `${shots}/menu-${id}.png` });
       await page.getByRole("radio", { name: "2", exact: true }).click();
     }
@@ -270,7 +299,7 @@ try {
   await page.getByRole("button", { name: "Map editor" }).hover();
   if (((await sfx()).hover ?? 0) !== (quiet.hover ?? 0)) fail("Sounds off still played the hover sound");
   await page.getByRole("checkbox", { name: "Sounds" }).check();
-  await page.getByRole("radio", { name: "Play on this device" }).click();
+  await page.getByRole("radio", { name: "Hot seat" }).click();
 
   // The menu music plays once the player has clicked; the Music box stops it, and the choice is kept.
   await page.getByRole("radio", { name: "War Table" }).click();

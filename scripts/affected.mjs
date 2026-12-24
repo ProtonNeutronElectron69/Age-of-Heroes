@@ -16,6 +16,7 @@ const UNIT = {
   rules: "packages/rules",
   content: "packages/content",
   protocol: "packages/protocol",
+  cpu: "packages/cpu",
   server: "apps/server",
   client: "apps/client",
 };
@@ -29,6 +30,7 @@ export const E2E = {
   models: "node e2e/models.mjs",
   gallery: "node e2e/gallery.mjs",
   menu: "node e2e/menu.mjs",
+  cpu: "node e2e/cpu.mjs",
   graphics: "node e2e/graphics.mjs",
 };
 
@@ -42,7 +44,7 @@ export const PLAY = Object.keys(E2E).filter((id) => id !== "graphics");
 const WITH_DEPENDENTS = {
   rules: ALL,
   // The client's tests hold the figure models to their cards' Height and footprint.
-  content: [UNIT.content, UNIT.protocol, UNIT.server, UNIT.client],
+  content: [UNIT.content, UNIT.protocol, UNIT.cpu, UNIT.server, UNIT.client],
   protocol: [UNIT.protocol, UNIT.server],
   server: [UNIT.server],
 };
@@ -70,6 +72,10 @@ export const RULES = [
   { area: "protocol tests", match: /^packages\/protocol\/test\//, check: true, unit: [UNIT.protocol], e2e: [] },
   { area: "protocol", match: /^packages\/protocol\//, check: true, unit: WITH_DEPENDENTS.protocol, e2e: ["saves", "online"] },
 
+  // The CPU player: it drafts and plays in games on one device, and in quick battles.
+  { area: "CPU player tests", match: /^packages\/cpu\/test\//, check: true, unit: [UNIT.cpu], e2e: [] },
+  { area: "CPU player", match: /^packages\/cpu\//, check: true, unit: [UNIT.cpu, UNIT.client], e2e: ["menu", "cpu"] },
+
   { area: "server tests", match: /^apps\/server\/test\//, check: true, unit: [UNIT.server], e2e: [] },
   { area: "server", match: /^apps\/server\//, check: true, unit: [UNIT.server], e2e: ["online"] },
 
@@ -81,6 +87,7 @@ export const RULES = [
   { area: "browser test", match: /^apps\/client\/e2e\/models\.mjs$/, check: false, unit: [], e2e: ["models"] },
   { area: "browser test", match: /^apps\/client\/e2e\/gallery\.mjs$/, check: false, unit: [], e2e: ["gallery"] },
   { area: "browser test", match: /^apps\/client\/e2e\/menu\.mjs$/, check: false, unit: [], e2e: ["menu"] },
+  { area: "browser test", match: /^apps\/client\/e2e\/cpu\.mjs$/, check: false, unit: [], e2e: ["cpu"] },
   { area: "browser test", match: /^apps\/client\/e2e\/graphics\.mjs$/, check: false, unit: [], e2e: ["graphics"] },
 
   { area: "client tests", match: /^apps\/client\/test\//, check: true, unit: [UNIT.client], e2e: [] },
@@ -90,6 +97,8 @@ export const RULES = [
   { area: "unit gallery", match: /^apps\/client\/src\/screens\/(UnitGalleryScreen\.tsx|unit-gallery\.css)$/, check: true, unit: [], e2e: ["gallery"] },
   { area: "map gallery", match: /^apps\/client\/src\/screens\/(MapGalleryScreen\.tsx|map-gallery\.css)$/, check: true, unit: [], e2e: ["gallery"] },
   { area: "quick battle", match: /^apps\/client\/src\/quickBattle\.ts$/, check: true, unit: [UNIT.client], e2e: ["menu"] },
+
+  { area: "CPU turns", match: /^apps\/client\/src\/(cpu\/|cpuSeats\.ts$)/, check: true, unit: [UNIT.client], e2e: ["menu", "cpu"] },
 
   // Client files that only one part of the game uses.
   { area: "map editor", match: /^apps\/client\/src\/screens\/EditorScreen\.tsx$/, check: true, unit: [], e2e: ["editor"] },

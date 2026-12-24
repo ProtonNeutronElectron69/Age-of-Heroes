@@ -20,6 +20,9 @@ importers:
       '@aoh/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@aoh/cpu':
+        specifier: workspace:*
+        version: link:../../packages/cpu
       '@aoh/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -115,6 +118,19 @@ importers:
       '@aoh/rules':
         specifier: workspace:*
         version: link:../rules
+
+  packages/cpu:
+    dependencies:
+      '@aoh/content':
+        specifier: workspace:*
+        version: link:../content
+      '@aoh/rules':
+        specifier: workspace:*
+        version: link:../rules
+    devDependencies:
+      '@aoh/protocol':
+        specifier: workspace:*
+        version: link:../protocol
 
   packages/protocol:
     dependencies:

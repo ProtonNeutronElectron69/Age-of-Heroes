@@ -1,4 +1,4 @@
-import { BLUFF_TOKEN, HEX_SIZE, hexToWorld, type Board, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
+import { BLUFF_TOKEN, HEX_SIZE, hexToWorld, unitCard, type Board, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
 import type { TableMarker, TableUnit } from "./Table";
 import { layoutTable, type Bounds, type TableLayout } from "./tableLayout";
 
@@ -56,7 +56,7 @@ export function tableUnits(
   const markers = tokensOnCards(state, viewer);
   return state.units.map((unit) => ({
     unitId: unit.id,
-    card: ctx.cards.get(unit.cardId)!,
+    card: unitCard(unit, ctx)!,
     color: colorOf(unit.owner),
     figures: unit.figures.length,
     waiting: unit.figures.flatMap((f, i) => (!f.destroyed && !f.position && !placing.has(f.id) ? [i] : [])),

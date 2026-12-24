@@ -11,7 +11,7 @@ import { baseFacing, faceAfterMove, shiftsForward } from "./facing";
 import { figureSpots, placementKey, placementSpots, standingElevation, tuningOf, type Placement } from "./placement";
 import { glyphBonus, pickUpGlyphs } from "./glyphs";
 import { blockingScenery, entersGate, insideGate, ladderNext, ladderStep, onRung, withGates } from "./castle";
-import { cardOf, findFigure, occupancy, statsOf, stepKey, type EffectiveStats, type Occupant } from "./queries";
+import { cardOf, findFigure, occupancy, statsOf, stepKey, unitCard, type EffectiveStats, type Occupant } from "./queries";
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
 import { sightBlockers } from "./sight";
 import { hasLineOfSight } from "../los";
@@ -186,7 +186,7 @@ function enemiesOf(state: GameState, mover: Mover, ctx: RulesContext): Enemy[] {
   const result: Enemy[] = [];
   for (const unit of state.units) {
     if (unit.owner === mover.unit.owner) continue;
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card) continue;
     for (const figure of unit.figures) {
       const spots = figureSpots(figure, card.footprint, card.height, ctx);
@@ -286,7 +286,7 @@ function evaluateStep(
     const o = occ.get(stepKey(s));
     // Phase Walk: through any figure, friend or foe.
     if (o && o.figure.id !== mover.figure.id && o.unit.owner !== mover.unit.owner && !mover.phase) {
-      const victim = ctx.cards.get(o.unit.cardId);
+      const victim = unitCard(o.unit, ctx);
       if (!victim || !canTrample(mover.card, victim)) return "The path goes through an enemy figure";
       if (!fromSpots.some((f) => hexEquals(f.hex, s.hex)) && !trampled.some((t) => t.figure.id === o.figure.id)) {
         trampled.push(o);
@@ -391,6 +391,8 @@ function asPathStep(p: Placement, footprint: Footprint): PathStep {
 }
 
 interface Label {
+  /** Its place in the search's best labels; null for the start. */
+  readonly key: string | null;
   readonly placement: Placement;
   readonly spots: Step[];
   readonly cost: number;
@@ -442,20 +444,39 @@ function search(
   const enemies = enemiesOf(state, mover, ctx);
   const labels = new Map<string, Label>();
   const buckets: Label[][] = Array.from({ length: Math.max(0, budget) + 1 }, () => []);
-  buckets[0]!.push({ placement: mover.start, spots: mover.startSpots, cost: 0, hazards: 0, sideways: 0, turns: 0, stopped: false, walk: mover.walk, prev: null });
+  // The same step comes up once for every cost and walk that reaches its start: work each out once.
+  const steps = new Map<string, StepInfo | string>();
+  const nexts = new Map<string, { readonly to: Placement; readonly key: string }[]>();
+  buckets[0]!.push({ key: null, placement: mover.start, spots: mover.startSpots, cost: 0, hazards: 0, sideways: 0, turns: 0, stopped: false, walk: mover.walk, prev: null });
 
   for (let c = 0; c <= budget; c++) {
     // Turning costs nothing, so labels can be appended to the bucket being read.
     for (const label of buckets[c]!) {
       if (label.stopped) continue;
-      for (const to of nextPlacements(label.placement, mover.footprint, ctx, mover.treewalk)) {
-        const info = evaluateStep(mover, label.placement, label.spots, to, occ, enemies, ctx, label.walk);
+      // A better way to the same place at the same cost has been found since: it is waiting in the bucket too.
+      if (label.key !== null && labels.get(label.key) !== label) continue;
+      const from = placementKey(label.placement);
+      let around = nexts.get(from);
+      if (!around) {
+        around = nextPlacements(label.placement, mover.footprint, ctx, mover.treewalk).map((to) => ({ to, key: placementKey(to) }));
+        nexts.set(from, around);
+      }
+      const walked = mover.zone ? walkKey(label.walk) : "";
+      for (const { to, key: toKey } of around) {
+        const stepId = `${from}>${toKey}|${walked}`;
+        let info = steps.get(stepId);
+        if (info === undefined) {
+          info = evaluateStep(mover, label.placement, label.spots, to, occ, enemies, ctx, label.walk);
+          steps.set(stepId, info);
+        }
         if (typeof info === "string") continue;
         if (onlyTerrain && !info.spots.every((s) => terrainOf(s, ctx)?.id === onlyTerrain)) continue;
         const cost = c + info.cost;
         if (cost > budget) continue;
         const shape = stepShape(label.placement, to, mover.footprint);
+        const key = `${toKey}|${cost}|${info.stops}${mover.zone ? `|${walkKey(info.walk)}` : ""}`;
         const next: Label = {
+          key,
           placement: to,
           spots: info.spots,
           cost,
@@ -467,7 +488,6 @@ function search(
           prev: label,
         };
         // Under zone of control, paths that leave the figure in a different state are kept apart.
-        const key = `${placementKey(to)}|${cost}|${next.stopped}${mover.zone ? `|${walkKey(info.walk)}` : ""}`;
         const existing = labels.get(key);
         if (existing && !better(next, existing)) continue;
         labels.set(key, next);
@@ -960,7 +980,7 @@ export function freeSpotFor(state: GameState, spot: Step, height: number, ctx: R
  * or, for an enemy with Harry, a full normal attack (the mover defends as usual).
  */
 function passingStrike(state: GameState, rng: Rng, e: Enemy, mover: Mover, from: Placement, fromSpots: readonly Step[], after: GameEvent[], ctx: RulesContext): void {
-  const card = ctx.cards.get(e.unit.cardId);
+  const card = unitCard(e.unit, ctx);
   const harry = card ? abilityOf(card, "harry") : undefined;
   if (!card || !harry) {
     unblockable(state, rng, tuningOf(ctx).passingStrikeDice, mover, "passingStrike", { figureId: e.figure.id, owner: e.unit.owner }, after);

@@ -5,7 +5,7 @@ import type { Ability, UnitCard } from "../schema";
 import { isSquad } from "../schema";
 import { faceTowardsMiddle } from "./facing";
 import { figureSpots, placementSpots } from "./placement";
-import type { Occupant } from "./queries";
+import { unitCard, type Occupant } from "./queries";
 import { figureHealed, reviveFigure, woundFigure } from "./rounds";
 import type { FigureState, GameEvent, GameState, RulesContext, Step, UnitState } from "./types";
 
@@ -117,7 +117,7 @@ export interface Combatant {
 }
 
 export function combatant(unit: UnitState, figure: FigureState, ctx: RulesContext): Combatant {
-  const card = ctx.cards.get(unit.cardId)!;
+  const card = unitCard(unit, ctx)!;
   return { unit, figure, card, spots: figureSpots(figure, card.footprint, card.height, ctx) };
 }
 
@@ -132,7 +132,7 @@ function friendsWith(state: GameState, owner: string, id: string, ctx: RulesCont
   const result: Combatant[] = [];
   for (const unit of state.units) {
     if (unit.owner !== owner) continue;
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card || !hasAbility(card, id)) continue;
     for (const figure of unit.figures) {
       if (figure.destroyed || !figure.position || figure.id === except) continue;
@@ -344,7 +344,7 @@ export function targetingProblem(
   const challengers: Combatant[] = [];
   for (const unit of state.units) {
     if (unit.owner === attacker.unit.owner) continue;
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card || !hasAbility(card, "challenge")) continue;
     for (const figure of unit.figures) {
       if (figure.destroyed || !figure.position) continue;
@@ -516,7 +516,7 @@ export function afterAttack(
   const core = abilityOf(defender.card, "volatile-core");
   if (core && defender.figure.destroyed && defender.unit.figures.includes(defender.figure)) {
     for (const unit of state.units) {
-      const card = ctx.cards.get(unit.cardId);
+      const card = unitCard(unit, ctx);
       if (!card) continue;
       for (const figure of unit.figures) {
         if (figure.destroyed || !figure.position || figure.id === defender.figure.id) continue;
@@ -627,7 +627,7 @@ export function afterAttack(
 export function freeSpotNear(state: GameState, ctx: RulesContext, around: readonly Step[], card: UnitCard): Step | null {
   const taken = new Set<string>();
   for (const unit of state.units) {
-    const c = ctx.cards.get(unit.cardId);
+    const c = unitCard(unit, ctx);
     if (!c) continue;
     for (const f of unit.figures) for (const s of figureSpots(f, c.footprint, c.height, ctx)) taken.add(key(s));
   }
@@ -654,7 +654,7 @@ const key = (s: Step) => `${s.hex.q},${s.hex.r}@${s.elevation}`;
  */
 export function endOfTurnAbilities(state: GameState, unitId: string, ctx: RulesContext, events: GameEvent[]): void {
   const unit = state.units.find((u) => u.id === unitId);
-  const card = unit ? ctx.cards.get(unit.cardId) : undefined;
+  const card = unit ? unitCard(unit, ctx) : undefined;
   if (!unit || !card) return;
   // Pins last for one turn of the pinned figure's unit.
   if (state.pinned) {
@@ -678,7 +678,7 @@ export function endOfTurnAbilities(state: GameState, unitId: string, ctx: RulesC
     const patients: { unit: UnitState; figure: FigureState }[] = [];
     for (const u of state.units) {
       if (u.owner !== unit.owner) continue;
-      const c = ctx.cards.get(u.cardId);
+      const c = unitCard(u, ctx);
       if (!c || c.figureCount !== 1) continue;
       for (const f of u.figures) {
         if (f.destroyed || f.wounds === 0) continue;
@@ -764,7 +764,7 @@ function mendingHymn(state: GameState, unit: UnitState, card: UnitCard, ctx: Rul
   let best: { figure: FigureState; singer: string } | null = null;
   for (const u of state.units) {
     if (u.owner !== unit.owner) continue;
-    const c = ctx.cards.get(u.cardId);
+    const c = unitCard(u, ctx);
     if (!c || c.figureCount !== 1) continue;
     for (const f of u.figures) {
       if (f.destroyed || !f.position || f.wounds === 0) continue;
@@ -800,7 +800,7 @@ function restoringTide(state: GameState, unit: UnitState, card: UnitCard, ctx: R
     let best: FigureState | null = null;
     for (const u of state.units) {
       if (u.owner !== unit.owner) continue;
-      const c = ctx.cards.get(u.cardId);
+      const c = unitCard(u, ctx);
       if (!c || c.species !== "Elemental") continue;
       for (const f of u.figures) {
         if (f.id === caller.id || f.destroyed || !f.position || f.wounds === 0) continue;
@@ -908,7 +908,7 @@ export function trampleRoll(
   events: GameEvent[],
 ): void {
   const ability = abilityOf(mover.card, "trample")!;
-  const card = ctx.cards.get(victim.unit.cardId)!;
+  const card = unitCard(victim.unit, ctx)!;
   const dice = rollDice(rng, DEFENSE_DIE, param(ability, "defenseDice", 1));
   const safe = countFaces(dice, "shield") > 0;
   events.push({

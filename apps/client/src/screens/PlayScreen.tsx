@@ -4,6 +4,7 @@ import {
   carryFriends,
   carrySpots,
   callUnits,
+  endFacing,
   engagedEnemies,
   eyePoint,
   figureReach,
@@ -21,6 +22,7 @@ import {
   type MoveOption,
   type Step,
   type Vec3,
+  unitCard,
 } from "@aoh/rules";
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -38,7 +40,7 @@ import { tableFor, tableKey, tableUnits } from "../scene/tableData";
 import { TestHook } from "../scene/TestHook";
 import { closeOnline, useOnline } from "../online";
 import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
-import { clearError, dispatch, endSession, type Session } from "../session";
+import { clearError, dispatch, endSession, isCpu, onlyViewer, type Session } from "../session";
 import { DisplayMenu } from "../ui/DisplayMenu";
 import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
@@ -52,6 +54,8 @@ import { AttackShow, InitiativeShow } from "../ui/RollShow";
 import { UnitCardView } from "../ui/UnitCardView";
 import { GlyphPanel } from "../ui/GlyphPanel";
 import { GlyphPickups, GlyphTiles } from "../scene/Glyphs";
+import { useClickThrough } from "../cpu/useClickThrough";
+import { useCpu } from "../cpu/useCpu";
 import { boardFigures } from "./play/boardFigures";
 import { CARD_KEY, readFlag, writeFlag } from "./play/prefs";
 import type { Follow } from "./play/types";
@@ -100,14 +104,21 @@ export function PlayScreen({ session }: { session: Session }) {
   const [hoveredFigure, hoverFigure] = useDelayedHover();
   /** The figure under the pointer now, for name tags shown on hover (the card waits for `hoveredFigure`). */
   const [pointedFigure, setPointedFigure] = useState<string | null>(null);
-  const [follow, setFollow] = useState<Follow | null>(null);
+  /** On a CPU's turn the camera follows its figures only until the player moves it by hand; from then on it is theirs. */
+  const cpuTurn = !isOnline && isCpu(state, state.active?.player);
+  const cameraTaken = useRef(false);
+  if (!cpuTurn) cameraTaken.current = false;
+  const [follow, setFollowNow] = useState<Follow | null>(null);
+  const setFollow = (next: (f: Follow | null) => Follow | null) => {
+    if (!cameraTaken.current) setFollowNow(next);
+  };
   const followFigure = (id: string | null | undefined) => {
     if (id) setFollow((f) => ({ id, key: (f?.key ?? 0) + 1 }));
   };
   /** A line of the log was clicked: look at where it happened (a spot, or the first of its figures still on the board). */
   const lookAt = (look: LogLook) => {
     const id = look.figures?.find((f) => findFigure(state, f)?.figure.position) ?? "";
-    setFollow((f) => ({ id, key: (f?.key ?? 0) + 1, look: true, ...(look.at ? { at: look.at } : {}) }));
+    setFollowNow((f) => ({ id, key: (f?.key ?? 0) + 1, look: true, ...(look.at ? { at: look.at } : {}) }));
   };
   /** A squad's next figure to follow once the attack scene closes: the scene shows the fight first. */
   const pendingFollow = useRef<string | null>(null);
@@ -156,7 +167,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const { nextDeployment, deploying, deployUnit, deployCard, deployBig, pending, setPending, deployOptions, deployAt, confirmDeploy, autoDeploy, placingRest, placeRest, unitsLeft } = deployment;
 
   // ---- Token placement (`useTokens`) ----
-  const { tokenWaiting, tokenPlayer, tokenPanelOpen, setRevealedFor } = useTokens(session, state, busy);
+  const { tokenWaiting, tokenPlayer, tokenPanelOpen, alone: tokensAlone, setRevealedFor } = useTokens(session, state, busy);
 
   // ---- Glyphs picked up: the tile lifts off and shows its face (`useGlyphPickups`) ----
   const { glyphsShown, glyphsInPlay, glyphsHeld, pickups, setPickups } = useGlyphPickups(session, state, ctx, me);
@@ -202,6 +213,17 @@ export function PlayScreen({ session }: { session: Session }) {
   // While the last command's show plays, what it did is kept back: the log, Life, scores, unit cards and
   // the game over panel show the game as it was before it (`shown`), so nothing gives the result away.
   const shown = held ? seen.current.before : state;
+
+  // ---- The CPU's turns: what it is about to do, pointed out before it does it (`useCpu`) ----
+  const cpu = useCpu(session, !busy && !held && !show && !initiativeOpen && batches.length === 0);
+  /** The path and the targets show until it has moved or attacked; the acting figure stays marked. */
+  const cpuNext = cpu?.at === session.commands.length ? cpu : null;
+  const cpuFigure = cpu?.figure ?? null;
+  useEffect(() => followFigure(cpuFigure), [cpuFigure, cpu?.turn]);
+  // Its attacks leave the pointer to the board, so the player can go on moving the camera.
+  useClickThrough(cpuTurn && beat !== null, skipBeat);
+  /** The dice of a CPU's attack: the full scene would cover the view of a player who is flying about, so they get the dice alone. */
+  const beatDice = useMemo(() => (display.dice === "scene" && cpuTurn && cameraTaken.current ? "dice" : display.dice), [display.dice, beat?.stamp, beat?.part]);
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
   useEffect(() => {
@@ -298,7 +320,7 @@ export function PlayScreen({ session }: { session: Session }) {
     const unit = state.units.find((u) => u.id === unitId);
     const f = unit?.figures.find((x) => x.id === figureId);
     if (!unit || !f) return [];
-    const card = ctx.cards.get(unit.cardId)!;
+    const card = unitCard(unit, ctx)!;
     return figureSpots(f, card.footprint, card.height, ctx);
   };
   const spotsOfFigure = (figureId: string): Step[] => {
@@ -326,7 +348,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // An enemy clicked: where it could move on its next turn, and what it could then attack. Not while a show
   // keeps back what the last command did.
-  const viewer = isOnline ? me : (active?.player ?? deploying?.player ?? tokenPlayer);
+  const viewer = onlyViewer(session) ?? (isOnline ? null : cpuTurn ? null : (active?.player ?? deploying?.player ?? tokenPlayer));
   const enemyClicked = pinnedFigure ? findFigure(state, pinnedFigure) : undefined;
   const reachOf =
     enemyClicked && enemyClicked.unit.owner !== viewer && enemyClicked.figure.position && !eyeView && !held && state.phase !== "gameOver" ? enemyClicked.figure.id : null;
@@ -346,7 +368,7 @@ export function PlayScreen({ session }: { session: Session }) {
       moves: [...options.values()].map((o) => o.to),
       targets: positioned
         .filter((x) => targets.has(x.f.id))
-        .map((x) => ({ id: x.f.id, hex: x.pos.hex, elevation: x.pos.elevation, height: ctx.cards.get(x.unit.cardId)!.height })),
+        .map((x) => ({ id: x.f.id, hex: x.pos.hex, elevation: x.pos.elevation, height: unitCard(x.unit, ctx)!.height })),
       enemies: positioned.filter((x) => active && x.unit.owner !== active.player).map((x) => x.pos),
       aiming: aiming ? { id: aiming, spots: aimSpots } : null,
       blastHexes,
@@ -354,9 +376,11 @@ export function PlayScreen({ session }: { session: Session }) {
       preview: hoverOption ? { to: hoverOption.to, facing: facingAfter(hoverOption), path: hoverOption.path } : null,
       reach: enemyReach && reachOf ? { id: reachOf, moves: enemyReach.moves.length, strikes: enemyReach.strikes.length } : null,
       introsSkipped: () => introsSkipped.current,
+      cpu: cpu && { player: cpu.player, figure: cpu.figure, next: cpuNext ? { path: cpuNext.path?.steps ?? null, targets: cpuNext.targets } : null, text: cpu.text },
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
+      placeOf: (id: string) => findFigure(state, id)?.figure.position ?? null,
     };
-  }, [state, ctx, selected, options, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach]);
+  }, [state, ctx, selected, options, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
 
   // ---- Figure's-eye view -------------------------------------------------
   const eye = useMemo(() => {
@@ -378,7 +402,7 @@ export function PlayScreen({ session }: { session: Session }) {
       )[0];
     let look: Vec3;
     if (pick) {
-      const card = ctx.cards.get(pick.u.cardId)!;
+      const card = unitCard(pick.u, ctx)!;
       const p = pick.f.position!;
       const { x, z } = hexToWorld(p.hex);
       look = { x, y: (p.elevation + card.height * (HIT_BAND_FROM + 0.2)) * LEVEL_HEIGHT, z };
@@ -391,13 +415,29 @@ export function PlayScreen({ session }: { session: Session }) {
   }, [eyeView, selected, activeUnit, activeCard, pinnedFigure, targets, state, ctx]);
 
   // ---- Board contents (`boardFigures`) ----
-  const figures = boardFigures({ state, shown, ctx, names, turn, selected, targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
-  /** The chosen figure as the hovered move would leave it: where it ends and which way it faces. */
+  const figures = boardFigures({ state, shown, ctx, names, turn, selected: selected ?? cpuFigure, targets: cpuNext ? new Set(cpuNext.targets) : targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
   const selectedView = figures.find((f) => f.id === selected);
-  const preview: FigurePreview | null =
-    hoverOption && selectedView && !eyeView && !drag?.dropped
+  /** The figure a CPU is about to move, as the move will leave it. */
+  const cpuPreview = (): FigurePreview | null => {
+    const path = cpuNext?.path;
+    const view = figures.find((f) => f.id === cpuNext?.figure);
+    const found = cpuNext?.figure ? findFigure(state, cpuNext.figure) : undefined;
+    const end = path?.steps.at(-1);
+    if (!path || !view || !found || !end) return null;
+    const to = { hex: end.hex, elevation: end.elevation, rotation: end.rotation ?? found.figure.position?.rotation ?? 0 };
+    return {
+      figure: view,
+      spots: figureSpots({ ...found.figure, position: to }, view.footprint, view.height, ctx),
+      facing: path.facing ?? endFacing(view.footprint, path.start.hex, path.steps) ?? view.facing ?? 0,
+      cone: false,
+    };
+  };
+  /** The chosen figure as the hovered move would leave it: where it ends and which way it faces. */
+  const preview: FigurePreview | null = cpuNext?.path
+    ? cpuPreview()
+    : hoverOption && selectedView && !eyeView && !drag?.dropped
       ? { figure: selectedView, spots: hoverOption.spots, facing: facingAfter(hoverOption), cone: !!state.config.facing }
-      : null;
+        : null;
 
   // ---- New powers' choices: squads to raise, friends to carry, squads to call to arms ----
   const raiseChoices = modeKind === "raise" && selected ? raiseUnits(state, selected, ctx) : [];
@@ -422,7 +462,10 @@ export function PlayScreen({ session }: { session: Session }) {
     const all = [...least.values()];
     return { spots: all.map((r) => r.step), danger: all.filter((r) => r.hazards > 0).map((r) => r.step) };
   }, [options]);
-  const movePath = useMemo(() => (hoverOption && moverAt ? { start: moverAt, steps: hoverOption.path } : null), [hoverOption, moverAt]);
+  const movePath = useMemo(
+    () => (cpuNext?.path ? cpuNext.path : hoverOption && moverAt ? { start: moverAt, steps: hoverOption.path } : null),
+    [cpuNext, hoverOption, moverAt],
+  );
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
     const seen = new Set<string>();
@@ -454,6 +497,9 @@ export function PlayScreen({ session }: { session: Session }) {
     if (moveBig) for (const s of hoverOption.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
     else markers.push({ step: hoverOption.to, color: "#ffeb3b", opacity: 0.35 });
   }
+  // Where a CPU is about to go, and the hex or gate it is about to attack.
+  if (cpuNext?.path?.steps.length) markers.push({ step: cpuNext.path.steps.at(-1)!, color: "#ffeb3b", opacity: 0.35 });
+  for (const s of cpuNext?.spots ?? []) markers.push({ step: s, color: "#e53935", opacity: 0.45 });
   const sendAttack = (targetId: string, aim?: Step) => {
     if (!active || !selected) return;
     setAiming(null);
@@ -468,7 +514,7 @@ export function PlayScreen({ session }: { session: Session }) {
   };
   if (aiming) {
     const unit = state.units.find((u) => u.figures.some((f) => f.id === aiming));
-    const height = unit ? ctx.cards.get(unit.cardId)!.height : 1;
+    const height = unit ? unitCard(unit, ctx)!.height : 1;
     for (const s of aimSpots) {
       markers.push({ step: s, color: "#e53935", opacity: 0.35, height, onAttack: () => !busy && sendAttack(aiming, s) });
     }
@@ -628,8 +674,8 @@ export function PlayScreen({ session }: { session: Session }) {
     ...ghosts.map((g) => g.id),
   ]);
   // Tokens on the cards show their numbers to their own player only (until revealed): online this
-  // device's player; on one device the player whose turn it is, or who is placing tokens.
-  const tokenViewer = isOnline ? me : state.phase === "turns" ? (active?.player ?? null) : state.phase === "placeTokens" && tokenPanelOpen ? tokenPlayer : null;
+  // device's player; alone against CPUs the person; on a shared device the player whose turn it is, or who is placing tokens.
+  const tokenViewer = isOnline || onlyViewer(session) ? onlyViewer(session) : state.phase === "turns" ? (active && !cpuTurn ? active.player : null) : state.phase === "placeTokens" && tokenPanelOpen ? tokenPlayer : null;
   const cardsOnTable = tableUnits(state, ctx, (p) => names.playerColor(p), placing, tokenViewer);
   /** The figure a card on the table stands for: the unit's first still on the board, else its first. */
   const firstFigure = (unitId: string | null) => {
@@ -640,13 +686,14 @@ export function PlayScreen({ session }: { session: Session }) {
   // ---- Unit cards: the acting unit's, and below it the one under the pointer or clicked ----
   const ownFigure =
     selected ??
+    cpuFigure ??
     (deployUnit ? deployUnit.figures[0]?.id : null) ??
     activeUnit?.figures.find((f) => !f.destroyed && f.position)?.id ??
     null;
   const mainCard = showCard && ownFigure ? findFigure(state, ownFigure) : undefined;
   /** The card behind the tab while it is folded. */
   const ownUnit = !showCard && ownFigure ? findFigure(state, ownFigure)?.unit : undefined;
-  const ownCard = ownUnit ? ctx.cards.get(ownUnit.cardId) : undefined;
+  const ownCard = ownUnit ? unitCard(ownUnit, ctx) : undefined;
   const otherId = hoveredFigure ?? pinnedFigure;
   const otherFound = otherId ? findFigure(state, otherId) : undefined;
   const actingUnitId = deployUnit?.id ?? activeUnit?.id;
@@ -657,7 +704,7 @@ export function PlayScreen({ session }: { session: Session }) {
     return (
       <UnitCardView
         key={hit.unit.id}
-        card={ctx.cards.get(hit.unit.cardId)!}
+        card={unitCard(hit.unit, ctx)!}
         color={names.playerColor(hit.unit.owner)}
         alive={hit.unit.figures.filter((f) => !f.destroyed).length}
         wounds={hit.figure.wounds}
@@ -708,9 +755,12 @@ export function PlayScreen({ session }: { session: Session }) {
           backdrop={tableRoom(display.table)}
           dragging={!!drag && !drag.dropped}
           onInspect={setHexTip}
+          onCameraTaken={() => {
+            if (cpuTurn) cameraTaken.current = true;
+          }}
           inset={viewInset}
         >
-          {reach.spots.length > 0 && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
+          {(reach.spots.length > 0 || movePath) && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
           {enemyReach && (
             <ReachLines
               reach={enemyReach}
@@ -990,7 +1040,7 @@ export function PlayScreen({ session }: { session: Session }) {
             <Hint>
               {reminder > 0
                 ? `${reminder === 1 ? "1 figure has" : `${reminder} figures have`} not acted yet. Press again to end the turn anyway.`
-                : turnHint()}
+                : (cpu?.text ?? turnHint())}
             </Hint>
             {myTurn && (
               <div className="actions">
@@ -1160,7 +1210,7 @@ export function PlayScreen({ session }: { session: Session }) {
       {!show && !beat && !held && <DiceOverlay events={session.lastEvents} names={names} stamp={session.events.length} />}
       {beat?.part === "intro" && (
         <div
-          className="fight-intro"
+          className={`fight-intro${cpuTurn ? " through" : ""}`}
           role="dialog"
           aria-label="Attack begins"
           data-kind={fight?.pairs[0]?.ranged ? "ranged" : "melee"}
@@ -1172,11 +1222,12 @@ export function PlayScreen({ session }: { session: Session }) {
           <div className="fight-hint">{skipHint}</div>
         </div>
       )}
-      {beat?.part === "dice" && display.dice !== "none" && (
+      {beat?.part === "dice" && beatDice !== "none" && (
         <AttackShow
           key={beat.stamp}
           rolls={attackRollsIn(beat.events)}
-          mode={display.dice}
+          mode={beatDice}
+          through={cpuTurn}
           // The cards and figures as they stood before the attack: its wounds are dealt once the dice have landed.
           state={shown}
           ctx={ctx}
@@ -1204,7 +1255,7 @@ export function PlayScreen({ session }: { session: Session }) {
         />
       )}
 
-      {tokenPlayer && !tokenPanelOpen && (
+      {tokenPlayer && !tokenPanelOpen && !tokensAlone && (
         <PassScreen
           name={names.player(tokenPlayer)}
           color={names.playerColor(tokenPlayer)}

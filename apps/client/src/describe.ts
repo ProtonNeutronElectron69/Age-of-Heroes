@@ -1,5 +1,5 @@
 import { GLYPHS, glyphEffect } from "@aoh/content";
-import { findFigure, gateById, type GameConfig, type GameEvent, type GameState, type PlayerId, type RulesContext, type Step, type TerrainRules, type UnitCard } from "@aoh/rules";
+import { findFigure, gateById, unitCard, type GameConfig, type GameEvent, type GameState, type PlayerId, type RulesContext, type Step, type TerrainRules, type UnitCard } from "@aoh/rules";
 
 /** Human-readable names for players, units and figures. */
 export class Names {
@@ -18,7 +18,7 @@ export class Names {
 
   card(unitId: string): UnitCard | undefined {
     const unit = this.state.units.find((u) => u.id === unitId);
-    return unit ? this.ctx.cards.get(unit.cardId) : undefined;
+    return unit ? unitCard(unit, this.ctx) : undefined;
   }
 
   /** A card's name, for a unit that may no longer be in the game (a draft pick taken back). */
@@ -58,7 +58,7 @@ export class Names {
 
   cardOfFigure(figureId: string): UnitCard | undefined {
     const unit = this.unitOf(figureId);
-    return unit ? this.ctx.cards.get(unit.cardId) : undefined;
+    return unit ? unitCard(unit, this.ctx) : undefined;
   }
 
   /** An ability's printed name, from the figure's card. */
