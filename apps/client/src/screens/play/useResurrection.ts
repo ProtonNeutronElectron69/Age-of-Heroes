@@ -1,6 +1,7 @@
-import { lostFigures, sameStep, summonOptions, unitCard, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
+import { lostFigures, summonOptions, unitCard, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
 import { useEffect, useMemo } from "react";
 import { dispatch } from "../../session";
+import { placementAt } from "./placing";
 import type { Pending } from "./types";
 import type { Turn } from "./useTurn";
 
@@ -19,7 +20,7 @@ export function useResurrection(
   state: GameState,
   ctx: RulesContext,
   turn: Turn,
-  rotation: number,
+  rotation: number | null,
   resurrect: Resurrect | null,
   setResurrect: (r: Resurrect | null | ((r: Resurrect | null) => Resurrect | null)) => void,
 ) {
@@ -39,9 +40,7 @@ export function useResurrection(
     () => (resurrecting && active ? summonOptions(state, active.player, resurrecting.unitId, ctx, resurrecting.items.flatMap((p) => p.spots)) : []),
     [state, ctx, active, resurrecting],
   );
-  const resurrectAt = (step: Step) =>
-    resurrectOptions.find((o) => sameStep(o.placement, step) && o.placement.rotation === rotation) ??
-    resurrectOptions.find((o) => sameStep(o.placement, step));
+  const resurrectAt = (step: Step) => placementAt(resurrectOptions, step, rotation, ctx);
   const setResurrectItems = (items: Pending[]) => setResurrect((r) => (r ? { ...r, items } : r));
   const autoResurrect = () => {
     if (!resurrecting || !resurrectUnit || !active) return;

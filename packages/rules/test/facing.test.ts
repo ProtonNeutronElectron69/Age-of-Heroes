@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCommand, attackDice, attackProblem, createGame, endFacing, hex, moveOptions, type GameState, type RulesContext } from "../src";
+import { applyCommand, attackDice, attackProblem, awayFrom, createGame, facingMiddle, footprintCells, endFacing, hex, hexToWorld, moveOptions, type GameState, type RulesContext } from "../src";
 import { CARDS, apply, ctx, deployAll, makeCtx, rowMap, setup, turnState } from "./fixtures";
 
 const at = (q: number, r = 1, elevation = 1) => ({ q, r, elevation });
@@ -73,6 +73,22 @@ describe("facing", () => {
       const moved = apply(s, { type: "move", player: "p1", figureId: "p1:0#1", path: option.path }, big).state;
       expect(endFacing("2x1", hex(5, 1), option.path)).toBe(facingOf(moved, "p1:0#1"));
     }
+  });
+
+  it("says how far a figure on several hexes looks away from a point, in sixths of a turn", () => {
+    // Rotation r points the base's back that way, so the front looks the other way: rotation 3 looks east.
+    const east = hexToWorld(hex(20, 0), 1);
+    const spots = (rotation: number) => footprintCells("2x1", hex(0, 0), rotation).map((h) => ({ hex: h, elevation: 1 }));
+    expect([0, 1, 2, 3, 4, 5].map((r) => awayFrom(spots(r), east))).toEqual([3, 2, 1, 0, 1, 2]);
+    expect(awayFrom([step(0)], east)).toBe(0);
+  });
+
+  it("finds the place that looks at the middle of the battlefield, the first of equals", () => {
+    // The west end of the row: its middle lies to the east.
+    const place = (q: number, rotation: number) => ({ q, rotation, spots: footprintCells("2x1", hex(q, 1), rotation).map((h) => ({ hex: h, elevation: 1 })) });
+    expect(facingMiddle([place(1, 0), place(1, 3), place(2, 3)], ctx)).toMatchObject({ q: 1, rotation: 3 });
+    expect(facingMiddle([place(1, 0), place(1, 1)], ctx)).toMatchObject({ rotation: 1 });
+    expect(facingMiddle([], ctx)).toBeUndefined();
   });
 
   it("can be turned before or after a move, in eighths, until the figure attacks", () => {

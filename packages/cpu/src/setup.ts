@@ -1,4 +1,5 @@
 import {
+  awayFromMiddle,
   cardOf,
   cardSpace,
   deploymentPlacements,
@@ -119,6 +120,8 @@ export function planDeploy(state: GameState, me: PlayerId, unitId: string, weigh
     return d !== undefined && Number.isFinite(d) ? d : Math.min(60, ...theirs.map((t) => hexDistance(t.hex, s.hex)));
   };
   const shoots = card.range > 1;
+  // A figure on several hexes that starts with its back to the battle spends its first moves turning round.
+  const straight = 3;
   const front = shoots ? 0.35 : weights.press > 0.8 ? 1 : 0.7;
   const taken: Step[] = [];
   const placements: FigurePlacement[] = [];
@@ -129,6 +132,7 @@ export function planDeploy(state: GameState, me: PlayerId, unitId: string, weigh
       const at = option.placement;
       let score = -front * wayFrom(at) + rng.float() * 0.8;
       score += (shoots ? 0.5 : 0.12) * weights.height * at.elevation;
+      score -= straight * awayFromMiddle(option.spots, ctx);
       if (taken.length > 0) score -= 0.5 * Math.max(0, Math.min(...taken.map((t) => hexDistance(t.hex, at.hex))) - 1);
       // Out of the open: a place an enemy shooter already down can see and reach is a poor one.
       for (const foe of battle.foes) {

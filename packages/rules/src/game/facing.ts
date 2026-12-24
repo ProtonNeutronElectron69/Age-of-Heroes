@@ -1,3 +1,4 @@
+import type { Board } from "../board";
 import { hexEquals, hexToWorld, type Hex } from "../hex";
 import { footprintCells, type Footprint } from "../shapes";
 import { HEX_SIZE } from "../world";
@@ -38,6 +39,44 @@ export function baseFacing(footprint: Footprint, origin: Hex, rotation: number):
   return bearing(centreOf(cells), hexToWorld(cells[0]!, HEX_SIZE));
 }
 
+const middles = new WeakMap<Board, { x: number; z: number }>();
+
+/** The middle of the battlefield, in world units. */
+function middleOf(board: Board): { x: number; z: number } {
+  let middle = middles.get(board);
+  if (!middle) middles.set(board, (middle = centreOf(board.hexes())));
+  return middle;
+}
+
+/**
+ * How far a figure on several hexes (front first) looks away from the way to a point, in sixths of a
+ * turn: 0 is as straight at it as its base can lie, 3 is its back to it. 0 for a single-hex figure,
+ * which turns freely.
+ */
+export function awayFrom(spots: readonly Step[], point: { x: number; z: number }): number {
+  if (spots.length < 2) return 0;
+  const from = centreOf(spots.map((s) => s.hex));
+  const facing = bearing(from, hexToWorld(spots[0]!.hex, HEX_SIZE));
+  return Math.round(Math.abs(((bearing(from, point) - facing + 540) % 360) - 180) / 60);
+}
+
+/** How far a figure on several hexes looks away from the middle of the battlefield (as `awayFrom`). */
+export function awayFromMiddle(spots: readonly Step[], ctx: RulesContext): number {
+  return awayFrom(spots, middleOf(ctx.board));
+}
+
+/** Of some places a figure may be put, the one that looks most nearly at the middle of the battlefield; the first of equals. */
+export function facingMiddle<T extends { readonly spots: readonly Step[] }>(options: readonly T[], ctx: RulesContext): T | undefined {
+  let best: T | undefined;
+  let least = Infinity;
+  for (const option of options) {
+    const away = awayFromMiddle(option.spots, ctx);
+    if (away < least) [best, least] = [option, away];
+    if (least === 0) break;
+  }
+  return best;
+}
+
 /** Whether a point is in front of a figure at `from` facing `facing`: within 90 degrees of it, the side line included. */
 function inFront(facing: number, from: { x: number; z: number }, to: { x: number; z: number }): boolean {
   const a = facing / DEGREES;
@@ -64,7 +103,7 @@ export function faceTowardsMiddle(state: GameState, figure: FigureState, footpri
     return;
   }
   const here = hexToWorld(pos.hex, HEX_SIZE);
-  const middle = centreOf(ctx.board.hexes());
+  const middle = middleOf(ctx.board);
   figure.facing = Math.hypot(middle.x - here.x, middle.z - here.z) < 1e-6 ? 0 : snapFacing(bearing(here, middle));
 }
 

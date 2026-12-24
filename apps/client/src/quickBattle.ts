@@ -9,6 +9,7 @@ import {
   currentDrafter,
   deploymentPlacements,
   draftableCards,
+  facingMiddle,
   viewFor,
   type Command,
   type GameSetup,
@@ -55,7 +56,7 @@ function randomPick(s: GameState, player: PlayerId, ctx: RulesContext, random: (
   return { type: "draftPick", player, cardId: from[Math.floor(random() * from.length)]! };
 }
 
-/** The deploy commands that place every unit, one after another, on the first free spots of each zone. */
+/** The deploy commands that place every unit, one after another, on the first free spots of each zone, big figures looking at the battlefield. */
 export function deployAll(state: GameState, ctx: RulesContext): Command[] {
   const commands: Command[] = [];
   let s = state;
@@ -66,7 +67,7 @@ export function deployAll(state: GameState, ctx: RulesContext): Command[] {
     const card = cardOf(unit, ctx);
     const taken: Step[] = [];
     const placements = unit.figures.map((f) => {
-      const choice = deploymentPlacements(s, entry.player, card, ctx, taken)[0];
+      const choice = facingMiddle(deploymentPlacements(s, entry.player, card, ctx, taken), ctx);
       if (!choice) throw new Error(`No room to deploy ${card.name}`);
       taken.push(...choice.spots);
       return { figureId: f.id, ...choice.placement };
