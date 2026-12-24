@@ -746,7 +746,7 @@ The owner asked how good a CPU player could be in the browser, then approved bui
 - [x] Easy and Hard: 1 less or more Life, Attack and Defense on every unit of the CPU's (`edge` in the setup; cards on the table and in the panel show the changed numbers)
 - [x] Its turns: each figure ringed, its path and landing place drawn and its target ringed before it acts, 2 seconds by default (**CPU turns** under Display: Slow, Normal or Fast). Moving the camera by hand stops every glide until the CPU's turns are over, and its attacks do not cover the board
 - [x] With one person at the screen there are no pass screens. Undo pick also takes back the CPU's picks made since. A quick battle against the CPU works too. No turn timer on a CPU's turns
-- [x] The weights were found by playing hundreds of games between versions of the CPU: TUNING_RESULT
+- [x] The weights were found by playing hundreds of games between versions of the CPU: the balanced CPU now beats the first cautious version in 63% of 54 games; the other behaviors come within about 10 points of it. +1 to all three stats won 40 of 40 games against Normal at equal points, and -1 lost 53 of 57; +1 to a single stat wins about 60 to 80%
 - [x] The thinking runs in a web worker. The search behind `moveOptions` is faster for figures on several hexes, with the same answers
 - [x] Fixed on the way: a figure destroyed part way through its own Fire Breath (by the burst of what it destroyed) crashed the game
 - [x] No older save plays differently, apart from that crash
