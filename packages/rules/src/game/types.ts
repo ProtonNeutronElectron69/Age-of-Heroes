@@ -37,10 +37,37 @@ export interface PathStep extends Step {
   readonly rotation?: number;
 }
 
+/**
+ * What is added to (or taken from) the stats of every unit a player fields: how the CPU's Easy and
+ * Hard differ from Normal. The numbers are kept in each game's setup, so tuning them never changes a saved game.
+ */
+export interface StatEdge {
+  readonly life?: number;
+  readonly attack?: number;
+  readonly defense?: number;
+}
+
+/** How hard a CPU player is to beat: it changes the stats of its units (`StatEdge`), not how it thinks. */
+export type CpuDifficulty = "easy" | "normal" | "hard";
+/** What a CPU player drafts. */
+export type CpuArmy = "balanced" | "melee" | "ranged" | "squads" | "heroes" | "random";
+/** How a CPU player behaves in battle. */
+export type CpuStyle = "balanced" | "aggressive" | "defensive" | "opportunist";
+
+/** A seat the computer plays. The rules never read it: the screen asks the CPU (`packages/cpu`) for its commands. */
+export interface CpuPlayer {
+  readonly difficulty: CpuDifficulty;
+  readonly army: CpuArmy;
+  readonly style: CpuStyle;
+}
+
 export interface PlayerState {
   readonly id: PlayerId;
   readonly name: string;
   readonly color: string;
+  /** Set when the computer plays this seat. */
+  readonly cpu?: CpuPlayer;
+  readonly edge?: StatEdge;
   /** Seat index; turns pass "to the left" in increasing seat order. */
   readonly seat: number;
   /** The map start zone this player deploys in. */
@@ -87,6 +114,8 @@ export interface UnitState {
   readonly id: string;
   readonly cardId: string;
   readonly owner: PlayerId;
+  /** What its player's edge adds to the card's stats. A figure taken by mind control keeps the edge it was fielded with. */
+  readonly edge?: StatEdge;
   figures: FigureState[];
 }
 
@@ -426,6 +455,10 @@ export interface PlayerSetup {
   readonly id: PlayerId;
   readonly name: string;
   readonly color: string;
+  /** The computer plays this seat (games on one device). */
+  readonly cpu?: CpuPlayer;
+  /** Added to the stats of every unit this player fields. Left out for none. */
+  readonly edge?: StatEdge;
 }
 
 export interface GameSetup {

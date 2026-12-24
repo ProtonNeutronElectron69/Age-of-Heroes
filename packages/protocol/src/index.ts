@@ -1,5 +1,6 @@
 import {
   MAX_BUDGET,
+  MAX_EDGE,
   MAX_POINT_GOAL,
   MAX_TURN_TIMER,
   MAX_UNDOS,
@@ -136,6 +137,22 @@ export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 export const BASIC_RULES_GONE = "This game used the Basic rules, which are no longer in the game.";
 export const CARD_DRAFT_GONE = "This game drafted a set number of cards per player, which is no longer in the game.";
 
+const edgeStat = z.number().int().min(-MAX_EDGE).max(MAX_EDGE).optional();
+const playerSetupSchema = z.object({
+  id,
+  name: z.string().min(1),
+  color: z.string().min(1),
+  /** Games against the CPU: the seats the computer plays, and what each difficulty adds to their units' stats. */
+  cpu: z
+    .object({
+      difficulty: z.enum(["easy", "normal", "hard"]),
+      army: z.enum(["balanced", "melee", "ranged", "squads", "heroes", "random"]),
+      style: z.enum(["balanced", "aggressive", "defensive", "opportunist"]),
+    })
+    .optional(),
+  edge: z.object({ life: edgeStat, attack: edgeStat, defense: edgeStat }).optional(),
+});
+
 const setupSchema = z
   .object({
     /** Older files name their rule set: "basic" or "advanced". */
@@ -145,7 +162,7 @@ const setupSchema = z
     roundLimit: z.number().int().nullable().optional(),
     /** Battle scoring: a score, as a percentage of the average army, that ends the game. Older files leave it out. */
     pointGoal: z.number().int().nullable().optional(),
-    players: z.array(z.object({ id, name: z.string().min(1), color: z.string().min(1) })).min(2).max(6),
+    players: z.array(playerSetupSchema).min(2).max(6),
     armies: z.record(z.string(), z.array(z.string())).optional(),
     /** Older files: cards per player in a card-count draft. */
     armySize: z.number().int().optional(),

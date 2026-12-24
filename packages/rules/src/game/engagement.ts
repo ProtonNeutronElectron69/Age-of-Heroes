@@ -1,6 +1,6 @@
 import { isAdjacent } from "../hex";
 import { figureSpots } from "./placement";
-import type { Occupant } from "./queries";
+import { unitCard, type Occupant } from "./queries";
 import type { GameState, PlayerId, RulesContext, Step } from "./types";
 
 /**
@@ -33,7 +33,7 @@ export function engagedEnemies(
   const result: Occupant[] = [];
   for (const unit of state.units) {
     if (unit.owner === owner) continue;
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card) continue;
     for (const figure of unit.figures) {
       const theirs = figureSpots(figure, card.footprint, card.height, ctx);

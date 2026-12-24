@@ -2,7 +2,7 @@ import { hexDistance } from "../hex";
 import { Rng } from "../rng";
 import { initiativeBonus, spendInitiativeGlyphs } from "./glyphs";
 import { figureSpots } from "./placement";
-import { activePlayers, findUnit, isUnitAlive, livingUnitsOf, mostNumberedTokens, scoreOf } from "./queries";
+import { activePlayers, findUnit, isUnitAlive, livingUnitsOf, mostNumberedTokens, scoreOf, unitCard } from "./queries";
 import {
   type DamageSource,
   type FigureState,
@@ -52,7 +52,7 @@ export function startRound(state: GameState, events: GameEvent[], ctx: RulesCont
   // A point goal is a share of the average army that takes the field (a unit with no room to deploy does not).
   if (state.round === 0 && state.config.pointGoal) {
     const fielded = state.units.filter((u) => u.figures.some((f) => !f.destroyed));
-    const points = fielded.reduce((sum, u) => sum + (ctx.cards.get(u.cardId)?.points ?? 0), 0);
+    const points = fielded.reduce((sum, u) => sum + (unitCard(u, ctx)?.points ?? 0), 0);
     state.pointGoal = Math.max(1, Math.ceil(((points / state.players.length) * state.config.pointGoal) / 100));
   }
   state.round += 1;
@@ -230,12 +230,12 @@ export function reviveFigure(figure: FigureState): void {
  * wounds is left with 1 Life instead. Returns whether it was saved.
  */
 function secondWind(state: GameState, unit: UnitState, figure: FigureState, ctx: RulesContext, events: GameEvent[]): boolean {
-  const card = ctx.cards.get(unit.cardId);
+  const card = unitCard(unit, ctx);
   if (!card || card.figureCount !== 1 || !figure.position) return false;
   const spots = figureSpots(figure, card.footprint, card.height, ctx);
   for (const u of state.units) {
     if (u.owner !== unit.owner) continue;
-    const c = ctx.cards.get(u.cardId);
+    const c = unitCard(u, ctx);
     const ability = c?.abilities.find((a) => a.id === "second-wind");
     if (!c || !ability) continue;
     const range = ability.params?.range ?? 2;

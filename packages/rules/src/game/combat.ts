@@ -35,7 +35,7 @@ import { glyphBonus } from "./glyphs";
 import { fail } from "./errors";
 import { SLIPPED, forcedMove, freeSpotFor } from "./movement";
 import { figureSpots, placementSpots, standingElevation, tuningOf } from "./placement";
-import { cardOf, findFigure, statsOf } from "./queries";
+import { cardOf, findFigure, statsOf, unitCard } from "./queries";
 import { checkGameOver, destroyFigure, figureHealed, reviveFigure, woundFigure } from "./rounds";
 import { figureInSight, sightBlockers, spotInSight } from "./sight";
 import { canReach, elevationBonus, resolve, tokens } from "./strike";
@@ -626,7 +626,7 @@ function grantExtraAttacks(state: GameState, rng: Rng, attacker: Combatant, extr
 function loseNerve(state: GameState, ctx: RulesContext, rng: Rng, attacker: Combatant, events: GameEvent[]): boolean {
   for (const unit of state.units) {
     if (unit.owner === attacker.unit.owner) continue;
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     const dread = card ? abilityOf(card, "grave-dread") : undefined;
     if (!card || !dread) continue;
     for (const figure of unit.figures) {
@@ -743,7 +743,7 @@ function takeControl(state: GameState, player: PlayerId, target: Combatant, even
   let n = state.units.filter((u) => u.owner === player).length;
   let id = `${player}:${n}`;
   while (state.units.some((u) => u.id === id)) id = `${player}:${++n}`;
-  state.units.push({ id, cardId: from.cardId, owner: player, figures: [target.figure] });
+  state.units.push({ id, cardId: from.cardId, owner: player, ...(from.edge ? { edge: from.edge } : {}), figures: [target.figure] });
   events.push({ type: "figureControlled", figureId: target.figure.id, fromUnitId: from.id, toUnitId: id, player });
 }
 
@@ -1098,7 +1098,7 @@ export function lurkAttacks(state: GameState, moverId: string, events: GameEvent
   const rng = new Rng(state.rng);
   for (const unit of state.units) {
     if (unit.owner === m.unit.owner) continue;
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     const lurk = card ? abilityOf(card, "lurk") : undefined;
     if (!card || !lurk) continue;
     for (const figure of unit.figures) {

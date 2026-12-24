@@ -6,6 +6,7 @@ import type { Combatant } from "./abilities";
 import { brokenGates } from "./castle";
 import { baseFacing } from "./facing";
 import { figureSpots, tuningOf } from "./placement";
+import { unitCard } from "./queries";
 import type { FigureState, GameState, RulesContext, Step, UnitState } from "./types";
 import type { UnitCard } from "../schema";
 
@@ -60,7 +61,7 @@ export function sightBlockers(state: GameState, ctx: RulesContext, except: reado
   const blockers: Token[] = [];
   const shapes: PlacedShape[] = [];
   for (const unit of state.units) {
-    const card = ctx.cards.get(unit.cardId);
+    const card = unitCard(unit, ctx);
     if (!card) continue;
     for (const figure of unit.figures) {
       if (except.includes(figure.id)) continue;

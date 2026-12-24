@@ -131,10 +131,12 @@ export function createUnit(state: GameState, player: PlayerId, cardId: string, c
   const card = ctx.cards.get(cardId) ?? fail(`Unknown card "${cardId}"`);
   const index = state.units.filter((u) => u.owner === player).length;
   const unitId = `${player}:${index}`;
+  const edge = state.players.find((p) => p.id === player)?.edge;
   const unit: UnitState = {
     id: unitId,
     cardId,
     owner: player,
+    ...(edge ? { edge } : {}),
     figures: Array.from({ length: card.figureCount }, (_, f) => ({
       id: `${unitId}#${f + 1}`,
       wounds: 0,
