@@ -4,11 +4,17 @@ import {
   NEW_GAME_RULES,
   Rng,
   applyCommand,
+  awayFrom,
+  awayFromMiddle,
+  cardOf,
+  centreOf,
   createGame,
   hex,
   isSquad,
   pointsSpent,
   replayGame,
+  spotDistance,
+  spotsOf,
   hasLineOfSight,
   tokens,
   turnKey,
@@ -196,6 +202,38 @@ describe("a CPU's turns", () => {
       expect(game.commands.some((c) => c.type === "attack")).toBe(true);
       expect(replayGame(setup, game.commands, game.ctx).state).toEqual(game.state);
     }
+  }, 60_000);
+
+  it("keeps figures on several hexes looking at the enemy, from deployment on", () => {
+    const big = ["brass-hussars", "cinderjaw", "old-rootback", "marrowcoil"];
+    const ways = [0, 0, 0, 0];
+    for (const mapId of ["twin-fords", "the-mesa"]) {
+      const setup = setupOf(mapId, [{}, {}], { armies: { p1: big, p2: big } });
+      const start = play(setup, (s) => s.phase !== "deploy");
+      for (const u of start.state.units) {
+        for (const f of u.figures) expect(awayFromMiddle(spotsOf(u, f, start.ctx), start.ctx), `${mapId} ${f.id}`).toBeLessThanOrEqual(1);
+      }
+      const { commands, ctx } = play(setup);
+      let state = createGame(setup, ctx).state;
+      for (const c of commands) {
+        const result = applyCommand(state, c, ctx);
+        if (!result.ok) throw new Error(result.error);
+        state = result.state;
+        if (c.type !== "move") continue;
+        const unit = state.units.find((u) => u.figures.some((f) => f.id === c.figureId))!;
+        const figure = unit.figures.find((f) => f.id === c.figureId)!;
+        if (figure.destroyed || !figure.position || cardOf(unit, ctx).footprint === "1") continue;
+        const spots = spotsOf(unit, figure, ctx);
+        const foes = state.units.filter((u) => u.owner !== unit.owner).flatMap((u) => u.figures.filter((f) => !f.destroyed && f.position).map((f) => spotsOf(u, f, ctx)));
+        const gap = Math.min(...foes.map((f) => spotDistance(spots, f)));
+        const near = foes.filter((f) => spotDistance(spots, f) === gap);
+        if (near.length > 0) ways[Math.min(...near.map((f) => awayFrom(spots, centreOf(f.map((s) => s.hex)))))]! += 1;
+      }
+    }
+    const moves = ways.reduce((n, w) => n + w, 0);
+    expect(moves).toBeGreaterThan(20);
+    // Turned away by cover or a better strike now and then, never as a habit.
+    expect(ways[0]! + ways[1]!, ways.join()).toBeGreaterThan(moves * 0.85);
   }, 60_000);
 
   it("fights to the last army without a round limit", () => {

@@ -1,5 +1,5 @@
 import { contextFor } from "@aoh/content";
-import { NEW_GAME_RULES, lockedFaction, pointsSpent, replayGame, seedFromString, type GameSetup } from "@aoh/rules";
+import { NEW_GAME_RULES, awayFromMiddle, lockedFaction, pointsSpent, replayGame, seedFromString, spotsOf, type GameSetup } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
 import { deployAll, quickBattle, quickMaps } from "../src/quickBattle";
 
@@ -33,7 +33,10 @@ describe("a quick battle", () => {
         expect(pointsSpent(state, p.id, ctx)).toBeLessThanOrEqual(500);
       }
       // Every unit finds room.
-      expect(replayGame(game.setup, [...game.commands, ...deployAll(state, ctx)], ctx).state.phase).not.toBe("deploy");
+      const placed = replayGame(game.setup, [...game.commands, ...deployAll(state, ctx)], ctx).state;
+      expect(placed.phase).not.toBe("deploy");
+      // Big figures look at the battlefield, not off its edge.
+      for (const u of placed.units) for (const f of u.figures) if (f.position) expect(awayFromMiddle(spotsOf(u, f, ctx), ctx), f.id).toBeLessThanOrEqual(1);
     });
   }
 

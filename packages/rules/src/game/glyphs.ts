@@ -4,7 +4,7 @@ import { Rng } from "../rng";
 import { isSquad } from "../schema";
 import { DEFAULT_GLYPHS, type GlyphTuning } from "../tuning";
 import { fail } from "./errors";
-import { faceTowardsMiddle } from "./facing";
+import { awayFromMiddle, faceTowardsMiddle } from "./facing";
 import { figureSpots, placementSpots, tuningOf, type Placement } from "./placement";
 import { cardOf, findFigure, findUnit, isUnitAlive, occupancy, statsOf, stepKey } from "./queries";
 import { checkGameOver, destroyFigure, figureHealed, reviveFigure, woundFigure } from "./rounds";
@@ -238,7 +238,8 @@ export function summonProblem(state: GameState, player: PlayerId, unitId: string
 
 /**
  * Where one more figure of a destroyed unit being resurrected may go: free spots that fit it,
- * within reach of another of the player's figures, nearest first. `extraTaken` holds the spots
+ * within reach of another of the player's figures, nearest first, then those looking most nearly at
+ * the middle of the battlefield. `extraTaken` holds the spots
  * of its figures already placed. Empty when there is no figure to place it beside.
  */
 export function summonOptions(
@@ -257,7 +258,7 @@ export function summonOptions(
   const near = (h: { q: number; r: number }) => Math.min(...friends.map((f) => hexDistance(f.hex, h)));
   const taken = new Set([...occupancy(state, ctx).keys(), ...extraTaken.map(stepKey)]);
   const rotations = card.footprint === "1" ? [0] : [0, 1, 2, 3, 4, 5];
-  const out: { placement: Placement; spots: Step[]; gap: number }[] = [];
+  const out: { placement: Placement; spots: Step[]; gap: number; away: number }[] = [];
   for (const h of ctx.board.hexes()) {
     // A figure's other hexes lie at most 3 further than the one it is placed by.
     if (near(h) > reach + 3) continue;
@@ -267,11 +268,11 @@ export function summonOptions(
         const spots = placementSpots(card.footprint, card.height, placement, ctx);
         if (!spots || spots.some((p) => taken.has(stepKey(p)))) continue;
         const gap = Math.min(...spots.map((p) => near(p.hex)));
-        if (gap <= reach) out.push({ placement, spots, gap });
+        if (gap <= reach) out.push({ placement, spots, gap, away: awayFromMiddle(spots, ctx) });
       }
     }
   }
-  out.sort((a, b) => a.gap - b.gap || hexKey(a.placement.hex).localeCompare(hexKey(b.placement.hex)) || a.placement.elevation - b.placement.elevation);
+  out.sort((a, b) => a.gap - b.gap || a.away - b.away || hexKey(a.placement.hex).localeCompare(hexKey(b.placement.hex)) || a.placement.elevation - b.placement.elevation);
   return out.map(({ placement, spots }) => ({ placement, spots }));
 }
 

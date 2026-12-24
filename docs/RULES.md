@@ -263,7 +263,7 @@ Some figures cover 2 or more hexes (2x1, 3x1 or 2x2 footprints). **Assumption** 
 - **Choosing a move:** the player picks where the front hex ends and which way the figure faces there (on screen, a see-through copy shows both; R picks another facing). The game then suggests the steps: the safest route, then the shortest, then the most natural one, which turns the figure to face where it goes rather than stepping it sideways or back for long (a step aside counts as much as two turns). Any route the rules allow may be sent; the suggestion only picks among equals.
 - **Terrain:** hexes newly covered by a shift or a turn apply their effects. Each new lava hex needs its own roll, and entering water or swamp from outside it ends the move. Multi-hex figures never slip on ice.
 - **Other figures:** nothing can stand on any of its hexes. It can pass through friendly figures but not enemies, like any figure.
-- **Deploying:** all of its hexes must be in the start zone. It can face any direction.
+- **Deploying:** all of its hexes must be in the start zone. It can face any direction; on screen it is offered looking at the middle of the battlefield, and R turns it.
 
 ### Facing
 

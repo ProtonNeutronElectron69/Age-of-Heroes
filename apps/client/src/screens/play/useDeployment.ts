@@ -1,13 +1,14 @@
-import { currentDeployment, deploymentPlacements, sameStep, unitCard, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
+import { currentDeployment, deploymentPlacements, facingMiddle, unitCard, type FigurePlacement, type GameState, type RulesContext, type Step } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { canControl, dispatch, type Session } from "../../session";
+import { placementAt } from "./placing";
 import type { Pending } from "./types";
 
 /** How long each unit's figures are seen going down while the rest of an army is placed. */
 const PLACE_REST_MS = 180;
 
 /** Deployment: the unit this device places now, the spots it may take and the figures placed so far. */
-export function useDeployment(session: Session, state: GameState, ctx: RulesContext, rotation: number) {
+export function useDeployment(session: Session, state: GameState, ctx: RulesContext, rotation: number | null) {
   // Placements chosen so far, tied to the unit being deployed so a new unit never sees the last one's.
   const [pendingState, setPendingState] = useState<{ unitId: string | null; items: Pending[] }>({
     unitId: null,
@@ -29,9 +30,7 @@ export function useDeployment(session: Session, state: GameState, ctx: RulesCont
     [state, deploying, deployCard, ctx, pending],
   );
 
-  const deployAt = (step: Step) =>
-    deployOptions.find((o) => sameStep(o.placement, step) && o.placement.rotation === rotation) ??
-    deployOptions.find((o) => sameStep(o.placement, step));
+  const deployAt = (step: Step) => placementAt(deployOptions, step, rotation, ctx);
 
   const deploy = (items: readonly Pending[]) => {
     if (!deploying || !deployUnit) return false;
@@ -41,12 +40,12 @@ export function useDeployment(session: Session, state: GameState, ctx: RulesCont
   const confirmDeploy = () => {
     deploy(pending);
   };
-  /** The figures placed so far and the rest of the unit's on the first free spots. */
+  /** The figures placed so far and the rest of the unit's on the first free spots, big ones looking at the battlefield. */
   const filled = (): Pending[] => {
     const items = [...pending];
     if (!deployUnit || !deployCard || !deploying) return items;
     while (items.length < deployUnit.figures.length) {
-      const next = deploymentPlacements(state, deploying.player, deployCard, ctx, items.flatMap((p) => p.spots))[0];
+      const next = facingMiddle(deploymentPlacements(state, deploying.player, deployCard, ctx, items.flatMap((p) => p.spots)), ctx);
       if (!next) break;
       items.push(next);
     }

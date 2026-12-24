@@ -4,6 +4,7 @@ import {
   carryFriends,
   carrySpots,
   callUnits,
+  baseFacing,
   endFacing,
   engagedEnemies,
   eyePoint,
@@ -56,8 +57,9 @@ import { GlyphPanel } from "../ui/GlyphPanel";
 import { GlyphPickups, GlyphTiles } from "../scene/Glyphs";
 import { useClickThrough } from "../cpu/useClickThrough";
 import { useCpu } from "../cpu/useCpu";
-import { boardFigures } from "./play/boardFigures";
+import { boardFigures, placedFigure } from "./play/boardFigures";
 import { CARD_KEY, readFlag, writeFlag } from "./play/prefs";
+import { turnedRotation } from "./play/placing";
 import type { Follow } from "./play/types";
 import { useAttackShow } from "./play/useAttackShow";
 import { useBeat } from "./play/useBeat";
@@ -125,7 +127,8 @@ export function PlayScreen({ session }: { session: Session }) {
   const [pinnedFigure, setPinnedFigure] = useState<string | null>(null);
   const [hoverStep, setHoverStep] = useState<Step | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [rotation, setRotation] = useState(0);
+  /** The way a big figure being placed should face, picked with R (its rotation), or null to look at the battlefield. */
+  const [rotation, setRotation] = useState<number | null>(null);
   /** The way a big figure should face at the end of its move, picked with R (its rotation), or null for the natural one. */
   const [endRotation, setEndRotation] = useState<number | null>(null);
   /** A Glyph of Resurrection being used: the unit coming back and the spots chosen so far. */
@@ -226,11 +229,8 @@ export function PlayScreen({ session }: { session: Session }) {
   const beatDice = useMemo(() => (display.dice === "scene" && cpuTurn && cameraTaken.current ? "dice" : display.dice), [display.dice, beat?.stamp, beat?.part]);
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
-  useEffect(() => {
-    const f = activeUnit?.figures.find((x) => x.id === selected);
-    setRotation(f?.position?.rotation ?? 0);
-    setAttackMode(null);
-  }, [selected, turnKey]);
+  useEffect(() => setAttackMode(null), [selected, turnKey]);
+  useEffect(() => setRotation(null), [selected, turnKey, nextDeployment?.unitId, resurrect?.unitId]);
   useEffect(() => setAiming(null), [selected, turnKey, attackMode, state]);
   useEffect(() => setThrowing(null), [selected, turnKey, attackMode, state]);
   useEffect(() => setCarryId(null), [selected, turnKey, session.events.length]);
@@ -239,6 +239,17 @@ export function PlayScreen({ session }: { session: Session }) {
   // ---- What the chosen figure may do: moves, targets, gates, throws, fire breath and blasts (`useMoves`) ----
   const moves = useMoves({ state, ctx, turn, selected, resurrecting: !!resurrecting, attackMode, throwing, aiming, endRotation, hoverStep });
   const { specials, orders, modeKind, blast, options, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption } = moves;
+
+  /** Where a big figure being placed would stand if the hovered hex were clicked. */
+  const landing = !hoverStep
+    ? undefined
+    : resurrecting
+      ? resurrectBig && resurrecting.items.length < resurrectFigures.length
+        ? resurrectAt(hoverStep)
+        : undefined
+      : deployUnit && deployBig && pending.length < deployUnit.figures.length
+        ? deployAt(hoverStep)
+        : undefined;
 
   // Keys: R turns a figure that has just moved (games with facing) or a big figure being placed, 1-4 pick a squad figure, E toggles eye view, C the unit card,
   // T models or tokens, N steps the name tags (all, on hover, off), H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
@@ -282,7 +293,8 @@ export function PlayScreen({ session }: { session: Session }) {
         setEndRotation((now + (e.shiftKey ? 5 : 1)) % 6);
       }
     } else if (key === "r") {
-      setRotation((r) => (r + (e.shiftKey ? 5 : 1)) % 6);
+      // A big figure being placed: step through the ways it may face on the hovered hex.
+      setRotation(turnedRotation(resurrecting ? resurrectOptions : deployOptions, hoverStep, landing?.placement.rotation ?? rotation ?? 0, e.shiftKey ? -1 : 1));
     } else if (key === "c") {
       toggleCard();
     } else if (key === "h" && activeUnit && !eyeView) {
@@ -432,12 +444,21 @@ export function PlayScreen({ session }: { session: Session }) {
       cone: false,
     };
   };
-  /** The chosen figure as the hovered move would leave it: where it ends and which way it faces. */
+  /** The big figure being placed, as a click on the hovered hex would put it down. */
+  const placingPreview = (): FigurePreview | null => {
+    const unit = resurrectUnit ?? deployUnit;
+    const card = resurrectCard ?? deployCard;
+    const figure = resurrecting ? resurrectFigures[resurrecting.items.length] : deployUnit?.figures[pending.length];
+    if (!landing || !unit || !card || !figure) return null;
+    const { hex, rotation: turn } = landing.placement;
+    return { figure: placedFigure(names, unit, card, figure, landing.spots), spots: landing.spots, facing: baseFacing(card.footprint, hex, turn), cone: false };
+  };
+  /** The chosen figure as the hovered move would leave it, or a big one being placed: where it ends and which way it faces. */
   const preview: FigurePreview | null = cpuNext?.path
     ? cpuPreview()
     : hoverOption && selectedView && !eyeView && !drag?.dropped
       ? { figure: selectedView, spots: hoverOption.spots, facing: facingAfter(hoverOption), cone: !!state.config.facing }
-        : null;
+      : placingPreview();
 
   // ---- New powers' choices: squads to raise, friends to carry, squads to call to arms ----
   const raiseChoices = modeKind === "raise" && selected ? raiseUnits(state, selected, ctx) : [];
@@ -469,25 +490,23 @@ export function PlayScreen({ session }: { session: Session }) {
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
     const seen = new Set<string>();
-    for (const o of resurrectOptions) {
-      const key = stepKey(o.placement);
+    for (const step of resurrectOptions.flatMap((o) => o.spots)) {
+      const key = stepKey(step);
       if (seen.has(key)) continue;
       seen.add(key);
-      markers.push({ step: o.placement, color: names.playerColor(resurrectUnit.owner), opacity: 0.4 });
+      markers.push({ step, color: names.playerColor(resurrectUnit.owner), opacity: 0.4 });
     }
-    const preview = hoverStep && resurrectBig ? resurrectAt(hoverStep) : undefined;
-    if (preview) for (const s of preview.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
+    if (landing) for (const s of landing.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
   }
   if (deploying) {
     const seen = new Set<string>();
-    for (const o of deployOptions) {
-      const key = stepKey(o.placement);
+    for (const step of deployOptions.flatMap((o) => o.spots)) {
+      const key = stepKey(step);
       if (seen.has(key)) continue;
       seen.add(key);
-      markers.push({ step: o.placement, color: names.playerColor(deploying.player), opacity: 0.4 });
+      markers.push({ step, color: names.playerColor(deploying.player), opacity: 0.4 });
     }
-    const preview = hoverStep && deployBig ? deployAt(hoverStep) : undefined;
-    if (preview) for (const s of preview.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
+    if (landing) for (const s of landing.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
   }
   // Battlements and ladder rungs are not tiles: their markers take the click.
   for (const s of reach.spots) {
@@ -590,19 +609,13 @@ export function PlayScreen({ session }: { session: Session }) {
     if (deploying && deployUnit) {
       if (pending.length >= deployUnit.figures.length) return;
       const option = deployAt(step);
-      if (option) {
-        setRotation(option.placement.rotation);
-        setPending([...pending, option]);
-      }
+      if (option) setPending([...pending, option]);
       return;
     }
     if (resurrecting && resurrectUnit) {
       if (resurrecting.items.length >= resurrectFigures.length) return;
       const option = resurrectAt(step);
-      if (option) {
-        setRotation(option.placement.rotation);
-        setResurrectItems([...resurrecting.items, option]);
-      }
+      if (option) setResurrectItems([...resurrecting.items, option]);
       return;
     }
     if (active && selected) {

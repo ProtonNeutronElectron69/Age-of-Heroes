@@ -751,3 +751,13 @@ The owner asked how good a CPU player could be in the browser, then approved bui
 - [x] Fixed on the way: a figure destroyed part way through its own Fire Breath (by the burst of what it destroyed) crashed the game
 - [x] No older save plays differently, apart from that crash
 - [x] Tests: `packages/cpu/test`, `edge`, `cpuSeats`, and a new browser test, `cpu`; `menu` checks the new panel in every style
+
+### Big figures look the right way (#146)
+The owner saw figures on several hexes often start a game facing the wrong way, and go on that way as they moved.
+- [x] The cause: a big figure faces along its base, and nothing chose which way the base lay. Auto place, Place the rest of my army and a click without R all took the first way that fitted, which always looked west, so the player in the west started backwards. The CPU chose among ways to stand as if they were all the same, at deployment and on every move, so its big figures often walked backwards and ended with their backs to the enemy
+- [x] Auto place, Place the rest of my army and the CPU's deployment pick a spot where the figure looks at the middle of the battlefield. So do the spots offered for a unit brought back by a Glyph of Resurrection, among those as near
+- [x] Placing by hand: the figure looks at the battlefield by itself, and a see-through copy shows how it will stand before the click. The hex pointed at may be under any part of it, so it can look forward from the back row too. R steps through the ways that fit there, and the choice holds for the rest of the squad
+- [x] The CPU counts looking away from the nearest enemy against a place. Over 18 games between CPUs with big units, moves that ended with the figure's back half to the nearest enemy (more than 90 degrees off) fell from 32% to 3%, and it won 19 of 32 decided games against the version before
+- [x] A person's own moves already turned a big figure the way it travels, where its body fits; that is unchanged
+- [x] No older save plays differently: only what is suggested and what the CPU chooses changed
+- [x] Tests: `facing`, `placing`, `quickBattle` and `cpu`

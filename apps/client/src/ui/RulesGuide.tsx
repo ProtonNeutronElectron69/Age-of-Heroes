@@ -268,7 +268,7 @@ function Setup() {
         <li>Units are placed one at a time, in the order they were drafted (online, one unit each in turn, roll-off winner first).</li>
         <li>Your start zone is drawn in your colour. On the premade maps it grows to fit your army.</li>
         <li>
-          Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. R turns a big figure. <b>Place the rest of my army</b> does it all for you.
+          Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. A big figure shows see-through where it would stand; R turns it. <b>Place the rest of my army</b> does it all for you.
         </li>
         <li>Figures start facing the middle of the battlefield. Then the glyphs are scattered.</li>
       </ul>

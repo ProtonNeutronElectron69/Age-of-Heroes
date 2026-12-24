@@ -3,6 +3,7 @@ import {
   areaAttackOf,
   attackDice,
   attackProblem,
+  awayFrom,
   baseFacing,
   callUnits,
   cardOf,
@@ -54,6 +55,8 @@ const TRIED = 3;
 const TRIES = 10;
 /** The most actions tried out from one place. */
 const ACTIONS = 7;
+/** What a sixth of a turn away from the nearest enemy costs a figure on several hexes, as a share of its points. */
+const FRONT = 0.03;
 
 /** Where a figure could stand: where it is, or the end of a move. */
 interface Place {
@@ -215,6 +218,11 @@ function ground(acting: Acting, place: Place): number {
   else if (toGlyph) {
     const d = toGlyph[way!.ground.index.get(stepKey(place.at)) ?? -1] ?? Infinity;
     if (d <= card.move * 1.5) value += (weights.glyph * 0.35 * (card.move * 1.5 - d)) / (card.move * 1.5);
+  }
+  // A figure on several hexes keeps its front to the enemy: it turns no other way than by moving.
+  if (place.spots.length > 1) {
+    const foe = nearestFoe(battle, place.spots);
+    if (foe) value -= worth * FRONT * awayFrom(place.spots, centreOf(foe.spots.map((s) => s.hex)));
   }
   // Ending a turn on swamp may wound.
   const safe = ignoresSwamp(card);
@@ -477,8 +485,11 @@ function powersFrom(acting: Acting, figure: FigureState, stood: GameState, place
   return out;
 }
 
+const nearestFoe = (battle: Battle, spots: readonly Step[]): Fighter | undefined =>
+  battle.foes.reduce<Fighter | undefined>((best, f) => (best && spotDistance(spots, best.spots) <= spotDistance(spots, f.spots) ? best : f), undefined);
+
 const facingToFoes = (battle: Battle, place: Place): number | undefined => {
-  const foe = [...battle.foes].sort((a, b) => spotDistance(place.spots, a.spots) - spotDistance(place.spots, b.spots))[0];
+  const foe = nearestFoe(battle, place.spots);
   return foe && facingTo(place.spots, foe.spots);
 };
 
