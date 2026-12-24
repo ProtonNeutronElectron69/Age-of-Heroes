@@ -378,6 +378,7 @@ export function PlayScreen({ session }: { session: Session }) {
       introsSkipped: () => introsSkipped.current,
       cpu: cpu && { player: cpu.player, figure: cpu.figure, next: cpuNext ? { path: cpuNext.path?.steps ?? null, targets: cpuNext.targets } : null, text: cpu.text },
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
+      placeOf: (id: string) => findFigure(state, id)?.figure.position ?? null,
     };
   }, [state, ctx, selected, options, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
 

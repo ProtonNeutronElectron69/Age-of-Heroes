@@ -14,11 +14,15 @@ export interface Weights {
   readonly glyph: number;
   /** How much more a wounded target counts. */
   readonly finish: number;
+  /** How much of the danger counts when the enemy could as well strike another figure (1 is all of it). */
+  readonly share: number;
+  /** How much of `press` counts once the figure is near enough to strike on its next turn. */
+  readonly close: number;
 }
 
 export const WEIGHTS: Readonly<Record<CpuStyle, Weights>> = {
-  balanced: { attack: 1, press: 1, caution: 0.3, height: 1, glyph: 10, finish: 0 },
-  aggressive: { attack: 1.1, press: 1.6, caution: 0.12, height: 0.6, glyph: 6, finish: 0 },
-  defensive: { attack: 1, press: 0.55, caution: 0.5, height: 2, glyph: 8, finish: 0 },
-  opportunist: { attack: 1, press: 0.9, caution: 0.3, height: 1, glyph: 20, finish: 0.35 },
+  balanced: { attack: 1, press: 0.7, caution: 0.6, height: 2, glyph: 10, finish: 0, share: 0.3, close: 0.1 },
+  aggressive: { attack: 1.1, press: 1.1, caution: 0.35, height: 1.2, glyph: 6, finish: 0, share: 0.3, close: 0.5 },
+  defensive: { attack: 1, press: 0.5, caution: 0.85, height: 3, glyph: 8, finish: 0, share: 0.35, close: 0 },
+  opportunist: { attack: 1, press: 0.7, caution: 0.5, height: 1.6, glyph: 20, finish: 0.35, share: 0.3, close: 0.2 },
 };

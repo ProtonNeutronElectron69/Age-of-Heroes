@@ -122,7 +122,8 @@ function pass(state: GameState, player: string): Command | null {
  */
 export function useCpu(session: Session, ready: boolean): CpuIntent | null {
   const { state, ctx } = session;
-  const pace = CPU_PACES.find((p) => p.id === useDisplay().cpuPace)!.seconds * 1000;
+  const { cpuPace } = useDisplay();
+  const pace = CPU_PACES.find((p) => p.id === cpuPace)!.seconds * 1000;
   // A change of pace counts from the next command.
   const paceNow = useRef(pace);
   paceNow.current = pace;

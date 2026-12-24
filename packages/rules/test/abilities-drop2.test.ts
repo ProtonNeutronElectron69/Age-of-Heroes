@@ -60,6 +60,7 @@ const DROP_CARDS: UnitCard[] = [
   hero("druid", [ab("treewalk", { range: 8 })], { move: 2 }),
   hero("wyrm", [ab("fire-breath", { range: 4, dice: 3 })]),
   hero("weak", [], { life: 1, defense: 0 }),
+  hero("bomb", [ab("volatile-core")], { life: 1, defense: 0 }),
   hero("dummy", [], { life: 8, defense: 0 }),
 ];
 
@@ -241,6 +242,13 @@ describe("powers", () => {
     const walled = game([...flat(2), ["rock", 12], ...flat(5)], { p1: ["wyrm"], p2: ["dummy"] }, { "p1:0#1": at(0), "p2:0#1": at(3) });
     expect(ofType(apply(walled.state, power("p1:0#1", "fire-breath", { at: step(1) }), walled.ctx).events, "attackRolled")).toHaveLength(0);
     expect(powerProblem(g.state, "p1:0#1", "fire-breath", { at: step(2) }, g.ctx)).toMatch(/row of hexes/);
+  });
+
+  it("Fire Breath: burns the rest of its row when a burst along it destroys the wyrm", () => {
+    const g = game(flat(9), { p1: ["wyrm"], p2: ["bomb", "dummy"] }, { "p1:0#1": at(0), "p2:0#1": at(1), "p2:1#1": at(3) });
+    figure(g.state, "p1:0#1").wounds = 3;
+    const r = withOutcome(g.state, power("p1:0#1", "fire-breath", { at: step(1) }), g.ctx, (e) => ofType(e, "figureDestroyed").some((d) => d.figureId === "p1:0#1"));
+    expect(ofType(r.events, "attackRolled").map((e) => e.targetId)).toEqual(expect.arrayContaining(["p2:0#1", "p2:1#1"]));
   });
 
   it("Bonecall: a fallen Orc or Undead squad figure rises beside the caller", () => {

@@ -91,6 +91,8 @@ interface Acting {
   /** How far the nearest glyph is from every spot (walkers only). */
   readonly toGlyph: Float64Array | null;
   readonly glyphs: ReadonlySet<string>;
+  /** The most an enemy should win by striking another of this player's figures than the one given. */
+  readonly instead: (foe: Fighter, figure: FigureState) => number;
 }
 
 /** The bearing from some hexes to others, snapped to a way a figure can face. */
@@ -125,6 +127,7 @@ export function planTurn(battle: Battle, weights: Weights, rng: Rng): Command[] 
     way: flying ? null : battle.approach(card),
     toGlyph: flying || glyphs.length === 0 ? null : distances(ground, glyphs.map((g) => ({ at: g, cost: 0 })), true),
     glyphs: new Set(glyphs.map(stepKey)),
+    instead: otherPrizes(battle),
   };
   let best: Plan | null = null;
   for (const figure of standing(unit)) {
@@ -203,7 +206,9 @@ function ground(acting: Acting, place: Place): number {
   } else far = nearest(battle, place.spots);
   // Being in range is enough for a unit that shoots; one that fights up close wants to be beside its enemy.
   const gap = Math.max(0, far - (range > 1 ? range - 1 : 1));
-  let value = -weights.press * pressing(state) * worth * 0.05 * gap;
+  // Within a move of that, it can strike next turn from here: coming closer yet matters less than where it stands.
+  const steps = Math.max(0, gap - card.move) + weights.close * Math.min(gap, card.move);
+  let value = -weights.press * pressing(state) * worth * 0.05 * steps;
   value += weights.height * worth * 0.007 * Math.max(...place.spots.map((s) => s.elevation));
 
   if (place.spots.some((s) => glyphs.has(stepKey(s)))) value += weights.glyph;
@@ -287,7 +292,10 @@ function dangerAt(acting: Acting, figure: FigureState, place: Place, strike: Str
     const dice = attackDice(stood, foe.figure.id, figure.id, ctx);
     const hurt = hitWorth(dice.attack, dice.defense, worth, card.life, figure.wounds);
     const alive = strike && strike.targetId === foe.figure.id ? 1 - strike.kills : 1;
-    total += hurt * chance * foe.ready * alive;
+    // An enemy strikes one figure a turn: with a friend it would rather strike, standing here costs little more.
+    const here = hurt * chance;
+    const elsewhere = acting.instead(foe, figure);
+    total += (Math.max(0, here - elsewhere) + acting.weights.share * Math.min(here, elsewhere)) * foe.ready * alive;
   }
   return Math.min(total, worth * 1.2);
 }
@@ -514,6 +522,26 @@ export function promise(battle: Battle, unitId: string, press: number): number {
     sum += best + 0.3 * danger + press * 0.02 * f.worth * Math.min(f.card.move, 7);
   }
   return sum + worthOf(state.units.find((u) => u.id === unitId)!, ctx) * 0.01;
+}
+
+/** For each enemy, the most it should win from any of this player's figures where they stand, one of them left out. */
+function otherPrizes(battle: Battle): Acting["instead"] {
+  const prizes = new Map<Fighter, { figure: FigureState; value: number }[]>();
+  return (foe, figure) => {
+    let made = prizes.get(foe);
+    if (!made) {
+      made = battle.fighters
+        .filter((f) => f.unit.owner === battle.me)
+        .map((f) => ({
+          figure: f.figure,
+          value: reach(battle, foe, f, spotDistance(foe.spots, f.spots)) * hitWorth(foe.card.attack, f.card.defense, f.worth, f.card.life, f.figure.wounds),
+        }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 2);
+      prizes.set(foe, made);
+    }
+    return made.find((p) => p.figure !== figure)?.value ?? 0;
+  };
 }
 
 /** How surely one figure could attack another on its next turn, from 0 to 1. */
