@@ -45,6 +45,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Hex Command's Quick battle hex (#144): back in its own place in the honeycomb; since #142 it sat on top of the Unit gallery and Map editor.
 - Game flow (#142): a right click attacks, and a left click on any enemy shows how far it could move and attack next turn; **End turn** asks for a second press while figures have not acted; the initiative result fades by itself; **Place the rest of my army** at deployment; **Undo pick** in the draft, whose last pick now asks first; **Quick battle** in place of the Test game (random armies on a random premade map, starting at deployment). Fixed: Space behind the initiative dice ended the first turn unseen, and a new game replaced the unfinished one without asking.
 - No shots through wall joins (#143): a shot exactly along the join between two hexes of a wall or cliff is blocked; it went straight through. Older saves keep it as it was (`wallJoins`).
 - Lower walls (#141): the small ruined wall is 4 levels tall, down from 5, so it protects some units from a Height 5 shooter, and the large wall 6, down from 7, so it protects most but not the biggest. Older saves keep the old heights (`wallHeights`).

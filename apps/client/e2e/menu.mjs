@@ -4,7 +4,7 @@
 // menu buttons make their hover and click sounds unless sounds are off. The map picker's list stays inside the
 // menu in every style, dims maps that cannot host the chosen number of players, and works from the keyboard.
 // How to play opens from its choice (in every style but Hex Command, whose seven hexes leave it to the "?")
-// and from the "?" in the corner, which covers nothing, and fits a phone.
+// and from the "?" in the corner, which covers nothing, and fits a phone. Hex Command's hexes never overlap.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -88,6 +88,21 @@ async function fits(page, what) {
   if (r.panel) fail(`${what}: the settings panel overflows`);
 }
 
+/** Hex Command's seven hexes each have their own place in the honeycomb: no two middles closer than a hex is wide. */
+async function hexesApart(page, what) {
+  const over = await page.evaluate(() => {
+    // Where the styles place each hex, before any transform (they pop into place as the style opens).
+    const hexes = [...document.querySelectorAll(".menu-cmds .mc")];
+    return hexes.flatMap((a, i) =>
+      hexes
+        .slice(i + 1)
+        .filter((b) => Math.hypot(a.offsetLeft - b.offsetLeft, a.offsetTop - b.offsetTop) < a.offsetWidth)
+        .map((b) => `${a.innerText} / ${b.innerText}`.replace(/\n/g, " ")),
+    );
+  });
+  if (over.length) fail(`${what}: hexes overlap: ${over.join(", ")}`);
+}
+
 /** The map picker opens a list of every map inside the stage, dims maps that cannot host six players, and closes on Escape. */
 async function mapListWorks(page, what, keys) {
   const picker = page.getByRole("combobox", { name: "Map", exact: true });
@@ -169,6 +184,7 @@ try {
         if ((await radios.getByRole("radio", { name: none }).getAttribute("aria-checked")) !== "true") fail(`${style}: ${group} is not None by default`);
       }
       await fits(page, `${style} at ${size}`);
+      if (style === "Hex Command") await hexesApart(page, `${style} at ${size}`);
       // Music on or off, its volume and the credits are on every style.
       const sound = page.locator(".menu-sound");
       for (const name of ["Music", "Sounds"]) {

@@ -731,3 +731,8 @@ The owner asked for ideas to polish the game's flow, menus and screens. A play-t
 - [x] **Quick battle** replaces the Test game: random armies and a random premade map for the players, points and rules chosen on the menu, opening at deployment
 - [x] No older save plays differently: the draft's list of picks is new, and nothing else in the rules changed
 - [x] Tests: `draft-undo`, `reach` and `quickBattle`; the browser tests cover each of the above, and `graphics` now drafts its own game on Twin Fords, with the same armies every run, and checks that its click made the move
+
+### Hex Command's Quick battle hex (#144)
+The owner saw the Quick battle hex lying over the Unit gallery and Map editor in the Hex Command menu.
+- [x] Its place in the honeycomb was still written for the Test game it replaced (#142), so it fell to the corner; it is back at the bottom left
+- [x] The `menu` browser test now checks that no two of the hexes overlap; it only looked for parts outside the window or under the sound controls
