@@ -2,6 +2,7 @@ import { woundDistribution } from "@aoh/content";
 import {
   cardOf,
   glyphBonus,
+  scoreOf,
   isPinned,
   type FigureState,
   type GameState,
@@ -60,17 +61,37 @@ export function rangeOf(state: GameState, unit: UnitState, card: UnitCard, ctx: 
   return card.range + glyphBonus(state, unit.id, "range", ctx);
 }
 
+/** How far ahead of the next player counts as far ahead, as a share of the average army. */
+const FAR_AHEAD = 0.2;
+
+/**
+ * The rival well ahead of everyone else, if three or more are still in the game: by score when the
+ * score decides the game, by the army left on the field when the last army standing wins.
+ */
+export function farAhead(state: GameState, me: PlayerId, ctx: RulesContext): PlayerId | null {
+  const left = state.players.filter((p) => !p.eliminated);
+  if (left.length < 3) return null;
+  const points = (player: PlayerId, fallen: boolean) =>
+    state.units.reduce((sum, u) => (u.owner === player ? sum + worthOf(u, ctx) * u.figures.filter((f) => fallen || !f.destroyed).length : sum), 0);
+  const byScore = state.config.scoring === "battle" && (state.config.roundLimit !== null || state.config.pointGoal !== undefined);
+  const ranked = left.map((p) => ({ id: p.id, at: byScore ? scoreOf(state, p.id, ctx) : points(p.id, false) })).sort((a, b) => b.at - a.at);
+  const army = state.players.reduce((sum, p) => sum + points(p.id, true), 0) / state.players.length;
+  const [first, second] = ranked;
+  return first!.id !== me && first!.at - second!.at >= army * FAR_AHEAD ? first!.id : null;
+}
+
 /**
  * How the battle stands for one player, in points: their own figures less everyone else's, wounds
- * counted. Their own count for a little less, as they do in the score.
+ * counted. Their own count for a little less, as they do in the score, and those of `prized`
+ * players for more.
  */
-export function standingFor(state: GameState, player: PlayerId, ctx: RulesContext): number {
+export function standingFor(state: GameState, player: PlayerId, ctx: RulesContext, prized: (owner: PlayerId) => number = () => 1): number {
   if (state.phase === "gameOver" && state.result) return state.result.winners.includes(player) ? 1e4 : -1e4;
   let sum = 0;
   for (const unit of state.units) {
     const card = cardOf(unit, ctx);
     const worth = card.points / card.figureCount;
-    const side = unit.owner === player ? 0.85 : -1;
+    const side = unit.owner === player ? 0.85 : -prized(unit.owner);
     for (const f of unit.figures) {
       if (f.destroyed) continue;
       let v = worth * (1 - (WOUND_SHARE * f.wounds) / card.life);

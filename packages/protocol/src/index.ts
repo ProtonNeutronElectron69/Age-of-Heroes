@@ -1,5 +1,6 @@
 import {
   MAX_BUDGET,
+  MAX_ARMY_BONUS,
   MAX_EDGE,
   MAX_POINT_GOAL,
   MAX_TURN_TIMER,
@@ -142,7 +143,7 @@ const playerSetupSchema = z.object({
   id,
   name: z.string().min(1),
   color: z.string().min(1),
-  /** Games against the CPU: the seats the computer plays, and what each difficulty adds to their units' stats. */
+  /** Games against the CPU: the seats the computer plays. */
   cpu: z
     .object({
       difficulty: z.enum(["easy", "normal", "hard"]),
@@ -150,7 +151,10 @@ const playerSetupSchema = z.object({
       style: z.enum(["balanced", "aggressive", "defensive", "opportunist"]),
     })
     .optional(),
+  /** Older games against the CPU: what its difficulty added to its units' stats. */
   edge: z.object({ life: edgeStat, attack: edgeStat, defense: edgeStat }).optional(),
+  /** How many percent more points than the budget this seat drafts with (a CPU on Hard). */
+  armyBonus: z.number().int().min(0).max(MAX_ARMY_BONUS).optional(),
 });
 
 const setupSchema = z

@@ -59,6 +59,13 @@ export function pointsSpent(state: GameState, player: PlayerId, ctx: RulesContex
     .reduce((n, u) => n + (ctx.cards.get(u.cardId)?.points ?? 0), 0);
 }
 
+/** The points a player may draft with: the game's budget and the player's own bonus on it. Null means no limit. */
+export function budgetOf(state: GameState, player: PlayerId): number | null {
+  const { budget } = state.config;
+  const bonus = state.players.find((p) => p.id === player)?.armyBonus ?? 0;
+  return budget === null ? null : Math.floor((budget * (100 + bonus)) / 100);
+}
+
 /** The faction a player is locked into in faction-pure mode, if any. */
 export function lockedFaction(state: GameState, player: PlayerId, ctx: RulesContext): string | null {
   if (!state.config.factionPure) return null;
@@ -117,7 +124,7 @@ export function pickProblem(state: GameState, ctx: RulesContext, cardId: string,
   if (!player) return null;
   const room = zoneCapacity(state, player, ctx) - spaceNeeded(state, player, ctx);
   if (cardSpace(card) > room) return `Your start zone only has room for ${room} more hexes of figures`;
-  const budget = state.config.budget;
+  const budget = budgetOf(state, player);
   if (budget !== null) {
     const left = budget - pointsSpent(state, player, ctx);
     if (card.points > left) return `${card.name} costs ${card.points} points; you have ${left} left`;

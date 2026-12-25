@@ -1,4 +1,4 @@
-import { CPU_ARMIES, CPU_STYLES, MAPS, contextFor, cpuEdge } from "@aoh/content";
+import { CPU_ARMIES, CPU_STYLES, MAPS, contextFor, cpuArmyBonus } from "@aoh/content";
 import { stateFromView } from "@aoh/protocol";
 import {
   NEW_GAME_RULES,
@@ -32,7 +32,9 @@ import {
   type RulesContext,
 } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
-import { think } from "../src";
+import { WEIGHTS, think } from "../src";
+import { Battle } from "../src/battle";
+import { farAhead } from "../src/value";
 
 interface Seat {
   readonly army?: CpuArmy;
@@ -50,8 +52,8 @@ function setupOf(mapId: string, seats: readonly Seat[], extra: Partial<GameSetup
     glyphs: 4,
     players: seats.map((s, i) => {
       const cpu = { difficulty: s.difficulty ?? "normal", army: s.army ?? "balanced", style: s.style ?? "balanced" };
-      const edge = cpuEdge(cpu);
-      return { id: `p${i + 1}`, name: `P${i + 1}`, color: "#fff", cpu, ...(edge ? { edge } : {}) };
+      const armyBonus = cpuArmyBonus(cpu.difficulty);
+      return { id: `p${i + 1}`, name: `P${i + 1}`, color: "#fff", cpu, ...(armyBonus ? { armyBonus } : {}) };
     }),
     ...extra,
   };
@@ -113,6 +115,18 @@ describe("a CPU's army", () => {
       expect(mean("balanced", of)).toBeLessThan(0.65);
     }
     for (const { id } of CPU_ARMIES) expect(mean(id, "points")).toBeGreaterThan(id === "random" ? 650 : 760);
+  });
+
+  it("is up to 15% bigger on Hard, and as big as anyone's on Easy", () => {
+    const spent = (difficulty: CpuDifficulty) => {
+      const { state, ctx } = play(setupOf("twin-fords", [{ difficulty }, {}], { budget: 800 }), (s) => s.phase !== "draft");
+      return state.players.map((p) => pointsSpent(state, p.id, ctx));
+    };
+    const [hard, normal] = spent("hard");
+    expect(hard).toBeGreaterThan(850);
+    expect(hard).toBeLessThanOrEqual(920);
+    expect(normal).toBeLessThanOrEqual(800);
+    expect(spent("easy")[0]).toBeLessThanOrEqual(800);
   });
 
   it("differs from game to game", () => {
@@ -190,6 +204,62 @@ describe("a CPU on the ground", () => {
       expect(end.elevation).toBe(3);
       expect(plan.some((c) => c.type === "attack")).toBe(true);
     }
+  });
+});
+
+describe("a CPU on Easy", () => {
+  it("sometimes settles for less than its best, and always plays by the rules", () => {
+    const setup = setupOf("twin-fords", [{ difficulty: "easy" }, { difficulty: "easy" }]);
+    let differs = 0;
+    let turns = 0;
+    const { ctx } = contextFor(MAPS.find((m) => m.id === setup.mapId)!);
+    const { state: end, commands } = play(setup);
+    expect(end.phase).toBe("gameOver");
+    let state = createGame(setup, ctx).state;
+    commands.forEach((c, i) => {
+      if (state.phase === "turns" && c.type === "move") {
+        const me = state.active!.player;
+        const best = think(stateFromView(viewFor(state, me)), me, ctx, i, WEIGHTS.balanced);
+        turns += 1;
+        if (JSON.stringify(decide(state, me, ctx, i)) !== JSON.stringify(best)) differs += 1;
+      }
+      const result = applyCommand(state, c, ctx);
+      if (!result.ok) throw new Error(result.error);
+      state = result.state;
+    });
+    expect(turns).toBeGreaterThan(10);
+    expect(differs).toBeGreaterThan(turns * 0.2);
+  }, 60_000);
+
+  it("plays its best in an older game, where its units are weaker instead", () => {
+    const { state, ctx } = play(setupOf("twin-fords", [{ difficulty: "easy" }, { difficulty: "easy" }]), (s) => s.phase === "turns");
+    const me = state.active!.player;
+    const older: GameState = { ...state, players: state.players.map((p) => ({ ...p, edge: { life: -1 } })) };
+    for (const seed of [1, 2, 3, 4]) expect(decide(older, me, ctx, seed)).toEqual(think(stateFromView(viewFor(older, me)), me, ctx, seed, WEIGHTS.balanced));
+  }, 30_000);
+});
+
+describe("a CPU and a player far ahead", () => {
+  const start = () => play(setupOf("the-mesa", [{}, {}, {}]), (s) => s.phase === "turns");
+  /** The game with some of a player's units fallen to another. */
+  const fallen = (state: GameState, owner: string, by: string, units: number): GameState => {
+    const falls = new Set(unitsOf(state, owner).slice(0, units).map((u) => u.id));
+    return { ...state, units: state.units.map((u) => (falls.has(u.id) ? { ...u, figures: u.figures.map((f) => ({ ...f, destroyed: true, position: null, killedBy: by })) } : u)) };
+  };
+
+  it("sees who is well ahead of everyone else, but not a close game, itself or a game of two", () => {
+    const { state, ctx } = start();
+    expect(farAhead(state, "p1", ctx)).toBeNull();
+    const ahead = fallen(state, "p2", "p3", 2);
+    expect(farAhead(ahead, "p1", ctx)).toBe("p3");
+    expect(farAhead(ahead, "p3", ctx)).toBeNull();
+    // The leader's figures are worth more to bring down, and everyone else's no less.
+    for (const f of new Battle(ahead, "p1", ctx, 1).foes) expect(f.prize).toBeCloseTo(f.worth * (f.unit.owner === "p3" ? 2 : 1));
+    const two: GameState = { ...ahead, players: ahead.players.map((p) => (p.id === "p2" ? { ...p, eliminated: true } : p)) };
+    expect(farAhead(two, "p1", ctx)).toBeNull();
+    // To the last army standing, the army left counts, not the score.
+    const last: GameState = { ...fallen(fallen(state, "p1", "p2", 2), "p2", "p1", 2), config: { ...state.config, roundLimit: null } };
+    expect(farAhead(last, "p1", ctx)).toBe("p3");
   });
 });
 

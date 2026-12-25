@@ -18,11 +18,18 @@ export interface Weights {
   readonly share: number;
   /** How much of `press` counts once the figure is near enough to strike on its next turn. */
   readonly close: number;
+  /** How much more the figures of a player far ahead of everyone else count (see `farAhead`). */
+  readonly leader: number;
+  /** How often it settles for a decent choice instead of its best, from 0 to 1. Left out for never. */
+  readonly slips?: number;
 }
 
 export const WEIGHTS: Readonly<Record<CpuStyle, Weights>> = {
-  balanced: { attack: 1, press: 0.7, caution: 0.6, height: 2, glyph: 10, finish: 0, share: 0.3, close: 0.1 },
-  aggressive: { attack: 1.1, press: 1.1, caution: 0.35, height: 1.2, glyph: 6, finish: 0, share: 0.3, close: 0.5 },
-  defensive: { attack: 1, press: 0.5, caution: 0.85, height: 3, glyph: 8, finish: 0, share: 0.35, close: 0 },
-  opportunist: { attack: 1, press: 0.7, caution: 0.5, height: 1.6, glyph: 20, finish: 0.35, share: 0.3, close: 0.2 },
+  balanced: { attack: 1, press: 0.7, caution: 0.6, height: 2, glyph: 10, finish: 0, share: 0.3, close: 0.1, leader: 1 },
+  aggressive: { attack: 1.1, press: 1.1, caution: 0.35, height: 1.2, glyph: 6, finish: 0, share: 0.3, close: 0.5, leader: 1 },
+  defensive: { attack: 1, press: 0.5, caution: 0.85, height: 3, glyph: 8, finish: 0, share: 0.35, close: 0, leader: 1 },
+  opportunist: { attack: 1, press: 0.7, caution: 0.5, height: 1.6, glyph: 20, finish: 0.35, share: 0.3, close: 0.2, leader: 1 },
 };
+
+/** The same behavior from a CPU on Easy: it slips now and then, and cares less for high ground and for staying out of danger. */
+export const beginner = (weights: Weights): Weights => ({ ...weights, height: weights.height * 0.4, caution: weights.caution * 0.4, slips: 0.5 });

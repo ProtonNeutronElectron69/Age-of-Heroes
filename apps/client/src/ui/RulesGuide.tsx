@@ -238,7 +238,7 @@ function Setup() {
           <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there. Online games always have one ({ONLINE_TURN_TIMER} minutes unless the host picks another), so a player who has gone does not hold everyone up.
         </li>
         <li>
-          <b>CPU players</b> (Play against CPU): up to four armies, each led by the CPU or by a person at this screen. Each CPU has a kind of army ({listed(CPU_ARMIES)}) and a behavior ({listed(CPU_STYLES)}, or a surprise). One difficulty goes for all of them: {CPU_DIFFICULTIES.filter((d) => d.edge).map((d) => `on ${d.name}, ${d.text}`).join(" ")} The CPU sees only what a player in its seat would, never your hidden tokens.
+          <b>CPU players</b> (Play against CPU): up to four armies, each led by the CPU or by a person at this screen. Each CPU has a kind of army ({listed(CPU_ARMIES)}) and a behavior ({listed(CPU_STYLES)}, or a surprise). One difficulty goes for all of them: {CPU_DIFFICULTIES.map((d) => `on ${d.name}, ${d.text[0]!.toLowerCase()}${d.text.slice(1, -1)}`).join("; ")}. Its units always have the stats on their cards. With three or more armies, the CPU would rather attack a player who is far ahead, but not always. It sees only what a player in its seat would, never your hidden tokens.
         </li>
         <li>
           <b>One faction per army:</b> every unit must share the faction of your first pick.

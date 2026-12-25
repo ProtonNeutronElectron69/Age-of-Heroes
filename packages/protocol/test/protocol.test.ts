@@ -115,6 +115,13 @@ describe("views and replays", () => {
     for (const [key, value] of Object.entries(NEW_GAME_RULES)) expect(read.setup).toHaveProperty(key, value);
   });
 
+  it("keeps a CPU's extra points, and an older CPU's changed stats, when reading a game file", () => {
+    const cpu = { difficulty: "hard" as const, army: "balanced" as const, style: "balanced" as const };
+    const read = (extra: object) => parseReplay({ formatVersion: 1, setup: { ...setup, players: setup.players.map((p) => ({ ...p, cpu, ...extra })) }, map, commands: [] }).setup.players[0];
+    expect(read({ armyBonus: 15 })).toMatchObject({ cpu, armyBonus: 15 });
+    expect(read({ edge: { life: 1, attack: 1, defense: 1 } })).toMatchObject({ cpu, edge: { life: 1, attack: 1, defense: 1 } });
+  });
+
   it("refuses older games under rules that are no longer in the game, and reads the rest", () => {
     const { armies: _armies, ...drafted } = setup;
     const old = (extra: object) => ({ formatVersion: 1, setup: { ...drafted, ...extra }, map, commands: [] });

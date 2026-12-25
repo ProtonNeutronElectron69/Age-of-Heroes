@@ -2,7 +2,7 @@ import { currentDeployment, Rng, waitingOn, type Command, type CpuPlayer, type G
 import { Battle } from "./battle";
 import { planGlyph } from "./glyphs";
 import { planDeploy, planDraft, planTokens } from "./setup";
-import { WEIGHTS, type Weights } from "./styles";
+import { WEIGHTS, beginner, type Weights } from "./styles";
 import { planTurn } from "./turn";
 
 export { WEIGHTS, type Weights } from "./styles";
@@ -21,8 +21,11 @@ const PLAIN: CpuPlayer = { difficulty: "normal", army: "balanced", style: "balan
  */
 export function think(state: GameState, player: PlayerId, ctx: RulesContext, seed: number, weights?: Weights): Command[] {
   if (!waitingOn(state).includes(player)) return [];
-  const cpu = state.players.find((p) => p.id === player)?.cpu ?? PLAIN;
-  const cares = weights ?? WEIGHTS[cpu.style];
+  const seat = state.players.find((p) => p.id === player);
+  const cpu = seat?.cpu ?? PLAIN;
+  // An older game's Easy CPU has weaker units (its `edge`) instead of making mistakes.
+  const easy = cpu.difficulty === "easy" && !seat?.edge;
+  const cares = weights ?? (easy ? beginner(WEIGHTS[cpu.style]) : WEIGHTS[cpu.style]);
   const rng = new Rng(seed);
   // Undo keeps a copy of the game at every move, which trying things out has no use for.
   const plain: GameState = { ...state, rng: rng.int(1, 2 ** 31 - 1), config: { ...state.config, undos: 0 } };
@@ -38,7 +41,7 @@ export function think(state: GameState, player: PlayerId, ctx: RulesContext, see
     case "turns": {
       const glyph = planGlyph(plain, player, ctx);
       if (glyph) return [glyph];
-      const plan = planTurn(new Battle(plain, player, ctx), cares, rng);
+      const plan = planTurn(new Battle(plain, player, ctx, cares.leader), cares, rng);
       return plan.length > 0 ? plan : [{ type: "endTurn", player }];
     }
     default:
