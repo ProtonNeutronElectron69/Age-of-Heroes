@@ -54,6 +54,8 @@ export class Jukebox {
   constructor(
     private readonly files: Readonly<Record<Mood, readonly string[]>>,
     private readonly makeAudio: () => AudioLike,
+    /** How many seconds in a mood's first track starts, the first time that mood plays. Later it starts from its beginning. */
+    private readonly opensAt: Partial<Readonly<Record<Mood, number>>> = {},
   ) {}
 
   /** The mood to play, or null for silence. */
@@ -72,12 +74,13 @@ export class Jukebox {
   }
 
   /** What is going on, for the tests. */
-  status(): { mood: Mood | null; track: string | null; playing: boolean; level: number; blocked: boolean } {
+  status(): { mood: Mood | null; track: string | null; playing: boolean; at: number; level: number; blocked: boolean } {
     const c = this.wanted ? this.channels.get(this.wanted) : undefined;
     return {
       mood: this.wanted,
       track: c && c.index >= 0 ? this.files[this.wanted!][c.index]! : null,
       playing: !!c && !c.audio.paused,
+      at: c ? c.audio.currentTime : 0,
       level: c ? c.level : 0,
       blocked: this.blocked,
     };
@@ -108,6 +111,8 @@ export class Jukebox {
     if (!c) {
       c = { audio: this.makeAudio(), index: -1, level: 0, gapUntil: null, retryAt: 0 };
       this.channels.set(mood, c);
+      this.load(c, files, 0);
+      c.audio.currentTime = this.opensAt[mood] ?? 0;
     }
     // Coming up from silence: some moods always open with their first track.
     if (c.level === 0 && c.audio.paused && c.index >= 0 && FRESH.includes(mood) && c.gapUntil === null) c.index = -1;

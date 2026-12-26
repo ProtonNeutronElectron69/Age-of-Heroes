@@ -14,6 +14,8 @@ export interface Track {
   readonly site?: string;
   /** What we changed, as the CC-BY licences ask us to say. */
   readonly changes?: string;
+  /** When it is the first music its mood plays after the page opens: how many seconds in it starts. */
+  readonly opensAt?: number;
 }
 
 const OGA = "https://opengameart.org/content/";
@@ -32,6 +34,8 @@ export const PLAYLISTS: Readonly<Record<Mood, readonly Track[]>> = {
       licence: "CC-BY 3.0",
       source: `${OGA}the-fall-of-arcana-epic-game-theme-music`,
       site: "www.matthewpablo.com",
+      // A swell builds from here and breaks 5 seconds later, as the loading screen gives way to the menu.
+      opensAt: 8,
     },
     { file: "for-the-king", title: "For the King", composer: "Alexandr Zhelanov", licence: "CC-BY 4.0", source: `${OGA}for-the-king` },
   ],
