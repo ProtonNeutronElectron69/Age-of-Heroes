@@ -53,7 +53,17 @@ async function newPlayer(label) {
   // The Online panel asks the default server's health page before this test's own is typed in: nothing runs there.
   page.on("console", (m) => m.type() === "error" && !/WebSocket/.test(m.text()) && !m.location()?.url?.endsWith("/health") && errors.push(`${label}: ${m.text()}`));
   page.on("pageerror", (e) => errors.push(`${label}: ${e.stack ?? e.message}`));
-  const player = { label, browser, page };
+  // When the server's messages about the CPU's actions came, for the time between "it will" and "it has": a page busy
+  // drawing shows both late, by different amounts.
+  const told = [];
+  page.on("websocket", (socket) =>
+    socket.on("framereceived", ({ payload }) => {
+      const text = String(payload);
+      if (text.startsWith('{"t":"cpuNext"')) told.push({ at: Date.now(), moves: JSON.parse(text).command.figureId ?? null });
+      else if (text.startsWith('{"t":"game"')) told.push({ at: Date.now(), moves: null });
+    }),
+  );
+  const player = { label, browser, page, told };
   everyone.push(player);
   return player;
 }
@@ -79,6 +89,29 @@ async function keepUp(p) {
     return;
   }
   await press(p, "End turn anyway", "End turn");
+}
+
+/**
+ * The first move the CPU points out on this page, and where its figure stands then. The page itself watches for it,
+ * so a slow click elsewhere in the test cannot make it miss the seconds the move is pointed out for.
+ */
+const firstMove = (p) =>
+  p.page
+    .waitForFunction(
+      () => {
+        const cpu = window.__aohUi?.cpu;
+        return cpu?.next?.path?.length > 0 && { figure: cpu.figure, text: cpu.text, place: JSON.stringify(window.__aohUi.placeOf(cpu.figure)) };
+      },
+      undefined,
+      { timeout: 90_000, polling: 50 },
+    )
+    .then((found) => found.jsonValue());
+
+/** How long before a move the server told this page of it, in milliseconds. */
+function warning(p, figure) {
+  const first = p.told.findIndex((m) => m.moves === figure);
+  const made = p.told[first + 1];
+  return first >= 0 && made ? made.at - p.told[first].at : 0;
 }
 
 /** Keep these people's side of the game going until one of them sees the CPU point out what `wanted` accepts. */
@@ -150,17 +183,22 @@ try {
 
   // ---- The CPU's move is pointed out on both screens before it happens ----------
   phase("the CPU's turn");
-  const intent = await untilCpu([dana, eve], (c) => c.next?.path?.length > 0, "where a figure would move");
-  const shownAt = Date.now();
-  for (const p of [dana, eve]) await p.page.waitForFunction((id) => window.__aohUi.cpu?.figure === id && window.__aohUi.cpu.next?.path?.length > 0, intent.figure, { timeout: 2500 });
+  let seen = null;
+  const watching = Promise.all([firstMove(dana), firstMove(eve)]).then((moves) => (seen = moves));
+  watching.catch(() => {}); // told below, once the loop has ended
+  for (const until = Date.now() + 90_000; !seen && Date.now() < until; ) {
+    for (const p of [dana, eve]) if (!seen) await keepUp(p);
+    await dana.page.waitForTimeout(60);
+  }
+  const [intent, evesIntent] = await watching;
+  if (intent.figure !== evesIntent.figure) fail("The two screens point out different moves");
   if (!intent.text.includes("Yellow CPU moves")) fail(`The turn panel says "${intent.text}" as the CPU moves`);
-  const at = await eve.page.evaluate((id) => JSON.stringify(window.__aohUi.placeOf(id)), intent.figure);
   if (shots) await eve.page.screenshot({ path: `${shots}/online-cpu-move.png` });
   // Rolls for initiative cross on the way to the server: nobody's screen may complain about it.
   for (const p of [dana, eve]) if (await p.page.locator('[role="alert"]').count()) fail(`${p.label} sees an error: ${await p.page.locator('[role="alert"]').first().innerText()}`);
   if (await eve.page.locator(".turn-clock").count()) fail("The turn timer runs on the CPU's turn");
-  await eve.page.waitForFunction(({ id, at }) => JSON.stringify(window.__aohUi.placeOf(id)) !== at, { id: intent.figure, at }, LONG);
-  if (Date.now() - shownAt < 1500) fail("The CPU moved at once, before anyone could follow it");
+  await eve.page.waitForFunction(({ id, at }) => JSON.stringify(window.__aohUi.placeOf(id)) !== at, { id: intent.figure, at: evesIntent.place }, LONG);
+  if (Math.max(...[dana, eve].map((p) => warning(p, intent.figure))) < 1500) fail("The CPU moved at once, before anyone could follow it");
 
   // ---- The host leaves: the guest's browser thinks for it from then on ----------
   phase("the host leaves");
