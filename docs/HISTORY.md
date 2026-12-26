@@ -783,3 +783,15 @@ The owner asked for online games with any mix of people and CPU players, once th
 - [x] Fixed on the way: with the dice show off, a screen could roll for initiative twice when another player's roll arrived first, and show an error for it
 - [x] No older save plays differently
 - [x] Tests: `apps/server/test/cpu.test.ts` (whole games with the real CPU) and a new browser test, `online-cpu`
+
+### A loading screen (#149)
+The owner asked for a loading screen that feels epic, in the War Table look, with the game's name in flashing gold and their credit as the developer (ProtonNeutronElectron69) in shimmering silver; then for a hex tile background like Hex Command's, with the words on a see-through black panel.
+- [x] The screen is plain HTML and CSS built into the page (`index.html`, `src/splash/splash.css`), so it is up before the game's script (2.9 MB) arrives. It looks the same whatever menu style is chosen
+- [x] The picture (`src/splash/armies.webp`, 186 KB): thirty of the game's figure models in two armies, on either side of a river of lava, over a field of the board's own tiles. It was drawn once with the game's models, tile art and post-processing in a throwaway page, not by the game as it loads
+- [x] The name, "Developed by" and the credit are shapes traced from the menu's Cinzel fonts, so they wait for no font. The gold flashes once every 1.7 seconds, well under the three a second that can harm; two streaks of light keep the silver shimmering
+- [x] Only `transform` and `opacity` are animated, which a browser can keep moving while the script keeps the page busy. Under reduced motion everything holds still
+- [x] It goes once the first screen is drawn behind it, the War Table menu's 3D board included (for at most 8 seconds), and no sooner than 5 seconds after the page opens (`LEAST_SECONDS` in `src/splash.ts`; 4 at first, 5 at the owner's request), the first time in a browser tab. A reload shows it only while the game loads. A click or a key skips the wait
+- [x] The menu music starts while it is up, 8 seconds into The Fall of Arcana (`opensAt` in `musicTracks.ts`), where the owner heard a crescendo begin: it breaks about 5 seconds later, as the screen gives way to the menu. Later the track plays from its beginning
+- [x] Most browsers play no sound before the player's first click or key. The screen then says "Click or tap for music", and that first press starts the music instead of skipping the screen; the next one skips. A tap now starts the music on a touch screen too (it took a second tap before)
+- [x] After 20 seconds it says that the game is still loading, and to reload the page
+- [x] Tests: `menu` checks that it fits a wide and an upright window, stays its time and goes, that the first key starts the music 8 seconds in and that the next takes it down; `jukebox` checks where a mood opens

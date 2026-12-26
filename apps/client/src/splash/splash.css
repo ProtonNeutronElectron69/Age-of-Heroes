@@ -1,0 +1,452 @@
+/*
+ * The loading screen, in the War Table menu's look whatever menu style is chosen: two armies face
+ * each other over a field of the game's hex tiles, and on a dark panel the game's name flashes in
+ * gold and its developer's shimmers in silver.
+ * index.html builds this file into the page, so it is on screen before any script arrives.
+ *
+ * Only `transform` and `opacity` are animated: the browser can keep those moving by itself while
+ * the game's script keeps the page busy. Blurs and shadows sit on parts that hold still inside the
+ * part that fades, so each is painted once and not again for every frame. The words are shapes (the .svg files, drawn from the
+ * menu's Cinzel fonts) used as masks over sheets of metal, so they wait for no font.
+ */
+
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 60%, #2a1d12, #18202c 50%, #07090e);
+  cursor: default;
+  user-select: none;
+  /* The title's height: its two words side by side, or one above the other on an upright screen. */
+  --h: min(7.4vw, 15.5vh);
+}
+
+#splash.done {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease-in;
+}
+
+#splash span,
+#splash i {
+  display: block;
+}
+
+/* ---- The battlefield ------------------------------------------------------ */
+
+.sp-scene,
+.sp-scene > * {
+  position: absolute;
+  inset: 0;
+}
+
+.sp-scene {
+  transform-origin: 50% 50%;
+  animation: sp-approach 14s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+}
+
+.sp-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.sp-art.in {
+  opacity: 1;
+}
+
+/* The glow of the lava between the armies swells and sinks. */
+.sp-lava {
+  background: linear-gradient(97deg, transparent 38%, rgba(255, 122, 36, 0.26) 52%, transparent 66%);
+  animation: sp-breathe 2.6s ease-in-out infinite alternate;
+}
+
+/* The tiles dimmed, as behind the Hex Command menu, and darker towards the edges. */
+.sp-shade {
+  background: radial-gradient(ellipse at 50% 50%, rgba(7, 9, 14, 0.2) 40%, rgba(4, 5, 8, 0.8) 100%);
+}
+
+.sp-embers i {
+  position: absolute;
+  bottom: -2vh;
+  left: calc(var(--x) * 1%);
+  width: var(--s, 4px);
+  height: var(--s, 4px);
+  border-radius: 50%;
+  background: #ffb35a;
+  box-shadow: 0 0 8px 2px rgba(255, 122, 36, 0.75);
+  opacity: 0;
+  animation: sp-ember var(--t, 6s) linear var(--d, 0s) infinite;
+}
+
+.sp-embers i:nth-child(1) { --x: 48; --t: 5.5s; --d: 0.1s; }
+.sp-embers i:nth-child(2) { --x: 53; --t: 6.5s; --d: 0.5s; --s: 3px; }
+.sp-embers i:nth-child(3) { --x: 44; --t: 7s; --d: 0.9s; }
+.sp-embers i:nth-child(4) { --x: 57; --t: 5s; --d: 1.3s; --s: 5px; }
+.sp-embers i:nth-child(5) { --x: 38; --t: 7.5s; --d: 0.3s; --s: 3px; }
+.sp-embers i:nth-child(6) { --x: 62; --t: 6s; --d: 1.8s; }
+.sp-embers i:nth-child(7) { --x: 50; --t: 4.8s; --d: 2.2s; --s: 3px; }
+.sp-embers i:nth-child(8) { --x: 30; --t: 8s; --d: 1.1s; }
+.sp-embers i:nth-child(9) { --x: 70; --t: 7.2s; --d: 0.7s; --s: 3px; }
+.sp-embers i:nth-child(10) { --x: 22; --t: 8.5s; --d: 2.4s; --s: 3px; }
+.sp-embers i:nth-child(11) { --x: 79; --t: 8s; --d: 1.6s; }
+.sp-embers i:nth-child(12) { --x: 46; --t: 5.8s; --d: 2.9s; --s: 5px; }
+.sp-embers i:nth-child(13) { --x: 55; --t: 6.8s; --d: 3.3s; }
+.sp-embers i:nth-child(14) { --x: 66; --t: 7.6s; --d: 2.7s; --s: 3px; }
+
+/* ---- The words ------------------------------------------------------------ */
+
+/* A see-through black panel, framed as the War Table menu's is, keeps the words clear of the tiles. */
+.sp-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--h) * 0.42) calc(var(--h) * 0.62) calc(var(--h) * 0.46);
+  background: rgba(8, 7, 6, 0.72);
+  border: 1px solid rgba(217, 177, 92, 0.42);
+  border-radius: 4px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: sp-panel 0.5s ease-out both;
+}
+
+.sp-words::before,
+.sp-words::after {
+  content: "";
+  position: absolute;
+  width: calc(var(--h) * 0.34);
+  height: calc(var(--h) * 0.34);
+  border: 2px solid #d9b15c;
+}
+
+.sp-words::before {
+  left: -1px;
+  top: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.sp-words::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+
+#splash.done .sp-words {
+  transform: scale(1.06);
+  transition: transform 0.8s ease-in;
+}
+
+/* The War Table's crest. */
+.sp-crest {
+  position: relative;
+  width: calc(var(--h) * 0.5);
+  height: calc(var(--h) * 0.575);
+  margin-bottom: calc(var(--h) * 0.16);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, #fbe3a1, #d9b15c 45%, #8a6524);
+  animation: sp-crest 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+
+.sp-crest::after {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  clip-path: inherit;
+  background: #1d150a;
+}
+
+.sp-title {
+  position: relative;
+  animation: sp-strike 0.55s cubic-bezier(0.15, 0.9, 0.25, 1) 0.35s both;
+}
+
+.sp-line {
+  display: flex !important;
+  gap: calc(var(--h) * 0.24);
+}
+
+.sp-age,
+.sp-heroes,
+.sp-by,
+.sp-developer {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask: var(--word) 0 0 / 100% 100% no-repeat;
+  mask: var(--word) 0 0 / 100% 100% no-repeat;
+}
+
+.sp-age,
+.sp-heroes {
+  height: var(--h);
+}
+
+.sp-age {
+  --word: url("./age-of.svg?inline");
+  aspect-ratio: 1941 / 558;
+}
+
+.sp-heroes {
+  --word: url("./heroes.svg?inline");
+  aspect-ratio: 2144 / 558;
+}
+
+/* A dark edge under the gold, so it stands off the tiles. */
+.sp-shadow {
+  position: absolute;
+  inset: 0;
+  transform: translateY(3px);
+  filter: blur(3px);
+}
+
+.sp-shadow i {
+  background: #140a02;
+}
+
+/* The title in gold. */
+.sp-gold {
+  position: relative;
+}
+
+.sp-gold i {
+  background: linear-gradient(180deg, #fff3c9 12%, #f6d583 34%, #d9a441 52%, #9a6a1e 60%, #e6bc62 74%, #7d5518 92%);
+}
+
+/* The flash: the whole word goes white-gold at once, then cools. */
+.sp-gold i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #fffdf2, #ffe9a8 60%, #ffcf62);
+  animation: sp-flash 1.7s linear 0.4s infinite both;
+}
+
+/* A streak of light runs across it with each flash. */
+.sp-gold i::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.95) 50%, transparent);
+  animation: sp-sweep 1.7s ease-in-out 0.55s infinite both;
+}
+
+.sp-gold .sp-heroes::after {
+  animation-delay: 0.85s;
+}
+
+/* The light the title throws with each flash. */
+.sp-glow {
+  position: absolute;
+  inset: 0;
+  animation: sp-glow 1.7s linear 0.4s infinite both;
+}
+
+.sp-glow .sp-line {
+  filter: blur(calc(var(--h) * 0.1));
+}
+
+.sp-glow i {
+  background: #ffb83d;
+}
+
+.sp-halo {
+  position: absolute;
+  inset: -45% -8%;
+  background: radial-gradient(closest-side, rgba(255, 190, 90, 0.42), rgba(255, 150, 50, 0.12) 60%, transparent);
+  animation: sp-glow 1.7s linear 0.4s infinite both;
+}
+
+/* The developer's credit in silver. */
+.sp-by {
+  --word: url("./developed-by.svg?inline");
+  height: calc(var(--h) * 0.145);
+  aspect-ratio: 1799 / 151;
+  margin-top: calc(var(--h) * 0.2);
+  background: #aeb6c2;
+  animation: sp-rise 0.7s ease-out 0.9s both;
+}
+
+.sp-developer {
+  --word: url("./developer.svg?inline");
+  height: calc(var(--h) * 0.31);
+  aspect-ratio: 4853 / 244;
+  margin-top: calc(var(--h) * 0.1);
+  background: linear-gradient(180deg, #f7fafd 10%, #c3ccd8 45%, #7f8a9a 58%, #dfe5ec 80%, #97a2b1);
+  animation: sp-rise 0.7s ease-out 1.05s both;
+}
+
+/* Two streaks, one after the other, so the silver is always shimmering somewhere. */
+.sp-developer::before,
+.sp-developer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26%;
+  background: linear-gradient(100deg, transparent, #fff 45%, #fff 55%, transparent);
+  animation: sp-shimmer 2.4s linear 1.2s infinite both;
+}
+
+.sp-developer::after {
+  animation-delay: 2.4s;
+}
+
+/* A gilded line with light running along it while the game loads. */
+.sp-bar {
+  position: relative;
+  overflow: hidden;
+  width: calc(var(--h) * 3);
+  height: 3px;
+  margin-top: calc(var(--h) * 0.36);
+  border-radius: 2px;
+  background: rgba(217, 177, 92, 0.24);
+  animation: sp-rise 0.7s ease-out 1.2s both;
+}
+
+.sp-bar i {
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #fbe3a1, transparent);
+  animation: sp-run 1.5s ease-in-out infinite;
+}
+
+/* While the browser holds the music back until the player's first click or key. */
+.sp-music {
+  position: absolute;
+  bottom: calc(var(--h) * 0.1);
+  color: #d9c79c;
+  font: 600 max(11px, calc(var(--h) * 0.13)) / 1 "Cinzel", Georgia, serif;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.muted .sp-music {
+  opacity: 0.9;
+}
+
+/* Shown only when loading takes very long, or has failed. */
+.sp-slow {
+  position: absolute;
+  bottom: 4vh;
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+  color: #e8dcc2;
+  font: 16px/1.4 Georgia, serif;
+  text-shadow: 0 1px 4px #000;
+  animation: sp-rise 1s 20s both;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #splash {
+    --h: min(17vw, 15vh);
+  }
+
+  .sp-line {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .sp-developer {
+    height: calc(var(--h) * 0.22);
+  }
+}
+
+@keyframes sp-approach {
+  from { transform: scale(1); }
+  to { transform: scale(1.09); }
+}
+
+@keyframes sp-panel {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sp-breathe {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@keyframes sp-ember {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: translate(2.2vw, -38vh); opacity: 0.8; }
+  80%, 100% { transform: translate(-1vw, -72vh) scale(0.4); opacity: 0; }
+}
+
+@keyframes sp-crest {
+  from { transform: translateY(-60%) rotate(-60deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes sp-strike {
+  from { transform: scale(1.35); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+/* One flash every 1.7 seconds: well under the three a second that can harm. */
+@keyframes sp-flash {
+  0% { opacity: 0; }
+  7% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes sp-glow {
+  0% { opacity: 0.3; }
+  7% { opacity: 1; }
+  60%, 100% { opacity: 0.3; }
+}
+
+@keyframes sp-sweep {
+  0% { transform: translateX(-110%); }
+  60%, 100% { transform: translateX(240%); }
+}
+
+@keyframes sp-shimmer {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(400%); }
+}
+
+@keyframes sp-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes sp-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Less motion: the same picture and metals, held still. */
+@media (prefers-reduced-motion: reduce) {
+  #splash :not(.sp-slow),
+  #splash *::before,
+  #splash *::after {
+    animation: none !important;
+  }
+
+  .sp-embers,
+  .sp-gold i::before,
+  .sp-gold i::after,
+  .sp-developer::before,
+  .sp-developer::after {
+    display: none !important;
+  }
+
+  .sp-bar i {
+    background: rgba(251, 227, 161, 0.6);
+  }
+}

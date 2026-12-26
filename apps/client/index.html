@@ -4,9 +4,40 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Age of Heroes</title>
+    <!-- Built into the page itself, so the loading screen is painted before any script arrives. -->
+    <style>
+      @import "./src/splash/splash.css";
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <!-- The loading screen: plain HTML and CSS, taken down by src/splash.ts once the first screen is ready. -->
+    <div id="splash" role="status" aria-label="Age of Heroes, developed by ProtonNeutronElectron69. Loading.">
+      <div class="sp-scene" aria-hidden="true">
+        <img class="sp-art" src="./src/splash/armies.webp" alt="" fetchpriority="high" onload="this.classList.add('in')" />
+        <span class="sp-lava"></span>
+        <span class="sp-embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="sp-shade"></span>
+      </div>
+      <div class="sp-words" aria-hidden="true">
+        <span class="sp-crest"></span>
+        <div class="sp-title">
+          <span class="sp-halo"></span>
+          <span class="sp-glow"><span class="sp-line"><i class="sp-age"></i><i class="sp-heroes"></i></span></span>
+          <span class="sp-shadow sp-line"><i class="sp-age"></i><i class="sp-heroes"></i></span>
+          <span class="sp-gold sp-line"><i class="sp-age"></i><i class="sp-heroes"></i></span>
+        </div>
+        <span class="sp-by"></span>
+        <span class="sp-developer"></span>
+        <span class="sp-bar"><i></i></span>
+        <span class="sp-music">Click or tap for music</span>
+      </div>
+      <p class="sp-slow">Still loading. If nothing happens soon, reload the page.</p>
+    </div>
+    <script>
+      // The browser tests draw without a graphics card, where its animations slow everything down (src/testMode.ts).
+      if (window.__aohTest && !window.__aohSplash) document.getElementById("splash").remove();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

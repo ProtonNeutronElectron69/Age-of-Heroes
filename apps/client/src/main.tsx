@@ -4,6 +4,7 @@ import { App } from "./App";
 import { pageInvite } from "./invite";
 import { rejoinSaved, savedSeat } from "./online";
 import { startSounds } from "./sfx";
+import { finishSplash } from "./splash";
 import "./styles.css";
 
 // After a reload (or coming back later), go straight back to an online seat if there is one,
@@ -17,3 +18,5 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+// The loading screen (index.html) fades once the first screen is drawn behind it.
+void finishSplash();

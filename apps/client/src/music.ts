@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Jukebox } from "./jukebox";
 import { MOODS, PLAYLISTS, type Mood } from "./musicTracks";
 import { getDisplay, subscribe } from "./settings";
+import { setSplashMuted } from "./splash";
 
 /** What the screen in front of the player calls for. */
 export type MusicScene = "menu" | "play" | "victory";
@@ -14,13 +15,16 @@ const TICK_MS = 50;
 declare global {
   interface Window {
     /** The music now, for the browser tests. */
-    __aohMusic?: () => { scene: MusicScene; mood: Mood | null; track: string | null; playing: boolean; level: number; blocked: boolean };
+    __aohMusic?: () => { scene: MusicScene; mood: Mood | null; track: string | null; playing: boolean; at: number; level: number; blocked: boolean };
   }
 }
 
 const files = Object.fromEntries(
   MOODS.map((m) => [m, PLAYLISTS[m].map((t) => `${import.meta.env.BASE_URL}music/${t.file}.mp3`)]),
 ) as unknown as Record<Mood, string[]>;
+
+/** Where each mood's first track starts, the first time it plays. */
+const opensAt = Object.fromEntries(MOODS.map((m) => [m, PLAYLISTS[m][0]?.opensAt ?? 0]));
 
 let jukebox: Jukebox | null = null;
 let scene: MusicScene = "menu";
@@ -41,6 +45,9 @@ function tick(): void {
   jukebox.setVolume(v * v);
   jukebox.setMood(mood(now));
   jukebox.tick(now);
+  // The loading screen says so while the browser holds the music back.
+  const { mood: due, blocked } = jukebox.status();
+  setSplashMuted(due !== null && blocked);
 }
 
 /** Starts the player the first time a screen asks for music. */
@@ -50,16 +57,17 @@ function ensure(): void {
     const audio = new Audio();
     audio.preload = "auto";
     return audio;
-  });
+  }, opensAt);
   window.setInterval(tick, TICK_MS);
   subscribe(tick);
   document.addEventListener("visibilitychange", tick);
-  // Browsers let sound start only after the player's first click or key.
+  // Browsers let sound start only after the player's first click or key (on a touch screen, once the finger lifts).
   const unblock = () => {
     jukebox?.unblock();
     tick();
   };
   window.addEventListener("pointerdown", unblock, true);
+  window.addEventListener("click", unblock, true);
   window.addEventListener("keydown", unblock, true);
   window.__aohMusic = () => ({ scene, ...jukebox!.status() });
 }

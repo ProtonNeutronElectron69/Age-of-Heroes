@@ -1,11 +1,12 @@
 import { CARDS, MAPS, SEAT_COLORS, TERRAIN_TABLE, buildBoard } from "@aoh/content";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { HEX_SIZE, footprintCells, hexKey, hexToWorld, type Hex, type Step } from "@aoh/rules";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { baseFrame } from "../../models";
 import { BoardScene, boardCenter } from "../../scene/BoardScene";
 import { Figures, type FigureView } from "../../scene/Figures";
 import { TestHook } from "../../scene/TestHook";
+import { menuBoardDrawn } from "../../splash";
 
 /** Six small armies, one per start zone, for the War Table menu's backdrop. */
 const ARMIES: readonly (readonly string[])[] = [
@@ -87,7 +88,13 @@ function Drift({ span, still }: { span: number; still: boolean }) {
     const timer = window.setInterval(() => invalidate(), 1000 / FPS);
     return () => window.clearInterval(timer);
   }, [invalidate, still]);
+  const drawn = useRef(false);
   useFrame(({ clock }) => {
+    // The loading screen waits for this board: tell it on the next frame, once this one is drawn.
+    if (!drawn.current) {
+      drawn.current = true;
+      window.requestAnimationFrame(menuBoardDrawn);
+    }
     const t = still ? 40 : clock.elapsedTime;
     const a = 0.9 + (t * Math.PI * 2) / TURN_SECONDS;
     const radius = span * 0.48 + 2.5 * Math.sin(t * 0.05);

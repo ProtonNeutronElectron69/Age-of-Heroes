@@ -4,6 +4,8 @@ declare global {
     __aohTest?: boolean;
     /** Set by the graphics test with `__aohTest`: draw at high quality even in test mode. */
     __aohHighGraphics?: boolean;
+    /** Set by the menu test with `__aohTest`: show the loading screen as players see it. */
+    __aohSplash?: boolean;
   }
 }
 
@@ -13,6 +15,7 @@ declare global {
  * have it. Under it the game draws a simpler gaming table, which is much
  * quicker without a graphics card, keeps the camera's narrower zoom limits, and
  * draws at low graphics quality (`useGraphics` in settings.ts) unless the test also
- * sets `__aohHighGraphics`.
+ * sets `__aohHighGraphics`. `index.html` takes the loading screen away before it
+ * is seen, unless the test also sets `__aohSplash`.
  */
 export const TEST_MODE = typeof window !== "undefined" && window.__aohTest === true;
