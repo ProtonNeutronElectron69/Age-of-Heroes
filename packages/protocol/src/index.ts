@@ -8,6 +8,9 @@ import {
   hexSchema,
   mapSchema,
   type Command,
+  type CpuArmy,
+  type CpuDifficulty,
+  type CpuStyle,
   type GameEvent,
   type GameSetup,
   type GameState,
@@ -138,6 +141,10 @@ export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 export const BASIC_RULES_GONE = "This game used the Basic rules, which are no longer in the game.";
 export const CARD_DRAFT_GONE = "This game drafted a set number of cards per player, which is no longer in the game.";
 
+const cpuDifficultySchema = z.enum(["easy", "normal", "hard"]);
+const cpuArmySchema = z.enum(["balanced", "melee", "ranged", "squads", "heroes", "random"]);
+const cpuStyleSchema = z.enum(["balanced", "aggressive", "defensive", "opportunist"]);
+
 const edgeStat = z.number().int().min(-MAX_EDGE).max(MAX_EDGE).optional();
 const playerSetupSchema = z.object({
   id,
@@ -146,9 +153,9 @@ const playerSetupSchema = z.object({
   /** Games against the CPU: the seats the computer plays. */
   cpu: z
     .object({
-      difficulty: z.enum(["easy", "normal", "hard"]),
-      army: z.enum(["balanced", "melee", "ranged", "squads", "heroes", "random"]),
-      style: z.enum(["balanced", "aggressive", "defensive", "opportunist"]),
+      difficulty: cpuDifficultySchema,
+      army: cpuArmySchema,
+      style: cpuStyleSchema,
     })
     .optional(),
   /** Older games against the CPU: what its difficulty added to its units' stats. */
@@ -245,6 +252,9 @@ const pingPointSchema = z.object({ x: coord, y: coord, z: coord }).strict();
 /** The fewest milliseconds between two pings from one player. */
 export const PING_INTERVAL_MS = 1000;
 
+/** The most commands in one plan of a CPU player (a move, a turn and an attack is the usual). */
+const MAX_THOUGHT = 10;
+
 /** The client's build fingerprint (GAME_BUILD), sent with every way into a room. */
 const buildSchema = z.string().min(1).max(40).optional();
 
@@ -254,6 +264,12 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("rejoin"), code: codeSchema, token: z.string().min(8).max(128), build: buildSchema }),
   z.object({ t: z.literal("spectate"), code: codeSchema, build: buildSchema }),
   z.object({ t: z.literal("start") }),
+  /** Host only, before the game starts: the CPU players in it, in place of the ones there were. */
+  z.object({
+    t: z.literal("cpus"),
+    difficulty: cpuDifficultySchema,
+    seats: z.array(z.object({ army: cpuArmySchema, style: z.union([cpuStyleSchema, z.literal("surprise")]) })).max(6),
+  }),
   z.object({ t: z.literal("command"), command: commandSchema }),
   z.object({ t: z.literal("leave") }),
   /**
@@ -272,13 +288,19 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
    * number of game events once the attack happened, which every player's log agrees on.
    */
   z.object({ t: z.literal("watched"), show: z.number().int().min(0) }),
+  /**
+   * What a CPU player wants to do, answering the server's `think` (none if this browser could not
+   * tell), and how long this player's "CPU turns" setting points an action out for (ms).
+   */
+  z.object({ t: z.literal("thought"), id: z.number().int().min(0), commands: z.array(commandSchema).max(MAX_THOUGHT), pace: z.number().int().min(0).max(5000) }),
   /** Still here (every HEARTBEAT_MS). The server answers with its own beat. Not part of the game. */
   z.object({ t: z.literal("beat") }),
 ]);
 /** A client message. Commands are typed as the engine's own Command, which the schema checks the shape of. */
 export type ClientMessage =
-  | Exclude<z.infer<typeof clientMessageSchema>, { t: "command" } | { t: "resume" }>
+  | Exclude<z.infer<typeof clientMessageSchema>, { t: "command" } | { t: "resume" } | { t: "thought" }>
   | { readonly t: "command"; readonly command: Command }
+  | { readonly t: "thought"; readonly id: number; readonly commands: readonly Command[]; readonly pace: number }
   | { readonly t: "resume"; readonly record: Replay; readonly playerId: string; readonly code?: string; readonly build?: string };
 
 export interface RoomMember {
@@ -290,6 +312,12 @@ export interface RoomMember {
   /** How long ago (ms, when the server sent this) a player who is not connected went away. */
   readonly awayFor?: number;
   readonly host: boolean;
+}
+
+/** A seat the CPU will play, as chosen in the lobby. */
+export interface RoomCpu {
+  readonly army: CpuArmy;
+  readonly style: CpuStyle | "surprise";
 }
 
 export interface RoomInfo {
@@ -305,6 +333,10 @@ export interface RoomInfo {
   /** Each turn's time limit in minutes; 0 for none. */
   readonly turnTimer: number;
   readonly members: RoomMember[];
+  /** The CPU players the host has added; they take the seats after the people's. Empty once the game starts. */
+  readonly cpus: readonly RoomCpu[];
+  /** How hard those CPU players are to beat. */
+  readonly cpuDifficulty: CpuDifficulty;
   readonly spectators: number;
   readonly started: boolean;
   /** Player counts the map can host. */
@@ -322,8 +354,9 @@ export interface ResumeInfo {
     readonly playerId: string;
     readonly name: string;
     readonly color: string;
-    /** Someone in the room has claimed it. */
+    /** Someone in the room has claimed it, or the CPU plays it. */
     readonly taken: boolean;
+    readonly cpu: boolean;
     /** Already out of the game; it does not need a player to continue. */
     readonly out: boolean;
   }[];
@@ -408,6 +441,18 @@ export type ServerMessage =
    * once every connected player has skipped or finished it: `waiting` is then empty.
    */
   | { readonly t: "watching"; readonly show: number; readonly waiting: string[] }
+  /**
+   * Work out what a CPU player does next, and answer with `thought`. Sent to one player's browser (the
+   * host's when it is connected), with the game as the CPU's seat may see it: thinking is too much
+   * work for a small server.
+   */
+  | { readonly t: "think"; readonly id: number; readonly player: string; readonly view: PlayerView; readonly seed: number }
+  /**
+   * What a CPU player is about to do on the board, for every screen to point out before it happens:
+   * the command, and the way the figure will face after a move. `at` is the number of game events
+   * so far, which every player's log agrees on.
+   */
+  | { readonly t: "cpuNext"; readonly at: number; readonly command: Command; readonly facing: number | null }
   | { readonly t: "error"; readonly message: string; readonly reason?: ErrorReason };
 
 /** Read a game file (a save). Throws with a readable message if it is malformed. */

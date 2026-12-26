@@ -85,8 +85,15 @@ To carry on later, on this server or any other:
 
 A save file is the full game record, so whoever has it can see every player's hidden tokens and could predict the dice. That suits games among friends; only the host can download it. The same file also opens as a hot-seat game.
 
+## CPU players
+
+The host can add CPU players to a room in the lobby. The server plays their seats and checks what they do, but leaves the thinking to a player's browser: working out one action takes a fast computer up to a second, now and then several, and a free server has a tenth of a processor. It asks the host's browser, or another player's if the host is not connected or an answer takes longer than 45 seconds. That browser gets only what the CPU's seat may see, and sends back what the CPU wants to do; the rules refuse anything a player in that seat could not do. While no player is connected, a CPU's turn waits.
+
+A player who tampered with their browser could read a CPU's tokens there or make it play badly. Like a save file, that suits games among friends.
+
 ## Limits built in
 
+- Up to 4 armies in a game with CPU players (6 with people alone).
 - Up to 500 rooms. A room is cleared once nobody has been connected to it for 2 hours, so players can drop out and come back within that time.
 - Up to 40 messages a second per connection, and 1 MB per message (enough for the largest custom map).
 - Each person gets a secret token for their seat, stored in their browser, so a reload or dropped connection puts them back in the same seat.

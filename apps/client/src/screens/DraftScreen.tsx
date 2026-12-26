@@ -160,7 +160,7 @@ export function DraftScreen({ session }: { session: Session }) {
               ? "There is no points limit. Pick until your start zone is full or choose to stop. "
               : `Each player has ${budget} points${richer ? ` (a CPU has ${budgetOf(state, richer.id)})` : ""}. Pick until you are out of points or choose to stop. `}
             {open
-              ? "Everyone drafts at once, and each unit can be drafted by one player only: a unit someone takes is greyed out for everyone."
+              ? "Everyone drafts at once, and each unit can be drafted by one player only: a unit someone takes is greyed out for everyone." + (state.players.some((p) => p.cpu) ? " CPU players pick no faster than the people do." : "")
               : "The order snakes: it reverses every round of picks."}
           </p>
         </div>

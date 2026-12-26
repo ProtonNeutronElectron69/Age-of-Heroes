@@ -1,4 +1,5 @@
-import type { CpuArmy, CpuDifficulty, CpuStyle } from "@aoh/rules";
+import type { CpuArmy, CpuDifficulty, CpuPlayer, CpuStyle, PlayerSetup } from "@aoh/rules";
+import { SEAT_COLOR_NAMES } from "./players";
 
 /** One choice offered for a CPU player at setup, with the words that explain it. */
 export interface CpuChoice<Id extends string> {
@@ -43,4 +44,33 @@ export const CPU_STYLES: readonly CpuChoice<CpuStyle>[] = [
 /** How many percent more points a CPU of this difficulty drafts with, for the game's setup. */
 export function cpuArmyBonus(difficulty: CpuDifficulty): number | undefined {
   return CPU_DIFFICULTIES.find((d) => d.id === difficulty)?.armyBonus;
+}
+
+/** The most armies in a game with CPU players, people included. */
+export const MAX_CPU_PLAYERS = 4;
+
+/** The most armies in an online game on a map for these player counts, with this many of them played by the CPU. */
+export function mostArmies(playerCounts: readonly number[], cpus: number): number {
+  const most = Math.max(...playerCounts);
+  return cpus > 0 ? Math.min(most, MAX_CPU_PLAYERS) : most;
+}
+
+/** A CPU's behavior picked by lot as the game starts, and not told. */
+export const SURPRISE = { id: "surprise", name: "Surprise me", text: "One of the behaviors, picked at random and kept from you." } as const;
+
+/** What was chosen for a seat the CPU plays. */
+export interface CpuWish {
+  readonly army: CpuArmy;
+  readonly style: CpuStyle | typeof SURPRISE.id;
+}
+
+/**
+ * What a seat the CPU plays adds to the game's setup: its name, how it plays and the extra points its
+ * difficulty gives it. `random` (0 to 1) draws the behavior when it is a surprise.
+ */
+export function cpuSeat(seat: number, wish: CpuWish, difficulty: CpuDifficulty, random: () => number): Pick<PlayerSetup, "name" | "cpu" | "armyBonus"> {
+  const style = wish.style === "surprise" ? CPU_STYLES[Math.floor(random() * CPU_STYLES.length)]!.id : wish.style;
+  const cpu: CpuPlayer = { difficulty, army: wish.army, style };
+  const armyBonus = cpuArmyBonus(difficulty);
+  return { name: `${SEAT_COLOR_NAMES[seat]} CPU`, cpu, ...(armyBonus ? { armyBonus } : {}) };
 }

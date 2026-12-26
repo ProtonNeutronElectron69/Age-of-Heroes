@@ -1,19 +1,19 @@
-import { CPU_STYLES, contextFor } from "@aoh/content";
+import { CPU_STYLES, MAX_CPU_PLAYERS, contextFor, cpuSeat } from "@aoh/content";
 import { NEW_GAME_RULES, replayGame, seedFromString, unitCard, unitsOf, type GameSetup } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
-import { FIRST_SEATS, MAX_CPU_PLAYERS, cpuSeat, type SeatChoice } from "../src/cpuSeats";
+import { FIRST_SEATS, type SeatChoice } from "../src/cpuSeats";
 import { quickBattle } from "../src/quickBattle";
 
 const seat: SeatChoice = { cpu: true, army: "ranged", style: "defensive" };
 
 describe("a seat the CPU plays", () => {
   it("is named by its colour and keeps its army, behavior and difficulty", () => {
-    expect(cpuSeat(1, seat, "normal")).toEqual({ name: "Blue CPU", cpu: { difficulty: "normal", army: "ranged", style: "defensive" } });
+    expect(cpuSeat(1, seat, "normal", Math.random)).toEqual({ name: "Blue CPU", cpu: { difficulty: "normal", army: "ranged", style: "defensive" } });
   });
 
   it("gets more points to draft with on Hard, and never a change to its units' stats", () => {
-    expect(cpuSeat(1, seat, "easy")).toEqual({ name: "Blue CPU", cpu: { difficulty: "easy", army: "ranged", style: "defensive" } });
-    expect(cpuSeat(1, seat, "hard")).toEqual({ name: "Blue CPU", cpu: { difficulty: "hard", army: "ranged", style: "defensive" }, armyBonus: 15 });
+    expect(cpuSeat(1, seat, "easy", Math.random)).toEqual({ name: "Blue CPU", cpu: { difficulty: "easy", army: "ranged", style: "defensive" } });
+    expect(cpuSeat(1, seat, "hard", Math.random)).toEqual({ name: "Blue CPU", cpu: { difficulty: "hard", army: "ranged", style: "defensive" }, armyBonus: 15 });
   });
 
   it("draws a behavior by lot when it is a surprise", () => {
@@ -34,7 +34,7 @@ describe("a seat the CPU plays", () => {
       ...NEW_GAME_RULES,
       players: [
         { id: "p1", name: "Ann", color: "#fff" },
-        { id: "p2", color: "#00f", ...cpuSeat(1, seat, "hard") },
+        { id: "p2", color: "#00f", ...cpuSeat(1, seat, "hard", Math.random) },
       ],
     };
     let x = 7;

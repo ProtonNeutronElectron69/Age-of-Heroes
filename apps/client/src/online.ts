@@ -1,8 +1,10 @@
-import { CLIENT_SILENCE_MS, GAME_BUILD, HEARTBEAT_MS, type ClientMessage, type Replay, type RoomInfo, type RoomSettings, type ServerMessage } from "@aoh/protocol";
-import type { MapDefinition } from "@aoh/rules";
+import { CLIENT_SILENCE_MS, GAME_BUILD, HEARTBEAT_MS, type ClientMessage, type Replay, type RoomCpu, type RoomInfo, type RoomSettings, type ServerMessage } from "@aoh/protocol";
+import type { Command, CpuDifficulty, MapDefinition } from "@aoh/rules";
 import { useSyncExternalStore } from "react";
+import { askCpu, restCpu } from "./cpu/brain";
 import { builtServerUrl, normalizeServerUrl } from "./serverUrl";
 import { applyServerGame, connectRemote, endOnlineSession, setSessionError } from "./session";
+import { cpuPaceMs } from "./settings";
 
 export { builtServerUrl, normalizeServerUrl };
 
@@ -35,6 +37,8 @@ export interface OnlineState {
    * once the attack happened). The next move waits until nobody is.
    */
   readonly watching: { readonly show: number; readonly waiting: readonly string[] } | null;
+  /** What a CPU player is about to do, and how it will then face; `at` is the game's event count before it happens. */
+  readonly cpuNext: { readonly at: number; readonly command: Command; readonly facing: number | null } | null;
   /** What is happening to the connection, for the screen to say (the server restarting, a game coming back). */
   readonly notice: string | null;
   /** The server refused this copy of the game as a different version: offer to reload. */
@@ -128,6 +132,7 @@ let state: OnlineState = {
   error: null,
   wantsSeat: false,
   watching: null,
+  cpuNext: null,
   notice: null,
   outdated: false,
   away: {},
@@ -340,6 +345,12 @@ function receive(msg: ServerMessage): void {
     case "watching":
       set({ watching: { show: msg.show, waiting: msg.waiting } });
       return;
+    case "think":
+      void thinkFor(msg);
+      return;
+    case "cpuNext":
+      set({ cpuNext: { at: msg.at, command: msg.command, facing: msg.facing } });
+      return;
     case "error":
       if (msg.reason === "outdated") return outdated(msg.message);
       if (msg.reason === "noRoom" && awaitingWelcome && hello?.t === "spectate" && state.code === hello.code && knock("The game server restarted. Waiting for the game to come back...")) return;
@@ -373,6 +384,16 @@ function receive(msg: ServerMessage): void {
       }
       return;
   }
+}
+
+/** The server asks this browser what a CPU player does next: it leaves the thinking to the players' own machines. */
+async function thinkFor({ id, player, view, seed }: Extract<ServerMessage, { t: "think" }>): Promise<void> {
+  if (!state.map) return;
+  const commands = await askCpu(state.map, view, player, seed).catch((e: unknown) => {
+    console.error("The CPU could not think of a move", e);
+    return [];
+  });
+  send({ t: "thought", id, commands, pace: cpuPaceMs() });
 }
 
 /** This copy of the game and the server are different versions: stop, and offer to reload. */
@@ -502,6 +523,11 @@ export function rejoinSaved(): boolean {
   return true;
 }
 
+/** Host only: the CPU players in the game, in place of the ones there were. */
+export function setRoomCpus(seats: readonly RoomCpu[], difficulty: CpuDifficulty): void {
+  if (!send({ t: "cpus", seats: [...seats], difficulty })) set({ error: "Not connected to the game server" });
+}
+
 export function startRoom(): void {
   if (!send({ t: "start" })) set({ error: "Not connected to the game server" });
 }
@@ -518,7 +544,8 @@ function disconnect(forgetSeat = true): void {
   recoveringSince = null;
   stopHeartbeat();
   if (forgetSeat) write(SEAT_KEY, null);
-  set({ status: "idle", code: null, me: null, room: null, map: null, connected: false, error: null, watching: null, notice: null, outdated: false, away: {} });
+  set({ status: "idle", code: null, me: null, room: null, map: null, connected: false, error: null, watching: null, cpuNext: null, notice: null, outdated: false, away: {} });
+  restCpu();
   endOnlineSession();
 }
 

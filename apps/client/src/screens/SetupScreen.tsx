@@ -1,6 +1,6 @@
-import { CARDS, CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, TUNING, buildBoard, contextFor, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
+import { CARDS, CPU_DIFFICULTIES, MAPS, MAP_COVERS, MAP_RELIEFS, MAP_SIZES, MAX_CPU_PLAYERS, TUNING, buildBoard, contextFor, cpuSeat, sizeFits, type MapCover, type MapRelief, type MapSize } from "@aoh/content";
 import { MAX_NAME_LENGTH, ONLINE_TURN_TIMER, parseReplay, type Replay, type RoomSettings } from "@aoh/protocol";
-import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type CpuArmy, type CpuDifficulty, type MapDefinition } from "@aoh/rules";
+import { GLYPH_KINDS, MAX_BUDGET, MAX_PLAYERS, MIN_PLAYERS, NEW_GAME_RULES, TURN_TIMER_CHOICES, replayGame, seedFromString, type CpuDifficulty, type MapDefinition } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { customMaps, deleteCustomMap, findMap } from "../maps";
 import {
@@ -26,7 +26,8 @@ import { confirmChoice } from "../ui/ConfirmDialog";
 import { openRulesGuide } from "../ui/RulesGuide";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startQuickBattle } from "../quickBattle";
-import { FIRST_SEATS, MAX_CPU_PLAYERS, SURPRISE, cpuSeat, type SeatChoice } from "../cpuSeats";
+import { FIRST_SEATS, type SeatChoice } from "../cpuSeats";
+import { CpuSelects } from "../ui/CpuSelects";
 import { pageInvite } from "../invite";
 import { SERVER_STATE_TEXT, useServerStatus, type ServerState } from "../serverStatus";
 
@@ -190,11 +191,11 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     try {
       const { state } = replayGame(record.setup, record.commands, contextFor(record.map).ctx);
       if (state.phase === "gameOver") throw new Error("That game is already over.");
-      if (record.setup.players.some((p) => p.cpu)) throw new Error("Games with CPU players can only be played on one device, so this one cannot be hosted online.");
       setResumeChoice({
         record,
         label,
-        armies: record.setup.players.map((p) => ({
+        // The CPU goes on playing its own armies.
+        armies: record.setup.players.filter((p) => !p.cpu).map((p) => ({
           ...p,
           out: state.players.find((x) => x.id === p.id)?.eliminated ?? false,
         })),
@@ -235,7 +236,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
       name: names[i]!.trim() || `Player ${i + 1}`,
       color: SEAT_COLORS[i]!,
       // Against the CPU: seats it plays have a name, a kind of army and a behavior of their own.
-      ...(where === "cpu" && seats[i]?.cpu ? cpuSeat(i, seats[i], difficulty) : {}),
+      ...(where === "cpu" && seats[i]?.cpu ? cpuSeat(i, seats[i], difficulty, Math.random) : {}),
     })),
   });
 
@@ -260,7 +261,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
         <p className="mp-hint">
           {counts.length === 0
             ? "This map has no start zone layouts."
-            : `This map hosts ${counts.join(", ")} players. Seats and colours follow the order people join.`}
+            : `This map hosts ${counts.join(", ")} players. Seats and colours follow the order people join. The host can add CPU players in the lobby.`}
         </p>
       </section>
     ) : (
@@ -299,34 +300,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
                     </select>
                   )}
                   {seat.cpu ? (
-                    <>
-                      <select
-                        className="mp-input"
-                        aria-label={`${who} CPU army`}
-                        title={CPU_ARMIES.find((a) => a.id === seat.army)?.text}
-                        value={seat.army}
-                        onChange={(e) => change({ army: e.target.value as CpuArmy })}
-                      >
-                        {CPU_ARMIES.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        className="mp-input"
-                        aria-label={`${who} CPU behavior`}
-                        title={CPU_STYLES.find((b) => b.id === seat.style)?.text ?? SURPRISE.text}
-                        value={seat.style}
-                        onChange={(e) => change({ style: e.target.value as SeatChoice["style"] })}
-                      >
-                        {[SURPRISE, ...CPU_STYLES].map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </>
+                    <CpuSelects who={who} wish={seat} onChange={change} className="mp-input" />
                   ) : (
                     <input
                       className="mp-input"

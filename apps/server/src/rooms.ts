@@ -1,4 +1,4 @@
-import { SEAT_COLORS, contextFor } from "@aoh/content";
+import { SEAT_COLORS, contextFor, cpuSeat, isCpuSeat, mostArmies } from "@aoh/content";
 import {
   GAME_BUILD,
   HOST_HANDOVER_MS,
@@ -9,6 +9,7 @@ import {
   type ClientMessage,
   type ErrorReason,
   type Replay,
+  type RoomCpu,
   type RoomInfo,
   type RoomSettings,
   type ServerMessage,
@@ -22,12 +23,15 @@ import {
   turnKey,
   viewFor,
   type Command,
+  type CommandResult,
+  type CpuDifficulty,
   type GameEvent,
   type GameSetup,
   type GameState,
   type RulesContext,
 } from "@aoh/rules";
 import { createHash, randomBytes, randomInt } from "node:crypto";
+import { CpuSeats } from "./cpuSeats";
 
 /** One connected browser. The transport (WebSocket) sits behind this. */
 export interface Connection {
@@ -66,7 +70,13 @@ interface Room {
   readonly settings: RoomSettings;
   readonly ctx: RulesContext;
   readonly playerCounts: number[];
+  /** The people in the game. The CPU's seats are never members. */
   members: Member[];
+  /** Before the game starts: the CPU players the host has added, seated after the people. */
+  cpus: readonly RoomCpu[];
+  cpuDifficulty: CpuDifficulty;
+  /** Plays the CPU's seats, once a game that has any is under way. */
+  cpuSeats: CpuSeats | null;
   hostId: string;
   spectators: Set<Connection>;
   nextPlayer: number;
@@ -229,6 +239,10 @@ export class RoomManager {
         return this.spectate(conn, msg.code);
       case "start":
         return this.start(conn);
+      case "cpus":
+        return this.setCpus(conn, msg.seats, msg.difficulty);
+      case "thought":
+        return this.seatOf(conn).room.cpuSeats?.answer(conn, msg.id, msg.commands, msg.pace);
       case "command":
         return this.command(conn, msg.command as Command);
       case "leave":
@@ -261,6 +275,9 @@ export class RoomManager {
       ctx,
       playerCounts,
       members: [],
+      cpus: [],
+      cpuDifficulty: "normal",
+      cpuSeats: null,
       hostId: "",
       spectators: new Set(),
       nextPlayer: 1,
@@ -296,7 +313,7 @@ export class RoomManager {
       throw new Error(`That save could not be loaded. It may come from an older version of the rules. (${(err as Error).message})`);
     }
     if (replayed.state.phase === "gameOver") throw new Error("That game is already over; watch it as a replay instead");
-    const army = record.setup.players.find((p) => p.id === playerId);
+    const army = record.setup.players.find((p) => p.id === playerId && !p.cpu);
     if (!army) throw new Error("Choose one of the armies in the save");
     const s = record.setup;
     const recovered = code !== undefined && !this.rooms.has(code);
@@ -314,6 +331,9 @@ export class RoomManager {
       ctx,
       playerCounts: [s.players.length],
       members: [],
+      cpus: [],
+      cpuDifficulty: "normal",
+      cpuSeats: null,
       hostId: playerId,
       spectators: new Set(),
       nextPlayer: 1,
@@ -336,9 +356,12 @@ export class RoomManager {
   /** A recovered room carries on by itself once every army still in it has its player back. */
   private carryOn(room: Room): void {
     if (!room.resume?.recovered || room.state) return;
-    const { record, state } = room.resume;
-    const missing = record.setup.players.some((p) => !room.members.some((m) => m.playerId === p.id) && !state.players.find((x) => x.id === p.id)?.eliminated);
-    if (!missing) this.continueResumed(room);
+    if (this.missing(room.resume, room).length === 0) this.continueResumed(room);
+  }
+
+  /** The armies still in a saved game that wait for their player to come back. The CPU's never do. */
+  private missing({ record, state }: Resume, room: Room): GameSetup["players"] {
+    return record.setup.players.filter((p) => !p.cpu && !room.members.some((m) => m.playerId === p.id) && !state.players.find((x) => x.id === p.id)?.eliminated);
   }
 
   /** In a resumed room, take one of the saved armies. */
@@ -348,6 +371,7 @@ export class RoomManager {
     if (current) throw new Error("You already have an army");
     const army = room.resume.record.setup.players.find((p) => p.id === playerId);
     if (!army) throw new Error("There is no such army in this game");
+    if (army.cpu) throw new Error(`${army.name} is played by the CPU`);
     if (room.members.some((m) => m.playerId === playerId)) throw new Error(`${army.name} has already been taken`);
     room.spectators.delete(conn);
     const member = this.seatArmy(room, conn, army.id, army.name);
@@ -370,14 +394,16 @@ export class RoomManager {
     if (room.state) throw new Error("That game has already started; you can watch it instead");
     if (room.resume) {
       // A saved game: come in and choose which army is yours.
-      if (room.members.length >= room.resume.record.setup.players.length) throw new Error("Every army in that game is taken");
+      if (room.members.length >= room.resume.record.setup.players.filter((p) => !p.cpu).length) throw new Error("Every army in that game is taken");
       room.spectators.add(conn);
       this.seats.set(conn, { room, playerId: null });
       this.welcome(conn, room, null);
       this.broadcastRoom(room);
       return;
     }
-    if (room.members.length >= Math.max(...room.playerCounts)) throw new Error("That room is full");
+    if (room.members.length + room.cpus.length >= mostArmies(room.playerCounts, room.cpus.length)) {
+      throw new Error(room.cpus.length > 0 ? "That room is full. Its host can take out a CPU player to make room" : "That room is full");
+    }
     const member = this.addMember(room, conn, name);
     this.welcome(conn, room, member);
     this.broadcastRoom(room);
@@ -424,12 +450,25 @@ export class RoomManager {
     this.broadcastRoom(room);
   }
 
+  /** The host chooses the CPU players, before the game starts. */
+  private setCpus(conn: Connection, seats: readonly RoomCpu[], difficulty: CpuDifficulty): void {
+    const { room, playerId } = this.seatOf(conn);
+    if (playerId !== room.hostId) throw new Error("Only the host can add CPU players");
+    if (room.state || room.resume) throw new Error("CPU players can only join before a new game starts");
+    const most = mostArmies(room.playerCounts, seats.length);
+    if (seats.length > room.cpus.length && room.members.length + seats.length > most) throw new Error(`There is room for ${most} players in all`);
+    room.cpus = seats;
+    room.cpuDifficulty = difficulty;
+    room.lastActive = this.now();
+    this.broadcastRoom(room);
+  }
+
   private start(conn: Connection): void {
     const { room, playerId } = this.seatOf(conn);
     if (playerId !== room.hostId) throw new Error("Only the host can start the game");
     if (room.state) throw new Error("The game has already started");
     if (room.resume) return this.continueResumed(room);
-    const n = room.members.length;
+    const n = room.members.length + room.cpus.length;
     if (!room.playerCounts.includes(n)) {
       throw new Error(`This map is for ${room.playerCounts.join(", ")} players; there are ${n}`);
     }
@@ -439,7 +478,13 @@ export class RoomManager {
       mapId: s.map.id,
       roundLimit: s.roundLimit,
       pointGoal: s.pointGoal ?? null,
-      players: room.members.map((m, i) => ({ id: m.playerId, name: m.name, color: SEAT_COLORS[i]! })),
+      players: [
+        ...room.members.map((m, i) => ({ id: m.playerId, name: m.name, color: SEAT_COLORS[i]! })),
+        ...room.cpus.map((wish, i) => {
+          const seat = room.members.length + i;
+          return { id: `p${room.nextPlayer++}`, color: SEAT_COLORS[seat]!, ...cpuSeat(seat, wish, room.cpuDifficulty, () => randomInt(0, 2 ** 31) / 2 ** 31) };
+        }),
+      ],
       budget: s.budget ?? null,
       factionPure: s.factionPure ?? false,
       ...NEW_GAME_RULES,
@@ -452,6 +497,8 @@ export class RoomManager {
     const { state, events } = createGame(setup, room.ctx);
     room.setup = setup;
     room.state = state;
+    room.cpus = [];
+    this.seatCpus(room);
     room.events = [...events];
     room.lastActive = this.now();
     this.windClock(room);
@@ -463,20 +510,53 @@ export class RoomManager {
   /** Every army still in the game has its player back: carry on exactly where the save left off. */
   private continueResumed(room: Room): void {
     const { record, state, events } = room.resume!;
-    const missing = record.setup.players.filter(
-      (p) => !room.members.some((m) => m.playerId === p.id) && !state.players.find((x) => x.id === p.id)?.eliminated,
-    );
+    const missing = this.missing(room.resume!, room);
     if (missing.length > 0) throw new Error(`Waiting for ${missing.map((p) => p.name).join(", ")} to join`);
     room.setup = record.setup;
     room.state = state;
     room.commands = [...record.commands];
     room.events = [...events];
     room.resume = null;
+    this.seatCpus(room);
     room.lastActive = this.now();
     this.windClock(room);
     this.broadcastRoom(room);
     this.broadcastGame(room, room.events, true);
     this.autosave(room);
+  }
+
+  /** A game with CPU players begins (or goes on): have their seats played. */
+  private seatCpus(room: Room): void {
+    if (!room.setup!.players.some((p) => p.cpu)) return;
+    room.cpuSeats = new CpuSeats({
+      ctx: room.ctx,
+      seed: room.setup!.seed,
+      state: () => room.state!,
+      counts: () => ({ commands: room.commands.length, events: room.events.length }),
+      // The host's browser first: it holds the whole game anyway (the automatic saves), so a CPU's secrets go no further.
+      thinkers: () => {
+        const here = room.members.filter((m) => m.conn);
+        return [...here.filter((m) => m.playerId === room.hostId), ...here.filter((m) => m.playerId !== room.hostId)].map((m) => m.conn!);
+      },
+      watching: () => (room.show?.waiting.size ?? 0) > 0,
+      play: (command, result) => this.made(room, command, result),
+      tellAll: (message) => {
+        for (const { conn } of this.recipients(room)) conn.send(message);
+      },
+    });
+  }
+
+  /** Take every CPU player's game a step on. The server calls this several times a second. */
+  stepCpus(): void {
+    const now = this.now();
+    for (const room of this.rooms.values()) {
+      try {
+        room.cpuSeats?.step(now);
+      } catch (err) {
+        // One room's trouble must not stop the others.
+        console.error(`Room ${room.code}: a CPU player failed`, err);
+      }
+    }
   }
 
   private command(conn: Connection, command: Command): void {
@@ -493,10 +573,16 @@ export class RoomManager {
   private play(room: Room, command: Command): void {
     const result = applyCommand(room.state!, command, room.ctx);
     if (!result.ok) throw new Error(result.error);
+    this.made(room, command, result);
+  }
+
+  /** The rules accepted a command: the game goes on from there, and everyone is told. */
+  private made(room: Room, command: Command, result: CommandResult & { ok: true }): void {
     room.state = result.state;
     room.commands.push(command);
     room.events.push(...result.events);
     room.lastActive = this.now();
+    room.cpuSeats?.happened(result.events, room.lastActive);
     this.windClock(room);
     this.broadcastGame(room, result.events, false);
     this.openShow(room, result.events);
@@ -554,7 +640,8 @@ export class RoomManager {
   /** Start the turn's time when a new turn begins, and stop it when no turn is running. */
   private windClock(room: Room): void {
     const minutes = room.state?.config.turnTimer;
-    const key = minutes ? turnKey(room.state!) : null;
+    // The CPU has no clock: its turns are slowed down for people to follow.
+    const key = minutes && !isCpuSeat(room.state!, room.state!.active?.player) ? turnKey(room.state!) : null;
     if (!key) {
       room.clock = null;
       return;
@@ -730,6 +817,8 @@ export class RoomManager {
           host: m.playerId === room.hostId,
         };
       }),
+      cpus: room.cpus,
+      cpuDifficulty: room.cpuDifficulty,
       spectators: room.spectators.size,
       started: room.state !== null,
       playerCounts: room.playerCounts,
@@ -742,7 +831,8 @@ export class RoomManager {
               playerId: p.id,
               name: p.name,
               color: p.color,
-              taken: room.members.some((m) => m.playerId === p.id),
+              taken: p.cpu !== undefined || room.members.some((m) => m.playerId === p.id),
+              cpu: p.cpu !== undefined,
               out: room.resume!.state.players.find((x) => x.id === p.id)?.eliminated ?? false,
             })),
           }

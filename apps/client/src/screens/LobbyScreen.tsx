@@ -1,6 +1,9 @@
+import { CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, SEAT_COLORS, SEAT_COLOR_NAMES, mostArmies, type CpuWish } from "@aoh/content";
+import type { CpuDifficulty } from "@aoh/rules";
 import { useEffect, useState } from "react";
 import { inviteLink } from "../invite";
-import { builtServerUrl, claimArmy, leaveOnline, normalizeServerUrl, startRoom, useOnline } from "../online";
+import { builtServerUrl, claimArmy, leaveOnline, normalizeServerUrl, setRoomCpus, startRoom, useOnline } from "../online";
+import { CpuSelects } from "../ui/CpuSelects";
 
 /** Waiting room for an online game: share the code, see who is here, and start. */
 export function LobbyScreen() {
@@ -49,8 +52,11 @@ export function LobbyScreen() {
   const invite = inviteLink(location.href, room.code, online.serverUrl, normalizeServerUrl(builtServerUrl()));
   const canShare = typeof navigator.share === "function";
   const isHost = me?.host ?? false;
-  const count = room.members.length;
-  const max = Math.max(...room.playerCounts);
+  const { cpus, cpuDifficulty } = room;
+  const count = room.members.length + cpus.length;
+  const max = mostArmies(room.playerCounts, cpus.length);
+  const setCpus = (seats: readonly CpuWish[], difficulty: CpuDifficulty = cpuDifficulty) => setRoomCpus(seats, difficulty);
+  const canAddCpu = count < mostArmies(room.playerCounts, cpus.length + 1);
   const resume = room.resume;
   // A resumed game continues once every army still in it has its player back.
   const missing = resume ? resume.armies.filter((a) => !a.taken && !a.out) : [];
@@ -115,6 +121,8 @@ export function LobbyScreen() {
                     </span>
                     {a.out ? (
                       <span className="muted small">out of the game</span>
+                    ) : a.cpu ? (
+                      <span className="muted small">played by the CPU</span>
                     ) : holder ? (
                       <span className="muted small">taken</span>
                     ) : choosing ? (
@@ -146,7 +154,52 @@ export function LobbyScreen() {
                   </span>
                 </li>
               ))}
+              {cpus.map((cpu, i) => {
+                const seat = room.members.length + i;
+                const who = SEAT_COLOR_NAMES[seat]!;
+                return (
+                  <li key={`cpu-${i}`} className="lobby-cpu">
+                    <span className="swatch" style={{ background: SEAT_COLORS[seat] }} />
+                    <span className="army-name">{who} CPU</span>
+                    {isHost ? (
+                      <>
+                        <CpuSelects who={who} wish={cpu} onChange={(next) => setCpus(cpus.map((c, j) => (j === i ? next : c)))} />
+                        <button type="button" aria-label={`Remove ${who} CPU`} onClick={() => setCpus(cpus.filter((_, j) => j !== i))}>
+                          Remove
+                        </button>
+                      </>
+                    ) : (
+                      <span className="muted small">
+                        {CPU_ARMIES.find((a) => a.id === cpu.army)!.name} army, behavior: {CPU_STYLES.find((s) => s.id === cpu.style)?.name.toLowerCase() ?? "a surprise"}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
+            {isHost && (
+              <div className="lobby-add-cpu">
+                <button type="button" disabled={!canAddCpu} onClick={() => setCpus([...cpus, { army: "balanced", style: "surprise" }])}>
+                  Add CPU player
+                </button>
+                {!canAddCpu && <span className="muted small">A game with CPU players has up to {mostArmies(room.playerCounts, 1)} armies on this map.</span>}
+              </div>
+            )}
+            {cpus.length > 0 &&
+              (isHost ? (
+                <>
+                  <h2>CPU difficulty</h2>
+                  <div className="segmented" role="radiogroup" aria-label="CPU difficulty">
+                    {CPU_DIFFICULTIES.map((d) => (
+                      <button key={d.id} type="button" role="radio" aria-checked={cpuDifficulty === d.id} className={cpuDifficulty === d.id ? "on" : ""} title={d.text} onClick={() => setCpus(cpus, d.id)}>
+                        {d.name}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="muted small">CPU difficulty: {CPU_DIFFICULTIES.find((d) => d.id === cpuDifficulty)!.name}.</p>
+              ))}
           </>
         )}
         {room.spectators > 0 && !choosing && (

@@ -216,6 +216,9 @@ export function getDisplay(): DisplaySettings {
   return settings;
 }
 
+/** How long a CPU player points out each action before making it (ms). */
+export const cpuPaceMs = (): number => CPU_PACES.find((p) => p.id === settings.cpuPace)!.seconds * 1000;
+
 export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
