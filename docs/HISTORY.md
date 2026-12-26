@@ -793,3 +793,15 @@ The owner asked for a loading screen that feels epic, in the War Table look, wit
 - [x] It goes once the first screen is drawn behind it, the War Table menu's 3D board included (for at most 8 seconds), and no sooner than 4 seconds after the page opens (`LEAST_SECONDS` in `src/splash.ts`), the first time in a browser tab. A reload shows it only while the game loads. A click or a key skips the wait
 - [x] After 20 seconds it says that the game is still loading, and to reload the page
 - [x] Tests: `menu` checks that it fits a wide and an upright window, stays its time and goes, and that a key takes it down
+
+### Faster loading (#150)
+The owner asked for faster loading, with the loading done behind the loading screen, and how much time it would save. The game was one 2.9 MB script (790 KB as sent) that had to arrive and run before anything showed; then the War Table menu's board froze the page while its textures were painted.
+- [x] The menu comes first (`main.tsx`, `startup.ts`, `start.tsx`): the War Table menu's board is downloaded beside it, and in the other three styles not at all until a game or a gallery needs it. The other screens (`parts.tsx`) follow one at a time, so they are nearly always here before they are opened
+- [x] The board's textures are painted while the rest downloads (`scene/paintAhead.ts`), each in its own task, so the page no longer freezes for long; painting takes about 30% less time and gives exactly the same pictures (every texture compared, pixel for pixel). The menu's board has every terrain, so the first battle starts sooner too
+- [x] The loading screen's bar fills as the parts arrive and are painted; the screen is drawn before the game's own work starts, and no stylesheet holds it back
+- [x] React, three.js and the maps are files of their own that seldom change, so after most updates a returning player downloads about 340 KB rather than 790
+- [x] A page opened before an update that asks for a file the update removed says so and offers to reload; a game in progress is kept
+- [x] The styles stay one file in the same order (`all.css`; compared rule by rule). No rules, content or protocol change, and no older save plays differently
+- [x] Measured on a first visit with the loading screen, in software rendering (no graphics card, so drawing takes longer than for a player), until the War Table board shows: 8.9 to about 6.8 seconds at 1.6 Mbps, 4.4 to 3.8 at 9 Mbps, 3.5 to 3.3 at 50 Mbps. The Atlas menu: 4.9 to 3.2, 1.6 to 1.0 and 0.8 to 0.5
+- [x] Left alone: the battle summary and the table's three rooms come with the play screen, not on their own as planned, so a long game never needs a download half way; and the hit shapes stay with the menu, since a game must never start without them
+- [x] Tests: `loading.test.ts` checks that the menu never brings three.js, the models, the card art or another screen, that the textures painted ahead are those the board needs, and that every stylesheet is in `all.css`

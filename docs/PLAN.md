@@ -4,14 +4,13 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,120 unit and simulation tests and 10 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #149 (the loading screen).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,125 unit and simulation tests and 10 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #150 (faster loading).
 
 ## Next
 
-Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is loading, touch, and the piece on hold. The owner picks what comes next.
+Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is a favicon, touch, and the piece on hold. The owner picks what comes next.
 
 **Loading**
-- **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
 - **A favicon:** the browser tab has no icon of its own (`index.html`). The loading screen that was planned with it is built (#149).
 
 **Bigger pieces**
@@ -45,6 +44,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Faster loading (#150): the menu is downloaded first and the other screens after it, the War Table board is painted while the rest downloads, behind the loading screen, and after most updates a returning player downloads less than half as much.
 - A loading screen (#149): two armies face each other over a field of hex tiles, with the game's name flashing in gold and the developer's credit shimmering in silver on a see-through black panel, in the War Table look. It is up before the game's script arrives and shows for at least 4 seconds the first time in a browser tab; a click or a key skips it.
 - CPU players in online games (#148): the host adds them in the lobby, up to four armies in all, any mix of people and CPUs. The server plays their seats and paces them; the host's browser (another player's if the host is away) does the thinking. They draft no faster than the people do, everyone sees each action pointed out first, and saves with CPU players can be hosted online.
 - Easy and Hard reworked (#147): a CPU's units always have the stats on their cards. On Easy the CPU makes mistakes, and on Hard it drafts with 15% more points. With three or more players, CPUs lean towards attacking one who is far ahead.
