@@ -1,7 +1,7 @@
 /**
  * The loading screen's script side. The screen itself is plain HTML and CSS in `index.html` and
  * `splash/splash.css`, on the page before this script arrives; this takes it down once the first
- * screen behind it is ready. It imports next to nothing, so it can run before the rest of the game.
+ * screen behind it is ready.
  */
 /**
  * The least time the loading screen shows, in seconds from opening the page, so the title and the
@@ -77,13 +77,6 @@ const menuBoard = new Promise<void>((resolve) => (boardDrawn = resolve));
 /** The War Table menu's board has drawn a frame (`screens/menu/MenuBoard.tsx`). */
 export function menuBoardDrawn(): void {
   boardDrawn();
-}
-
-/** Fills the bar to `done`, from 0 to 1. Until the first call, light runs along it instead. */
-export function setSplashProgress(done: number): void {
-  const bar = splash?.querySelector<HTMLElement>(".sp-bar");
-  bar?.classList.add("known");
-  bar?.style.setProperty("--done", String(Math.min(1, Math.max(0, done))));
 }
 
 /** Whether this showing is held to `LEAST_SECONDS`: the tab's first, and not a design page. */

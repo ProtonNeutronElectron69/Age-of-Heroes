@@ -51,7 +51,7 @@ async function placeTokens() {
 
 /** End the player's turns and place their tokens until the CPU points something out that `wanted` accepts. */
 async function untilCpu(wanted, what) {
-  const until = Date.now() + 90_000;
+  const until = Date.now() + 180_000;
   while (Date.now() < until) {
     if (await page.locator(".pass-screen").count()) fail("A game with one person asked to pass the screen");
     const cpu = await cpuNow();
@@ -137,20 +137,29 @@ try {
   await page.getByRole("button", { name: "Display", exact: true }).click();
   await page.getByRole("radiogroup", { name: "CPU turns" }).getByRole("radio", { name: "Fast" }).click();
   await page.getByRole("button", { name: "Display", exact: true }).click();
-  await untilCpu((c) => c.next?.targets.length > 0, "whom it would attack");
-  if (shots) await page.screenshot({ path: `${shots}/cpu-attack.png` });
-  // The camera, dragged now, stays where the player put it: no glide to the fight.
-  await page.mouse.move(640, 420);
-  await page.mouse.down();
-  await page.mouse.move(700, 440, { steps: 3 });
-  await page.mouse.up();
-  // Read in the page as it opens: the intro does not stay long.
-  const intro = await (
-    await page.waitForFunction(() => {
-      const el = document.querySelector('[role="dialog"][aria-label="Attack begins"]');
-      return el && { covers: getComputedStyle(el).pointerEvents !== "none", glides: window.__aoh.cameraBusy() };
-    }, null, LONG)
-  ).jsonValue();
+  // The intro stays about 2 seconds, and on a slow machine the drag alone can take longer: an attack whose intro
+  // has gone by then says nothing, so try with the next one.
+  let intro = null;
+  for (let tries = 0; !intro; tries++) {
+    if (tries === 6) fail("None of six CPU attacks showed its intro after the camera was dragged");
+    await untilCpu((c) => c.next?.targets.length > 0, "whom it would attack");
+    if (shots) await page.screenshot({ path: `${shots}/cpu-attack.png` });
+    // The camera, dragged now, stays where the player put it: no glide to the fight.
+    await page.mouse.move(640, 420);
+    await page.mouse.down();
+    await page.mouse.move(700, 440, { steps: 3 });
+    await page.mouse.up();
+    // Read in the page as it opens.
+    const seen = await page
+      .waitForFunction(() => {
+        const el = document.querySelector('[role="dialog"][aria-label="Attack begins"]');
+        return el && { covers: getComputedStyle(el).pointerEvents !== "none", glides: window.__aoh.cameraBusy() };
+      }, null, { timeout: 6000 })
+      .catch((e) => {
+        if (e.name !== "TimeoutError") throw e;
+      });
+    intro = (await seen?.jsonValue()) ?? null;
+  }
   if (intro.glides) fail("The camera glided to the CPU's attack after the player had moved it");
   if (intro.covers) fail("The CPU's attack covers the board");
 

@@ -8,10 +8,9 @@ The core game is complete and playable, online too: the game server runs on Rend
 
 ## Next
 
-Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is loading, touch, and the piece on hold. The owner picks what comes next.
+Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is a tab icon, touch, and the piece on hold. The owner picks what comes next.
 
-**Loading**
-- **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
+**First impressions**
 - **A favicon:** the browser tab has no icon of its own (`index.html`). The loading screen that was planned with it is built (#149).
 
 **Bigger pieces**
@@ -21,6 +20,7 @@ On hold:
 - **An interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
 
 Considered and closed:
+- **Faster loading (code splitting).** Splitting the one script so the menu comes first and the rest loads behind the loading screen was built and measured (#150, not merged). The owner declined: it did not seem necessary.
 - **Screens in the parchment look.** The roadmap from #125 proposed moving the online lobby, the map editor's panels, the unit gallery's filters and the Atlas menu's bars to the ledger look, with a shared kit of themed controls. The owner declined: they like the variety of looks between the menus and screens, and do not want everything in parchment.
 - **The terrain tooltip on hover.** The roadmap proposed showing the terrain tooltip after a short hover as well as on a middle click. The owner declined.
 - **Graphics, further.** From the #125 roadmap the owner declined colour grading, a tilt-shift blur, a base or plinth under the board, and a wider rim or pennant to tell armies apart.

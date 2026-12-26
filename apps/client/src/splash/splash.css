@@ -302,7 +302,7 @@
   animation-delay: 2.4s;
 }
 
-/* A gilded line: light runs along it until how far the loading has come is known, then it fills. */
+/* A gilded line with light running along it while the game loads. */
 .sp-bar {
   position: relative;
   overflow: hidden;
@@ -318,14 +318,6 @@
   height: 100%;
   background: linear-gradient(90deg, transparent, #fbe3a1, transparent);
   animation: sp-run 1.5s ease-in-out infinite;
-}
-
-.sp-bar.known i {
-  background: linear-gradient(90deg, #d9b15c, #fbe3a1);
-  transform: scaleX(var(--done, 0));
-  transform-origin: 0 50%;
-  transition: transform 0.3s ease-out;
-  animation: none;
 }
 
 /* While the browser holds the music back until the player's first click or key. */
@@ -454,7 +446,7 @@
     display: none !important;
   }
 
-  .sp-bar:not(.known) i {
+  .sp-bar i {
     background: rgba(251, 227, 161, 0.6);
   }
 }
