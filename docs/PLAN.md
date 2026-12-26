@@ -44,7 +44,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Faster loading (#150): the menu is downloaded first and the other screens after it, the War Table board is painted while the rest downloads, behind the loading screen, and after most updates a returning player downloads less than half as much.
+- Faster loading (#150): the menu is downloaded first and the other screens after it, the War Table board is painted while the rest downloads, behind the loading screen, and after most updates a returning player downloads about a third as much.
 - A loading screen (#149): two armies face each other over a field of hex tiles, with the game's name flashing in gold and the developer's credit shimmering in silver on a see-through black panel, in the War Table look. It is up before the game's script arrives and shows for at least 4 seconds the first time in a browser tab; a click or a key skips it.
 - CPU players in online games (#148): the host adds them in the lobby, up to four armies in all, any mix of people and CPUs. The server plays their seats and paces them; the host's browser (another player's if the host is away) does the thinking. They draft no faster than the people do, everyone sees each action pointed out first, and saves with CPU players can be hosted online.
 - Easy and Hard reworked (#147): a CPU's units always have the stats on their cards. On Easy the CPU makes mistakes, and on Hard it drafts with 15% more points. With three or more players, CPUs lean towards attacking one who is far ahead.
