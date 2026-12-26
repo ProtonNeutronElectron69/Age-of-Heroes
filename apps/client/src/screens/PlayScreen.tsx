@@ -45,7 +45,7 @@ import { clearError, dispatch, endSession, isCpu, onlyViewer, type Session } fro
 import { DisplayMenu } from "../ui/DisplayMenu";
 import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
-import { HelpButton } from "../ui/RulesGuide";
+import { HelpButton } from "../ui/HelpButton";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
 import { OnlineBar } from "../ui/OnlineBar";
 import { BattleSummary } from "../ui/BattleSummary";

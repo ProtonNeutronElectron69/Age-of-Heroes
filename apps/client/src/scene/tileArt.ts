@@ -67,7 +67,16 @@ export function fbm(n: Noise, x: number, y: number, oct = 4): number {
   for (let i = 0; i < oct; i++) { v += n(x * f, y * f) * amp; norm += amp; amp *= 0.5; f *= 2.03; }
   return v / norm;
 }
-export const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const parsed = new Map<string, RGB>();
+/** A `#rrggbb` colour's parts. Kept once read, since the painters ask for every pixel: never change the result. */
+export function hex(h: string): RGB {
+  let c = parsed.get(h);
+  if (!c) {
+    c = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    parsed.set(h, c);
+  }
+  return c;
+}
 export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 export const shade = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -88,12 +97,14 @@ export function surface(w: number, h: number, k = 1): Surface {
 export function pixels(s: Surface, fn: (x: number, y: number) => readonly [number, number, number, number, (RGB | null)?]): void {
   const W = s.w, H = s.h;
   const c = new ImageData(W, H), h = new ImageData(W, H), g = new ImageData(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const [r, gg, b, ht, glow] = fn(x, y), i = (y * W + x) * 4;
-    c.data[i] = r; c.data[i + 1] = gg; c.data[i + 2] = b; c.data[i + 3] = 255;
-    const hv = clamp(ht) * 255; h.data[i] = h.data[i + 1] = h.data[i + 2] = hv; h.data[i + 3] = 255;
-    if (glow) { s.glowing = true; g.data[i] = glow[0]; g.data[i + 1] = glow[1]; g.data[i + 2] = glow[2]; }
-    g.data[i + 3] = 255;
+  const cd = c.data, hd = h.data, gd = g.data;
+  // Read by index, not taken apart: this runs for every pixel, and a pattern here costs several times as much.
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+    const p = fn(x, y), glow = p[4];
+    cd[i] = p[0]; cd[i + 1] = p[1]; cd[i + 2] = p[2]; cd[i + 3] = 255;
+    const hv = clamp(p[3]) * 255; hd[i] = hd[i + 1] = hd[i + 2] = hv; hd[i + 3] = 255;
+    if (glow) { s.glowing = true; gd[i] = glow[0]; gd[i + 1] = glow[1]; gd[i + 2] = glow[2]; }
+    gd[i + 3] = 255;
   }
   const put = (ctx: CanvasRenderingContext2D, data: ImageData) => {
     if (s.k === 1) return ctx.putImageData(data, 0, 0);
@@ -388,4 +399,59 @@ export function tileArt(terrainId: string, k = 1): TileArt | null {
   const art = { top, side: paintSide(k), finish };
   painted.set(`${terrainId}@${k}`, art);
   return art;
+}
+
+/**
+ * A normal map worked out from a height map, so the relief catches the key light (high quality).
+ * `strength` is how steep a full step from black to white is, across one painter's pixel.
+ */
+export function normalsFrom(height: HTMLCanvasElement, k: number, strength: number): HTMLCanvasElement {
+  const w = height.width, h = height.height;
+  const src = height.getContext("2d")!.getImageData(0, 0, w, h).data;
+  // One channel of the height map, as 0 to 1.
+  const v = new Float32Array(w * h);
+  for (let i = 0; i < v.length; i++) v[i] = src[i * 4]! / 255;
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const g = out.getContext("2d")!;
+  const img = g.createImageData(w, h);
+  const d = img.data;
+  // A painter's pixel is k canvas pixels across, so a slope measured per canvas pixel is k times too gentle.
+  const s = (strength * k) / 8;
+  for (let y = 0; y < h; y++) {
+    // The edges wrap round, as the side textures do.
+    const up = ((y + h - 1) % h) * w, row = y * w, down = ((y + 1) % h) * w;
+    for (let x = 0; x < w; x++) {
+      const l = (x + w - 1) % w, r = (x + 1) % w;
+      const dx = v[up + r]! + 2 * v[row + r]! + v[down + r]! - v[up + l]! - 2 * v[row + l]! - v[down + l]!;
+      const dy = v[down + l]! + 2 * v[down + x]! + v[down + r]! - v[up + l]! - 2 * v[up + x]! - v[up + r]!;
+      const nx = -dx * s, ny = dy * s;
+      const n = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+      const i = (row + x) * 4;
+      d[i] = (nx * n * 0.5 + 0.5) * 255;
+      d[i + 1] = (ny * n * 0.5 + 0.5) * 255;
+      d[i + 2] = (n * 0.5 + 0.5) * 255;
+      d[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return out;
+}
+
+/** How steep the normal maps make the relief, for a terrain finish's bump depth. */
+const RELIEF = 140;
+
+const normals = new Map<string, HTMLCanvasElement>();
+
+/** The normal map of a terrain's top or sides at high quality, painted once. The terrain must have art. */
+export function tileNormals(terrainId: string, part: "top" | "side"): HTMLCanvasElement {
+  const id = `${terrainId}:${part}`;
+  let done = normals.get(id);
+  if (!done) {
+    const art = tileArt(terrainId, SHARP)!;
+    done = normalsFrom(art[part].height, SHARP, art.finish.bump * RELIEF * (part === "side" ? 0.5 : 1));
+    normals.set(id, done);
+  }
+  return done;
 }

@@ -4,13 +4,6 @@ import { factionTheme, type FactionTheme } from "./factionThemes";
 import { castBounds, DRAWINGS } from "./art/drawings";
 import { HitZoneArt, UnitArt } from "./art/UnitArt";
 import { Emblem, StatIcon, type StatIconId } from "./hexCardArt";
-import "@fontsource/cinzel/latin-600.css";
-import "@fontsource/cinzel/latin-700.css";
-import "@fontsource/cinzel/latin-800.css";
-import "@fontsource/alegreya-sans/latin-400.css";
-import "@fontsource/alegreya-sans/latin-500.css";
-import "@fontsource/alegreya-sans/latin-700.css";
-import "./hex-card.css";
 
 interface Props {
   card: UnitCard;

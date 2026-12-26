@@ -9,7 +9,6 @@ import { TestHook } from "../scene/TestHook";
 import { HexCard } from "../ui/HexCard";
 import { factionTheme } from "../ui/factionThemes";
 import { ALL_FILTERS, SORTS, UnitFilterControls, filterCards, isFiltered, type Filters, type SortKey } from "../ui/UnitFilters";
-import "./unit-gallery.css";
 
 /** Cards across a row: small 5, medium 3, large 1. */
 export type CardSize = "small" | "medium" | "large";

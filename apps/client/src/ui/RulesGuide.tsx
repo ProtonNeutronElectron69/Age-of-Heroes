@@ -1,84 +1,17 @@
 import { CARD_CATALOG, CARDS, CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, GLYPHS, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
 import { ONLINE_TURN_TIMER } from "@aoh/protocol";
 import { NEW_GAME_RULES, TURN_TIMER_CHOICES } from "@aoh/rules";
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { SECTIONS, closeRulesGuide, setGuide, useGuide, type GuideSection } from "./HelpButton";
 import { HexCard } from "./HexCard";
 import { Die, hotKeys } from "./panels";
-import "./rules-guide.css";
 
 /**
  * How to play: a short guide to the rules, opened from the main menu's How to play choice and
- * from the round "?" button in the corner of the menu, the lobby, the draft and the play screen.
+ * from the round "?" button in the corner of the menu, the lobby, the draft and the play screen (`HelpButton.tsx`).
  * It explains docs/RULES.md in plain words; the tuned numbers come from the content data.
  */
-
-const SECTIONS = [
-  { id: "start", title: "Quick start" },
-  { id: "cards", title: "Unit cards" },
-  { id: "setup", title: "Setting up" },
-  { id: "round", title: "Each round" },
-  { id: "turn", title: "Your turn" },
-  { id: "moving", title: "Moving" },
-  { id: "combat", title: "Combat" },
-  { id: "battlefield", title: "The battlefield" },
-  { id: "winning", title: "Winning" },
-  { id: "controls", title: "Controls" },
-] as const;
-
-export type GuideSection = (typeof SECTIONS)[number]["id"];
-
-// ---------------------------------------------------------------------------
-// Open or closed, and the section last read (kept while the page is open).
-
-let guide: { open: boolean; section: GuideSection } = { open: false, section: "start" };
-const listeners = new Set<() => void>();
-let opener: HTMLElement | null = null;
-
-function setGuide(next: typeof guide): void {
-  guide = next;
-  for (const l of listeners) l();
-}
-
-/** Opens the guide, at a section or where it was last left. */
-export function openRulesGuide(section?: GuideSection): void {
-  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  setGuide({ open: true, section: section ?? guide.section });
-}
-
-export function closeRulesGuide(): void {
-  setGuide({ ...guide, open: false });
-  opener?.focus();
-  opener = null;
-}
-
-function useGuide() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => guide,
-  );
-}
-
-/**
- * The round "?" button. `floating` pins it to the window's bottom right corner (the menu, the lobby
- * and the draft); without it, it sits in a row of round buttons (the play screen's corner).
- */
-export function HelpButton({ floating = false }: { floating?: boolean }) {
-  return (
-    <button
-      type="button"
-      className={floating ? "help-fab" : "round-button help-round"}
-      aria-label="How to play"
-      title="How to play"
-      onClick={() => openRulesGuide()}
-    >
-      <span aria-hidden="true">?</span>
-    </button>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // The numbers, from the content data.

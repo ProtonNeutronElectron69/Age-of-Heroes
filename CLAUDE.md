@@ -51,6 +51,11 @@ What each client feature does, and the code that holds it, is in "Client feature
 - **Versions:** `GAME_BUILD` (`packages/protocol`) is a fingerprint of the rules, content and protocol sources (`scripts/gameBuild.mjs`), stamped in by both Vite builds; the server refuses a client with another one. A new way into a room must send `build`, and the Docker image must keep copying `scripts/gameBuild.mjs`.
 - **Lost rooms:** the host's browser keeps the server's automatic saves and brings a lost room back under its old code; saves hold seats only as token hashes (`Replay.seats`), never tokens. Keep `RoomManager.shutdown` sending the host the game before the server closes.
 
+### Loading
+- **The menu comes first:** `main.tsx`, `startup.ts` and everything `start.tsx` imports are downloaded before the menu shows, so they never import three.js, a figure model, the card art or another screen (`test/loading.test.ts` checks). A new screen is a `part` (`parts.tsx`) in `App.tsx`, listed in `LATER`.
+- **Styles:** a new stylesheet is listed in `src/all.css`, in its place in the order, and not imported by the file that uses it.
+- **Behind the loading screen:** work the first screen needs goes in small tasks (as `scene/paintAhead.ts` does), never one long one, so the loading screen keeps moving.
+
 ### Drawing
 - **Graphics quality:** every new effect reads `useGraphics()` and is off at Low; Low must stay as quick as it is. A new fight effect also follows the **Battle effects** switch (`battleEffects` in `settings.ts`, read as `fx` from `screens/play/useFightEffects.ts`) and keeps within the attack's existing timings, so a fight takes no longer. The classic look (B) keeps its plain figures and flat colours at any quality. A new display choice goes in `settings.ts` and the Display panel.
 - **Draw on demand:** the board uses `frameloop="demand"`. Start an animation with `useWake()` and call `invalidate()` each frame while it runs, plus one frame after. A resting board draws nothing (`full-game` checks); only decorative loops (`useLoop`), moving water and lava, and the tavern's fire, candle and lanterns (`scene/Tavern.tsx`, at High) keep drawing, and they stop under reduced motion.

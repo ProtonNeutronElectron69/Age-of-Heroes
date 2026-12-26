@@ -38,7 +38,8 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import { useReducedMotion } from "../motion";
 import { useDisplay, useGraphics, type TileOutlines } from "../settings";
 import { TEST_MODE } from "../testMode";
-import { boulderGeometry, sceneryMaterial, worldUV, type SceneryFinish } from "./sceneryArt";
+import { boulderGeometry, sceneryMaterial, worldUV } from "./sceneryArt";
+import type { SceneryFinish } from "./sceneryPaint";
 import { CastleMesh } from "./CastleMesh";
 import { castleLayout, type CastleCellLook } from "./castleLayout";
 import { FLOWING_TERRAIN, FLOW_TIME, detailedMaterials, tileGeometry } from "./tileMaterials";

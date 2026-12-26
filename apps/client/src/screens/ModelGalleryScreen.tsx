@@ -7,7 +7,6 @@ import { COLOR_SCHEMES, OVERHANG_LIMITS, UNIT_MODELS, figureColors, type ColorSc
 import { Camera, StandingUnit, Tiles, WIDE, closeView, lineUp, type Colors, type Standing, type View } from "../scene/standing";
 import { TestHook } from "../scene/TestHook";
 import { factionTheme } from "../ui/factionThemes";
-import "./model-gallery.css";
 
 const FOOTPRINT_NAMES: Record<string, string> = { "1": "1 hex", "2x1": "2x1", "3x1": "3x1", "2x2": "2x2" };
 

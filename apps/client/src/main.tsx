@@ -1,19 +1,13 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { App } from "./App";
-import { pageInvite } from "./invite";
-import { rejoinSaved, savedSeat } from "./online";
-import { startSounds } from "./sfx";
-import "./styles.css";
+import { BOARD_LIMIT_MS, boardDrawn, loadMenuBoard, menuHasBoard, progress, started } from "./startup";
 
-// After a reload (or coming back later), go straight back to an online seat if there is one,
-// unless the page was opened with an invite to another room (the menu then offers to join it).
-if (!pageInvite || savedSeat()?.code === pageInvite.code) rejoinSaved();
-// Sound effects start with the player's first click or key; hover and click sounds are heard everywhere.
-startSounds();
+// The menu's 3D board is fetched beside the game, not after it. If it cannot be had, the menu does without.
+if (menuHasBoard()) loadMenuBoard().catch(() => {});
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const { start } = await import("./start");
+progress("game", 1);
+await start();
+// The menu's board, unless the page opened on something else (an online game) or the board is slow.
+if (document.querySelector(".ms-war-table")) {
+  await Promise.race([boardDrawn, new Promise((resolve) => window.setTimeout(resolve, BOARD_LIMIT_MS))]);
+}
+started();

@@ -23,7 +23,7 @@ import { loadGame, resumeSavedGame, savedGame, startGame } from "../session";
 import { MapPicker, type MapChoice } from "./menu/MapPicker";
 import { RANDOM_MAP_ID, freshSeed, randomMapFor, setRandomChoice, sizeFor, useRandomChoice } from "../randomMap";
 import { confirmChoice } from "../ui/ConfirmDialog";
-import { openRulesGuide } from "../ui/RulesGuide";
+import { openRulesGuide } from "../ui/HelpButton";
 import { MenuFrame, type MenuCommand } from "./menu/MenuFrame";
 import { startQuickBattle } from "../quickBattle";
 import { FIRST_SEATS, type SeatChoice } from "../cpuSeats";

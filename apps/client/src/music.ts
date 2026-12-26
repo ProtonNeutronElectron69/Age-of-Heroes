@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Jukebox } from "./jukebox";
 import { MOODS, PLAYLISTS, type Mood } from "./musicTracks";
 import { getDisplay, subscribe } from "./settings";
+import { afterStart } from "./startup";
 
 /** What the screen in front of the player calls for. */
 export type MusicScene = "menu" | "play" | "victory";
@@ -26,9 +27,12 @@ let jukebox: Jukebox | null = null;
 let scene: MusicScene = "menu";
 let attacking = false;
 let battleUntil = 0;
+/** Tracks are megabytes: none is fetched until the game itself has loaded. */
+let mayPlay = false;
+afterStart(() => (mayPlay = true));
 
 function mood(now: number): Mood | null {
-  if (!getDisplay().music || document.hidden) return null;
+  if (!mayPlay || !getDisplay().music || document.hidden) return null;
   if (scene === "play" && (attacking || now < battleUntil)) return "battle";
   return scene;
 }

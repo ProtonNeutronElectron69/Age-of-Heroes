@@ -1,8 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import "@fontsource/cinzel/latin-700.css";
-import "@fontsource/alegreya-sans/latin-400.css";
-import "./sheet.css";
 
 /** What a confirm dialog asks, and the words on its buttons. */
 export interface ConfirmRequest {

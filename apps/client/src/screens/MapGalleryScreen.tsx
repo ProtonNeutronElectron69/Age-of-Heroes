@@ -8,7 +8,6 @@ import { tableRoom } from "../scene/Table";
 import { TestHook } from "../scene/TestHook";
 import { useDisplay } from "../settings";
 import { HexTip, useHexTip } from "../ui/HexTip";
-import "./map-gallery.css";
 
 const TERRAIN_NAMES = new Map(TERRAIN.map((t) => [t.id, t.name]));
 

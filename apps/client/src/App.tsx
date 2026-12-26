@@ -2,22 +2,29 @@ import type { MapDefinition } from "@aoh/rules";
 import { useState, type ReactNode } from "react";
 import { useTurnAlert } from "./turnAlert";
 import { useOnline } from "./online";
-import { DiceShowScreen } from "./screens/DiceShowScreen";
-import { CardGalleryScreen } from "./screens/CardGalleryScreen";
-import { DraftScreen } from "./screens/DraftScreen";
-import { EditorScreen } from "./screens/EditorScreen";
 import { LobbyScreen } from "./screens/LobbyScreen";
-import { ModelGalleryScreen } from "./screens/ModelGalleryScreen";
-import { PlayScreen } from "./screens/PlayScreen";
 import { SetupScreen } from "./screens/SetupScreen";
-import { UnitGalleryScreen } from "./screens/UnitGalleryScreen";
-import { MapGalleryScreen } from "./screens/MapGalleryScreen";
+import { part } from "./parts";
 import { RANDOM_MAP_ID, regenerateRandomMap } from "./randomMap";
 import { useMusicScene } from "./music";
 import { useSession } from "./session";
 import { useEventSounds } from "./sfx";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
-import { HelpButton, RulesGuide } from "./ui/RulesGuide";
+import { HelpButton, closeRulesGuide, useGuide } from "./ui/HelpButton";
+
+// Everything but the menu and the lobby is downloaded on its own (parts.tsx).
+const PlayScreen = part(() => import("./screens/PlayScreen").then((m) => m.PlayScreen));
+const DraftScreen = part(() => import("./screens/DraftScreen").then((m) => m.DraftScreen));
+const EditorScreen = part(() => import("./screens/EditorScreen").then((m) => m.EditorScreen));
+const UnitGalleryScreen = part(() => import("./screens/UnitGalleryScreen").then((m) => m.UnitGalleryScreen));
+const MapGalleryScreen = part(() => import("./screens/MapGalleryScreen").then((m) => m.MapGalleryScreen));
+const RulesGuide = part(() => import("./ui/RulesGuide").then((m) => m.RulesGuide), { close: closeRulesGuide });
+const CardGalleryScreen = part(() => import("./screens/CardGalleryScreen").then((m) => m.CardGalleryScreen));
+const ModelGalleryScreen = part(() => import("./screens/ModelGalleryScreen").then((m) => m.ModelGalleryScreen));
+const DiceShowScreen = part(() => import("./screens/DiceShowScreen").then((m) => m.DiceShowScreen));
+
+/** What is fetched once the menu is up, in this order: a game first, then the menu's other choices. The design pages are not. */
+export const LATER = [DraftScreen, PlayScreen, RulesGuide, UnitGalleryScreen, MapGalleryScreen, EditorScreen];
 
 type View =
   | { name: "setup"; mapId?: string }
@@ -32,6 +39,7 @@ type View =
 export function App() {
   const session = useSession();
   const online = useOnline();
+  const guide = useGuide();
   const [view, setView] = useState<View>({ name: "setup" });
   // Menu music everywhere outside a game; a game has its own, and its end has the victory music.
   useMusicScene(session?.state.phase === "gameOver" ? "victory" : session !== null ? "play" : "menu");
@@ -47,7 +55,7 @@ export function App() {
   return (
     <>
       {screen()}
-      <RulesGuide />
+      {guide.open && <RulesGuide />}
       <ConfirmDialog />
     </>
   );

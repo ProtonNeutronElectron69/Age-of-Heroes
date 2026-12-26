@@ -27,6 +27,19 @@ export default defineConfig({
   base: "./",
   build: {
     chunkSizeWarningLimit: 2000,
+    rolldownOptions: {
+      output: {
+        // The libraries and the maps change seldom, so on files of their own a browser keeps them
+        // when the game is updated. three.js is asked for only by what draws a board.
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules\/(react|react-dom|scheduler)\//, priority: 3 },
+            { name: "three", test: /node_modules\/(three|three-stdlib|@react-three|@monogrid|camera-controls|maath|troika[^/]*|its-fine|suspend-react|zustand|use-sync-external-store|react-use-measure)\//, priority: 2 },
+            { name: "data", test: /packages\/content\/src\/(maps\/.*|hitShapes)\.json$/, priority: 1 },
+          ],
+        },
+      },
+    },
   },
   // Shown in a corner of the main menu (src/version.ts).
   define: {

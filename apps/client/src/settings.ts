@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { COLOR_SCHEMES, type ColorScheme } from "./models";
+import { COLOR_SCHEMES, type ColorScheme } from "./models/colors";
 import { TEST_MODE } from "./testMode";
 
 /**
@@ -234,7 +234,15 @@ export function useDisplay(): DisplaySettings {
  * (`window.__aohHighGraphics`, the graphics test).
  */
 export function useGraphics(): GraphicsQuality {
-  const chosen = useDisplay().graphics;
+  return graphicsFor(useDisplay().graphics);
+}
+
+/** The same, outside a component. */
+export function graphicsNow(): GraphicsQuality {
+  return graphicsFor(settings.graphics);
+}
+
+function graphicsFor(chosen: GraphicsQuality): GraphicsQuality {
   if (TEST_MODE && !(typeof window !== "undefined" && window.__aohHighGraphics === true)) return "low";
   return chosen;
 }

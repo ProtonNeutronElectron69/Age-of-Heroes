@@ -2,7 +2,6 @@ import { battleTally, type GameEvent, type GameState, type PlayerId, type RulesC
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Names } from "../describe";
 import { battleSummary, oneIn, type Award, type BattleSummary as Summary, type Roll, type UnitRecord } from "../summary";
-import "./summary.css";
 
 /**
  * The after-game summary, opened from the game over panel: the result, award cards, the score

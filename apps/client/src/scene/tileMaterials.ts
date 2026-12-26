@@ -11,7 +11,7 @@ import {
   type Material,
 } from "three";
 import { HEX_GAP } from "./scale";
-import { SHARP, tileArt, type Surface } from "./tileArt";
+import { SHARP, tileArt, tileNormals, type Surface } from "./tileArt";
 
 /**
  * One level of a hex stack: a six-sided prism whose index is ordered so that a material array
@@ -113,47 +113,6 @@ function flowing(material: MeshPhysicalMaterial, terrainId: string): void {
   material.customProgramCacheKey = () => `aoh-flow-${terrainId}`;
 }
 
-/**
- * A normal map worked out from a height map, so the relief catches the key light (high quality).
- * `strength` is how steep a full step from black to white is, across one painter's pixel.
- */
-export function normalsFrom(height: HTMLCanvasElement, k: number, strength: number): HTMLCanvasElement {
-  const w = height.width, h = height.height;
-  const src = height.getContext("2d")!.getImageData(0, 0, w, h).data;
-  // One channel of the height map, as 0 to 1.
-  const v = new Float32Array(w * h);
-  for (let i = 0; i < v.length; i++) v[i] = src[i * 4]! / 255;
-  const out = document.createElement("canvas");
-  out.width = w;
-  out.height = h;
-  const g = out.getContext("2d")!;
-  const img = g.createImageData(w, h);
-  const d = img.data;
-  // A painter's pixel is k canvas pixels across, so a slope measured per canvas pixel is k times too gentle.
-  const s = (strength * k) / 8;
-  for (let y = 0; y < h; y++) {
-    // The edges wrap round, as the side textures do.
-    const up = ((y + h - 1) % h) * w, row = y * w, down = ((y + 1) % h) * w;
-    for (let x = 0; x < w; x++) {
-      const l = (x + w - 1) % w, r = (x + 1) % w;
-      const dx = v[up + r]! + 2 * v[row + r]! + v[down + r]! - v[up + l]! - 2 * v[row + l]! - v[down + l]!;
-      const dy = v[down + l]! + 2 * v[down + x]! + v[down + r]! - v[up + l]! - 2 * v[up + x]! - v[up + r]!;
-      const nx = -dx * s, ny = dy * s;
-      const n = 1 / Math.sqrt(nx * nx + ny * ny + 1);
-      const i = (row + x) * 4;
-      d[i] = (nx * n * 0.5 + 0.5) * 255;
-      d[i + 1] = (ny * n * 0.5 + 0.5) * 255;
-      d[i + 2] = (n * 0.5 + 0.5) * 255;
-      d[i + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0);
-  return out;
-}
-
-/** How steep the normal maps make the relief, for a terrain finish's bump depth. */
-const RELIEF = 140;
-
 const cache = new Map<string, Material[] | null>();
 
 /**
@@ -183,7 +142,7 @@ export function detailedMaterials(terrainId: string, anisotropy: number, high = 
   };
   const make = (s: Surface, around: boolean) => {
     const relief = high
-      ? { normalMap: texture(normalsFrom(s.height, k, art.finish.bump * RELIEF * (around ? 0.5 : 1)), false, around) }
+      ? { normalMap: texture(tileNormals(terrainId, around ? "side" : "top"), false, around) }
       : { bumpMap: texture(s.height, false, around), bumpScale: around ? art.finish.bump * 0.4 : art.finish.bump };
     const m = new MeshPhysicalMaterial({
       color: TINT,

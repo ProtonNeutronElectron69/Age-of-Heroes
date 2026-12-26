@@ -1,7 +1,6 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { factionTheme } from "./factionThemes";
 import { Emblem } from "./hexCardArt";
-import "./ledger.css";
 
 /*
  * The play screen's ledger look: parchment sheets pinned to the gaming table, a ribbon in the acting

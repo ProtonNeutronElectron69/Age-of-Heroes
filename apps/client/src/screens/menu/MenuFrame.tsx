@@ -1,16 +1,14 @@
-import "@fontsource/cinzel-decorative/latin-700.css";
-import "@fontsource/im-fell-english/latin-400.css";
-import "@fontsource/im-fell-english/latin-400-italic.css";
-import "@fontsource/im-fell-english-sc/latin-400.css";
-import "@fontsource/marcellus-sc/latin-400.css";
 import { useEffect, useId, useState, type PointerEvent, type ReactNode } from "react";
 import { CreditsButton, SoundControls } from "../../ui/MusicControl";
 import { MENU_STYLES, setDisplay, useDisplay, useGraphics, type MenuStyle } from "../../settings";
 import { GAME_VERSION, LAST_UPDATED } from "../../version";
 import { CompassRose, Icon, type IconName } from "./icons";
 import { HexTiles } from "./HexTiles";
-import { MenuBoard } from "./MenuBoard";
-import "./menu.css";
+import { part } from "../../parts";
+import { loadMenuBoard } from "../../startup";
+
+/** The War Table's live board: three.js and the figure models come with it, so the other styles do without them. */
+const MenuBoard = part(loadMenuBoard, { quiet: true });
 
 /** One choice on the main menu. */
 export interface MenuCommand {

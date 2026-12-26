@@ -11,7 +11,6 @@ import { FactionSeal } from "../ui/Ledger";
 import { OnlineBar } from "../ui/OnlineBar";
 import { ALL_FILTERS, UnitFilterControls, filterCards, isFiltered, type Filters, type SortKey } from "../ui/UnitFilters";
 import { DraftMap } from "./DraftMap";
-import "./draft.css";
 
 /** How long the map button says who pinged, while this player is on the cards. */
 const PINGED_NOTICE_MS = 3000;

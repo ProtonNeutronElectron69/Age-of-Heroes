@@ -109,7 +109,7 @@ export const RULES = [
   // Graphics: how the board, the table and the figures are drawn, lit and animated in a fight. Every browser test, the graphics test too.
   {
     area: "graphics",
-    match: /^apps\/client\/src\/(scene\/(BoardScene|CastleMesh|castleLayout|Figures|Table|lighting|tileArt|tileMaterials|sceneryArt|Glyphs|FightFx|ShotFx|shots|Particles|particles|reactions|Tavern|FeltRoom|BenchRoom|RoomMeshes|roomKit|PostEffects|TileDecals|tileDetail|glow)\.tsx?|models\/|settings\.ts$)/,
+    match: /^apps\/client\/src\/(scene\/(BoardScene|CastleMesh|castleLayout|Figures|Table|lighting|tileArt|tileMaterials|sceneryArt|sceneryPaint|paintAhead|Glyphs|FightFx|ShotFx|shots|Particles|particles|reactions|Tavern|FeltRoom|BenchRoom|RoomMeshes|roomKit|PostEffects|TileDecals|tileDetail|glow)\.tsx?|models\/|settings\.ts$)/,
     check: true,
     unit: [UNIT.client],
     e2e: ALL,
