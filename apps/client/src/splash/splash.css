@@ -5,7 +5,8 @@
  * index.html builds this file into the page, so it is on screen before any script arrives.
  *
  * Only `transform` and `opacity` are animated: the browser can keep those moving by itself while
- * the game's script keeps the page busy. The words are shapes (the .svg files, drawn from the
+ * the game's script keeps the page busy. Blurs and shadows sit on parts that hold still inside the
+ * part that fades, so each is painted once and not again for every frame. The words are shapes (the .svg files, drawn from the
  * menu's Cinzel fonts) used as masks over sheets of metal, so they wait for no font.
  */
 
@@ -62,8 +63,7 @@
 
 /* The glow of the lava between the armies swells and sinks. */
 .sp-lava {
-  background: linear-gradient(97deg, transparent 38%, rgba(255, 122, 36, 0.34) 52%, transparent 66%);
-  mix-blend-mode: screen;
+  background: linear-gradient(97deg, transparent 38%, rgba(255, 122, 36, 0.26) 52%, transparent 66%);
   animation: sp-breathe 2.6s ease-in-out infinite alternate;
 }
 
@@ -168,8 +168,7 @@
   animation: sp-strike 0.55s cubic-bezier(0.15, 0.9, 0.25, 1) 0.35s both;
 }
 
-.sp-glow,
-.sp-gold {
+.sp-line {
   display: flex !important;
   gap: calc(var(--h) * 0.24);
 }
@@ -199,10 +198,21 @@
   aspect-ratio: 2144 / 558;
 }
 
-/* The title in gold, with a dark edge so it stands off the sky. */
+/* A dark edge under the gold, so it stands off the tiles. */
+.sp-shadow {
+  position: absolute;
+  inset: 0;
+  transform: translateY(3px);
+  filter: blur(3px);
+}
+
+.sp-shadow i {
+  background: #140a02;
+}
+
+/* The title in gold. */
 .sp-gold {
   position: relative;
-  filter: drop-shadow(0 2px 1px rgba(40, 20, 2, 0.9)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.75));
 }
 
 .sp-gold i {
@@ -238,8 +248,11 @@
 .sp-glow {
   position: absolute;
   inset: 0;
-  filter: blur(calc(var(--h) * 0.1));
   animation: sp-glow 1.7s linear 0.4s infinite both;
+}
+
+.sp-glow .sp-line {
+  filter: blur(calc(var(--h) * 0.1));
 }
 
 .sp-glow i {
@@ -348,8 +361,7 @@
     --h: min(17vw, 15vh);
   }
 
-  .sp-glow,
-  .sp-gold {
+  .sp-line {
     flex-direction: column;
     align-items: center;
     gap: 0;

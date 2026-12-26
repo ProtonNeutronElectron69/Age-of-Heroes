@@ -3,8 +3,6 @@
  * `splash/splash.css`, on the page before this script arrives; this takes it down once the first
  * screen behind it is ready. It imports next to nothing, so it can run before the rest of the game.
  */
-import { TEST_MODE } from "./testMode";
-
 /**
  * The least time the loading screen shows, in seconds from opening the page, so the title and the
  * credit can be read when the game loads at once. Only the first time in a browser tab: a reload
@@ -88,9 +86,8 @@ export function setSplashProgress(done: number): void {
   bar?.style.setProperty("--done", String(Math.min(1, Math.max(0, done))));
 }
 
-/** Whether this showing is held to `LEAST_SECONDS`: the tab's first, and not a design page or a browser test. */
+/** Whether this showing is held to `LEAST_SECONDS`: the tab's first, and not a design page. */
 function held(): boolean {
-  if (TEST_MODE && !window.__aohSplash) return false;
   const query = new URLSearchParams(window.location.search);
   if (["cards", "models", "dice"].some((page) => query.has(page))) return false;
   try {
@@ -122,6 +119,6 @@ export async function finishSplash(): Promise<void> {
   window.removeEventListener("keydown", onKey, true);
   window.removeEventListener("pointerdown", press, true);
   splash.classList.add("done");
-  if (!TEST_MODE || window.__aohSplash) await wait(FADE_MS / 1000);
+  await wait(FADE_MS / 1000);
   splash.remove();
 }
