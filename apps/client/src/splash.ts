@@ -1,16 +1,17 @@
 /**
  * The loading screen's script side. The screen itself is plain HTML and CSS in `index.html` and
  * `splash/splash.css`, on the page before this script arrives; this takes it down once the first
- * screen behind it is ready.
+ * screen behind it is ready. It imports next to nothing, so it can run before the rest of the game.
  */
 import { TEST_MODE } from "./testMode";
 
 /**
  * The least time the loading screen shows, in seconds from opening the page, so the title and the
  * credit can be read when the game loads at once. Only the first time in a browser tab: a reload
- * shows it no longer than loading takes. A click or a key skips the wait.
+ * shows it no longer than loading takes. A click or a key skips the wait, except one that starts the
+ * music. The menu music's swell (`opensAt` in musicTracks.ts) breaks about as this runs out.
  */
-export const LEAST_SECONDS = 4;
+export const LEAST_SECONDS = 5;
 
 /** The longest wait for the War Table menu's board, in seconds: a slow graphics card never keeps a player out. */
 const BOARD_SECONDS = 8;
@@ -32,20 +33,45 @@ const skipping = new Promise<void>((resolve) => {
   };
 });
 
-/** A key skips the wait and does nothing else: the game behind must not act on a key the player pressed at this screen. */
+/**
+ * Most browsers hold music back until the player's first click or key. While they do, the screen says
+ * so (`.muted`), and that first press starts the music instead of skipping the wait: the next one skips.
+ */
+let forMusic = false;
+let pressed = false;
+function press() {
+  if (!pressed && splash?.classList.contains("muted")) forMusic = true;
+  pressed = true;
+}
+
+function answer() {
+  if (forMusic) forMusic = false;
+  else skip();
+}
+
+/** A key skips the wait (or starts the music) and does nothing else: the game behind must not act on a key the player pressed at this screen. */
 function onKey(e: KeyboardEvent) {
   if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
   e.stopPropagation();
-  skip();
+  if (e.repeat) return;
+  press();
+  answer();
 }
 
 if (splash) {
-  splash.addEventListener("click", skip);
+  // On the window and set here, first of all, so it sees whether the music is held back before the press starts it.
+  window.addEventListener("pointerdown", press, true);
+  splash.addEventListener("click", answer);
   window.addEventListener("keydown", onKey, true);
 }
 
 const wait = (seconds: number) => new Promise<void>((resolve) => window.setTimeout(resolve, seconds * 1000));
 const frame = () => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+
+/** Whether music is due but the browser is holding it back (`music.ts` keeps this up to date). */
+export function setSplashMuted(muted: boolean): void {
+  splash?.classList.toggle("muted", muted);
+}
 
 let boardDrawn: () => void = () => {};
 const menuBoard = new Promise<void>((resolve) => (boardDrawn = resolve));
@@ -93,6 +119,7 @@ export async function finishSplash(): Promise<void> {
   if (document.querySelector(".menu-board")) await Promise.race([menuBoard, wait(BOARD_SECONDS)]);
   if (!skipped) await Promise.race([least, skipping]);
   window.removeEventListener("keydown", onKey, true);
+  window.removeEventListener("pointerdown", press, true);
   splash.classList.add("done");
   if (!TEST_MODE || window.__aohSplash) await wait(FADE_MS / 1000);
   splash.remove();

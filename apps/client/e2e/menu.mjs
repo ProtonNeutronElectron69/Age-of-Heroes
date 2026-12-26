@@ -7,7 +7,7 @@
 // and from the "?" in the corner, which covers nothing, and fits a phone. Hex Command's hexes never overlap.
 // Play against CPU offers up to four seats, each a CPU or a person, with an army and a behavior for each CPU and
 // one difficulty, and fits with all of them; a quick battle against the CPU gives it a drafted army of its own.
-// The loading screen shows the game's name and its developer for its least time, then goes, and a key skips it.
+// The loading screen shows the game's name and its developer for its least time, then goes; the first key starts the menu music and the next skips the rest.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -41,6 +41,14 @@ async function open(viewport, { splash = false } = {}) {
   if (splash) {
     await context.addInitScript(() => {
       window.__aohSplash = true;
+      // Most players' browsers play no sound before the first click or key. Playwright's own calls into the
+      // page count as a click for Chromium, so this stands in for that rule.
+      let touched = false;
+      for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => (touched = true), true);
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        return touched ? play.call(this) : Promise.reject(new DOMException("No click yet", "NotAllowedError"));
+      };
     });
   }
   const page = await context.newPage();
@@ -342,7 +350,7 @@ try {
 
   await quick.context().close();
 
-  // The loading screen: the name and the credit fit the window, it stays for its least time (4 seconds from
+  // The loading screen: the name and the credit fit the window, it stays for its least time (5 seconds from
   // opening the page), then leaves the page with the menu behind it. A key skips it, and goes no further.
   for (const viewport of [{ width: 1280, height: 720 }, { width: 400, height: 860 }]) {
     const opening = await open(viewport, { splash: true });
@@ -358,14 +366,16 @@ try {
       });
     });
     if (!words) fail(`${what} does not fit the window`);
-    // The script that hears the key is running once the menu is there.
+    // The browser holds the music back until the first click or key: that one starts it, 8 seconds in, and the next skips the wait.
     if (viewport.width === 400) {
-      await opening.locator(".main-menu").waitFor({ state: "attached" });
+      await opening.waitForFunction(() => window.__aohMusic?.().blocked);
+      await opening.keyboard.press("Space");
+      await opening.waitForFunction(() => window.__aohMusic().playing && window.__aohMusic().at >= 8);
       await opening.keyboard.press("Space");
     }
     await splash.waitFor({ state: "detached" });
     const seconds = await opening.evaluate(() => performance.now() / 1000);
-    if (viewport.width === 1280 && seconds < 4) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
+    if (viewport.width === 1280 && seconds < 5) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
     await opening.getByRole("button", { name: "Unit gallery" }).click();
     await opening.getByRole("heading", { name: "Unit gallery" }).waitFor();
     await opening.context().close();

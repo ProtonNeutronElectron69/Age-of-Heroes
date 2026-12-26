@@ -48,13 +48,13 @@ const LENGTHS = { a1: 10, a2: 8, b1: 6, v1: 5 };
 const FILES = { menu: ["a1", "a2"], play: [], battle: ["b1"], victory: ["v1"] };
 const STEP = 50;
 
-function setup(mayPlay: () => true | string = () => true) {
+function setup(mayPlay: () => true | string = () => true, opensAt = {}) {
   const audios: FakeAudio[] = [];
   const box = new Jukebox(FILES, () => {
     const a = new FakeAudio(LENGTHS, mayPlay);
     audios.push(a);
     return a;
-  });
+  }, opensAt);
   let now = 0;
   /** Lets time pass, as the page's timer and the browser's playback would. */
   const run = (ms: number) => {
@@ -69,6 +69,33 @@ function setup(mayPlay: () => true | string = () => true) {
 }
 
 describe("the music player", () => {
+  it("opens a mood part way into its first track, and only the first time", () => {
+    const { box, audios, run } = setup(() => true, { menu: 7 });
+    box.setMood("menu");
+    run(STEP * 2);
+    expect(box.status()).toMatchObject({ track: "a1", playing: true });
+    expect(audios[0]!.currentTime).toBeGreaterThanOrEqual(7);
+    // Round the playlist once: the second track, then the first again from its beginning.
+    run(3000 + TRACK_GAP_MS + 1000);
+    expect(box.status().track).toBe("a2");
+    expect(audios[0]!.currentTime).toBeLessThan(2);
+    run(7000 + TRACK_GAP_MS + 1000);
+    expect(box.status().track).toBe("a1");
+    expect(audios[0]!.currentTime).toBeLessThan(2);
+  });
+
+  it("keeps its opening place while the browser holds the music back", () => {
+    let allowed = false;
+    const { box, audios, run } = setup(() => allowed || "NotAllowedError", { menu: 7 });
+    box.setMood("menu");
+    run(STEP * 4);
+    allowed = true;
+    box.unblock();
+    run(STEP * 2);
+    expect(audios[0]!.currentTime).toBeGreaterThanOrEqual(7);
+    expect(audios[0]!.currentTime).toBeLessThan(7.5);
+  });
+
   it("fades a mood in from silence", () => {
     const { box, audios, run } = setup();
     box.setMood("menu");

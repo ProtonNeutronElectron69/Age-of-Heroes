@@ -315,6 +315,21 @@
   animation: none;
 }
 
+/* While the browser holds the music back until the player's first click or key. */
+.sp-music {
+  position: absolute;
+  bottom: calc(var(--h) * 0.1);
+  color: #d9c79c;
+  font: 600 max(11px, calc(var(--h) * 0.13)) / 1 "Cinzel", Georgia, serif;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.muted .sp-music {
+  opacity: 0.9;
+}
+
 /* Shown only when loading takes very long, or has failed. */
 .sp-slow {
   position: absolute;
