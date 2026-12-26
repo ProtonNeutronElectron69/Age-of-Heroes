@@ -257,8 +257,9 @@ describe("CPU players in an online game", () => {
     const retry = t.last(t.host, "think");
     expect(retry.id).toBeGreaterThan(asked.id);
     expect(retry.seed).not.toBe(asked.seed);
-    // A browser that never has an answer does not stop the game: the CPU's turn ends.
-    for (let i = 0; i < 100 && events() === before; i++) {
+    // A browser that never has an answer does not stop the game: the CPU's turn ends. If an attack was
+    // just made, that is only after the 20 seconds the server gives screens that never say they showed it.
+    for (let i = 0; i < 300 && events() === before; i++) {
       const q = t.last(t.host, "think");
       t.send(t.host, { t: "thought", id: q.id, commands: [], pace: 0 });
       t.step();
