@@ -77,6 +77,7 @@ What each client feature does, and the code that holds it, is in "Client feature
 - **How to play** (`ui/RulesGuide.tsx`) explains RULES.md in plain words: change it in the same pull request as a rule it describes, and read tuned numbers from the content data rather than writing them in.
 
 ### Menu, music and sounds
+- **Loading screen** (`index.html`, `src/splash/`, `src/splash.ts`): plain HTML and CSS that must paint before any script, in the War Table look whatever the menu style. Animate only `transform` and `opacity` there, keep the title under three flashes a second, and keep it still under reduced motion. How long it shows at least is `LEAST_SECONDS`.
 - **Main menu:** a new choice or setting goes in all four styles (Hex Command keeps its eight hexes: How to play is only its "?") and fits the 1280 by 720 stage without scrolling (`e2e/menu.mjs` checks). Maps are chosen in the map picker (`screens/menu/MapPicker.tsx`), whose list opens on the stage, so new maps need no room in the panel.
 - **Music and sound effects:** CC0 or CC-BY only, never share-alike or non-commercial. A new track or sound goes in `musicTracks.ts` or `soundEffects.ts`, [docs/CREDITS.md](docs/CREDITS.md) and the test that matches the list to the files. Keep `jukebox.ts` free of timers and the DOM.
 - **Version:** change `version` in `apps/client/package.json` only when the owner asks.
@@ -84,7 +85,7 @@ What each client feature does, and the code that holds it, is in "Client feature
 ### Browser tests
 - **Hooks:** tests drive the game through `window.__aoh` (`scene/TestHook.tsx`), `window.__aohUi` (`PlayScreen.tsx`), `window.__aohPingsHeard`, `window.__aohMusic` and `window.__aohSfx`; keep them working when changing those screens.
 - **Read "Known pitfalls" and "Writing a browser test" in [docs/TESTING.md](docs/TESTING.md)** before changing a browser test. When one fails because of the test rather than the game, add a row there in the same pull request as the fix.
-- **Test mode** (`window.__aohTest`, `src/testMode.ts`) only draws the table more simply, keeps the narrower zoom limits and draws at Low unless `window.__aohHighGraphics` is set (only `graphics.mjs`). Keep test-only differences to these and list any new one here.
+- **Test mode** (`window.__aohTest`, `src/testMode.ts`) only draws the table more simply, keeps the narrower zoom limits and draws at Low unless `window.__aohHighGraphics` is set (only `graphics.mjs`), and takes the loading screen down at once unless `window.__aohSplash` is set (only `menu.mjs`). Keep test-only differences to these and list any new one here.
 
 ## Checks and delivery
 - **Before pushing:** run `pnpm check:affected`. It runs the typecheck, build, unit tests and browser tests that the branch's changes affect (`pnpm affected` shows the plan). Docs-only changes need nothing. Browser tests render WebGL in software, so wait for state, not for time, and avoid fixed sleeps. With every browser test in the plan it takes about 20 minutes; run it in the background and wait on its log.

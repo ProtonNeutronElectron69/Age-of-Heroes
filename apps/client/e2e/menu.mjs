@@ -7,6 +7,7 @@
 // and from the "?" in the corner, which covers nothing, and fits a phone. Hex Command's hexes never overlap.
 // Play against CPU offers up to four seats, each a CPU or a person, with an army and a behavior for each CPU and
 // one difficulty, and fits with all of them; a quick battle against the CPU gives it a drafted army of its own.
+// The loading screen shows the game's name and its developer for its least time, then goes, and a key skips it.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -30,12 +31,18 @@ const errors = [];
 /** The page opened last, for a screenshot if the test fails. */
 let lastPage = null;
 
-async function open(viewport) {
+async function open(viewport, { splash = false } = {}) {
   const context = await browser.newContext({ viewport });
   // Test mode (src/testMode.ts): a simpler gaming table to draw, and the narrower zoom limits.
   await context.addInitScript(() => {
     window.__aohTest = true;
   });
+  // Test mode takes the loading screen down at once; this shows it as players see it.
+  if (splash) {
+    await context.addInitScript(() => {
+      window.__aohSplash = true;
+    });
+  }
   const page = await context.newPage();
   lastPage = page;
   // The Online panel asks the game server's health page and, when that fails, tries a game
@@ -44,8 +51,8 @@ async function open(viewport) {
   const probe = (m) => m.location()?.url?.endsWith("/health") || /^WebSocket connection to '.*\/ws' failed/.test(m.text());
   page.on("console", (m) => m.type() === "error" && !probe(m) && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(url);
-  await page.getByRole("button", { name: "Start draft" }).waitFor();
+  await page.goto(url, splash ? { waitUntil: "commit" } : undefined);
+  if (!splash) await page.getByRole("button", { name: "Start draft" }).waitFor();
   return page;
 }
 
@@ -332,6 +339,37 @@ try {
   const players = new Set(game.commands.filter((c) => c.type === "draftPick").map((c) => c.player));
   if (players.size !== 2) fail(`A quick battle should draft two armies, not ${players.size}`);
   if (/^random/.test(game.setup.mapId)) fail(`A quick battle should be on a premade map, not ${game.setup.mapId}`);
+
+  await quick.context().close();
+
+  // The loading screen: the name and the credit fit the window, it stays for its least time (4 seconds from
+  // opening the page), then leaves the page with the menu behind it. A key skips it, and goes no further.
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 400, height: 860 }]) {
+    const opening = await open(viewport, { splash: true });
+    const what = `The loading screen at ${viewport.width}x${viewport.height}`;
+    const splash = opening.getByRole("status", { name: "Age of Heroes, developed by ProtonNeutronElectron69" });
+    await splash.waitFor();
+    const words = await splash.evaluate((el) => {
+      const parts = [".sp-words", ".sp-gold .sp-age", ".sp-gold .sp-heroes", ".sp-by", ".sp-developer", ".sp-bar"].map((s) => el.querySelector(s));
+      return parts.every((p) => {
+        const w = p.offsetWidth;
+        const b = p.getBoundingClientRect();
+        return w > 20 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
+      });
+    });
+    if (!words) fail(`${what} does not fit the window`);
+    // The script that hears the key is running once the menu is there.
+    if (viewport.width === 400) {
+      await opening.locator(".main-menu").waitFor({ state: "attached" });
+      await opening.keyboard.press("Space");
+    }
+    await splash.waitFor({ state: "detached" });
+    const seconds = await opening.evaluate(() => performance.now() / 1000);
+    if (viewport.width === 1280 && seconds < 4) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
+    await opening.getByRole("button", { name: "Unit gallery" }).click();
+    await opening.getByRole("heading", { name: "Unit gallery" }).waitFor();
+    await opening.context().close();
+  }
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
   console.log(`Menu test passed: all ${STYLES.length} styles fit at three window sizes, the chosen style is kept, the music plays and can be turned off, the menu answers with sounds, and How to play opens from the menu and the corner.`);

@@ -5,7 +5,7 @@ import { pageInvite } from "./invite";
 import { rejoinSaved, savedSeat } from "./online";
 import { preloadParts } from "./parts";
 import { startSounds } from "./sfx";
-import { afterStart } from "./startup";
+import { afterMenu } from "./startup";
 import "./all.css";
 
 /** Draws the game; settles once its first screen is on the page. */
@@ -15,7 +15,7 @@ export function start(): Promise<void> {
   if (!pageInvite || savedSeat()?.code === pageInvite.code) rejoinSaved();
   // Sound effects start with the player's first click or key; hover and click sounds are heard everywhere.
   startSounds();
-  afterStart(() => void preloadParts(LATER));
+  afterMenu(() => void preloadParts(LATER));
 
   return new Promise((resolve) => {
     createRoot(document.getElementById("root")!).render(

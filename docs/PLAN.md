@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,120 unit and simulation tests and 10 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #148 (CPU players in online games).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,120 unit and simulation tests and 10 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #149 (the loading screen).
 
 ## Next
 
@@ -12,7 +12,7 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 
 **Loading**
 - **Code splitting:** the game ships as one 2.6 MB script. Load the map editor, the galleries, How to play, the battle summary and the three table rooms only when they are opened.
-- **First impressions:** a favicon and a short loading splash (`index.html` has neither).
+- **A favicon:** the browser tab has no icon of its own (`index.html`). The loading screen that was planned with it is built (#149).
 
 **Bigger pieces**
 - **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose, a way to attack (a right click with a mouse, #142) and a long press for a unit's card, checked on a real tablet.
@@ -45,6 +45,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- A loading screen (#149): two armies face each other over a field of hex tiles, with the game's name flashing in gold and the developer's credit shimmering in silver on a see-through black panel, in the War Table look. It is up before the game's script arrives and shows for at least 4 seconds the first time in a browser tab; a click or a key skips it.
 - CPU players in online games (#148): the host adds them in the lobby, up to four armies in all, any mix of people and CPUs. The server plays their seats and paces them; the host's browser (another player's if the host is away) does the thinking. They draft no faster than the people do, everyone sees each action pointed out first, and saves with CPU players can be hosted online.
 - Easy and Hard reworked (#147): a CPU's units always have the stats on their cards. On Easy the CPU makes mistakes, and on Hard it drafts with 15% more points. With three or more players, CPUs lean towards attacking one who is far ahead.
 - Big figures look the right way (#146): figures on several hexes start looking at the battlefield, with Auto place, Place the rest of my army, the CPU or by hand (a see-through copy shows how each will stand, and R turns it), and the CPU's keep their front to the enemy as they move.

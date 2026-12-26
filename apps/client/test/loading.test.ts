@@ -65,8 +65,9 @@ describe("what is downloaded before the menu", () => {
 
 describe("the stylesheet", () => {
   it("lists every stylesheet once, and nothing else brings its own", () => {
+    // The loading screen's is built into index.html instead.
     const listed = [...readFileSync(join(src, "all.css"), "utf8").matchAll(/@import "(\.\/[^"]+)"/g)].map((m) => m[1]!.slice(2));
-    const sheets = files.filter((f) => f.endsWith(".css")).map((f) => relative(src, f)).filter((f) => f !== "all.css");
+    const sheets = files.filter((f) => f.endsWith(".css")).map((f) => relative(src, f)).filter((f) => f !== "all.css" && f !== "splash/splash.css");
     expect([...listed].sort()).toEqual(sheets.sort());
     const importers = files.filter((f) => /\.tsx?$/.test(f) && imports(f).some((i) => i.endsWith(".css"))).map((f) => relative(src, f));
     expect(importers).toEqual(["start.tsx"]);

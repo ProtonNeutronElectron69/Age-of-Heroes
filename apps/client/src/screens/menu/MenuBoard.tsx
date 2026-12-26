@@ -6,7 +6,7 @@ import { baseFrame } from "../../models";
 import { BoardScene, boardCenter } from "../../scene/BoardScene";
 import { Figures, type FigureView } from "../../scene/Figures";
 import { TestHook } from "../../scene/TestHook";
-import { menuBoardDrawn } from "../../startup";
+import { menuBoardDrawn } from "../../splash";
 
 /** Six small armies, one per start zone, for the War Table menu's backdrop. */
 const ARMIES: readonly (readonly string[])[] = [
@@ -90,9 +90,11 @@ function Drift({ span, still }: { span: number; still: boolean }) {
   }, [invalidate, still]);
   const drawn = useRef(false);
   useFrame(({ clock }) => {
-    // This runs just before a frame is drawn; the next one of the page's comes after it.
-    if (!drawn.current) window.requestAnimationFrame(menuBoardDrawn);
-    drawn.current = true;
+    // The loading screen waits for this board: tell it on the next frame, once this one is drawn.
+    if (!drawn.current) {
+      drawn.current = true;
+      window.requestAnimationFrame(menuBoardDrawn);
+    }
     const t = still ? 40 : clock.elapsedTime;
     const a = 0.9 + (t * Math.PI * 2) / TURN_SECONDS;
     const radius = span * 0.48 + 2.5 * Math.sin(t * 0.05);
