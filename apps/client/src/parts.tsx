@@ -56,16 +56,21 @@ function PartLoading() {
 /** Mostly after an update: the page is from before it, and the files it asks for are gone. */
 function PartFailed({ close }: { close?: () => void }) {
   return (
-    <div className="screen part-wait failed" role="alert">
-      <p>This part of the game could not be downloaded. The game may have been updated since you opened it, or the connection dropped. A game in progress is kept.</p>
-      <button type="button" className="primary" onClick={() => window.location.reload()}>
-        Reload the page
-      </button>
-      {close && (
-        <button type="button" onClick={close}>
-          Close
-        </button>
-      )}
+    <div className="screen part-wait" role="alert">
+      <section className="panel sheet">
+        <h2>Could not load this part</h2>
+        <p>The game may have been updated since you opened it, or the connection dropped. Reload the page to go on; a game in progress is kept.</p>
+        <div className="part-wait-buttons">
+          {close && (
+            <button type="button" onClick={close}>
+              Close
+            </button>
+          )}
+          <button type="button" className="primary" onClick={() => window.location.reload()}>
+            Reload the page
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

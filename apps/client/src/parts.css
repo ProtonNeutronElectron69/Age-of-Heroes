@@ -4,14 +4,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
   min-height: 100vh;
   text-align: center;
   animation: part-wait 0.3s ease-out 0.4s both;
 }
-.part-wait p {
+.part-wait .sheet {
   max-width: 30rem;
-  margin: 0;
+}
+.part-wait-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
 }
 @keyframes part-wait {
   from {

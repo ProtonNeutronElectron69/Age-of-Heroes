@@ -1,7 +1,7 @@
-import { BOARD_LIMIT_MS, boardDrawn, loadMenuBoard, menuHasBoard, progress, started } from "./startup";
+import { BOARD_LIMIT_MS, boardDrawn, loadMenuBoard, menuBoardDrawn, menuHasBoard, progress, started } from "./startup";
 
-// The menu's 3D board is fetched beside the game, not after it. If it cannot be had, the menu does without.
-if (menuHasBoard()) loadMenuBoard().catch(() => {});
+// The menu's 3D board is fetched beside the game, not after it. If it cannot be had, nothing waits for it.
+if (menuHasBoard()) loadMenuBoard().catch(menuBoardDrawn);
 
 const { start } = await import("./start");
 progress("game", 1);
