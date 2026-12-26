@@ -1,4 +1,4 @@
-import { applyCommand, currentDrafter, drafters, isOpenDraft, lockedFaction, pickProblem, playerZone, pointsSpent, undoableDraft, type Command, type UnitCard } from "@aoh/rules";
+import { applyCommand, budgetOf, currentDrafter, drafters, isOpenDraft, lockedFaction, pickProblem, playerZone, pointsSpent, undoableDraft, type Command, type UnitCard } from "@aoh/rules";
 import { useEffect, useState, type CSSProperties } from "react";
 import { onPing } from "../online";
 import { useCpu } from "../cpu/useCpu";
@@ -57,7 +57,10 @@ export function DraftScreen({ session }: { session: Session }) {
         : (stillDrafting[0] ?? null);
   const finished = open && session.kind === "online" && session.me !== null && !stillDrafting.includes(session.me);
   const budget = state.config.budget;
-  const left = drafter && budget !== null ? budget - pointsSpent(state, drafter, ctx) : null;
+  const limit = drafter ? budgetOf(state, drafter) : null;
+  const left = drafter && limit !== null ? limit - pointsSpent(state, drafter, ctx) : null;
+  // A CPU on Hard drafts with more points than everyone else.
+  const richer = state.players.find((p) => p.armyBonus);
   const faction = drafter ? lockedFaction(state, drafter, ctx) : null;
   const myPick = canControl(session, drafter);
   // The draft opens on the battlefield, before anyone has picked, so players can plan their armies.
@@ -155,7 +158,7 @@ export function DraftScreen({ session }: { session: Session }) {
           <p>
             {budget === null
               ? "There is no points limit. Pick until your start zone is full or choose to stop. "
-              : `Each player has ${budget} points. Pick until you are out of points or choose to stop. `}
+              : `Each player has ${budget} points${richer ? ` (a CPU has ${budgetOf(state, richer.id)})` : ""}. Pick until you are out of points or choose to stop. `}
             {open
               ? "Everyone drafts at once, and each unit can be drafted by one player only: a unit someone takes is greyed out for everyone."
               : "The order snakes: it reverses every round of picks."}
@@ -314,6 +317,7 @@ export function DraftScreen({ session }: { session: Session }) {
             {state.players.map((p) => {
               const units = state.units.filter((u) => u.owner === p.id);
               const points = units.reduce((n, u) => n + (ctx.cards.get(u.cardId)?.points ?? 0), 0);
+              const most = budgetOf(state, p.id);
               const done = open && state.draft?.passed.includes(p.id);
               return (
                 <div key={p.id} className={`army${p.id === drafter ? " drafting" : ""}`} style={{ "--player": p.color } as CSSProperties}>
@@ -321,12 +325,12 @@ export function DraftScreen({ session }: { session: Session }) {
                     <span className="swatch" style={{ background: p.color }} /> {p.name}
                     <span className="army-points">
                       {points}
-                      {budget !== null ? ` / ${budget}` : ""} points{done ? ", done" : ""}
+                      {most !== null ? ` / ${most}` : ""} points{done ? ", done" : ""}
                     </span>
                   </h3>
-                  {budget !== null && (
+                  {most !== null && (
                     <div className="army-bar" role="presentation">
-                      <span style={{ width: `${Math.min(100, (points / budget) * 100)}%` }} />
+                      <span style={{ width: `${Math.min(100, (points / most) * 100)}%` }} />
                     </div>
                   )}
                   {onMap && (

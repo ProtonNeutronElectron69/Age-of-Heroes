@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommand,
+  budgetOf,
   createGame,
   currentDrafter,
   draftableCards,
@@ -35,6 +36,17 @@ const pick = (s: GameState, cardId: string) => apply(s, { type: "draftPick", pla
 const pass = (s: GameState) => apply(s, { type: "draftPass", player: currentDrafter(s)! }, ctx).state;
 
 describe("points draft", () => {
+  it("gives a player with an army bonus that many percent more points", () => {
+    const base = setup(2, { armies: undefined, budget: 1000 });
+    const s = createGame({ ...base, players: base.players.map((p, i) => (i === 1 ? { ...p, armyBonus: 15 } : p)) }, ctx).state;
+    expect([budgetOf(s, "p1"), budgetOf(s, "p2")]).toEqual([1000, 1150]);
+    expect(budgetOf({ ...s, config: { ...s.config, budget: null } }, "p2")).toBeNull();
+    const tight: GameState = { ...s, config: { ...s.config, budget: ctx.cards.get("red-a")!.points - 1 } };
+    expect(pickProblem(tight, ctx, "red-a", "p1")).toMatch(/you have/);
+    expect(pickProblem(tight, ctx, "red-a", "p2")).toBeNull();
+    for (const armyBonus of [-1, 1.5, 101]) expect(() => createGame({ ...base, players: base.players.map((p) => ({ ...p, armyBonus })) }, ctx)).toThrow(/army bonus/);
+  });
+
   it("starts a points draft given a budget", () => {
     const s = pointsGame();
     expect(s.phase).toBe("draft");

@@ -1,4 +1,4 @@
-import type { CpuArmy, CpuDifficulty, CpuPlayer, CpuStyle, StatEdge } from "@aoh/rules";
+import type { CpuArmy, CpuDifficulty, CpuStyle } from "@aoh/rules";
 
 /** One choice offered for a CPU player at setup, with the words that explain it. */
 export interface CpuChoice<Id extends string> {
@@ -7,15 +7,19 @@ export interface CpuChoice<Id extends string> {
   readonly text: string;
 }
 
+/** How many percent more points a CPU on Hard drafts with. */
+const HARD_ARMY_BONUS = 15;
+
 /**
- * How hard the CPU is to beat. The difficulty changes the stats of the CPU's units, never how it
- * thinks or what it knows. The edge is copied into each game's setup, so a change here changes
- * new games only.
+ * How hard the CPU is to beat. Its units always have the stats on their cards, and it never knows
+ * more than a player in its seat would. On Easy it plays worse (`beginner` in `packages/cpu`); on
+ * Hard it has `armyBonus` percent more points to draft with, copied into each game's setup, so a
+ * change here changes new games only.
  */
-export const CPU_DIFFICULTIES: readonly (CpuChoice<CpuDifficulty> & { readonly edge?: StatEdge })[] = [
-  { id: "easy", name: "Easy", text: "CPU units have 1 less Life, Attack and Defense.", edge: { life: -1, attack: -1, defense: -1 } },
-  { id: "normal", name: "Normal", text: "CPU units have the same stats as yours." },
-  { id: "hard", name: "Hard", text: "CPU units have 1 more Life, Attack and Defense.", edge: { life: 1, attack: 1, defense: 1 } },
+export const CPU_DIFFICULTIES: readonly (CpuChoice<CpuDifficulty> & { readonly armyBonus?: number })[] = [
+  { id: "easy", name: "Easy", text: "The CPU makes mistakes: it misses good moves and forgets to take cover." },
+  { id: "normal", name: "Normal", text: "The CPU plays its best, with as many army points as you." },
+  { id: "hard", name: "Hard", text: `The CPU plays its best, with ${HARD_ARMY_BONUS}% more army points than you.`, armyBonus: HARD_ARMY_BONUS },
 ];
 
 /** What a CPU player drafts. */
@@ -36,7 +40,7 @@ export const CPU_STYLES: readonly CpuChoice<CpuStyle>[] = [
   { id: "opportunist", name: "Opportunist", text: "Hunts the wounded, strikes from behind and grabs glyphs." },
 ];
 
-/** What a CPU's difficulty adds to its units' stats, for the game's setup. */
-export function cpuEdge(cpu: CpuPlayer): StatEdge | undefined {
-  return CPU_DIFFICULTIES.find((d) => d.id === cpu.difficulty)?.edge;
+/** How many percent more points a CPU of this difficulty drafts with, for the game's setup. */
+export function cpuArmyBonus(difficulty: CpuDifficulty): number | undefined {
+  return CPU_DIFFICULTIES.find((d) => d.id === difficulty)?.armyBonus;
 }

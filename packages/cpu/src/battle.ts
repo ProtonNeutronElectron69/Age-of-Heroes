@@ -21,7 +21,7 @@ import {
   type UnitState,
 } from "@aoh/rules";
 import { distances, groundFor, isFlying, type Ground } from "./ground";
-import { rangeOf, standing, worthOf } from "./value";
+import { farAhead, rangeOf, standing, worthOf } from "./value";
 
 /** Everything one player knows about a figure on the field, looked up once a decision. */
 export interface Fighter {
@@ -30,6 +30,8 @@ export interface Fighter {
   readonly card: UnitCard;
   readonly spots: readonly Step[];
   readonly worth: number;
+  /** What bringing it down is worth to this player: more than its points if its owner is far ahead. */
+  readonly prize: number;
   readonly range: number;
   /** How likely it is to act before this player's unit does again, from 0 to 1. */
   readonly ready: number;
@@ -51,6 +53,8 @@ export class Battle {
   readonly fighters: readonly Fighter[];
   /** The enemies among them. */
   readonly foes: readonly Fighter[];
+  /** The rival far ahead of everyone else, whom this player would rather fight. */
+  readonly leader: PlayerId | null;
   private readonly ends = new Map<string, readonly Step[]>();
   private readonly beside = new Map<string, ReadonlySet<string>>();
   private readonly seen: Map<string, boolean>;
@@ -60,7 +64,10 @@ export class Battle {
     readonly state: GameState,
     readonly me: PlayerId,
     readonly ctx: RulesContext,
+    /** How much more the figures of a player far ahead count (`Weights.leader`). */
+    private readonly lean = 0,
   ) {
+    this.leader = lean > 0 ? farAhead(state, me, ctx) : null;
     const rivals = Math.max(1, state.players.filter((p) => !p.eliminated && p.id !== me).length);
     this.fighters = state.units.flatMap((unit) => {
       const card = cardOf(unit, ctx);
@@ -72,6 +79,7 @@ export class Battle {
         card,
         spots: spotsOf(unit, figure, ctx),
         worth: worthOf(unit, ctx),
+        prize: worthOf(unit, ctx) * this.prized(unit.owner),
         range: rangeOf(state, unit, card, ctx),
         ready,
       }));
@@ -79,6 +87,14 @@ export class Battle {
     this.foes = this.fighters.filter((f) => f.unit.owner !== me);
     this.terrainOnly = sightBlockers(state, ctx, this.fighters.map((f) => f.figure.id));
     this.seen = sightCache(ctx.board, [...(this.terrainOnly.openGates ?? [])].sort().join());
+  }
+
+  /** How much each point of a player's figures counts to this one. */
+  readonly prized = (owner: PlayerId): number => (owner === this.leader ? 1 + this.lean : 1);
+
+  /** How much further off an enemy seems, in hexes: when one rival is far ahead, everyone else does. */
+  detour(foe: Fighter): number {
+    return this.leader !== null && foe.unit.owner !== this.leader ? 4 * this.lean : 0;
   }
 
   /** The spots a figure could walk to on a turn of its own, where it stands now included. */
@@ -133,7 +149,7 @@ export class Battle {
   approach(card: UnitCard): { ground: Ground; far: Float64Array } {
     const ground = groundFor(this.state, card, this.ctx);
     const starts = this.foes.flatMap((foe) => {
-      const pull = Math.max(0, 2 - foe.worth / 40);
+      const pull = Math.max(0, 2 - foe.worth / 40) + this.detour(foe);
       const at = foe.spots.map((s) => ({ at: s, cost: pull }));
       // An enemy on ground this unit cannot stand on (a ledge too low for it) is reached from beside it.
       const beside = foe.spots.some((s) => ground.index.has(stepKey(s)))

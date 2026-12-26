@@ -761,3 +761,14 @@ The owner saw figures on several hexes often start a game facing the wrong way, 
 - [x] A person's own moves already turned a big figure the way it travels, where its body fits; that is unchanged
 - [x] No older save plays differently: only what is suggested and what the CPU chooses changed
 - [x] Tests: `facing`, `placing`, `quickBattle` and `cpu`
+
+### Easy and Hard reworked (#147)
+The owner first asked for Easy and Hard to leave Life alone, then for no stat changes at all, since they made the army cards wrong. Instead Easy makes mistakes, Hard has a bigger army, and CPUs turn on a player who is far ahead.
+- [x] No difficulty changes a unit's stats: every card reads true
+- [x] Easy: about half the time the CPU settles for a decent choice instead of its best, it cares less for high ground and for staying out of danger, and it misjudges which units should go first (`beginner` in `packages/cpu/src/styles.ts`)
+- [x] Hard: 15% more points to draft with (`armyBonus` in the setup, `budgetOf` in the rules), as far as the start zone has room. The draft shows each player's own points
+- [x] In games of three or more, on every difficulty, a CPU counts the figures of a player far ahead (person or CPU) for twice as much and heads their way. Far ahead is a lead of a fifth of the average army
+- [x] Measured between CPUs, 750 points and 12 rounds, against Normal: Easy won 5 of 24 games and Hard 17 of 24. With 1 less or more Attack and Defense alone, Easy had won 5 of 64 and Hard 54 of 64
+- [x] Measured in 16 games of three and four CPUs: where one player was far ahead and could be attacked, the CPU chose them in 168 of 187 cases, against 156 without the lean
+- [x] No older save replays differently. One with an Easy or Hard CPU keeps the changed stats it started with, and its Easy CPU does not make mistakes on top
+- [x] Tests: `cpu`, `draft-points`, `cpuSeats` and `protocol`, and the `cpu` browser test

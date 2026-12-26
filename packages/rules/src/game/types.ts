@@ -38,8 +38,8 @@ export interface PathStep extends Step {
 }
 
 /**
- * What is added to (or taken from) the stats of every unit a player fields: how the CPU's Easy and
- * Hard differ from Normal. The numbers are kept in each game's setup, so tuning them never changes a saved game.
+ * What is added to (or taken from) the stats of every unit a player fields. Only older games
+ * against the CPU have one (its Easy and Hard once changed its units' stats); new games never set it.
  */
 export interface StatEdge {
   readonly life?: number;
@@ -47,7 +47,7 @@ export interface StatEdge {
   readonly defense?: number;
 }
 
-/** How hard a CPU player is to beat: it changes the stats of its units (`StatEdge`), not how it thinks. */
+/** How hard a CPU player is to beat: on easy it makes mistakes, on hard it has more points to draft with (`armyBonus`). */
 export type CpuDifficulty = "easy" | "normal" | "hard";
 /** What a CPU player drafts. */
 export type CpuArmy = "balanced" | "melee" | "ranged" | "squads" | "heroes" | "random";
@@ -68,6 +68,7 @@ export interface PlayerState {
   /** Set when the computer plays this seat. */
   readonly cpu?: CpuPlayer;
   readonly edge?: StatEdge;
+  readonly armyBonus?: number;
   /** Seat index; turns pass "to the left" in increasing seat order. */
   readonly seat: number;
   /** The map start zone this player deploys in. */
@@ -457,8 +458,10 @@ export interface PlayerSetup {
   readonly color: string;
   /** The computer plays this seat (games on one device). */
   readonly cpu?: CpuPlayer;
-  /** Added to the stats of every unit this player fields. Left out for none. */
+  /** Added to the stats of every unit this player fields (older games against the CPU). Left out for none. */
   readonly edge?: StatEdge;
+  /** How many percent more than the points budget this player drafts with (a CPU on Hard). Left out for none. */
+  readonly armyBonus?: number;
 }
 
 export interface GameSetup {

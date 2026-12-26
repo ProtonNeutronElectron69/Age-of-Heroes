@@ -40,6 +40,8 @@ import {
  * command log. The same code runs in the browser and on a future server.
  */
 
+/** The most one player's points budget may be raised, as a percentage. */
+export const MAX_ARMY_BONUS = 100;
 /** The largest points budget a game can set. */
 export const MAX_BUDGET = 9999;
 
@@ -107,6 +109,11 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
   const budget = setup.armies ? null : (setup.budget ?? null);
   if (budget !== null && (!Number.isInteger(budget) || budget < 1 || budget > MAX_BUDGET)) {
     throw new RulesError(`The points budget must be a whole number from 1 to ${MAX_BUDGET}`);
+  }
+  for (const { armyBonus } of setup.players) {
+    if (armyBonus !== undefined && (!Number.isInteger(armyBonus) || armyBonus < 0 || armyBonus > MAX_ARMY_BONUS)) {
+      throw new RulesError(`An army bonus must be a whole percentage from 0 to ${MAX_ARMY_BONUS}`);
+    }
   }
   const pointGoal = setup.pointGoal ?? null;
   if (pointGoal !== null) {

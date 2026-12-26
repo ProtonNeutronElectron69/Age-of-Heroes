@@ -78,8 +78,9 @@ try {
   const picks = async () => (await saved()).commands.filter((c) => c.type === "draftPick");
   const setup = (await saved()).setup;
   const [me, cpu] = [setup.players.find((p) => !p.cpu).id, setup.players.find((p) => p.cpu).id];
-  const { edge, cpu: seat } = setup.players.find((p) => p.cpu);
-  if (seat.difficulty !== "hard" || seat.style !== "aggressive" || edge?.life !== 1) fail(`The CPU's seat is ${JSON.stringify({ seat, edge })}`);
+  const { armyBonus, edge, cpu: seat } = setup.players.find((p) => p.cpu);
+  if (seat.difficulty !== "hard" || seat.style !== "aggressive" || armyBonus !== 15 || edge) fail(`The CPU's seat is ${JSON.stringify({ seat, armyBonus, edge })}`);
+  if (!(await page.getByText("a CPU has 230").count())) fail("The draft does not say the CPU has more points");
   const myPick = page.locator(".draft-card button.primary:not([disabled])");
   await myPick.first().click(LONG);
   await page.waitForFunction((id) => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")).commands.some((c) => c.type === "draftPick" && c.player === id), cpu, LONG);

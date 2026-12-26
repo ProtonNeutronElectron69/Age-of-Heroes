@@ -1,4 +1,4 @@
-import { CPU_STYLES, SEAT_COLOR_NAMES, cpuEdge } from "@aoh/content";
+import { CPU_STYLES, SEAT_COLOR_NAMES, cpuArmyBonus } from "@aoh/content";
 import type { CpuArmy, CpuDifficulty, CpuPlayer, CpuStyle, PlayerSetup } from "@aoh/rules";
 
 /** The most armies in a game against the CPU. */
@@ -17,10 +17,10 @@ export const SURPRISE = { id: "surprise", name: "Surprise me", text: "One of the
 /** The first seat is always a person's; the rest start as CPUs. */
 export const FIRST_SEATS: readonly SeatChoice[] = Array.from({ length: MAX_CPU_PLAYERS }, (_, i) => ({ cpu: i > 0, army: "balanced", style: "surprise" }));
 
-/** What a seat the CPU plays adds to the game's setup: its name, how it plays and what its difficulty does to its units. */
-export function cpuSeat(seat: number, choice: SeatChoice, difficulty: CpuDifficulty, random: () => number = Math.random): Pick<PlayerSetup, "name" | "cpu" | "edge"> {
+/** What a seat the CPU plays adds to the game's setup: its name, how it plays and the extra points its difficulty gives it. */
+export function cpuSeat(seat: number, choice: SeatChoice, difficulty: CpuDifficulty, random: () => number = Math.random): Pick<PlayerSetup, "name" | "cpu" | "armyBonus"> {
   const style = choice.style === "surprise" ? CPU_STYLES[Math.floor(random() * CPU_STYLES.length)]!.id : choice.style;
   const cpu: CpuPlayer = { difficulty, army: choice.army, style };
-  const edge = cpuEdge(cpu);
-  return { name: `${SEAT_COLOR_NAMES[seat]} CPU`, cpu, ...(edge ? { edge } : {}) };
+  const armyBonus = cpuArmyBonus(difficulty);
+  return { name: `${SEAT_COLOR_NAMES[seat]} CPU`, cpu, ...(armyBonus ? { armyBonus } : {}) };
 }

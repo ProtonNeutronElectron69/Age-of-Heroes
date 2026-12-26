@@ -85,7 +85,7 @@ function paint(card: UnitCard, ownerColor: string): Promise<Texture> {
 
 /** The picture of a card with its owner's colour on the token disc. Painted once and kept for the visit. */
 export function cardTexture(card: UnitCard, ownerColor: string): Promise<Texture> {
-  // A CPU at Easy or Hard fields units with other stats than the card's.
+  // In an older game a CPU at Easy or Hard fields units with other stats than the card's.
   const key = `${card.id}|${card.life},${card.attack},${card.defense}|${ownerColor}`;
   let found = cache.get(key);
   if (!found) {

@@ -55,6 +55,8 @@ const TRIED = 3;
 const TRIES = 10;
 /** The most actions tried out from one place. */
 const ACTIONS = 7;
+/** How good a choice must be, next to the best one, for a CPU that slips to settle for it. */
+const DECENT = 0.35;
 /** What a sixth of a turn away from the nearest enemy costs a figure on several hexes, as a share of its points. */
 const FRONT = 0.03;
 
@@ -132,25 +134,30 @@ export function planTurn(battle: Battle, weights: Weights, rng: Rng): Command[] 
     glyphs: new Set(glyphs.map(stepKey)),
     instead: otherPrizes(battle),
   };
-  let best: Plan | null = null;
-  for (const figure of standing(unit)) {
-    const plan = planFigure(acting, figure);
-    if (plan && (!best || plan.score > best.score)) best = plan;
-  }
+  const best = settle(standing(unit).flatMap((figure) => planFigure(acting, figure)), weights, rng);
   if (!best) return [];
   // The game may end, or the figure fall, part way through: whoever plays the plan asks again then.
   return best.commands.map((c) => ({ ...c, player: me }));
 }
 
-function planFigure(acting: Acting, figure: FigureState): Plan | null {
+/** The best of some plans, the first of equals; now and then only a decent one, for a CPU that slips. */
+function settle(plans: readonly Plan[], { slips = 0 }: Weights, rng: Rng): Plan | null {
+  const best = plans.reduce<Plan | null>((top, p) => (top && p.score <= top.score ? top : p), null);
+  if (!best || slips === 0 || rng.float() >= slips) return best;
+  const decent = plans.filter((p) => p !== best && p.score > 0 && p.score >= best.score * DECENT);
+  return decent.length > 0 ? decent[rng.int(0, decent.length - 1)]! : best;
+}
+
+/** What one figure could do now: its likeliest few places, each with the action it would take there. */
+function planFigure(acting: Acting, figure: FigureState): Plan[] {
   const { battle, unit, worth, weights, rng } = acting;
   const { state, me, ctx } = battle;
   const active = state.active!;
-  if (active.slipped?.includes(figure.id)) return null;
+  if (active.slipped?.includes(figure.id)) return [];
   const attacked = active.attacked.includes(figure.id);
   const canAttack = !attacked || (active.extraAttacks?.[figure.id] ?? 0) > 0;
   const canMove = attacked ? (active.bonusMoves[figure.id] ?? 0) > 0 : !active.moved.includes(figure.id) && !isPinned(state, figure.id);
-  if (!canAttack && !canMove) return null;
+  if (!canAttack && !canMove) return [];
 
   const here: Place = { option: null, at: figure.position!, spots: spotsOf(unit, figure, ctx) };
   const places: Place[] = [here];
@@ -176,10 +183,10 @@ function planFigure(acting: Acting, figure: FigureState): Plan | null {
   const stay = judged.find((j) => j.place === here)!.rest;
   judged.sort((a, b) => b.score - a.score);
 
-  let best: Plan | null = null;
+  const plans: Plan[] = [];
   const consider = (score: number, commands: Command[]) => {
     const noisy = score + (rng.float() - 0.5) * worth * 0.08;
-    if (commands.length > 0 && (!best || noisy > best.score)) best = { score: noisy, commands };
+    if (commands.length > 0) plans.push({ score: noisy, commands });
   };
   judged.slice(0, TRIED).forEach((j, i) => {
     const { place } = j;
@@ -188,13 +195,13 @@ function planFigure(acting: Acting, figure: FigureState): Plan | null {
       : [];
     const gain = j.rest - stay;
     const action = canAttack ? bestAction(acting, figure, place, j.strikes, i === 0) : null;
-    if (action) consider(weights.attack * action.value + gain, [...walk, ...action.commands]);
+    if (action) consider(weights.attack * action.score + gain, [...walk, ...action.commands]);
     else if (walk.length > 0 && gain > worth * 0.01) {
       const turn = turnTowardDanger(acting, figure, place);
       consider(gain, [...walk, ...turn]);
     }
   });
-  return best;
+  return plans;
 }
 
 /** What a place is worth to the acting unit for its own sake: nearer the enemy, higher, on a glyph, off the swamp. */
@@ -247,7 +254,7 @@ function pressing(state: GameState): number {
   return 1 + Math.max(0, state.round - 4) * 0.12;
 }
 
-const nearest = (battle: Battle, spots: readonly Step[]) => Math.min(40, ...battle.foes.map((f) => spotDistance(spots, f.spots)));
+const nearest = (battle: Battle, spots: readonly Step[]) => Math.min(40, ...battle.foes.map((f) => spotDistance(spots, f.spots) + battle.detour(f)));
 
 /** What walking there may cost: lava, ice, falls and passing strikes on the way. */
 function walkRisk(acting: Acting, place: Place): number {
@@ -337,7 +344,7 @@ function strikesFrom(acting: Acting, figure: FigureState, place: Place): Strike[
         ? facingTo(place.spots, foe.spots)
         : baseFacing(card.footprint, place.at.hex, place.at.rotation ?? 0)
       : undefined;
-    const prize = foe.worth * (1 + 0.15 * foe.ready + (foe.figure.wounds > 0 ? acting.weights.finish : 0));
+    const prize = foe.prize * (1 + 0.15 * foe.ready + (foe.figure.wounds > 0 ? acting.weights.finish : 0));
     let seen: GameState | null = null;
     const see = () => (seen ??= withFigureAt(state, figure.id, place.at, facing));
     if (mine.range > 1 ? distance <= mine.range : engaged) {
@@ -371,7 +378,7 @@ function specialValue(acting: Acting, id: string, kind: string, foe: Fighter, pr
       let value = hitWorth(area.dice, foe.card.defense, prize, foe.card.life, foe.figure.wounds);
       for (const f of battle.fighters) {
         if (f === foe || spotDistance(f.spots, foe.spots) > 1) continue;
-        const splash = hitWorth(area.splashDice, f.card.defense, f.worth, f.card.life, f.figure.wounds);
+        const splash = hitWorth(area.splashDice, f.card.defense, f.prize, f.card.life, f.figure.wounds);
         value += f.unit.owner === unit.owner ? -splash : splash;
       }
       return value;
@@ -379,7 +386,7 @@ function specialValue(acting: Acting, id: string, kind: string, foe: Fighter, pr
     case "mindControl": {
       const mind = mindControlOf(card, id)!;
       if (distance > mind.range || isUnique(foe.card) || !small) return 0;
-      return ((21 - mind.needed) / 20) * foe.worth * 1.8;
+      return ((21 - mind.needed) / 20) * foe.prize * 1.8;
     }
     case "drain": {
       const power = powerOf(card, id)!;
@@ -400,7 +407,7 @@ function specialValue(acting: Acting, id: string, kind: string, foe: Fighter, pr
  * The best action from a place, found by trying the likeliest ones on a copy of the game with fresh
  * dice. That judges every ability by what it does, strikes back included, without a rule for each.
  */
-function bestAction(acting: Acting, figure: FigureState, place: Place, strikes: readonly Strike[], thorough: boolean): { value: number; commands: Command[] } | null {
+function bestAction(acting: Acting, figure: FigureState, place: Place, strikes: readonly Strike[], thorough: boolean): Plan | null {
   const { battle, card, unit, rng } = acting;
   const { state, me, ctx } = battle;
   const single = card.footprint === "1";
@@ -414,8 +421,8 @@ function bestAction(acting: Acting, figure: FigureState, place: Place, strikes: 
   }
   if (!state.active!.attacked.includes(figure.id)) for (const command of powersFrom(acting, figure, stood, place)) tried.push({ state: stood, facing, command });
 
-  const before = standingFor(state, me, ctx);
-  let best: { value: number; commands: Command[] } | null = null;
+  const before = standingFor(state, me, ctx, battle.prized);
+  const plans: Plan[] = [];
   // The same dice for each action, so luck does not choose between them.
   const seeds = Array.from({ length: TRIES }, () => rng.int(1, 2 ** 31 - 1));
   for (const t of tried.slice(0, ACTIONS)) {
@@ -427,16 +434,17 @@ function bestAction(acting: Acting, figure: FigureState, place: Place, strikes: 
         legal = false;
         break;
       }
-      sum += standingFor(result.state, me, ctx) - before;
+      sum += standingFor(result.state, me, ctx, battle.prized) - before;
     }
     if (!legal) continue;
     const strike = strikes.find((s) => t.command.type === "attack" && s.targetId === t.command.targetId && s.ability === t.command.ability);
     // Half what the tries say, half what the dice say on average, which steadies a handful of tries.
     const value = strike && !strike.ability ? (sum / TRIES + strike.value) / 2 : sum / TRIES;
-    if (value <= acting.worth * 0.005 || (best && value <= best.value)) continue;
+    if (value <= acting.worth * 0.005) continue;
     const turn: Command[] = single && t.facing !== undefined && t.facing !== facingAfter(figure, place) ? [{ type: "face", player: me, figureId: figure.id, facing: t.facing }] : [];
-    best = { value, commands: [...turn, t.command] };
+    plans.push({ score: value, commands: [...turn, t.command] });
   }
+  const best = settle(plans, acting.weights, rng);
   if (best) return best;
   // Nothing to fight from here: break down a gate that bars the way.
   if (gatesOf(ctx).length > 0 && !state.active!.attacked.includes(figure.id)) {
@@ -445,7 +453,7 @@ function bestAction(acting: Acting, figure: FigureState, place: Place, strikes: 
       const from = single && state.config.facing ? withFigureAt(state, figure.id, place.at, at) : stood;
       if (!gateTargets(from, figure.id, ctx).includes(gate.placement.id)) continue;
       const turn: Command[] = single && state.config.facing ? [{ type: "face", player: me, figureId: figure.id, facing: at }] : [];
-      return { value: worthOf(unit, ctx) * 0.06, commands: [...turn, { type: "attackGate", player: me, figureId: figure.id, gateId: gate.placement.id }] };
+      return { score: worthOf(unit, ctx) * 0.06, commands: [...turn, { type: "attackGate", player: me, figureId: figure.id, gateId: gate.placement.id }] };
     }
   }
   return null;
@@ -525,7 +533,7 @@ export function promise(battle: Battle, unitId: string, press: number): number {
     for (const foe of battle.foes) {
       const distance = spotDistance(f.spots, foe.spots);
       const strikes = reach(battle, f, foe, distance);
-      if (strikes > 0) best = Math.max(best, strikes * hitWorth(f.card.attack, foe.card.defense, foe.worth, foe.card.life, foe.figure.wounds));
+      if (strikes > 0) best = Math.max(best, strikes * hitWorth(f.card.attack, foe.card.defense, foe.prize, foe.card.life, foe.figure.wounds));
       const struck = reach(battle, foe, f, distance);
       if (struck > 0) danger = Math.max(danger, struck * hitWorth(foe.card.attack, f.card.defense, f.worth, f.card.life, f.figure.wounds));
     }

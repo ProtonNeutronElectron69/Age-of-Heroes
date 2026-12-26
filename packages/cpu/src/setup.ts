@@ -1,5 +1,6 @@
 import {
   awayFromMiddle,
+  budgetOf,
   cardOf,
   cardSpace,
   deploymentPlacements,
@@ -57,7 +58,7 @@ const FRIENDS: Readonly<Record<string, (card: UnitCard) => boolean>> = {
 export function planDraft(state: GameState, me: PlayerId, cpu: CpuPlayer, rng: Rng, ctx: RulesContext): Command {
   const open = draftableCards(state, ctx, me);
   const spent = pointsSpent(state, me, ctx);
-  const budget = state.config.budget;
+  const budget = budgetOf(state, me);
   if (open.length === 0 || (budget === null && enoughDrafted(state, me, spent, ctx))) return { type: "draftPass", player: me };
   if (cpu.army === "random") return { type: "draftPick", player: me, cardId: open[rng.int(0, open.length - 1)]! };
 
@@ -97,11 +98,13 @@ export function planDraft(state: GameState, me: PlayerId, cpu: CpuPlayer, rng: R
 /** With no points limit: stop once everyone else has and this army is as big as theirs, or when it is big and the biggest. */
 function enoughDrafted(state: GameState, me: PlayerId, spent: number, ctx: RulesContext): boolean {
   const rivals = state.players.filter((p) => p.id !== me && !p.eliminated);
+  // A CPU on Hard wants its bonus here too.
+  const more = 1 + (state.players.find((p) => p.id === me)?.armyBonus ?? 0) / 100;
   const most = Math.max(0, ...rivals.map((p) => pointsSpent(state, p.id, ctx)));
   const people = rivals.filter((p) => !p.cpu);
   const passed = state.draft?.passed ?? [];
-  if (people.length > 0 && people.every((p) => passed.includes(p.id))) return spent > 0 && spent >= Math.max(...people.map((p) => pointsSpent(state, p.id, ctx))) * 0.95;
-  return people.length === 0 && spent >= FREE_ARMY && spent >= most;
+  if (people.length > 0 && people.every((p) => passed.includes(p.id))) return spent > 0 && spent >= Math.max(...people.map((p) => pointsSpent(state, p.id, ctx))) * 0.95 * more;
+  return people.length === 0 && spent >= FREE_ARMY * more && spent >= most;
 }
 
 /** Place the unit whose turn it is to deploy: fighters to the front, shooters on high ground behind them. */
@@ -174,9 +177,11 @@ function packed(state: GameState, me: PlayerId, unitId: string, rng: Rng, ctx: R
 
 /** Hand out the round's tokens: the units with the most to do go first, and the bluff on one that looks as if it might. */
 export function planTokens(state: GameState, me: PlayerId, weights: Weights, rng: Rng, ctx: RulesContext): Command {
-  const battle = new Battle(state, me, ctx);
+  const battle = new Battle(state, me, ctx, weights.leader);
+  // A CPU that slips misjudges which units have the most to do.
+  const blur = weights.slips ? 1 : 0.3;
   const units = livingUnitsOf(state, me)
-    .map((u) => ({ id: u.id, value: promise(battle, u.id, weights.press) * (0.85 + 0.3 * rng.float()) }))
+    .map((u) => ({ id: u.id, value: promise(battle, u.id, weights.press) * (1 - blur / 2 + blur * rng.float()) }))
     .sort((a, b) => b.value - a.value);
   const numbered = tokenIdsFor(state, me).filter((t) => t !== BLUFF_TOKEN);
   const use = [...numbered, BLUFF_TOKEN].slice(0, tokensToPlace(state, me));
