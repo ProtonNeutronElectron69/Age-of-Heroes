@@ -129,6 +129,10 @@ State lives in small stores read with `useSyncExternalStore`:
 
 The screen is a war room in the play screen's colours (`screens/draft.css`): the cards lie on a dark wooden board under a parchment strip of filters, and a parchment strip edged in the drafter's colour says whose pick it is, with **Random pick** (one of the cards shown that can be drafted, at random, so the filters narrow it) and **Done drafting**. The side column reads the card under the pointer large (or the one clicked last, which stays), with a button to draft it, and lists each army: a bar of points spent in the player's colour, and each unit with its faction emblem and cost. A card's own **Draft** button, or a double click on the card, drafts it; a single click only keeps it in the side column, as the draft has no undo.
 
+### The loading screen (`index.html`, `splash/`, `splash.ts`)
+
+The first thing on the page: plain HTML in `index.html`, with `splash/splash.css` built into it, so it is painted before any script arrives and needs nothing from React. The backdrop is a picture (`armies.webp`), and the words are masks (`age-of.svg`, `heroes.svg`, `developed-by.svg`, `developer.svg`, traced from the Cinzel fonts) over sheets of gold and silver. `main.tsx` calls `finishSplash()` once the first screen is rendered: it waits for the fonts and, in the War Table menu, for the board's first frame (`menuBoardDrawn`, at most 8 seconds), holds the tab's first showing to `LEAST_SECONDS` unless a click or a key skips it, then fades and removes the screen. `setSplashProgress(0 to 1)` fills its bar; until it is called, light runs along the bar.
+
 ### The main menu (`screens/menu/`)
 
 `SetupScreen` keeps the menu's state and builds its choices and panels; `MenuFrame` draws them in the player's menu style: War Table, Atlas, Banner Hall or Hex Command (`settings.ts` keeps the choice). Every style has the same choices and the same panel markup (`.mp-*` classes), dressed by `menu.css`. On a landscape window the menu is laid out on a 1280 by 720 stage scaled to fit, so nothing scrolls; a narrow or upright window gets one scrolling column (`.compact`).
