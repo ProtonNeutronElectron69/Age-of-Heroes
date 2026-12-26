@@ -373,7 +373,8 @@ try {
       await opening.waitForFunction(() => window.__aohMusic().playing && window.__aohMusic().at >= 8);
       await opening.keyboard.press("Space");
     }
-    await splash.waitFor({ state: "detached" });
+    // Drawn in software, its animations and the War Table board share the processor: give it time.
+    await splash.waitFor({ state: "detached", timeout: 60_000 });
     const seconds = await opening.evaluate(() => performance.now() / 1000);
     if (viewport.width === 1280 && seconds < 5) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
     await opening.getByRole("button", { name: "Unit gallery" }).click();

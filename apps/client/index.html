@@ -23,8 +23,9 @@
         <span class="sp-crest"></span>
         <div class="sp-title">
           <span class="sp-halo"></span>
-          <span class="sp-glow"><i class="sp-age"></i><i class="sp-heroes"></i></span>
-          <span class="sp-gold"><i class="sp-age"></i><i class="sp-heroes"></i></span>
+          <span class="sp-glow"><span class="sp-line"><i class="sp-age"></i><i class="sp-heroes"></i></span></span>
+          <span class="sp-shadow sp-line"><i class="sp-age"></i><i class="sp-heroes"></i></span>
+          <span class="sp-gold sp-line"><i class="sp-age"></i><i class="sp-heroes"></i></span>
         </div>
         <span class="sp-by"></span>
         <span class="sp-developer"></span>
@@ -33,6 +34,10 @@
       </div>
       <p class="sp-slow">Still loading. If nothing happens soon, reload the page.</p>
     </div>
+    <script>
+      // The browser tests draw without a graphics card, where its animations slow everything down (src/testMode.ts).
+      if (window.__aohTest && !window.__aohSplash) document.getElementById("splash").remove();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
