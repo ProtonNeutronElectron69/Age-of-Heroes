@@ -1051,6 +1051,25 @@ legend {
   padding: 6px 0;
 }
 
+.lobby-cpu select {
+  min-width: 0;
+  max-width: 124px;
+  padding-inline: 8px 2px;
+  font-size: 14px;
+}
+
+.lobby-cpu .army-name {
+  white-space: nowrap;
+}
+
+.lobby-add-cpu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .host-tag {
   background: rgba(242, 181, 68, 0.2);
   color: var(--accent);

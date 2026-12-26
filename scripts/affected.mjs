@@ -27,6 +27,7 @@ export const E2E = {
   editor: "node e2e/editor.mjs",
   saves: "node e2e/saves.mjs",
   online: "node e2e/online.mjs",
+  "online-cpu": "node e2e/online-cpu.mjs",
   models: "node e2e/models.mjs",
   gallery: "node e2e/gallery.mjs",
   menu: "node e2e/menu.mjs",
@@ -70,20 +71,21 @@ export const RULES = [
 
   // The protocol is only used online and for save files.
   { area: "protocol tests", match: /^packages\/protocol\/test\//, check: true, unit: [UNIT.protocol], e2e: [] },
-  { area: "protocol", match: /^packages\/protocol\//, check: true, unit: WITH_DEPENDENTS.protocol, e2e: ["saves", "online"] },
+  { area: "protocol", match: /^packages\/protocol\//, check: true, unit: WITH_DEPENDENTS.protocol, e2e: ["saves", "online", "online-cpu"] },
 
-  // The CPU player: it drafts and plays in games on one device, and in quick battles.
+  // The CPU player: it drafts and plays in games on one device, in quick battles and online (the server's tests play games with it).
   { area: "CPU player tests", match: /^packages\/cpu\/test\//, check: true, unit: [UNIT.cpu], e2e: [] },
-  { area: "CPU player", match: /^packages\/cpu\//, check: true, unit: [UNIT.cpu, UNIT.client], e2e: ["menu", "cpu"] },
+  { area: "CPU player", match: /^packages\/cpu\//, check: true, unit: [UNIT.cpu, UNIT.server, UNIT.client], e2e: ["menu", "cpu", "online-cpu"] },
 
   { area: "server tests", match: /^apps\/server\/test\//, check: true, unit: [UNIT.server], e2e: [] },
-  { area: "server", match: /^apps\/server\//, check: true, unit: [UNIT.server], e2e: ["online"] },
+  { area: "server", match: /^apps\/server\//, check: true, unit: [UNIT.server], e2e: ["online", "online-cpu"] },
 
   // A browser test script runs itself.
   { area: "browser test", match: /^apps\/client\/e2e\/full-game\.mjs$/, check: false, unit: [], e2e: ["full-game"] },
   { area: "browser test", match: /^apps\/client\/e2e\/editor\.mjs$/, check: false, unit: [], e2e: ["editor"] },
   { area: "browser test", match: /^apps\/client\/e2e\/saves\.mjs$/, check: false, unit: [], e2e: ["saves"] },
   { area: "browser test", match: /^apps\/client\/e2e\/online\.mjs$/, check: false, unit: [], e2e: ["online"] },
+  { area: "browser test", match: /^apps\/client\/e2e\/online-cpu\.mjs$/, check: false, unit: [], e2e: ["online-cpu"] },
   { area: "browser test", match: /^apps\/client\/e2e\/models\.mjs$/, check: false, unit: [], e2e: ["models"] },
   { area: "browser test", match: /^apps\/client\/e2e\/gallery\.mjs$/, check: false, unit: [], e2e: ["gallery"] },
   { area: "browser test", match: /^apps\/client\/e2e\/menu\.mjs$/, check: false, unit: [], e2e: ["menu"] },
@@ -98,11 +100,11 @@ export const RULES = [
   { area: "map gallery", match: /^apps\/client\/src\/screens\/(MapGalleryScreen\.tsx|map-gallery\.css)$/, check: true, unit: [], e2e: ["gallery"] },
   { area: "quick battle", match: /^apps\/client\/src\/quickBattle\.ts$/, check: true, unit: [UNIT.client], e2e: ["menu"] },
 
-  { area: "CPU turns", match: /^apps\/client\/src\/(cpu\/|cpuSeats\.ts$)/, check: true, unit: [UNIT.client], e2e: ["menu", "cpu"] },
+  { area: "CPU turns", match: /^apps\/client\/src\/(cpu\/|cpuSeats\.ts$|ui\/CpuSelects\.tsx$)/, check: true, unit: [UNIT.client], e2e: ["menu", "cpu", "online-cpu"] },
 
   // Client files that only one part of the game uses.
   { area: "map editor", match: /^apps\/client\/src\/screens\/EditorScreen\.tsx$/, check: true, unit: [], e2e: ["editor"] },
-  { area: "online play", match: /^apps\/client\/src\/(online\.ts|screens\/LobbyScreen\.tsx|ui\/OnlineBar\.tsx)$/, check: true, unit: [], e2e: ["online"] },
+  { area: "online play", match: /^apps\/client\/src\/(online\.ts|screens\/LobbyScreen\.tsx|ui\/OnlineBar\.tsx)$/, check: true, unit: [], e2e: ["online", "online-cpu"] },
   { area: "saves", match: /^apps\/client\/src\/(saves\.ts|ui\/SaveDialog\.tsx)$/, check: true, unit: [], e2e: ["saves", "online"] },
   // Graphics: how the board, the table and the figures are drawn, lit and animated in a fight. Every browser test, the graphics test too.
   {

@@ -56,7 +56,7 @@ import { UnitCardView } from "../ui/UnitCardView";
 import { GlyphPanel } from "../ui/GlyphPanel";
 import { GlyphPickups, GlyphTiles } from "../scene/Glyphs";
 import { useClickThrough } from "../cpu/useClickThrough";
-import { useCpu } from "../cpu/useCpu";
+import { progressOf, useCpu } from "../cpu/useCpu";
 import { boardFigures, placedFigure } from "./play/boardFigures";
 import { CARD_KEY, readFlag, writeFlag } from "./play/prefs";
 import { turnedRotation } from "./play/placing";
@@ -107,7 +107,7 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The figure under the pointer now, for name tags shown on hover (the card waits for `hoveredFigure`). */
   const [pointedFigure, setPointedFigure] = useState<string | null>(null);
   /** On a CPU's turn the camera follows its figures only until the player moves it by hand; from then on it is theirs. */
-  const cpuTurn = !isOnline && isCpu(state, state.active?.player);
+  const cpuTurn = isCpu(state, state.active?.player);
   const cameraTaken = useRef(false);
   if (!cpuTurn) cameraTaken.current = false;
   const [follow, setFollowNow] = useState<Follow | null>(null);
@@ -220,7 +220,7 @@ export function PlayScreen({ session }: { session: Session }) {
   // ---- The CPU's turns: what it is about to do, pointed out before it does it (`useCpu`) ----
   const cpu = useCpu(session, !busy && !held && !show && !initiativeOpen && batches.length === 0);
   /** The path and the targets show until it has moved or attacked; the acting figure stays marked. */
-  const cpuNext = cpu?.at === session.commands.length ? cpu : null;
+  const cpuNext = cpu?.at === progressOf(session) ? cpu : null;
   const cpuFigure = cpu?.figure ?? null;
   useEffect(() => followFigure(cpuFigure), [cpuFigure, cpu?.turn]);
   // Its attacks leave the pointer to the board, so the player can go on moving the camera.

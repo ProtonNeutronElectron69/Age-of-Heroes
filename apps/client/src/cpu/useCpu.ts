@@ -1,6 +1,8 @@
-import { applyCommand, findFigure, gateById, gateSpots, waitingOn, type Command, type GameState, type PathStep, type Step } from "@aoh/rules";
+import { CPU_RETRIES, CPU_TURN_LIMIT, cpuPass, cpuPause, hopTime } from "@aoh/content";
+import { applyCommand, findFigure, gateById, gateSpots, seedFromString, viewFor, waitingOn, type Command, type GameState, type PathStep, type Step } from "@aoh/rules";
 import { useEffect, useRef, useState } from "react";
 import { Names } from "../describe";
+import { useOnline } from "../online";
 import { dispatch, isCpu, type Session } from "../session";
 import { CPU_PACES, useDisplay } from "../settings";
 import { askCpu, restCpu } from "./brain";
@@ -23,61 +25,36 @@ export interface CpuIntent {
   readonly text: string;
 }
 
-/** A hop takes this long a hex, and all of them together no longer than the most (as `scene/Figures.tsx` plays them). */
-const HOP_MS = 220;
-const HOP_MOST_MS = 2400;
 /** How often a waiting CPU looks whether an open dialog has closed. */
 const DIALOG_MS = 300;
-/** More commands than this in one turn is a CPU going round in circles: its turn ends. */
-const TURN_LIMIT = 60;
-/** How many times it thinks again when the rules refuse its plan. */
-const RETRIES = 3;
-
-/**
- * The share of the chosen pace each command waits. Moves and attacks get all of it, so a person can
- * follow them; choices off the board get less, and turning to face comes straight after a move.
- */
-function share(command: Command, state: GameState): number {
-  switch (command.type) {
-    case "draftPick":
-    case "draftPass":
-      // Once every person has finished drafting there is nobody to wait for.
-      return state.players.every((p) => p.cpu || state.draft?.passed.includes(p.id)) ? 0.15 : 0.5;
-    case "deployUnit":
-      return 0.35;
-    case "placeTokens":
-    case "rollInitiative":
-    case "face":
-      return 0;
-    case "endTurn":
-      return 0.5;
-    default:
-      return 1;
-  }
-}
 
 /** A dialog, or the screen that hides one player's tokens from the next, is open: the CPU waits for it. */
 const dialogOpen = () => document.querySelector(".page-overlay, .pass-screen") !== null;
 
 const turnOf = (state: GameState) => (state.active ? `${state.round}:${state.active.token}:${state.active.player}` : state.phase);
 
-/** How long the figures moved by the last command take to land. */
-function settling(session: Session): number {
-  let hexes = 0;
-  for (const e of session.lastEvents) if (e.type === "figureMoved") hexes = Math.max(hexes, e.path.length);
-  return hexes === 0 ? 0 : Math.min(HOP_MS * hexes, HOP_MOST_MS) + 150;
-}
+/**
+ * How far the game has come, to tell whether what a CPU pointed out has happened: its commands, or
+ * online its events, which are all the server tells.
+ */
+export const progressOf = (session: Session): number => (session.kind === "online" ? session.events.length : session.commands.length);
 
-/** What to point out for a command; `next` is the one after it (a move is often followed by turning). */
-function intentOf(command: Command, next: Command | undefined, session: Session): CpuIntent {
+/** The way a figure faces once it has moved, if the CPU's next command turns it. */
+const facingNext = (command: Command, next: Command | undefined): number | null =>
+  command.type === "move" && next?.type === "face" && next.figureId === command.figureId ? next.facing : null;
+
+/** The same game at the same point always thinks alike, so a game loaded again goes on as it would have. `retry` asks again after an answer the rules refused. */
+const seedOf = (session: Session, player: string, retry: number) => seedFromString(`${session.setup.seed}:cpu:${player}:${session.commands.length}:${retry}`);
+
+/** What to point out for a command, and the way the figure will face after a move. */
+function intentOf(command: Command, facing: number | null, session: Session): CpuIntent {
   const { state, ctx } = session;
   const names = new Names(state, ctx);
   const who = names.player(command.player);
-  const none = { player: command.player, turn: turnOf(state), at: session.commands.length, figure: null, path: null, targets: [], spots: [] };
+  const none = { player: command.player, turn: turnOf(state), at: progressOf(session), figure: null, path: null, targets: [], spots: [] };
   switch (command.type) {
     case "move": {
       const start = findFigure(state, command.figureId)?.figure.position ?? null;
-      const facing = next?.type === "face" && next.figureId === command.figureId ? next.facing : null;
       return { ...none, figure: command.figureId, path: start && { start, steps: command.path, facing }, text: `${who} moves ${names.figure(command.figureId)}.` };
     }
     case "face":
@@ -107,18 +84,13 @@ function intentOf(command: Command, next: Command | undefined, session: Session)
   }
 }
 
-/** What a CPU does when it cannot make up its mind, so a game never stops: it passes. */
-function pass(state: GameState, player: string): Command | null {
-  if (state.phase === "turns") return { type: "endTurn", player };
-  if (state.phase === "draft") return { type: "draftPass", player };
-  return null;
-}
-
 /**
  * Plays the CPU's seats in a game on this device. When the game waits on one, it thinks (in a
  * worker), points out what it is about to do (the returned intent), waits for as long as the CPU
  * pace says and does it, one command at a time. `ready` is false while the screen still shows the
  * last command (an attack, dice, wounds floating up): the CPU waits for it.
+ *
+ * Online the server plays them, at its own pace, and says what comes next: that is only pointed out here.
  */
 export function useCpu(session: Session, ready: boolean): CpuIntent | null {
   const { state, ctx } = session;
@@ -142,27 +114,27 @@ export function useCpu(session: Session, ready: boolean): CpuIntent | null {
     const legal = (c: Command | undefined) => c !== undefined && applyCommand(state, c, ctx).ok;
     const decide = async (): Promise<readonly Command[]> => {
       if (count.current.turn !== turn) count.current = { turn, commands: 0 };
-      if (state.phase === "turns" && count.current.commands >= TURN_LIMIT) return [{ type: "endTurn", player }];
+      if (state.phase === "turns" && count.current.commands >= CPU_TURN_LIMIT) return [{ type: "endTurn", player }];
       const kept = plan.current?.at === at ? plan.current.commands : [];
       if (legal(kept[0])) return kept;
-      for (let i = 0; i <= RETRIES; i++) {
-        const fresh = await askCpu(session, player, i).catch((e: unknown) => {
+      for (let i = 0; i <= CPU_RETRIES; i++) {
+        const fresh = await askCpu(session.map, viewFor(state, player), player, seedOf(session, player, i)).catch((e: unknown) => {
           console.error("The CPU could not think of a move", e);
           return [];
         });
         if (!live || legal(fresh[0])) return fresh;
       }
-      const giveUp = pass(state, player);
+      const giveUp = cpuPass(state, player);
       return giveUp ? [giveUp] : [];
     };
     void (async () => {
-      await wait(settling(session));
+      await wait(hopTime(session.lastEvents));
       if (!live) return;
       const commands = await decide();
       const command = commands[0];
       if (!live || !command) return;
-      setIntent(intentOf(command, commands[1], session));
-      await wait(share(command, state) * paceNow.current);
+      setIntent(intentOf(command, facingNext(command, commands[1]), session));
+      await wait(cpuPause(command, state) * paceNow.current);
       while (live && dialogOpen()) await wait(DIALOG_MS);
       if (!live) return;
       plan.current = { at: at + 1, commands: commands.slice(1) };
@@ -174,7 +146,15 @@ export function useCpu(session: Session, ready: boolean): CpuIntent | null {
       window.clearTimeout(timer);
     };
   }, [at, player, ready]);
-  useEffect(() => restCpu, []);
+  // Online, this browser may be thinking for the server, whichever screen is up (`online.ts`).
+  const online = session.kind === "online";
+  useEffect(() => (online ? undefined : restCpu), [online]);
+  const { cpuNext } = useOnline();
+  useEffect(() => {
+    // It comes right after the game it belongs to; one that comes late has nothing left to point out.
+    if (online && cpuNext?.at === progressOf(session)) setIntent(intentOf(cpuNext.command, cpuNext.facing, session));
+  }, [cpuNext]);
   // Another player's turn has begun: nothing of the last one is pointed out any more.
-  return player && intent?.turn === turn && intent.player === player ? intent : null;
+  const acting = online ? state.active?.player : player;
+  return acting && intent?.turn === turn && intent.player === acting ? intent : null;
 }

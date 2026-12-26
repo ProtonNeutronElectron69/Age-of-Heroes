@@ -1,7 +1,7 @@
+import { contextFor } from "@aoh/content";
 import { think } from "@aoh/cpu";
 import { stateFromView } from "@aoh/protocol";
-import { seedFromString, viewFor, type Command, type GameState, type MapDefinition } from "@aoh/rules";
-import type { Session } from "../session";
+import type { Command, GameState, MapDefinition, PlayerView, RulesContext } from "@aoh/rules";
 
 /** What the worker is asked: a seat's next commands, from the game as that seat may see it. */
 export interface Question {
@@ -44,25 +44,25 @@ function start(): Worker {
 }
 let broken = typeof Worker === "undefined";
 
+/** The rules' board for thinking on the page, made once a map. */
+let here: { readonly map: MapDefinition; readonly ctx: RulesContext } | null = null;
+
 /**
- * What a CPU seat wants to do next. It is sent the game as a person in that seat would see it: no
- * rival's tokens or glyphs, and none of the game's dice. `retry` asks again after an answer the
- * rules refused.
+ * What a CPU seat wants to do next. `view` is the game as a person in that seat would see it: no
+ * rival's tokens or glyphs, and none of the game's dice.
  */
-export async function askCpu(session: Session, player: string, retry = 0): Promise<Command[]> {
-  const state = stateFromView(viewFor(session.state, player));
-  // The same game at the same point always thinks alike, so a game loaded again goes on as it would have.
-  const seed = seedFromString(`${session.setup.seed}:cpu:${player}:${session.commands.length}:${retry}`);
+export async function askCpu(map: MapDefinition, view: PlayerView, player: string, seed: number): Promise<Command[]> {
+  const state = stateFromView(view);
   if (!broken) {
     try {
       worker ??= start();
-      const fresh = told !== session.map;
+      const fresh = told !== map;
       if (fresh) {
-        told = session.map;
+        told = map;
         games++;
       }
       const id = ++asked;
-      const question: Question = { id, game: String(games), ...(fresh ? { map: session.map } : {}), state, player, seed };
+      const question: Question = { id, game: String(games), ...(fresh ? { map } : {}), state, player, seed };
       return await new Promise<Command[]>((resolve, reject) => {
         waiting.set(id, { resolve, reject });
         worker!.postMessage(question);
@@ -71,7 +71,8 @@ export async function askCpu(session: Session, player: string, retry = 0): Promi
       // Think here instead: slower to draw meanwhile, but the game goes on.
     }
   }
-  return think(state, player, session.ctx, seed);
+  if (here?.map !== map) here = { map, ctx: contextFor(map).ctx };
+  return think(state, player, here.ctx, seed);
 }
 
 /** The game is over or left: stop any thinking still going on. */

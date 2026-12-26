@@ -772,3 +772,14 @@ The owner first asked for Easy and Hard to leave Life alone, then for no stat ch
 - [x] Measured in 16 games of three and four CPUs: where one player was far ahead and could be attacked, the CPU chose them in 168 of 187 cases, against 156 without the lean
 - [x] No older save replays differently. One with an Easy or Hard CPU keeps the changed stats it started with, and its Easy CPU does not make mistakes on top
 - [x] Tests: `cpu`, `draft-points`, `cpuSeats` and `protocol`, and the `cpu` browser test
+
+### CPU players in online games (#148)
+The owner asked for online games with any mix of people and CPU players, once the difficulties were reworked.
+- [x] In the lobby the host adds and removes CPU players and chooses each one's army and behavior, and one difficulty for all of them; everyone else sees the choices. They take the seats after the people's. Up to four armies in a game that has any, as on one device; games of people alone still go to six. One person may start alone against CPUs
+- [x] The server plays the CPU's seats (`CpuSeats` in `apps/server/src/cpuSeats.ts`): it decides when they act, checks every command, waits for everyone to have watched an attack, and has each action pointed out on every screen first, for as long as the host's **CPU turns** setting says
+- [x] It does not do the thinking. Measured on a fast machine, four armies of 1,000 points: about 0.2 seconds an action, up to 0.9 for nine in ten, 9 at worst; Render's free plan gives a tenth of a processor. So it asks a player's browser: the host's, which holds the whole game anyway in its automatic saves, or another player's if the host is gone. The browser gets only what the CPU's seat may see. With nobody connected the game waits
+- [x] Online everyone drafts at once, so a CPU makes no more picks than the person who has made the most, until the people are done. No turn timer runs on its turns
+- [x] Games with CPU players save, resume and come back after a server restart; nobody can take a CPU's army. A save of a game against the CPU on one device can now be hosted online
+- [x] Fixed on the way: with the dice show off, a screen could roll for initiative twice when another player's roll arrived first, and show an error for it
+- [x] No older save plays differently
+- [x] Tests: `apps/server/test/cpu.test.ts` (whole games with the real CPU) and a new browser test, `online-cpu`

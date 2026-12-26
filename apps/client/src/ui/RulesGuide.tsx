@@ -238,7 +238,7 @@ function Setup() {
           <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there. Online games always have one ({ONLINE_TURN_TIMER} minutes unless the host picks another), so a player who has gone does not hold everyone up.
         </li>
         <li>
-          <b>CPU players</b> (Play against CPU): up to four armies, each led by the CPU or by a person at this screen. Each CPU has a kind of army ({listed(CPU_ARMIES)}) and a behavior ({listed(CPU_STYLES)}, or a surprise). One difficulty goes for all of them: {CPU_DIFFICULTIES.map((d) => `on ${d.name}, ${d.text[0]!.toLowerCase()}${d.text.slice(1, -1)}`).join("; ")}. Its units always have the stats on their cards. With three or more armies, the CPU would rather attack a player who is far ahead, but not always. It sees only what a player in its seat would, never your hidden tokens.
+          <b>CPU players</b>: up to four armies, each led by the CPU or by a person, at this screen (Play against CPU) or online, where the host adds them in the lobby. Each CPU has a kind of army ({listed(CPU_ARMIES)}) and a behavior ({listed(CPU_STYLES)}, or a surprise). One difficulty goes for all of them: {CPU_DIFFICULTIES.map((d) => `on ${d.name}, ${d.text[0]!.toLowerCase()}${d.text.slice(1, -1)}`).join("; ")}. Its units always have the stats on their cards. With three or more armies, the CPU would rather attack a player who is far ahead, but not always. It sees only what a player in its seat would, never your hidden tokens.
         </li>
         <li>
           <b>One faction per army:</b> every unit must share the faction of your first pick.
@@ -253,7 +253,7 @@ function Setup() {
       <ul>
         <li>A d20 roll decides who picks first.</li>
         <li>
-          On one device the order snakes: it reverses every round of picks (1, 2, 3, then 3, 2, 1, and so on). Online, everyone drafts at the same time, and a unit one player takes is gone for the others.
+          On one device the order snakes: it reverses every round of picks (1, 2, 3, then 3, 2, 1, and so on). Online, everyone drafts at the same time, and a unit one player takes is gone for the others; CPU players pick no faster than the people do.
         </li>
         <li>Each pick must fit your remaining points, and your army must fit in your start zone.</li>
         <li>
@@ -564,7 +564,7 @@ function Controls() {
           </div>
         ))}
       </dl>
-      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, how long the CPU points out each action (CPU turns), music and sound. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
+      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, how long the CPU points out each action (CPU turns; online, the host's choice), music and sound. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
     </>
   );
 }

@@ -173,7 +173,7 @@ export function DisplayMenu() {
             </select>
           </label>
           <p className="muted small">The full scene zooms in on each attack; a click skips it.</p>
-          <div className="field" title="How long a CPU player points out each move and attack before making it">
+          <div className="field" title="How long a CPU player points out each move and attack before making it. Online, the host's choice counts for everyone">
             <span>CPU turns</span>
             <div className="segmented" role="radiogroup" aria-label="CPU turns">
               {CPU_PACES.map((c) => (

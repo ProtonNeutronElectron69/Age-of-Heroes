@@ -98,6 +98,9 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
   // Turn timers: end any turn whose time has run out.
   const clock = setInterval(() => rooms.tick(), 1000);
   clock.unref();
+  // CPU players: their next step, often enough that the pace they keep feels even.
+  const cpus = setInterval(() => rooms.stepCpus(), 100);
+  cpus.unref();
 
   return new Promise((resolve) => {
     http.listen(options.port, options.host ?? "0.0.0.0", () => {
@@ -110,6 +113,7 @@ export function startGameServer(options: GameServerOptions): Promise<GameServer>
           new Promise<void>((done) => {
             clearInterval(sweeper);
             clearInterval(clock);
+            clearInterval(cpus);
             clearInterval(listener);
             rooms.shutdown();
             // Close gracefully ("service restart"), so the hosts' saves reach them, then cut any left.

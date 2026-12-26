@@ -41,14 +41,14 @@ describe("affected checks", () => {
   });
 
   it("runs the server tests and the online browser test for a server change", () => {
-    expect(pick(["apps/server/src/server.ts"])).toEqual({ check: true, unit: ["apps/server"], e2e: ["online"] });
+    expect(pick(["apps/server/src/server.ts"])).toEqual({ check: true, unit: ["apps/server"], e2e: ["online", "online-cpu"] });
   });
 
   it("runs the protocol, server, saves and online tests for a protocol change", () => {
     expect(pick(["packages/protocol/src/index.ts"])).toEqual({
       check: true,
       unit: ["packages/protocol", "apps/server"],
-      e2e: ["saves", "online"],
+      e2e: ["saves", "online", "online-cpu"],
     });
   });
 
@@ -93,12 +93,13 @@ describe("affected checks", () => {
   });
 
   it("runs the CPU player's tests, the menu and the CPU browser test for the CPU player", () => {
-    expect(pick(["packages/cpu/src/turn.ts"])).toEqual({ check: true, unit: ["packages/cpu", "apps/client"], e2e: ["menu", "cpu"] });
+    expect(pick(["packages/cpu/src/turn.ts"])).toEqual({ check: true, unit: ["packages/cpu", "apps/server", "apps/client"], e2e: ["online-cpu", "menu", "cpu"] });
     expect(pick(["packages/cpu/test/cpu.test.ts"])).toEqual({ check: true, unit: ["packages/cpu"], e2e: [] });
-    for (const f of ["apps/client/src/cpu/useCpu.ts", "apps/client/src/cpuSeats.ts"]) {
-      expect(pick([f])).toEqual({ check: true, unit: ["apps/client"], e2e: ["menu", "cpu"] });
+    for (const f of ["apps/client/src/cpu/useCpu.ts", "apps/client/src/cpuSeats.ts", "apps/client/src/ui/CpuSelects.tsx"]) {
+      expect(pick([f])).toEqual({ check: true, unit: ["apps/client"], e2e: ["online-cpu", "menu", "cpu"] });
     }
     expect(pick(["apps/client/e2e/cpu.mjs"]).e2e).toEqual(["cpu"]);
+    expect(pick(["apps/client/e2e/online-cpu.mjs"]).e2e).toEqual(["online-cpu"]);
   });
 
   it("runs only the client tests for a change to them", () => {
@@ -117,7 +118,7 @@ describe("affected checks", () => {
     expect(pick(["apps/client/src/online.ts", "apps/client/src/screens/EditorScreen.tsx", "docs/PLAN.md"])).toEqual({
       check: true,
       unit: [],
-      e2e: ["editor", "online"],
+      e2e: ["editor", "online", "online-cpu"],
     });
   });
 
@@ -128,6 +129,7 @@ describe("affected checks", () => {
         "apps/client/e2e/editor.mjs",
         "apps/client/e2e/saves.mjs",
         "apps/client/e2e/online.mjs",
+        "apps/client/e2e/online-cpu.mjs",
         "apps/client/e2e/models.mjs",
         "apps/client/e2e/gallery.mjs",
         "apps/client/e2e/menu.mjs",

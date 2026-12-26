@@ -1,7 +1,7 @@
 import type { GameEvent, GameState, RulesContext } from "@aoh/rules";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { attackRollsIn, fightIn, woundMarksIn } from "../../fight";
-import { sendWatched } from "../../online";
+import { sendWatched, useOnline } from "../../online";
 import type { FigureAnchor } from "../../scene/FightFx";
 import { INTRO_SECONDS } from "../../scene/shots";
 import { canControl, dispatch, type Session } from "../../session";
@@ -190,11 +190,18 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     if (pendingFollow.current) followFigure(pendingFollow.current);
     pendingFollow.current = null;
   };
-  // With the dice show off, this device rolls for its players at once.
+  // With the dice show off, this device rolls for its players at once. Another player's roll may arrive before the
+  // answer to its own, so it remembers having sent it; a lost connection may have lost the roll too, so then it asks again.
+  const rolled = useRef("");
+  const { connected } = useOnline();
+  useEffect(() => {
+    if (!connected) rolled.current = "";
+  }, [connected]);
   useEffect(() => {
     if (!together || state.phase !== "initiative" || dice !== "none" || busy) return;
     const next = state.players.find((p) => !p.eliminated && !(state.initiativeReady ?? []).includes(p.id) && canControl(session, p.id));
-    if (next) dispatch({ type: "rollInitiative", player: next.id });
+    const roll = `${state.round}:${next?.id}`;
+    if (next && rolled.current !== roll && dispatch({ type: "rollInitiative", player: next.id }) && session.kind === "online") rolled.current = roll;
   }, [state, dice, busy]);
   // The initiative dice: waiting for every roll, then the result. The roll arrives a moment before the show
   // records it, so read it from the last events meanwhile: the dice cover the board from the first frame, and

@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players for games on one device, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,120 unit and simulation tests and 9 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #146 (big figures look the right way).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,120 unit and simulation tests and 10 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #148 (CPU players in online games).
 
 ## Next
 
@@ -19,9 +19,6 @@ Two reviews in December 2026 filled the roadmap: one of the whole game (#125), w
 
 On hold:
 - **An interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
-
-Possible, not asked for:
-- **CPU players in online games.** The CPU (#145) plays only on one device. Online, the server would run it, or the host's browser would.
 
 Considered and closed:
 - **Screens in the parchment look.** The roadmap from #125 proposed moving the online lobby, the map editor's panels, the unit gallery's filters and the Atlas menu's bars to the ledger look, with a shared kit of themed controls. The owner declined: they like the variety of looks between the menus and screens, and do not want everything in parchment.
@@ -48,6 +45,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- CPU players in online games (#148): the host adds them in the lobby, up to four armies in all, any mix of people and CPUs. The server plays their seats and paces them; the host's browser (another player's if the host is away) does the thinking. They draft no faster than the people do, everyone sees each action pointed out first, and saves with CPU players can be hosted online.
 - Easy and Hard reworked (#147): a CPU's units always have the stats on their cards. On Easy the CPU makes mistakes, and on Hard it drafts with 15% more points. With three or more players, CPUs lean towards attacking one who is far ahead.
 - Big figures look the right way (#146): figures on several hexes start looking at the battlefield, with Auto place, Place the rest of my army, the CPU or by hand (a see-through copy shows how each will stand, and R turns it), and the CPU's keep their front to the enemy as they move.
 - Play against the CPU (#145): up to four armies, any mix of people and CPU players on one device, from its own choice in all four menus ("Play on this device" is now "Hot seat"). Each CPU has a kind of army and a behavior; It uses high ground and hides from shooters, sees only what its seat may, and points out each action for about 2 seconds first, with the camera left to the player.
@@ -100,8 +98,8 @@ Each phase or drop is one pull request from a working branch, with CI green befo
 |---|---|
 | Platform | Browser game: TypeScript, Three.js (via React Three Fiber), React for menus and cards |
 | Players | 2 to 6 in every mode |
-| Play modes | Hot-seat, online and against the CPU, on one device only (done) |
-| CPU players | Up to 4 armies in all. Difficulty changes the units' stats, not the thinking. It decides from its own seat's view, never the full state |
+| Play modes | Hot-seat, online and against the CPU, on one device or online (done) |
+| CPU players | Up to 4 armies in all. No difficulty changes a unit's stats: Easy makes mistakes, Hard has 15% more points to draft with. It decides from its own seat's view, never the full state. Online the server decides when it acts and checks what it does, and asks a player's browser to think, since the free server is too slow for it |
 | Online hosting | Game server in a Docker image; Render recommended (free tier, deploys from `render.yaml`, redeploying on every merge to `main`). The server keeps rooms in memory only: the host's browser keeps the server's automatic saves and brings a room back by itself after a restart, and the host can save a game to a file to resume it later. See [HOSTING.md](HOSTING.md) |
 | Line of sight | Automatic check from the eye point to each figure's body, made as boxes from its model (a fifth must be in sight; gear only blocks), plus a figure's-eye camera. Games saved before hit zones keep tokens and the hit band |
 | Winning | Battle scoring: points won for enemy figures destroyed (shared by the wounds dealt) less 0.8 of the points of your own that fall; a revival undoes both. The game ends when one army is left (the default), at an optional round limit or at an optional point goal, and the best score wins. Games saved before #107 score the points left on the board |

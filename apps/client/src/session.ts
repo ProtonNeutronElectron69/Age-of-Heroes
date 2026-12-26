@@ -1,4 +1,4 @@
-import { contextFor } from "@aoh/content";
+import { contextFor, isCpuSeat } from "@aoh/content";
 import { BASIC_RULES_GONE, CARD_DRAFT_GONE, parseReplay, stateFromView, type Replay } from "@aoh/protocol";
 import {
   applyCommand,
@@ -180,10 +180,8 @@ export function setSessionError(message: string): void {
   emit();
 }
 
-/** Is this seat played by the computer (games on this device only)? */
-export function isCpu(state: GameState, player: string | null | undefined): boolean {
-  return state.players.some((p) => p.id === player && p.cpu !== undefined);
-}
+/** Is this seat played by the computer? */
+export const isCpu = isCpuSeat;
 
 /** May the people at this device act for `player`? On one device yes, but for the seats the CPU plays. */
 export function canControl(s: Session, player: string | null | undefined): boolean {
