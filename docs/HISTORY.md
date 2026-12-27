@@ -810,3 +810,4 @@ The owner asked for mockups of a tab icon, and chose the letter A in the gold he
 - [x] A 96 pixel picture of it (`tab-icon.png`) is for browsers that take no SVG icon
 - [x] Tests: `menu` checks that the built page names both icons and that they load
 - [x] `online-cpu` failed once in CI because the test looked for a CPU's move after it had been made; each page now notes the moves it points out, and the test reads those
+- [x] `full-game` failed once in CI because no enemy came into view for its reach check; it now brings one into view first
