@@ -796,7 +796,7 @@ The owner asked for a loading screen that feels epic, in the War Table look, wit
 - [x] After 20 seconds it says that the game is still loading, and to reload the page
 - [x] Tests: `menu` checks that it fits a wide and an upright window, stays its time and goes, that the first key starts the music 8 seconds in and that the next takes it down; `jukebox` checks where a mood opens
 
-### A browser tab icon (#151)
+### A browser tab icon (#152)
 The owner asked for mockups of a tab icon, and chose the letter A in the gold hex over the plain gold hex, a sword and a helmet.
 - [x] The icon (`apps/client/src/icon/tab-icon.svg`) is the War Table's gold hex with a dark middle and the title's own A in it, traced from Cinzel and a little thickened so that it reads at 16 pixels, on light and dark tabs
 - [x] A 96 pixel picture of it (`tab-icon.png`) is for browsers that take no SVG icon
