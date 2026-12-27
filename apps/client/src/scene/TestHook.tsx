@@ -19,6 +19,11 @@ declare global {
       /** The camera has a glide to make (perhaps waiting for a hop to land first), or is making one. */
       cameraBusy: () => boolean;
       /**
+       * The play screen has changed and the board has not caught up: the 3D board takes in a change a
+       * moment after the page around it, and until then a click on it plays by what it showed before.
+       */
+      boardBehind: () => boolean;
+      /**
        * What the board draws with, for the graphics test: whether shadows are on, how many meshes
        * cast one, how many particle bursts and figure reactions it has played, whether water
        * and lava are moving, how many figures have an edge light, how many are hopping now, and
@@ -67,14 +72,18 @@ declare global {
   }
 }
 
-/** Exposes a projection helper for automated browser tests. */
-export function TestHook({ offset }: { offset: { x: number; z: number } }) {
+/** Exposes a projection helper for automated browser tests. `page` counts the drawings of the screen around the board: this one, and the latest. */
+export function TestHook({ offset, page }: { offset: { x: number; z: number }; page?: { readonly drawing: number; readonly latest: { readonly current: number } } }) {
   const { camera, gl, scene } = useThree();
   const activity = useBoardActivity();
   // Frames drawn, counted here: with post-processing the renderer's own frame number goes up once a pass.
   const drawn = useRef(0);
   useFrame(() => {
     drawn.current++;
+  });
+  const caughtUp = useRef(page);
+  useEffect(() => {
+    caughtUp.current = page;
   });
   useEffect(() => {
     const hook: NonNullable<Window["__aoh"]> = {
@@ -89,6 +98,7 @@ export function TestHook({ offset }: { offset: { x: number; z: number } }) {
         return { calls: r.calls, triangles: r.triangles, lines: r.lines, frames: drawn.current };
       },
       cameraBusy: () => activity.gliding,
+      boardBehind: () => caughtUp.current?.drawing !== caughtUp.current?.latest.current,
       graphics() {
         let casters = 0;
         let edgeLit = 0;

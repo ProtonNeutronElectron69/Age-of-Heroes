@@ -51,6 +51,8 @@ async function spot(target) {
   // A lesson's next battlefield brings a new board.
   await page.waitForFunction(() => window.__aoh?.canvas.isConnected && window.__aoh.stats().frames > 1);
   await settled();
+  // The tip can be up a moment before the board knows of the change that brought it.
+  await page.waitForFunction(() => !window.__aoh.boardBehind());
   return page.evaluate((t) => {
     const place = typeof t === "string" ? window.__aohUi.placeOf(t) : null;
     const hex = place ? place.hex : { q: t[0] - Math.floor(t[1] / 2), r: t[1] };

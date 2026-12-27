@@ -26,7 +26,7 @@ import {
   unitCard,
 } from "@aoh/rules";
 import { Canvas } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
 import { MoveLines, ReachLines } from "../scene/MoveLines";
@@ -378,6 +378,13 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The hexes figures stand on, which the outline of a reach passes over. */
   const figuresOn = new Set(enemyReach ? state.units.flatMap((u) => u.figures.flatMap((f) => spotsOf(u.id, f.id).map((s) => hexKey(s.hex)))) : []);
 
+  // Counts this screen's drawings, so a browser test can tell when the 3D board has caught up with it.
+  // Counted once a drawing is on the page: React may work one out and drop it, which the board never hears of.
+  const drawings = useRef(0);
+  const drawing = drawings.current + 1;
+  useLayoutEffect(() => {
+    drawings.current = drawing;
+  });
   // Publish a read-only summary of the turn for automated browser tests.
   useEffect(() => {
     const positioned = state.units.flatMap((u) =>
@@ -870,7 +877,7 @@ export function PlayScreen({ session }: { session: Session }) {
           onPing={ping}
         />
         {inLesson && <TutorialBoard center={center} />}
-        <TestHook offset={center} />
+        <TestHook offset={center} page={{ drawing, latest: drawings }} />
       </Canvas>
       <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
