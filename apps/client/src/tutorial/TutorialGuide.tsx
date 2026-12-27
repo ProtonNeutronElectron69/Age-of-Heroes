@@ -4,11 +4,12 @@ import { createPortal } from "react-dom";
 import { motionReduced } from "../motion";
 import { useSession, type Session } from "../session";
 import { openRulesGuide } from "../ui/RulesGuide";
+import { ADVANCED } from "./advanced";
 import { LESSONS } from "./lessons";
 import { hexOf } from "./maps";
-import type { Point } from "./scenes";
+import { pointLevel, type Point } from "./scenes";
 import { boardSpots } from "./TutorialBoard";
-import { checkStep, foldTip, hintFor, isTask, leaveTutorial, nextStep, sceneOf, startLesson, stepOf, useScreenFacts, useTutorial, type Tutorial } from "./tutorial";
+import { checkStep, foldTip, hintFor, isTask, leaveTutorial, nextAdvanced, nextStep, sceneOf, startLesson, stepOf, useFinishedLessons, useScreenFacts, useTutorial, type Tutorial } from "./tutorial";
 import "../ui/sheet.css";
 import "./tutorial.css";
 
@@ -51,7 +52,8 @@ function boxOf(point: Point | undefined, session: Session): { box: Box; beside: 
   let hex, low: number, high: number;
   if ("hex" in point) {
     hex = hexOf(point.hex);
-    low = high = session.ctx.board.topSurface(hex)?.elevation ?? 0;
+    low = pointLevel(point, session.ctx);
+    high = low + (point.door ?? 0);
   } else {
     const found = findFigure(session.state, point.figure);
     if (!found?.figure.position) return null;
@@ -164,7 +166,7 @@ function Tip({ tutorial, session }: { tutorial: Tutorial; session: Session }) {
   if (hidden) return null;
   const words = typeof step.text === "string" ? step.text : step.text(session);
   const { steps } = sceneOf(tutorial);
-  const lesson = LESSONS.indexOf(tutorial.lesson) + 1;
+  const lesson = ADVANCED.includes(tutorial.lesson) ? tutorial.lesson.title : `Lesson ${LESSONS.indexOf(tutorial.lesson) + 1}`;
   // Scenes of one lesson count as one run of steps.
   const before = tutorial.lesson.scenes.slice(0, tutorial.scene).reduce((n, s) => n + s.steps.length, 0);
   const all = tutorial.lesson.scenes.reduce((n, s) => n + s.steps.length, 0);
@@ -185,7 +187,7 @@ function Tip({ tutorial, session }: { tutorial: Tutorial; session: Session }) {
         <div className="panel sheet tutorial-box">
           <p className="tutorial-where">
             <span>
-              Lesson {lesson} · {before + tutorial.step + 1} of {all}
+              {lesson} · {before + tutorial.step + 1} of {all}
             </span>
             <button type="button" className="tutorial-leave" onClick={leaveTutorial}>
               Leave
@@ -196,7 +198,7 @@ function Tip({ tutorial, session }: { tutorial: Tutorial; session: Session }) {
           <p>{marked(words)}</p>
           <div className="actions">
             {tutorial.refused > 0 && <span className="tutorial-refused">Follow the tip to go on.</span>}
-            {tutorial.lesson.free && isTask(step) ? (
+            {sceneOf(tutorial).free && isTask(step) ? (
               <button type="button" className="primary" onClick={() => foldTip(true)}>
                 Got it
               </button>
@@ -220,7 +222,11 @@ function Tip({ tutorial, session }: { tutorial: Tutorial; session: Session }) {
 
 function LessonOver({ tutorial }: { tutorial: Tutorial }) {
   const { lesson } = tutorial;
-  const next = LESSONS[LESSONS.indexOf(lesson) + 1];
+  const done = useFinishedLessons();
+  const advanced = ADVANCED.includes(lesson);
+  const next = advanced ? nextAdvanced(done, lesson) : LESSONS[LESSONS.indexOf(lesson) + 1];
+  // The tutorial's last lesson leads on to the advanced ones, which come in any order.
+  const complete = !advanced && !next;
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
   const all = () => {
@@ -234,7 +240,7 @@ function LessonOver({ tutorial }: { tutorial: Tutorial }) {
           ✓
         </p>
         <h2 id="tutorial-over-title" className="sheet-title">
-          {next ? "Lesson complete" : "Tutorial complete"}
+          {complete ? "Tutorial complete" : "Lesson complete"}
         </h2>
         <p className="muted">{lesson.title}</p>
         <hr className="sheet-rule" />
@@ -248,7 +254,7 @@ function LessonOver({ tutorial }: { tutorial: Tutorial }) {
             Main menu
           </button>
           <button type="button" onClick={all} ref={next ? undefined : button} className={next ? undefined : "primary"}>
-            {next ? "All lessons" : "How to play"}
+            {complete ? "Advanced lessons" : "All lessons"}
           </button>
           {next && (
             <button ref={button} type="button" className="primary" onClick={() => startLesson(next.id)}>

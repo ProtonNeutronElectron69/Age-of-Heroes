@@ -3,13 +3,14 @@ import { applyCommand, attackTargets, findFigure, moveOptions, type GameEvent, t
 import { contextFor } from "@aoh/content";
 import { describe, expect, it, vi } from "vitest";
 import { currentSession, dispatch, type Session } from "../src/session";
+import { ADVANCED } from "../src/tutorial/advanced";
 import { LESSONS } from "../src/tutorial/lessons";
 import { MOST_HEXES } from "../src/tutorial/maps";
 import { BLUE, RED, commandFor, isAction, openScene, playArranged } from "../src/tutorial/scenes";
 
-import { allLessonsDone, checkStep, leaveTutorial, nextLesson, nextStep, startLesson } from "../src/tutorial/tutorial";
+import { allLessonsDone, checkStep, leaveTutorial, nextAdvanced, nextLesson, nextStep, startLesson } from "../src/tutorial/tutorial";
 
-const scenes = LESSONS.flatMap((l) => l.scenes.map((scene) => ({ lesson: l, scene, name: `${l.title}: ${scene.map.name}` })));
+const scenes = [...LESSONS, ...ADVANCED].flatMap((l) => l.scenes.map((scene) => ({ lesson: l, scene, name: `${l.title}: ${scene.map.name}` })));
 
 describe("the tutorial's battlefields", () => {
   for (const { scene, name } of scenes) {
@@ -23,7 +24,7 @@ describe("the tutorial's battlefields", () => {
 
 describe("the tutorial's lessons", () => {
   // Every guided step, done as its tip asks, by the game's own rules: a change to a card or a rule that breaks a lesson shows here.
-  for (const { lesson, scene, name } of scenes.filter((s) => !s.lesson.free)) {
+  for (const { lesson, scene, name } of scenes.filter((s) => !s.scene.free)) {
     it(`${name} can be played as its tips say`, () => {
       const { ctx, ...opened } = openScene(scene);
       let state: GameState = opened.state;
@@ -43,7 +44,7 @@ describe("the tutorial's lessons", () => {
           }
           const command = commandFor(action, player, state, ctx);
           expect(command, `${at}: ${action.type}`).not.toBeNull();
-          expect(isAction(action, command!), at).toBe(true);
+          expect(isAction(action, command!, ctx), at).toBe(true);
           const result = playArranged(state, command!, ctx, step.want);
           if (!result.ok) throw new Error(`${at}: ${result.error}`);
           // The dice can be arranged as the tip then tells them.
@@ -60,6 +61,15 @@ describe("the tutorial's lessons", () => {
     const { state, ctx } = openScene(LESSONS[1]!.scenes[0]!);
     expect(attackTargets(state, "red:0#1", ctx)).not.toContain("blue:0#1");
     expect(moveOptions(state, "red:0#1", ctx).size).toBeGreaterThan(0);
+  });
+
+  it("ends each advanced lesson in a battle with the armies in place", () => {
+    for (const l of ADVANCED) {
+      expect(l.scenes.map((s) => !!s.free)).toEqual([...l.scenes.slice(1).map(() => false), true]);
+      const { state } = openScene(l.scenes.at(-1)!, 7);
+      expect(state.phase).toBe("placeTokens");
+      expect(state.units.every((u) => u.figures.every((f) => f.position))).toBe(true);
+    }
   });
 
   it("opens the last lesson at the draft", () => {
@@ -112,6 +122,10 @@ describe("playing a lesson", () => {
       for (const scene of l.scenes) for (let i = 0; i < scene.steps.length; i++) nextStep();
       leaveTutorial();
     }
+    // The advanced lessons are extra, and come in any order.
     expect(allLessonsDone()).toBe(true);
+    expect(nextAdvanced([])).toBe(ADVANCED[0]);
+    expect(nextAdvanced([ADVANCED[0]!.id], ADVANCED[1])).toBe(ADVANCED[2]);
+    expect(nextAdvanced(ADVANCED.map((l) => l.id))).toBeUndefined();
   });
 });

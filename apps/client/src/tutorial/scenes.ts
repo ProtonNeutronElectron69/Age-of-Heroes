@@ -5,6 +5,7 @@ import {
   attackTargets,
   createGame,
   currentDeployment,
+  gatesOf,
   hexEquals,
   moveOptions,
   seedFromString,
@@ -16,6 +17,7 @@ import {
   type GameState,
   type GlyphKind,
   type MapDefinition,
+  type PathStep,
   type PlayerId,
   type RulesContext,
   type TokenAssignment,
@@ -31,6 +33,7 @@ export const figure = (side: typeof RED | typeof BLUE, unit: number, n = 0): str
 
 /** One thing a player does in a lesson: the player's own step, or a step of the enemy's turn. */
 export type Action =
+  /** To the top of the hex: a ladder in it also has rungs to stop on. */
   | { readonly type: "move"; readonly figure: string; readonly to: Cell }
   | { readonly type: "moveAnywhere"; readonly figure: string }
   | { readonly type: "face"; readonly figure: string }
@@ -38,15 +41,22 @@ export type Action =
   | { readonly type: "endTurn" }
   /** `target` left out: any enemy it can attack. */
   | { readonly type: "attack"; readonly figure: string; readonly target?: string; readonly ability?: string }
+  /** `gate` is its scenery id. */
+  | { readonly type: "attackGate"; readonly figure: string; readonly gate: string }
+  /** A power used where the figure stands (Quake Stomp). */
+  | { readonly type: "power"; readonly figure: string; readonly ability: string }
   | { readonly type: "placeTokens"; readonly tokens: TokenAssignment }
   | { readonly type: "useGlyph"; readonly unit: string };
 
+/** Is this the ground of a hex, rather than a rung of a ladder in it? */
+const isTop = (at: PathStep, cell: Cell, ctx: RulesContext): boolean => hexEquals(at.hex, hexOf(cell)) && at.elevation === ctx.board.topSurface(hexOf(cell))?.elevation;
+
 /** Is this command the thing a step asks for? */
-export function isAction(action: Action, command: Command): boolean {
+export function isAction(action: Action, command: Command, ctx: RulesContext): boolean {
   switch (action.type) {
     case "move": {
       const end = command.type === "move" ? command.path.at(-1) : undefined;
-      return command.type === "move" && command.figureId === action.figure && !!end && hexEquals(end.hex, hexOf(action.to));
+      return command.type === "move" && command.figureId === action.figure && !!end && isTop(end, action.to, ctx);
     }
     case "moveAnywhere":
       return command.type === "move" && command.figureId === action.figure;
@@ -54,6 +64,10 @@ export function isAction(action: Action, command: Command): boolean {
       return command.type === "face" && command.figureId === action.figure;
     case "attack":
       return command.type === "attack" && command.figureId === action.figure && command.ability === action.ability && (!action.target || command.targetId === action.target);
+    case "attackGate":
+      return command.type === "attackGate" && command.figureId === action.figure && command.gateId === action.gate;
+    case "power":
+      return command.type === "power" && command.figureId === action.figure && command.ability === action.ability;
     case "placeTokens": {
       if (command.type !== "placeTokens") return false;
       const wanted = Object.entries(action.tokens);
@@ -72,7 +86,7 @@ export function commandFor(action: Action, player: PlayerId, state: GameState, c
     case "move":
     case "moveAnywhere": {
       const options = [...moveOptions(state, action.figure, ctx).values()];
-      const option = action.type === "move" ? options.find((o) => hexEquals(o.to.hex, hexOf(action.to))) : options[0];
+      const option = action.type === "move" ? options.find((o) => isTop(o.to, action.to, ctx)) : options[0];
       return option ? { type: "move", player, figureId: action.figure, path: option.path } : null;
     }
     case "face":
@@ -81,6 +95,10 @@ export function commandFor(action: Action, player: PlayerId, state: GameState, c
       const target = action.target ?? attackTargets(state, action.figure, ctx, action.ability)[0];
       return target ? { type: "attack", player, figureId: action.figure, targetId: target, ...(action.ability ? { ability: action.ability } : {}) } : null;
     }
+    case "attackGate":
+      return { type: "attackGate", player, figureId: action.figure, gateId: action.gate };
+    case "power":
+      return { type: "power", player, figureId: action.figure, ability: action.ability };
     case "placeTokens":
       return { type: "placeTokens", player, tokens: action.tokens };
     case "useGlyph": {
@@ -112,13 +130,22 @@ export function playArranged(state: GameState, command: Command, ctx: RulesConte
 /** A unit as a scene sets it up. */
 interface Placed {
   readonly card: string;
+  /** Each figure's hex; its front one, for a figure on several. */
   readonly at: readonly Cell[];
-  /** The way every figure looks: 0 is towards the front of the board, 90 to the right, 180 to the back. */
-  readonly facing: number;
+  /** The way every figure looks: 0 is towards the front of the board, 90 to the right, 180 to the back. A big figure looks along its base: see `turn`. */
+  readonly facing?: number;
+  /** For figures on several hexes, how their base is turned, in sixths. */
+  readonly turn?: number;
 }
 
-/** What a tip points at: the first of these parts of the screen that is there, a hex, or a figure. */
-export type Point = { readonly ui: readonly string[] } | { readonly hex: Cell } | { readonly figure: string };
+/** What a tip points at: the first of these parts of the screen that is there, a hex (its top, or its `door` this many levels high, for a gate), or a figure. */
+export type Point = { readonly ui: readonly string[] } | { readonly hex: Cell; readonly door?: number } | { readonly figure: string };
+
+/** The height a tip points at in a hex: the top of its ground, or the foot of a gate's door. */
+export const pointLevel = (point: { readonly hex: Cell; readonly door?: number }, ctx: RulesContext): number => {
+  const levels = ctx.board.surfaces(hexOf(point.hex)).map((s) => s.elevation);
+  return point.door ? Math.min(...levels) : Math.max(...levels);
+};
 
 /** What the play screen shows now, for steps that are about looking rather than playing (`publishScreen`). */
 export interface ScreenFacts {
@@ -161,15 +188,30 @@ export interface Step {
 /** A battlefield set up for a lesson, and the steps played on it. */
 export interface Scene {
   readonly map: MapDefinition;
-  /** Preset armies, already on the board; left out, the player drafts and deploys (the last lesson). */
+  /** The player may do anything, and the computer plays the enemy: the tips only advise. Otherwise only the step's own action is let through. */
+  readonly free?: boolean;
+  /** Preset armies, already on the board; left out, the player drafts and deploys (the first battle). */
   readonly red?: readonly Placed[];
   readonly blue?: readonly Placed[];
   /** Leave the tokens to the player (blue's are down): otherwise red's first unit is already taking its turn. */
   readonly tokens?: { readonly blue: TokenAssignment };
   readonly glyph?: { readonly kind: GlyphKind; readonly at: Cell };
-  /** The points to draft with, in the last lesson. */
+  /** Wounds the castle's gate has taken before the lesson begins. */
+  readonly battered?: number;
+  /** The points to draft with, where the player drafts. */
   readonly budget?: number;
   readonly steps: readonly Step[];
+}
+
+/** A lesson of the tutorial: one or more small battlefields, played step by step. */
+export interface Lesson {
+  readonly id: string;
+  readonly title: string;
+  /** One line for the lesson list. */
+  readonly about: string;
+  /** What the player has learned, for the panel at its end. */
+  readonly learned: readonly string[];
+  readonly scenes: readonly Scene[];
 }
 
 /** Red won the initiative. */
@@ -182,7 +224,7 @@ export interface OpenedScene {
   readonly state: GameState;
 }
 
-/** Sets a scene's game up: its armies on their hexes, and red's first unit taking its turn unless the player places tokens or drafts. */
+/** Sets a scene's game up: its armies on their hexes, and red's first unit taking its turn unless the player places tokens or drafts, or it is a free battle. */
 export function openScene(scene: Scene, seed = 1): OpenedScene {
   const { ctx } = contextFor(scene.map);
   const armies = scene.red && scene.blue ? { [RED]: scene.red, [BLUE]: scene.blue } : null;
@@ -212,14 +254,16 @@ export function openScene(scene: Scene, seed = 1): OpenedScene {
     if (spots.length !== unit.figures.length) throw new Error(`${scene.map.id}: ${unitId} needs ${unit.figures.length} hexes`);
     const placements = unit.figures.map((f, i) => {
       const hex = hexOf(spots[i]!);
-      return { figureId: f.id, hex, elevation: ctx.board.topSurface(hex)!.elevation };
+      const turn = armies[player as typeof RED][Number(unitId.split(":")[1])]!.turn;
+      return { figureId: f.id, hex, elevation: ctx.board.topSurface(hex)!.elevation, ...(turn === undefined ? {} : { rotation: turn }) };
     });
     run({ type: "deployUnit", player, unitId, placements });
   }
   // The lessons turn the figures the way they need them, and lay their one glyph where they need it.
   state = {
     ...state,
-    units: state.units.map((u) => ({ ...u, figures: u.figures.map((f) => ({ ...f, facing: armies[u.owner as typeof RED][Number(u.id.split(":")[1])]!.facing })) })),
+    units: state.units.map((u) => ({ ...u, figures: u.figures.map((f) => ({ ...f, facing: armies[u.owner as typeof RED][Number(u.id.split(":")[1])]!.facing ?? f.facing! })) })),
+    ...(scene.battered ? { gates: Object.fromEntries(gatesOf(ctx).map((g) => [g.placement.id, scene.battered!])) } : {}),
     ...(scene.glyph
       ? {
           glyphs: {
@@ -233,7 +277,7 @@ export function openScene(scene: Scene, seed = 1): OpenedScene {
   };
   if (scene.tokens) {
     run({ type: "placeTokens", player: BLUE, tokens: scene.tokens.blue });
-  } else {
+  } else if (!scene.free) {
     while (state.phase === "placeTokens") {
       const player = waitingOn(state)[0]!;
       const units = state.units.filter((u) => u.owner === player);

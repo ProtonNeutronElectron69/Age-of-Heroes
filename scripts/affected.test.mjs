@@ -80,8 +80,10 @@ describe("affected checks", () => {
   });
 
   it("runs the menu and tutorial tests for the tutorial, which How to play and the menu open", () => {
-    expect(pick(["apps/client/src/tutorial/lessons.ts"])).toEqual({ check: true, unit: ["apps/client"], e2e: ["menu", "tutorial"] });
+    expect(pick(["apps/client/src/tutorial/lessons.ts"])).toEqual({ check: true, unit: ["apps/client"], e2e: ["menu", "tutorial", "advanced"] });
     expect(pick(["apps/client/e2e/tutorial.mjs"])).toEqual({ check: true, unit: [], e2e: ["tutorial"] });
+    expect(pick(["apps/client/e2e/advanced.mjs"])).toEqual({ check: true, unit: [], e2e: ["advanced"] });
+    expect(pick(["apps/client/e2e/lib/lessons.mjs"])).toEqual({ check: true, unit: [], e2e: ["tutorial", "advanced"] });
   });
 
   it("runs only the gallery test for the unit gallery", () => {
@@ -98,10 +100,10 @@ describe("affected checks", () => {
   });
 
   it("runs the CPU player's tests, the menu and the CPU browser test for the CPU player", () => {
-    expect(pick(["packages/cpu/src/turn.ts"])).toEqual({ check: true, unit: ["packages/cpu", "apps/server", "apps/client"], e2e: ["online-cpu", "menu", "cpu", "tutorial"] });
+    expect(pick(["packages/cpu/src/turn.ts"])).toEqual({ check: true, unit: ["packages/cpu", "apps/server", "apps/client"], e2e: ["online-cpu", "menu", "cpu", "tutorial", "advanced"] });
     expect(pick(["packages/cpu/test/cpu.test.ts"])).toEqual({ check: true, unit: ["packages/cpu"], e2e: [] });
     for (const f of ["apps/client/src/cpu/useCpu.ts", "apps/client/src/cpuSeats.ts", "apps/client/src/ui/CpuSelects.tsx"]) {
-      expect(pick([f])).toEqual({ check: true, unit: ["apps/client"], e2e: ["online-cpu", "menu", "cpu", "tutorial"] });
+      expect(pick([f])).toEqual({ check: true, unit: ["apps/client"], e2e: ["online-cpu", "menu", "cpu", "tutorial", "advanced"] });
     }
     expect(pick(["apps/client/e2e/cpu.mjs"]).e2e).toEqual(["cpu"]);
     expect(pick(["apps/client/e2e/online-cpu.mjs"]).e2e).toEqual(["online-cpu"]);
@@ -140,6 +142,7 @@ describe("affected checks", () => {
         "apps/client/e2e/menu.mjs",
         "apps/client/e2e/cpu.mjs",
         "apps/client/e2e/tutorial.mjs",
+        "apps/client/e2e/advanced.mjs",
         "apps/client/e2e/graphics.mjs",
       ]).e2e,
     ).toBe("all");

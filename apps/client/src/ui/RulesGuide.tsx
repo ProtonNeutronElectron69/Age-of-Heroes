@@ -5,8 +5,10 @@ import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOnline } from "../online";
 import { currentSession, useSession } from "../session";
+import { ADVANCED } from "../tutorial/advanced";
 import { LESSONS } from "../tutorial/lessons";
-import { allLessonsDone, nextLesson, startLesson, useFinishedLessons } from "../tutorial/tutorial";
+import type { Lesson } from "../tutorial/scenes";
+import { allLessonsDone, nextAdvanced, nextLesson, startLesson, useFinishedLessons } from "../tutorial/tutorial";
 import { HexCard } from "./HexCard";
 import { Die, hotKeys } from "./panels";
 import "./rules-guide.css";
@@ -175,13 +177,41 @@ function Tip({ children }: { children: ReactNode }) {
   );
 }
 
-/** The tutorial's lessons, each playable on its own. Not over another game: it would be put aside. */
+/** Some of the lessons, each with a button that plays it. */
+function LessonList({ lessons, called, playable, play }: { lessons: readonly Lesson[]; called: string; playable: boolean; play: (id: string) => void }) {
+  const done = useFinishedLessons();
+  return (
+    <ol className="rg-lessons">
+      {lessons.map((l, i) => {
+        const finished = done.includes(l.id);
+        return (
+          <li key={l.id} className={finished ? "done" : undefined}>
+            <span className="rg-lesson-mark" aria-label={finished ? "Finished" : undefined}>
+              {finished ? "✓" : i + 1}
+            </span>
+            <span className="rg-lesson-text">
+              <b>{l.title}</b>
+              {l.about}
+            </span>
+            <button type="button" disabled={!playable} aria-label={`Play ${called} ${i + 1}: ${l.title}`} onClick={() => play(l.id)}>
+              {finished ? "Play again" : "Play"}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The tutorial's lessons and the advanced ones, each playable on its own. Not over another game: it would be put aside. */
 function Tutorial() {
   const done = useFinishedLessons();
   const session = useSession();
   const online = useOnline();
   const playable = (!session || !!session.practice) && online.status === "idle";
-  const next = nextLesson(done);
+  const complete = LESSONS.every((l) => done.includes(l.id));
+  // After the tutorial, on to the advanced lessons.
+  const next = (complete && nextAdvanced(done)) || nextLesson(done);
   const play = (id: string) => {
     closeRulesGuide();
     startLesson(id);
@@ -193,31 +223,16 @@ function Tutorial() {
       </p>
       <div className="rg-tutorial-start">
         <button type="button" className="primary" disabled={!playable} onClick={() => play(next.id)}>
-          {done.length === 0 ? "Start the tutorial" : done.length < LESSONS.length ? `Continue: ${next.title}` : "Play it again"}
+          {LESSONS.every((l) => !done.includes(l.id)) ? "Start the tutorial" : done.includes(next.id) ? "Play it again" : `Continue: ${next.title}`}
         </button>
         <span className="muted">
           {playable ? "You can leave at any time. Your saved and unfinished games are not touched." : "Finish or leave this game first, then open How to play from the main menu."}
         </span>
       </div>
-      <ol className="rg-lessons">
-        {LESSONS.map((l, i) => {
-          const finished = done.includes(l.id);
-          return (
-            <li key={l.id} className={finished ? "done" : undefined}>
-              <span className="rg-lesson-mark" aria-label={finished ? "Finished" : undefined}>
-                {finished ? "✓" : i + 1}
-              </span>
-              <span className="rg-lesson-text">
-                <b>{l.title}</b>
-                {l.about}
-              </span>
-              <button type="button" disabled={!playable} aria-label={`Play lesson ${i + 1}: ${l.title}`} onClick={() => play(l.id)}>
-                {finished ? "Play again" : "Play"}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <LessonList lessons={LESSONS} called="lesson" playable={playable} play={play} />
+      <h3>Advanced lessons</h3>
+      <p>Play these in any order once you know the basics. Each shows you how something works, then gives you an army and a small battle to try it in.</p>
+      <LessonList lessons={ADVANCED} called="advanced lesson" playable={playable} play={play} />
     </>
   );
 }

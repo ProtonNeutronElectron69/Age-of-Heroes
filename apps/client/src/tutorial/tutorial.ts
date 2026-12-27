@@ -1,8 +1,9 @@
 import { hopTime } from "@aoh/content";
 import { useSyncExternalStore } from "react";
 import { currentSession, endSession, onSession, startPractice, type Practice } from "../session";
-import { LESSONS, type Lesson } from "./lessons";
-import { BLUE, commandFor, isAction, openScene, playArranged, type Point, type Scene, type ScreenFacts, type Step } from "./scenes";
+import { ADVANCED } from "./advanced";
+import { LESSONS } from "./lessons";
+import { BLUE, commandFor, isAction, openScene, playArranged, type Lesson, type Point, type Scene, type ScreenFacts, type Step } from "./scenes";
 
 /**
  * The interactive tutorial: which lesson is being played, how far it has come, and what it lets the
@@ -21,7 +22,7 @@ export interface Tutorial {
   readonly enemyActs: number;
   /** Goes up each time something other than the step's action was tried, so the tip can shake. */
   readonly refused: number;
-  /** The tip is folded away until the next one (the last lesson, where it only advises). */
+  /** The tip is folded away until the next one (a free battle, where it only advises). */
   readonly folded: boolean;
   /** The lesson is over: its closing panel shows. */
   readonly over: boolean;
@@ -69,14 +70,14 @@ const EYE_VIEW: Point = { ui: ['[data-guide="eye-view"]'] };
 
 export function hintFor(t: Tutorial, shows: Pick<ScreenFacts, "selected" | "eyeView" | "mode"> | null): Hint {
   const step = stepOf(t);
-  const action = t.lesson.free ? undefined : step.action;
+  const action = sceneOf(t).free ? undefined : step.action;
   const own = step.point ? { point: step.point } : {};
   if (!action || !shows) return own;
   if (shows.eyeView) return { point: EYE_VIEW, first: "Leave **Eye view** first: press [E]." };
   if ("figure" in action && shows.selected !== action.figure) return { point: { figure: action.figure }, first: "First choose this figure: **left-click** it." };
-  if (action.type === "attack" && shows.mode !== (action.ability ?? null)) {
+  if ((action.type === "attack" || action.type === "power") && shows.mode !== (action.ability ?? null)) {
     return action.ability
-      ? { point: { ui: ['[data-guide="ability"]'] }, first: "First press the ability's button on the turn sheet." }
+      ? { point: { ui: [`[data-guide="${action.ability}"]`] }, first: "First press the ability's button on the turn sheet." }
       : { point: { ui: ['[data-guide="attack"]'] }, first: "First press **Attack** on the turn sheet, for a normal attack." };
   }
   return own;
@@ -86,8 +87,8 @@ export function hintFor(t: Tutorial, shows: Pick<ScreenFacts, "selected" | "eyeV
 // Playing a lesson
 
 function open(lesson: Lesson, scene: number): void {
-  // Blue thinks for itself in the last lesson, so each battle there is a new one.
-  const seed = lesson.free ? Math.floor(Math.random() * 2 ** 31) : 1;
+  // Blue thinks for itself in a free battle, so each one is new.
+  const seed = lesson.scenes[scene]!.free ? Math.floor(Math.random() * 2 ** 31) : 1;
   const { setup, map, ctx, state } = openScene(lesson.scenes[scene]!, seed);
   screen = null;
   set({ lesson, scene, step: 0, acted: false, enemyActs: 0, refused: 0, folded: false, over: false });
@@ -96,7 +97,7 @@ function open(lesson: Lesson, scene: number): void {
 
 /** Start a lesson from its beginning, in place of any other being played. Not over an online game. */
 export function startLesson(id: string): void {
-  const lesson = LESSONS.find((l) => l.id === id);
+  const lesson = [...LESSONS, ...ADVANCED].find((l) => l.id === id);
   if (lesson && currentSession()?.kind !== "online") open(lesson, 0);
 }
 
@@ -108,11 +109,11 @@ function practice(key: string): Practice {
       if (!t || t.over) return null;
       const step = stepOf(t);
       const theirs = command.player === BLUE;
-      if (!t.lesson.free && !theirs && !(step.action && !t.acted && isAction(step.action, command))) {
+      if (!sceneOf(t).free && !theirs && !(step.action && !t.acted && isAction(step.action, command, session.ctx))) {
         set({ ...t, refused: t.refused + 1 });
         return null;
       }
-      const result = playArranged(session.state, command, session.ctx, t.lesson.free ? undefined : step.want);
+      const result = playArranged(session.state, command, session.ctx, sceneOf(t).free ? undefined : step.want);
       if (result.ok) set(theirs ? { ...t, enemyActs: t.enemyActs + 1 } : { ...t, acted: true });
       return result;
     },
@@ -120,7 +121,7 @@ function practice(key: string): Practice {
       const t = tutorial;
       const session = currentSession();
       if (!t || t.over || !session) return "wait";
-      if (t.lesson.free) return "think";
+      if (sceneOf(t).free) return "think";
       const next = stepOf(t).enemy?.[t.enemyActs];
       const command = next && commandFor(next, BLUE, session.state, session.ctx);
       return command ? [command] : "wait";
@@ -138,8 +139,8 @@ export function nextStep(): void {
   window.clearTimeout(waiting);
   waiting = undefined;
   if (t.step + 1 < sceneOf(t).steps.length) {
-    // The battle that ends the tutorial counts once it is over, however its panel is closed.
-    if (t.lesson.free && currentSession()?.state.phase === "gameOver") finished(t.lesson.id);
+    // A free battle ends its lesson, which counts once it is over, however its panel is closed.
+    if (sceneOf(t).free && currentSession()?.state.phase === "gameOver") finished(t.lesson.id);
     set({ ...t, step: t.step + 1, acted: false, enemyActs: 0, refused: 0, folded: false });
     // A step whose goal is met already (the next figure chosen by the game itself) is passed at once.
     return checkStep();
@@ -160,8 +161,8 @@ function stepDone(t: Tutorial): boolean {
   const step = stepOf(t);
   if (!session?.practice || !isTask(step)) return false;
   const facts = { ...(screen ?? NOTHING), camera, draftCards: typeof document !== "undefined" && document.querySelector(".draft-cards") !== null };
-  // The last lesson's tips follow the game, on the draft's screen too.
-  if (t.lesson.free) return step.until?.(facts, session) ?? false;
+  // A free battle's tips follow the game, on the draft's screen too.
+  if (sceneOf(t).free) return step.until?.(facts, session) ?? false;
   if (!facts.quiet || facts.at !== session.commands.length) return false;
   if (step.action) return t.acted;
   if (step.enemy) return t.enemyActs >= step.enemy.length;
@@ -174,7 +175,7 @@ export function checkStep(): void {
   const session = currentSession();
   if (!t || !session || t.over || waiting !== undefined || !stepDone(t)) return;
   // Figures land before the next tip points anywhere.
-  const landing = !t.lesson.free && (t.acted || t.enemyActs > 0) ? hopTime(session.lastEvents) : 0;
+  const landing = !sceneOf(t).free && (t.acted || t.enemyActs > 0) ? hopTime(session.lastEvents) : 0;
   if (landing === 0) return nextStep();
   waiting = window.setTimeout(() => {
     waiting = undefined;
@@ -261,6 +262,10 @@ export const useFinishedLessons = (): readonly string[] => useSyncExternalStore(
 /** The first lesson not finished yet, or the first of all. */
 export const nextLesson = (done: readonly string[]): Lesson => LESSONS.find((l) => !done.includes(l.id)) ?? LESSONS[0]!;
 
+/** The first advanced lesson not finished yet, other than this one. */
+export const nextAdvanced = (done: readonly string[], but?: Lesson): Lesson | undefined => ADVANCED.find((l) => l !== but && !done.includes(l.id));
+
+/** Every lesson of the tutorial itself; the advanced ones are extra. */
 export const allLessonsDone = (): boolean => LESSONS.every((l) => progress.done.includes(l.id));
 
 /** Should the menu offer the tutorial? Only to a new player, and only once. */
