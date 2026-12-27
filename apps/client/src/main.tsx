@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { pageInvite } from "./invite";
+import { openingUnderWay } from "./music";
 import { rejoinSaved, savedSeat } from "./online";
 import { startSounds } from "./sfx";
 import { finishSplash } from "./splash";
@@ -13,10 +14,14 @@ if (!pageInvite || savedSeat()?.code === pageInvite.code) rejoinSaved();
 // Sound effects start with the player's first click or key; hover and click sounds are heard everywhere.
 startSounds();
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
-// The loading screen (index.html) fades once the first screen is drawn behind it.
-void finishSplash();
+async function start() {
+  await openingUnderWay();
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  // The loading screen (index.html) fades once the first screen is drawn behind it.
+  await finishSplash();
+}
+void start();
