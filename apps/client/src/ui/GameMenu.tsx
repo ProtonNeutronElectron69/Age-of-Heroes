@@ -23,12 +23,14 @@ export function GameMenu({ session, className = "", round = false }: { session: 
   const isOnline = session.kind === "online";
   const over = session.state.phase === "gameOver";
   const watching = isOnline && session.me === null;
-  const canSave = !over && (!isOnline || isOnlineHost(online));
+  // A tutorial lesson is never saved, and can be started again at any time.
+  const lesson = !!session.practice;
+  const canSave = !lesson && !over && (!isOnline || isOnlineHost(online));
   const getRecord = () => (isOnline ? requestSave() : Promise.resolve(recordOf(session)));
-  const quitLabel = over ? "Back to menu" : watching ? "Stop watching" : isOnline ? "Leave game" : "Quit game";
+  const quitLabel = lesson ? "Leave the tutorial" : over ? "Back to menu" : watching ? "Stop watching" : isOnline ? "Leave game" : "Quit game";
   const quit = async () => {
     if (!isOnline) {
-      if (over || (await confirmChoice({ title: "Quit this game?", message: "Unless you saved it, it cannot be resumed.", confirm: "Quit game", danger: true })))
+      if (over || lesson || (await confirmChoice({ title: "Quit this game?", message: "Unless you saved it, it cannot be resumed.", confirm: "Quit game", danger: true })))
         endSession();
     } else if (over || watching) {
       closeOnline();

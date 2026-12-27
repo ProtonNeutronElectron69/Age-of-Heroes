@@ -116,6 +116,31 @@
   font-weight: 600;
 }
 
+/* The tutorial stands out at the head of the list. */
+.rg-nav .rg-nav-tutorial,
+.rg-nav .rg-nav-tutorial[aria-current="page"] {
+  margin-bottom: 8px;
+  padding: 12px 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffd884, #e2a22f 60%, #b87d1f);
+  color: #2a1a04;
+  font-weight: 700;
+}
+
+.rg-nav .rg-nav-tutorial:hover {
+  background: linear-gradient(180deg, #ffe09a, #eaae40 60%, #c48a2a);
+}
+
+.rg-nav .rg-nav-tutorial[aria-current="page"] {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+}
+
+.rg-nav .rg-nav-tutorial .rg-num,
+.rg-nav .rg-nav-tutorial[aria-current="page"] .rg-num {
+  background: rgba(42, 26, 4, 0.85);
+  color: #ffd884;
+}
+
 .rg-num {
   display: grid;
   place-items: center;
@@ -177,6 +202,87 @@
   border-left: 3px solid var(--accent);
   border-radius: 0 6px 6px 0;
   background: rgba(242, 181, 68, 0.08);
+}
+
+/* The tutorial's page: the big start button, then the lessons. */
+.rg-tutorial-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 14px 0 16px;
+}
+
+.rg-tutorial-start .primary {
+  padding: 13px 26px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.rg-tutorial-start .muted {
+  flex: 1 1 240px;
+  font-size: 14px;
+}
+
+.rg-body .rg-lessons {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.rg-body .rg-lessons li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.rg-lesson-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 700;
+}
+
+.rg-lessons .done .rg-lesson-mark {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.rg-lesson-text {
+  flex: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.rg-lesson-text b,
+.rg-banner b {
+  display: block;
+  font-size: 16px;
+}
+
+.rg-lesson-text b {
+  color: var(--text);
+}
+
+.rg-banner {
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 236, 190, 0.55);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffd884, #e2a22f 60%, #b87d1f);
+  color: #2a1a04;
+  text-align: left;
 }
 
 .rg-foot {

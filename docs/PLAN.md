@@ -4,17 +4,14 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,120 unit and simulation tests and 10 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. The latest pull request is #149 (the loading screen).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,155 unit and simulation tests and 11 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #153 (the tutorial).
 
 ## Next
 
-Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is touch, and the piece on hold. The owner picks what comes next.
+Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is touch. The owner picks what comes next.
 
 **Bigger pieces**
 - **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose, a way to attack (a right click with a mouse, #142) and a long press for a unit's card, checked on a real tablet.
-
-On hold:
-- **An interactive tutorial** (Phase 6; How to play, #105, explains the rules in words).
 
 Considered and closed:
 - **Faster loading (code splitting).** Splitting the one script so the menu comes first and the rest loads behind the loading screen was built and measured (#150, not merged). The owner declined: it did not seem necessary.
@@ -42,6 +39,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- An interactive tutorial (#153): six short lessons on small battlefields, opened from the top of How to play and offered once to a new player. Floating tips and highlighted buttons lead through the camera, moving, attacking, close combat, the ground and a full round; the last lesson is a small battle against an Easy CPU.
 - A browser tab icon (#152): the gold hex with the title's letter A in it.
 - The loading screen's music starts on time (#151): the page starts it before the game's script arrives, so it no longer waits until the menu's 3D board is built.
 - A loading screen (#149): two armies face each other over a field of hex tiles, with the game's name flashing in gold and the developer's credit shimmering in silver on a see-through black panel, in the War Table look. It is up before the game's script arrives and shows for at least 5 seconds the first time in a browser tab. The menu music starts with it, from a swell 8 seconds into the track; where the browser holds sound back, the first click or key starts it and the next skips the screen.

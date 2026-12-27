@@ -6,6 +6,7 @@ import {
   replayGame,
   turnKey,
   type Command,
+  type CommandResult,
   type GameEvent,
   type GameSetup,
   type GameState,
@@ -47,6 +48,21 @@ export interface Session {
   readonly turnEndsAt: number | null;
   /** Which turn `turnEndsAt` belongs to (`turnKey`). */
   readonly clockKey: string | null;
+  /** A tutorial lesson's game (`tutorial/`): never saved, and the lesson has a say in each command. */
+  readonly practice?: Practice;
+}
+
+/** What a tutorial lesson decides about its game. */
+export interface Practice {
+  /** A new one for each battlefield a lesson sets up, so the play screen starts afresh on it. */
+  readonly key: string;
+  /** Makes a command, or refuses it (null) when it is not what the lesson has asked for. */
+  readonly play: (session: Session, command: Command) => CommandResult | null;
+  /**
+   * What the CPU's seat does next: the lesson's own commands, "wait" while it is the player's step,
+   * or "think" where it plays as in any game.
+   */
+  readonly cpu: () => readonly Command[] | "wait" | "think";
 }
 
 /** Hot-seat: the turn's time runs from when the turn began here, and starts again with each new turn. */
@@ -75,6 +91,7 @@ function emit(): void {
 
 function save(): void {
   if (session?.kind === "online") return; // online games live on the server
+  if (session?.practice) return; // a lesson leaves the unfinished game kept here alone
   try {
     if (session) {
       const saved: SavedGame = {
@@ -110,6 +127,13 @@ export function startGame(setup: GameSetup, map: MapDefinition): void {
     ...localClock(null, state),
   };
   save();
+  emit();
+}
+
+/** Start a tutorial lesson's game, set up as the lesson wants it. The unfinished game kept in the browser stays as it is. */
+export function startPractice(setup: GameSetup, map: MapDefinition, ctx: RulesContext, state: GameState, practice: Practice): void {
+  if (session?.kind === "online") return;
+  session = { kind: "local", me: null, setup, map, ctx, state, commands: [], events: [], lastEvents: [], error: null, pending: false, turnEndsAt: null, clockKey: null, practice };
   emit();
 }
 
@@ -218,7 +242,8 @@ export function dispatch(command: Command): boolean {
     emit();
     return true;
   }
-  const result = applyCommand(session.state, command, session.ctx);
+  const result = session.practice ? session.practice.play(session, command) : applyCommand(session.state, command, session.ctx);
+  if (!result) return false;
   if (!result.ok) {
     session = { ...session, error: result.error };
     emit();
@@ -245,9 +270,13 @@ export function clearError(): void {
   }
 }
 
-/** Close a hot-seat game (and drop its save). Online games are left through online.ts. */
+/** Close a hot-seat game (and drop its save). Online games are left through online.ts, and a tutorial lesson leaves the save alone. */
 export function endSession(): void {
   if (session?.kind === "online") return endOnlineSession();
+  if (session?.practice) {
+    session = null;
+    return emit();
+  }
   session = null;
   save();
   emit();
@@ -336,6 +365,12 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** The game being played now, for code outside React. */
+export const currentSession = (): Session | null => session;
+
+/** Hear of every change to the session; returns a function that stops it. */
+export const onSession = subscribe;
 
 export function useSession(): Session | null {
   return useSyncExternalStore(subscribe, () => session);

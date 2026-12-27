@@ -107,7 +107,8 @@ export function useMoving({ session, state, ctx, effects, drag, setDrag, mayDrag
     if (acting && hoverOption && selected === drag.id && !busy) {
       carried.current = drag.id;
       setDrag({ id: drag.id, dropped: hoverOption.to });
-      dispatch(moveCommand(drag.id, hoverOption));
+      // A tutorial lesson may refuse the move: the figure goes back to where it was.
+      if (!dispatch(moveCommand(drag.id, hoverOption))) carried.current = null;
     } else {
       setDrag(null);
     }

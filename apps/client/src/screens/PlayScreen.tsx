@@ -26,7 +26,7 @@ import {
   unitCard,
 } from "@aoh/rules";
 import { Canvas } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
 import { MoveLines, ReachLines } from "../scene/MoveLines";
@@ -42,6 +42,9 @@ import { TestHook } from "../scene/TestHook";
 import { closeOnline, useOnline } from "../online";
 import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, isCpu, onlyViewer, type Session } from "../session";
+import { TutorialBoard, boardSpots } from "../tutorial/TutorialBoard";
+import { hexOf } from "../tutorial/maps";
+import { hintFor, publishScreen, useTutorial } from "../tutorial/tutorial";
 import { DisplayMenu } from "../ui/DisplayMenu";
 import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
@@ -79,6 +82,9 @@ import { useTurnSheet } from "./play/useTurnSheet";
 import { useViewInset } from "./play/useViewInset";
 import { useWounds } from "./play/useWounds";
 
+/** The colour that marks the hex a tutorial tip points at. */
+const GUIDE_GOLD = "#ffd54a";
+
 /**
  * The play screen: the board, the table and the panels round them. Each section of its work is a
  * hook in `screens/play/`, called here in the order the sections have always run (their effects
@@ -90,6 +96,7 @@ import { useWounds } from "./play/useWounds";
  */
 export function PlayScreen({ session }: { session: Session }) {
   const { state, ctx } = session;
+  const tutorial = useTutorial();
   const isOnline = session.kind === "online";
   /** Online: this device's player (null for a spectator); locally null. */
   const me = isOnline ? session.me : null;
@@ -111,8 +118,10 @@ export function PlayScreen({ session }: { session: Session }) {
   const cameraTaken = useRef(false);
   if (!cpuTurn) cameraTaken.current = false;
   const [follow, setFollowNow] = useState<Follow | null>(null);
+  // In a guided lesson the camera stays put, with the whole small board in view, so what a tip points at is never out of sight.
+  const guided = !!tutorial && !tutorial.lesson.free;
   const setFollow = (next: (f: Follow | null) => Follow | null) => {
-    if (!cameraTaken.current) setFollowNow(next);
+    if (!cameraTaken.current && !guided) setFollowNow(next);
   };
   const followFigure = (id: string | null | undefined) => {
     if (id) setFollow((f) => ({ id, key: (f?.key ?? 0) + 1 }));
@@ -218,7 +227,8 @@ export function PlayScreen({ session }: { session: Session }) {
   const shown = held ? seen.current.before : state;
 
   // ---- The CPU's turns: what it is about to do, pointed out before it does it (`useCpu`) ----
-  const cpu = useCpu(session, !busy && !held && !show && !initiativeOpen && batches.length === 0);
+  const quiet = !busy && !held && !show && !initiativeOpen && batches.length === 0;
+  const cpu = useCpu(session, quiet);
   /** The path and the targets show until it has moved or attacked; the acting figure stays marked. */
   const cpuNext = cpu?.at === progressOf(session) ? cpu : null;
   const cpuFigure = cpu?.figure ?? null;
@@ -368,6 +378,13 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The hexes figures stand on, which the outline of a reach passes over. */
   const figuresOn = new Set(enemyReach ? state.units.flatMap((u) => u.figures.flatMap((f) => spotsOf(u.id, f.id).map((s) => hexKey(s.hex)))) : []);
 
+  // Counts this screen's drawings, so a browser test can tell when the 3D board has caught up with it.
+  // Counted once a drawing is on the page: React may work one out and drop it, which the board never hears of.
+  const drawings = useRef(0);
+  const drawing = drawings.current + 1;
+  useLayoutEffect(() => {
+    drawings.current = drawing;
+  });
   // Publish a read-only summary of the turn for automated browser tests.
   useEffect(() => {
     const positioned = state.units.flatMap((u) =>
@@ -519,6 +536,31 @@ export function PlayScreen({ session }: { session: Session }) {
   // Where a CPU is about to go, and the hex or gate it is about to attack.
   if (cpuNext?.path?.steps.length) markers.push({ step: cpuNext.path.steps.at(-1)!, color: "#ffeb3b", opacity: 0.35 });
   for (const s of cpuNext?.spots ?? []) markers.push({ step: s, color: "#e53935", opacity: 0.45 });
+  // The hex or figure a tutorial tip points at glows; if the player's camera has left it out of sight, the camera brings it back.
+  const hint = tutorial && !tutorial.acted && quiet ? hintFor(tutorial, { selected, eyeView, mode: attackMode }).point : undefined;
+  const pointed: Step | undefined =
+    hint && "hex" in hint ? { hex: hexOf(hint.hex), elevation: board.topSurface(hexOf(hint.hex))!.elevation } : hint && "figure" in hint ? spotsOfFigure(hint.figure)[0] : undefined;
+  if (pointed) markers.push({ step: pointed, color: GUIDE_GOLD, opacity: 0.6 });
+  const pointedKey = pointed && tutorial ? `${tutorial.step}:${stepKey(pointed)}` : null;
+  /** The last of these the camera has been checked for. */
+  const [lookedFor, setLookedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pointed) return;
+    // Once the board has drawn a frame or two, on the lesson's first step. A slow computer takes longer to put
+    // the board up; until it is there it cannot say what is in sight, and moving the camera would be a mistake.
+    const timer = window.setInterval(() => {
+      const spot = boardSpots();
+      if (!spot) return;
+      window.clearInterval(timer);
+      setLookedFor(pointedKey);
+      const at = spot(pointed.hex, pointed.elevation);
+      const left = leftColumn.current?.getBoundingClientRect().right ?? 0;
+      const right = (showCard && rightColumn.current?.getBoundingClientRect().left) || window.innerWidth;
+      const seen = at && at.x > left + 10 && at.x < right - 10 && at.y > 90 && at.y < window.innerHeight - 40;
+      if (!seen) setFollowNow((f) => ({ id: "", key: (f?.key ?? 0) + 1, look: true, at: pointed }));
+    }, 400);
+    return () => window.clearInterval(timer);
+  }, [pointedKey]);
   const sendAttack = (targetId: string, aim?: Step) => {
     if (!active || !selected) return;
     setAiming(null);
@@ -743,6 +785,14 @@ export function PlayScreen({ session }: { session: Session }) {
   // ---- The fight scene: the intro's pairs, its effect, the title and the skip line (`useFightScene`) ----
   const { fight, intro, introEffect, fightTitle, skipHint } = useFightScene({ ctx, names, me, beat, watching, seen, effects, anchorFor });
 
+  // ---- A tutorial lesson hears what the screen shows, for the steps that wait for it (`tutorial/`) ----
+  const inLesson = !!session.practice;
+  const hexTipOpen = hexTip !== null;
+  useEffect(() => {
+    if (inLesson) publishScreen({ at: session.commands.length, quiet, selected, eyeView, reach: reachOf, mode: attackMode, hexTip: hexTipOpen });
+  }, [inLesson, session.commands.length, quiet, selected, eyeView, reachOf, attackMode, hexTipOpen]);
+  useEffect(() => (inLesson ? () => publishScreen(null) : undefined), [inLesson]);
+
   const zones = useMemo(() => zoneOwners(state, ctx), [state.players, state.zones, ctx]);
 
   return (
@@ -834,7 +884,8 @@ export function PlayScreen({ session }: { session: Session }) {
           center={center}
           onPing={ping}
         />
-        <TestHook offset={center} />
+        {inLesson && <TutorialBoard center={center} />}
+        <TestHook offset={center} page={{ drawing, latest: drawings, looking: pointedKey !== null && pointedKey !== lookedFor }} />
       </Canvas>
       <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
@@ -980,6 +1031,7 @@ export function PlayScreen({ session }: { session: Session }) {
                   <button
                     key={a.id ?? "attack"}
                     type="button"
+                    data-guide={a.id ? "ability" : "attack"}
                     role="radio"
                     aria-checked={attackMode === a.id}
                     className={attackMode === a.id ? "on" : ""}
@@ -1060,6 +1112,7 @@ export function PlayScreen({ session }: { session: Session }) {
                 <button
                   type="button"
                   className="primary"
+                  data-guide="end-turn"
                   disabled={busy || eyeView}
                   title={eyeView ? "Exit eye view before ending the turn" : "End the turn (Space)"}
                   onClick={endTurn}
@@ -1068,6 +1121,7 @@ export function PlayScreen({ session }: { session: Session }) {
                 </button>
                 <button
                   type="button"
+                  data-guide="eye-view"
                   aria-pressed={eyeView}
                   onClick={() => setEyeView(!eyeView)}
                   disabled={!selected && !eyeView}
@@ -1078,6 +1132,7 @@ export function PlayScreen({ session }: { session: Session }) {
                 {undosLeft !== null && (
                   <button
                     type="button"
+                    data-guide="undo"
                     onClick={undoMove}
                     disabled={!canUndo}
                     title={

@@ -845,7 +845,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
     },
     { id: "editor", label: "Map editor", sub: "Build and share battlefields", icon: "map", onClick: () => onOpenEditor(null) },
     { id: "gallery", label: "Unit gallery", sub: `All ${CARDS.length} units and their figures`, icon: "cards", onClick: onOpenUnits },
-    { id: "rules", label: "How to play", sub: "Cards, turns and combat", icon: "book", onClick: () => openRulesGuide() },
+    { id: "rules", label: "How to play", sub: "The tutorial and the rules", icon: "book", onClick: () => openRulesGuide() },
     {
       id: "quick",
       label: "Quick battle",

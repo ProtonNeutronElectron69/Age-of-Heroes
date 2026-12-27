@@ -5,6 +5,7 @@ import { Names } from "../describe";
 import { useOnline } from "../online";
 import { dispatch, isCpu, type Session } from "../session";
 import { CPU_PACES, useDisplay } from "../settings";
+import { useTutorial } from "../tutorial/tutorial";
 import { askCpu, restCpu } from "./brain";
 
 /** What a CPU player is about to do, pointed out on the board while it waits to do it. */
@@ -106,14 +107,19 @@ export function useCpu(session: Session, ready: boolean): CpuIntent | null {
   const at = session.commands.length;
   const player = session.kind === "local" ? (waitingOn(state).find((p) => isCpu(state, p)) ?? null) : null;
   const turn = turnOf(state);
+  // In a tutorial lesson the CPU waits for the player's steps, then does what the lesson says.
+  useTutorial();
+  const waits = session.practice?.cpu() === "wait";
   useEffect(() => {
-    if (!player || !ready) return;
+    if (!player || !ready || waits) return;
     let live = true;
     let timer = 0;
     const wait = (ms: number) => new Promise<void>((done) => void (timer = window.setTimeout(done, ms)));
     const legal = (c: Command | undefined) => c !== undefined && applyCommand(state, c, ctx).ok;
     const decide = async (): Promise<readonly Command[]> => {
       if (count.current.turn !== turn) count.current = { turn, commands: 0 };
+      const told = session.practice?.cpu();
+      if (Array.isArray(told)) return told;
       if (state.phase === "turns" && count.current.commands >= CPU_TURN_LIMIT) return [{ type: "endTurn", player }];
       const kept = plan.current?.at === at ? plan.current.commands : [];
       if (legal(kept[0])) return kept;
@@ -145,7 +151,7 @@ export function useCpu(session: Session, ready: boolean): CpuIntent | null {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [at, player, ready]);
+  }, [at, player, ready, waits]);
   // Online, this browser may be thinking for the server, whichever screen is up (`online.ts`).
   const online = session.kind === "online";
   useEffect(() => (online ? undefined : restCpu), [online]);

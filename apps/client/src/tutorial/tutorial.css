@@ -1,0 +1,182 @@
+/* The tutorial's floating tips, the ring round what they point at, and the panel at a lesson's end (TutorialGuide.tsx). */
+
+/* Over the play screen and its game over panel (20), under the page's own dialogs (30). */
+.tutorial-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 24;
+  width: min(330px, calc(100vw - 20px));
+}
+
+.tutorial-tip.folded {
+  width: auto;
+}
+
+.panel.sheet.tutorial-box {
+  position: relative;
+  padding: 10px 16px 12px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.tutorial-box p {
+  margin: 0 0 8px;
+}
+
+.tutorial-box .sheet-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.tutorial-box .tutorial-where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 2px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.sheet .tutorial-leave {
+  padding: 2px 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-decoration: underline;
+}
+
+.tutorial-box .tutorial-first {
+  color: #8a2f12;
+}
+
+.tutorial-box kbd {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid rgba(110, 80, 36, 0.5);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #fbf4e2;
+  font: inherit;
+  font-size: 13px;
+}
+
+.tutorial-box .actions {
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.tutorial-box .actions button {
+  padding: 6px 16px;
+}
+
+.tutorial-refused {
+  margin-right: auto;
+  color: #8a2f12;
+  font-weight: 700;
+}
+
+/* The arrow, on the side that faces what the tip points at. */
+.tutorial-tip[data-side] .tutorial-box::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: var(--parch-dark);
+  box-shadow: 1px 1px 0 rgba(120, 85, 30, 0.45);
+}
+
+.tutorial-tip[data-side="above"] .tutorial-box::after {
+  bottom: -9px;
+  left: calc(var(--arrow) - 9px);
+  transform: rotate(45deg);
+}
+
+.tutorial-tip[data-side="below"] .tutorial-box::after {
+  top: -9px;
+  left: calc(var(--arrow) - 9px);
+  transform: rotate(225deg);
+  background: var(--parch);
+}
+
+.tutorial-tip[data-side="right"] .tutorial-box::after {
+  left: -9px;
+  top: calc(var(--arrow) - 9px);
+  transform: rotate(135deg);
+}
+
+.tutorial-tip[data-side="left"] .tutorial-box::after {
+  right: -9px;
+  top: calc(var(--arrow) - 9px);
+  transform: rotate(-45deg);
+}
+
+.tutorial-unfold {
+  opacity: 0.9;
+}
+
+.tutorial-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 23;
+  border: 3px solid #ffd54a;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px rgba(60, 35, 5, 0.55), 0 0 16px 3px rgba(255, 213, 74, 0.65);
+  pointer-events: none;
+  animation: tutorial-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes tutorial-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.panel.sheet.tutorial-over {
+  width: min(480px, calc(100vw - 32px));
+  padding: 20px 26px 22px;
+  text-align: center;
+}
+
+.tutorial-over .tutorial-tick {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo));
+  color: #3a2608;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.tutorial-over p {
+  margin: 0;
+}
+
+.tutorial-over ul {
+  margin: 0 0 18px;
+  padding-left: 22px;
+  text-align: left;
+}
+
+.tutorial-over li + li {
+  margin-top: 4px;
+}
+
+.tutorial-over .actions {
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-ring {
+    animation: none;
+  }
+}

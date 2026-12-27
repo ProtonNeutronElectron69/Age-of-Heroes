@@ -3,6 +3,10 @@ import { ONLINE_TURN_TIMER } from "@aoh/protocol";
 import { NEW_GAME_RULES, TURN_TIMER_CHOICES } from "@aoh/rules";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useOnline } from "../online";
+import { currentSession, useSession } from "../session";
+import { LESSONS } from "../tutorial/lessons";
+import { allLessonsDone, nextLesson, startLesson, useFinishedLessons } from "../tutorial/tutorial";
 import { HexCard } from "./HexCard";
 import { Die, hotKeys } from "./panels";
 import "./rules-guide.css";
@@ -10,10 +14,12 @@ import "./rules-guide.css";
 /**
  * How to play: a short guide to the rules, opened from the main menu's How to play choice and
  * from the round "?" button in the corner of the menu, the lobby, the draft and the play screen.
- * It explains docs/RULES.md in plain words; the tuned numbers come from the content data.
+ * It explains docs/RULES.md in plain words; the tuned numbers come from the content data. Its first
+ * section opens the interactive tutorial (`src/tutorial`).
  */
 
 const SECTIONS = [
+  { id: "tutorial", title: "Play the tutorial" },
   { id: "start", title: "Quick start" },
   { id: "cards", title: "Unit cards" },
   { id: "setup", title: "Setting up" },
@@ -31,7 +37,9 @@ export type GuideSection = (typeof SECTIONS)[number]["id"];
 // ---------------------------------------------------------------------------
 // Open or closed, and the section last read (kept while the page is open).
 
-let guide: { open: boolean; section: GuideSection } = { open: false, section: "start" };
+// It opens on the tutorial until the player has finished every lesson of it.
+
+let guide: { open: boolean; section: GuideSection | null } = { open: false, section: null };
 const listeners = new Set<() => void>();
 let opener: HTMLElement | null = null;
 
@@ -40,10 +48,18 @@ function setGuide(next: typeof guide): void {
   for (const l of listeners) l();
 }
 
+/** The section to open on: where the guide was last left, but not on the tutorial in the middle of a game. */
+function firstSection(): GuideSection {
+  const session = currentSession();
+  const playing = session !== null && !session.practice;
+  if (guide.section && !(playing && guide.section === "tutorial")) return guide.section;
+  return playing || allLessonsDone() ? "start" : "tutorial";
+}
+
 /** Opens the guide, at a section or where it was last left. */
 export function openRulesGuide(section?: GuideSection): void {
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  setGuide({ open: true, section: section ?? guide.section });
+  setGuide({ open: true, section: section ?? firstSection() });
 }
 
 export function closeRulesGuide(): void {
@@ -159,9 +175,60 @@ function Tip({ children }: { children: ReactNode }) {
   );
 }
 
+/** The tutorial's lessons, each playable on its own. Not over another game: it would be put aside. */
+function Tutorial() {
+  const done = useFinishedLessons();
+  const session = useSession();
+  const online = useOnline();
+  const playable = (!session || !!session.practice) && online.status === "idle";
+  const next = nextLesson(done);
+  const play = (id: string) => {
+    closeRulesGuide();
+    startLesson(id);
+  };
+  return (
+    <>
+      <p className="rg-lead">
+        The best way to learn: play small battles made for it, one idea at a time, with a tip at every step. There are {LESSONS.length} short lessons, and the last is a whole battle.
+      </p>
+      <div className="rg-tutorial-start">
+        <button type="button" className="primary" disabled={!playable} onClick={() => play(next.id)}>
+          {done.length === 0 ? "Start the tutorial" : done.length < LESSONS.length ? `Continue: ${next.title}` : "Play it again"}
+        </button>
+        <span className="muted">
+          {playable ? "You can leave at any time. Your saved and unfinished games are not touched." : "Finish or leave this game first, then open How to play from the main menu."}
+        </span>
+      </div>
+      <ol className="rg-lessons">
+        {LESSONS.map((l, i) => {
+          const finished = done.includes(l.id);
+          return (
+            <li key={l.id} className={finished ? "done" : undefined}>
+              <span className="rg-lesson-mark" aria-label={finished ? "Finished" : undefined}>
+                {finished ? "✓" : i + 1}
+              </span>
+              <span className="rg-lesson-text">
+                <b>{l.title}</b>
+                {l.about}
+              </span>
+              <button type="button" disabled={!playable} aria-label={`Play lesson ${i + 1}: ${l.title}`} onClick={() => play(l.id)}>
+                {finished ? "Play again" : "Play"}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
 function QuickStart() {
   return (
     <>
+      <button type="button" className="rg-banner" onClick={() => setGuide({ open: true, section: "tutorial" })}>
+        <b>New here? Play the tutorial</b>
+        Short lessons on small battlefields, with a tip at every step
+      </button>
       <p className="rg-lead">
         Age of Heroes is a turn-based tactics game for 2 to 6 players. Each player leads an army of heroes and squads across a 3D battlefield of stacked hexes. Destroying enemy figures scores points and losing your own costs some; the best score wins when the game ends.
       </p>
@@ -570,6 +637,7 @@ function Controls() {
 }
 
 const CONTENT: Record<GuideSection, () => ReactNode> = {
+  tutorial: Tutorial,
   start: QuickStart,
   cards: Cards,
   setup: Setup,
@@ -587,7 +655,8 @@ const CONTENT: Record<GuideSection, () => ReactNode> = {
 
 /** The guide, drawn over the whole page while it is open. Mounted once, in App. */
 export function RulesGuide() {
-  const { open, section } = useGuide();
+  const { open, section: left } = useGuide();
+  const section = left ?? "tutorial";
   const body = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
 
@@ -631,8 +700,14 @@ export function RulesGuide() {
         </header>
         <nav className="rg-nav" aria-label="Guide sections">
           {SECTIONS.map((s, i) => (
-            <button key={s.id} type="button" aria-current={s.id === section ? "page" : undefined} onClick={() => go(s.id)}>
-              <span className="rg-num">{i + 1}</span>
+            <button
+              key={s.id}
+              type="button"
+              className={s.id === "tutorial" ? "rg-nav-tutorial" : undefined}
+              aria-current={s.id === section ? "page" : undefined}
+              onClick={() => go(s.id)}
+            >
+              <span className="rg-num">{s.id === "tutorial" ? "▶" : i}</span>
               {s.title}
             </button>
           ))}
