@@ -801,3 +801,4 @@ The owner asked for mockups of a tab icon, and chose the letter A in the gold he
 - [x] The icon (`apps/client/src/icon/tab-icon.svg`) is the War Table's gold hex with a dark middle and the title's own A in it, traced from Cinzel and a little thickened so that it reads at 16 pixels, on light and dark tabs
 - [x] A 96 pixel picture of it (`tab-icon.png`) is for browsers that take no SVG icon
 - [x] Tests: `menu` checks that the built page names both icons and that they load
+- [x] `online-cpu` failed once in CI because the test looked for a CPU's move after it had been made; each page now notes the moves it points out, and the test reads those

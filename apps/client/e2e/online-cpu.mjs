@@ -49,6 +49,35 @@ async function newPlayer(label) {
       // No storage: nothing to set.
     }
   });
+  // Every move of a CPU's this page points out, noted as the page shows it, and when the figure then moves: a move is
+  // pointed out for only 3 seconds, which a busy machine can spend before the test next looks at the page.
+  await context.addInitScript(() => {
+    window.__shownMoves = [];
+    let ui;
+    Object.defineProperty(window, "__aohUi", {
+      get: () => ui,
+      set(next) {
+        ui = next;
+        const place = (id) => JSON.stringify(next.placeOf(id));
+        for (const m of window.__shownMoves) if (m.movedAt === null && place(m.figure) !== m.from) m.movedAt = Date.now();
+        const { cpu } = next;
+        if (!cpu?.figure || !cpu.next?.path?.length) return;
+        const from = place(cpu.figure);
+        const key = `${cpu.figure} ${from} ${JSON.stringify(cpu.next.path)}`;
+        if (window.__shownMoves.some((m) => m.key === key)) return;
+        window.__shownMoves.push({
+          key,
+          figure: cpu.figure,
+          text: cpu.text,
+          from,
+          shownAt: Date.now(),
+          movedAt: null,
+          alert: document.querySelector('[role="alert"]')?.textContent ?? null,
+          clock: document.querySelector(".turn-clock") !== null,
+        });
+      },
+    });
+  });
   const page = await context.newPage();
   // The Online panel asks the default server's health page before this test's own is typed in: nothing runs there.
   page.on("console", (m) => m.type() === "error" && !/WebSocket/.test(m.text()) && !m.location()?.url?.endsWith("/health") && errors.push(`${label}: ${m.text()}`));
@@ -93,6 +122,21 @@ async function untilCpu(people, wanted, what) {
     await people[0].page.waitForTimeout(60);
   }
   fail(`The CPU never showed ${what}`);
+}
+
+/** Keep both people's side of the game going until one CPU move has been pointed out, and then made, on both screens. */
+async function movedOnBoth(a, b) {
+  const until = Date.now() + 90_000;
+  while (Date.now() < until) {
+    const [onA, onB] = await Promise.all([a, b].map((p) => p.page.evaluate(() => window.__shownMoves.filter((m) => m.movedAt !== null))));
+    for (const move of onA) {
+      const same = onB.find((m) => m.key === move.key);
+      if (same) return [move, same];
+    }
+    for (const p of [a, b]) await keepUp(p);
+    await a.page.waitForTimeout(60);
+  }
+  fail("No CPU move was pointed out on both screens before it was made");
 }
 
 try {
@@ -150,17 +194,17 @@ try {
 
   // ---- The CPU's move is pointed out on both screens before it happens ----------
   phase("the CPU's turn");
-  const intent = await untilCpu([dana, eve], (c) => c.next?.path?.length > 0, "where a figure would move");
-  const shownAt = Date.now();
-  for (const p of [dana, eve]) await p.page.waitForFunction((id) => window.__aohUi.cpu?.figure === id && window.__aohUi.cpu.next?.path?.length > 0, intent.figure, { timeout: 2500 });
-  if (!intent.text.includes("Yellow CPU moves")) fail(`The turn panel says "${intent.text}" as the CPU moves`);
-  const at = await eve.page.evaluate((id) => JSON.stringify(window.__aohUi.placeOf(id)), intent.figure);
+  await untilCpu([dana, eve], (c) => c.next?.path?.length > 0, "where a figure would move");
   if (shots) await eve.page.screenshot({ path: `${shots}/online-cpu-move.png` });
-  // Rolls for initiative cross on the way to the server: nobody's screen may complain about it.
-  for (const p of [dana, eve]) if (await p.page.locator('[role="alert"]').count()) fail(`${p.label} sees an error: ${await p.page.locator('[role="alert"]').first().innerText()}`);
-  if (await eve.page.locator(".turn-clock").count()) fail("The turn timer runs on the CPU's turn");
-  await eve.page.waitForFunction(({ id, at }) => JSON.stringify(window.__aohUi.placeOf(id)) !== at, { id: intent.figure, at }, LONG);
-  if (Date.now() - shownAt < 1500) fail("The CPU moved at once, before anyone could follow it");
+  const moved = await movedOnBoth(dana, eve);
+  for (const [p, move] of [[dana, moved[0]], [eve, moved[1]]]) {
+    if (!move.text.includes("Yellow CPU moves")) fail(`${p.label}'s turn panel says "${move.text}" as the CPU moves`);
+    // Rolls for initiative cross on the way to the server: nobody's screen may complain about it.
+    if (move.alert) fail(`${p.label} sees an error: ${move.alert}`);
+    if (move.clock) fail(`The turn timer runs on the CPU's turn on ${p.label}'s screen`);
+  }
+  // A page held up in drawing shows the move late, so the longer of the two counts.
+  if (Math.max(...moved.map((m) => m.movedAt - m.shownAt)) < 1500) fail("The CPU moved at once, before anyone could follow it");
 
   // ---- The host leaves: the guest's browser thinks for it from then on ----------
   phase("the host leaves");
