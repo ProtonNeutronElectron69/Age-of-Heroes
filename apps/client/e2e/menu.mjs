@@ -282,7 +282,10 @@ try {
   const guide = page.getByRole("dialog", { name: "How to play" });
   await guide.waitFor();
   const sections = guide.getByRole("navigation", { name: "Guide sections" }).getByRole("button");
-  if ((await sections.count()) < 10) fail(`How to play has ${await sections.count()} sections`);
+  if ((await sections.count()) < 11) fail(`How to play has ${await sections.count()} sections`);
+  // It opens on the tutorial, for a player who has not finished it (tutorial.mjs plays it).
+  await guide.getByRole("button", { name: "Start the tutorial" }).waitFor();
+  await guide.getByRole("button", { name: "Next: Quick start" }).click();
   await guide.getByRole("button", { name: "Next: Unit cards" }).click();
   await guide.getByRole("heading", { name: "Unit cards" }).waitFor();
   if ((await guide.locator(".rg-card .hex-card").count()) !== 1) fail("How to play shows no example unit card");

@@ -6,6 +6,8 @@ declare global {
     __aohHighGraphics?: boolean;
     /** Set by the menu test with `__aohTest`: show the loading screen as players see it. */
     __aohSplash?: boolean;
+    /** Set by the tutorial test with `__aohTest`: offer a new player the tutorial, as the menu does for players. */
+    __aohOffer?: boolean;
   }
 }
 
@@ -16,6 +18,7 @@ declare global {
  * quicker without a graphics card, keeps the camera's narrower zoom limits, and
  * draws at low graphics quality (`useGraphics` in settings.ts) unless the test also
  * sets `__aohHighGraphics`. `index.html` takes the loading screen away before it
- * is seen, unless the test also sets `__aohSplash`.
+ * is seen, unless the test also sets `__aohSplash`, and a new player is not offered the
+ * tutorial (`tutorial/useOffer.ts`) unless it sets `__aohOffer`.
  */
 export const TEST_MODE = typeof window !== "undefined" && window.__aohTest === true;

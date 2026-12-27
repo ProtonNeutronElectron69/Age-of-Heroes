@@ -16,6 +16,8 @@ import { RANDOM_MAP_ID, regenerateRandomMap } from "./randomMap";
 import { useMusicScene } from "./music";
 import { useSession } from "./session";
 import { useEventSounds } from "./sfx";
+import { TutorialGuide } from "./tutorial/TutorialGuide";
+import { useTutorialOffer } from "./tutorial/useOffer";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { HelpButton, RulesGuide } from "./ui/RulesGuide";
 
@@ -37,6 +39,8 @@ export function App() {
   useMusicScene(session?.state.phase === "gameOver" ? "victory" : session !== null ? "play" : "menu");
   // Online: tell this player when the game waits on them while its tab is in the background.
   useTurnAlert();
+  // A new player is offered the tutorial, once, on the main menu.
+  useTutorialOffer(!session && online.status === "idle" && view.name === "setup");
   useEventSounds(session?.lastEvents ?? null, session?.events.length ?? null);
 
   // The card and model galleries and the dice show are design pages, opened with ?cards, ?models or ?dice in the address.
@@ -47,6 +51,7 @@ export function App() {
   return (
     <>
       {screen()}
+      <TutorialGuide />
       <RulesGuide />
       <ConfirmDialog />
     </>
@@ -62,7 +67,7 @@ export function App() {
     );
     if (session) {
       if (session.state.phase === "draft") return withHelp(<DraftScreen session={session} />);
-      return <PlayScreen session={session} />;
+      return <PlayScreen key={session.practice?.key} session={session} />;
     }
     if (online.status !== "idle") return withHelp(<LobbyScreen />);
     if (view.name === "editor") {

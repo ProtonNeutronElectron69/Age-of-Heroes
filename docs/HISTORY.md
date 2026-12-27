@@ -94,7 +94,7 @@ When a pull request lands, add its section at the end of this file and a line un
 - [x] Create the Render service and set `GAME_SERVER_URL`: the server runs at `wss://Age-of-Heroes-server.onrender.com/ws` (health page: <https://age-of-heroes-server.onrender.com/health>)
 
 ### Phase 6: Saved games, computer opponent, tutorial
-Saved games are done (#7), and How to play (#105) explains the rules; the computer opponent and an interactive tutorial are on hold.
+Saved games are done (#7), and How to play (#105) explains the rules, and the computer opponent (#145) and the interactive tutorial (#153) followed.
 - [x] Saved games
   - [x] Named saves of hot-seat games in the browser: save from the draft or the battle, then load, download or delete them from the setup screen
   - [x] Save files: download a game and load it on any device
@@ -105,7 +105,7 @@ Saved games are done (#7), and How to play (#105) explains the rules; the comput
   - [x] Tests: host-only saving, resuming and claiming armies on the server; browser tests that save, quit, reload and load a hot-seat game three ways, and save an online game mid-battle and resume it in a new room with both players
 - [ ] Computer opponent (on hold)
 - [x] How to play: a rules guide from the main menu and the "?" button (#105; see its section below)
-- [ ] An interactive tutorial that walks a new player through a game (on hold)
+- [x] An interactive tutorial that walks a new player through a game (#153)
 
 ### Playtest fixes
 - [x] Eye view must be closed before ending a turn, and it closes itself when a turn ends any other way. Ending a turn in eye view used to crash the play screen to a grey page
@@ -811,3 +811,14 @@ The owner asked for mockups of a tab icon, and chose the letter A in the gold he
 - [x] Tests: `menu` checks that the built page names both icons and that they load
 - [x] `online-cpu` failed once in CI because the test looked for a CPU's move after it had been made; each page now notes the moves it points out, and the test reads those
 - [x] `full-game` failed once in CI because no enemy came into view for its reach check; it now brings one into view first
+
+### An interactive tutorial (#153)
+The owner asked for a tutorial where the player loads into special small maps and plays through some turns, with floating tips and highlighted buttons, covering the basic mechanics and controls (for cosmetic things, only pointing to the Display button). Asked first, the owner chose: each map under 100 hexes; guided, then free (only the highlighted action works, and the last battle is open); a very prominent place inside How to play rather than a new menu button; and no lesson on castles, flying or big figures, which the end leaves to How to play.
+- [x] Six lessons, each playable on its own: look around and move; attack; close combat and squads; the ground; a full round; and a first battle, with a draft of 300 points against an Easy CPU
+- [x] A tip floats beside what it is about, with an arrow: a button, which gets a pulsing gold ring, or a hex or a figure, which glows on the board. It follows as the camera turns, and hides while an attack is shown
+- [x] In the guided lessons anything but the step's own action is refused, and the tip gives a shake. The camera is always free; a step about looking can be skipped, as not every mouse has a wheel to press
+- [x] The dice of the guided lessons are arranged so that each roll shows what its tip explains (a block, a miss, a slip on ice); the last battle's are not. The tips explain skulls and shields but never the chances
+- [x] How to play opens on the tutorial until every lesson is finished, with a check mark by each finished one. A new player is offered it once on the main menu
+- [x] A lesson is never saved and does not touch the unfinished game or the saved ones. It cannot be started over another game
+- [x] No rule, card or map of the game changed, so saves and online games are not affected
+- [x] Tests: `tutorial.test.ts` plays every guided step by the rules, so a change that breaks a lesson fails, and the last battle to its end; a new browser test, `tutorial`, plays the lessons on screen
