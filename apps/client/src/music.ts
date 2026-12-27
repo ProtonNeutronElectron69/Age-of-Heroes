@@ -14,6 +14,8 @@ const TICK_MS = 50;
 
 declare global {
   interface Window {
+    /** The menu music, started by `index.html` with the loading screen. */
+    __aohOpening?: { readonly audio: HTMLAudioElement; readonly blocked: boolean };
     /** The music now, for the browser tests. */
     __aohMusic?: () => { scene: MusicScene; mood: Mood | null; track: string | null; playing: boolean; at: number; level: number; blocked: boolean };
   }
@@ -25,6 +27,31 @@ const files = Object.fromEntries(
 
 /** Where each mood's first track starts, the first time it plays. */
 const opensAt = Object.fromEntries(MOODS.map((m) => [m, PLAYLISTS[m][0]?.opensAt ?? 0]));
+
+/** How much of the opening music to have loaded, in seconds, before the page gets too busy to load more. */
+const OPENING_AHEAD = 6;
+/** The longest the game waits for the opening music, in milliseconds. */
+const OPENING_WAIT_MS = 1500;
+
+/**
+ * Waits until the music `index.html` started is playing, with enough of it loaded to play on by itself:
+ * drawing the first screen can keep the page busy for seconds, and no sound starts meanwhile. It
+ * waits for nothing when there is no such music or the browser holds it back.
+ */
+export async function openingUnderWay(): Promise<void> {
+  const opening = window.__aohOpening;
+  if (!opening) return;
+  const { audio } = opening;
+  const until = performance.now() + OPENING_WAIT_MS;
+  const ready = () => {
+    if (audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA || audio.seeking) return false;
+    const { buffered, currentTime } = audio;
+    return buffered.length > 0 && buffered.end(buffered.length - 1) >= currentTime + OPENING_AHEAD;
+  };
+  while (!opening.blocked && !audio.error && !ready() && performance.now() < until) {
+    await new Promise((resolve) => window.setTimeout(resolve, 20));
+  }
+}
 
 let jukebox: Jukebox | null = null;
 let scene: MusicScene = "menu";
@@ -53,11 +80,12 @@ function tick(): void {
 /** Starts the player the first time a screen asks for music. */
 function ensure(): void {
   if (jukebox || typeof window === "undefined") return;
+  const opening = window.__aohOpening;
   jukebox = new Jukebox(files, () => {
     const audio = new Audio();
     audio.preload = "auto";
     return audio;
-  }, opensAt);
+  }, opensAt, opening && !opening.audio.error ? { mood: "menu", ...opening } : undefined);
   window.setInterval(tick, TICK_MS);
   subscribe(tick);
   document.addEventListener("visibilitychange", tick);

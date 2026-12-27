@@ -34,6 +34,7 @@ export const PLAYLISTS: Readonly<Record<Mood, readonly Track[]>> = {
       licence: "CC-BY 3.0",
       source: `${OGA}the-fall-of-arcana-epic-game-theme-music`,
       site: "www.matthewpablo.com",
+      // index.html starts this track itself, so change it there too (a test checks they match).
       // A swell builds from here and breaks 5 seconds later, as the loading screen gives way to the menu.
       opensAt: 8,
     },
