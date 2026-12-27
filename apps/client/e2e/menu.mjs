@@ -377,6 +377,20 @@ try {
     await splash.waitFor({ state: "detached", timeout: 60_000 });
     const seconds = await opening.evaluate(() => performance.now() / 1000);
     if (viewport.width === 1280 && seconds < 5) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
+    // The tab's icon, as an SVG and as a picture: a headless browser asks for neither by itself.
+    if (viewport.width === 1280) {
+      const icons = await opening.evaluate(() =>
+        Promise.all(
+          [...document.querySelectorAll('link[rel="icon"]')].map(async (link) => {
+            const image = new Image();
+            image.src = link.href;
+            return { type: link.type, drawn: await image.decode().then(() => image.naturalWidth > 0, () => false) };
+          }),
+        ),
+      );
+      const drawn = icons.filter((i) => i.drawn).map((i) => i.type);
+      if (!drawn.includes("image/svg+xml") || !drawn.includes("image/png")) fail(`The tab icons do not load: ${JSON.stringify(icons)}`);
+    }
     await opening.getByRole("button", { name: "Unit gallery" }).click();
     await opening.getByRole("heading", { name: "Unit gallery" }).waitFor();
     await opening.context().close();
