@@ -42,7 +42,7 @@ import { TestHook } from "../scene/TestHook";
 import { closeOnline, useOnline } from "../online";
 import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, isCpu, onlyViewer, type Session } from "../session";
-import { TutorialBoard, spotOnPage } from "../tutorial/TutorialBoard";
+import { TutorialBoard, boardSpots } from "../tutorial/TutorialBoard";
 import { hexOf } from "../tutorial/maps";
 import { hintFor, publishScreen, useTutorial } from "../tutorial/tutorial";
 import { DisplayMenu } from "../ui/DisplayMenu";
@@ -541,18 +541,26 @@ export function PlayScreen({ session }: { session: Session }) {
   const pointed: Step | undefined =
     hint && "hex" in hint ? { hex: hexOf(hint.hex), elevation: board.topSurface(hexOf(hint.hex))!.elevation } : hint && "figure" in hint ? spotsOfFigure(hint.figure)[0] : undefined;
   if (pointed) markers.push({ step: pointed, color: GUIDE_GOLD, opacity: 0.6 });
+  const pointedKey = pointed && tutorial ? `${tutorial.step}:${stepKey(pointed)}` : null;
+  /** The last of these the camera has been checked for. */
+  const [lookedFor, setLookedFor] = useState<string | null>(null);
   useEffect(() => {
     if (!pointed) return;
-    // Once the board has drawn a frame or two, on the lesson's first step.
-    const timer = window.setTimeout(() => {
-      const at = spotOnPage(pointed.hex, pointed.elevation);
+    // Once the board has drawn a frame or two, on the lesson's first step. A slow computer takes longer to put
+    // the board up; until it is there it cannot say what is in sight, and moving the camera would be a mistake.
+    const timer = window.setInterval(() => {
+      const spot = boardSpots();
+      if (!spot) return;
+      window.clearInterval(timer);
+      setLookedFor(pointedKey);
+      const at = spot(pointed.hex, pointed.elevation);
       const left = leftColumn.current?.getBoundingClientRect().right ?? 0;
       const right = (showCard && rightColumn.current?.getBoundingClientRect().left) || window.innerWidth;
       const seen = at && at.x > left + 10 && at.x < right - 10 && at.y > 90 && at.y < window.innerHeight - 40;
       if (!seen) setFollowNow((f) => ({ id: "", key: (f?.key ?? 0) + 1, look: true, at: pointed }));
     }, 400);
-    return () => window.clearTimeout(timer);
-  }, [tutorial?.step, pointed && stepKey(pointed)]);
+    return () => window.clearInterval(timer);
+  }, [pointedKey]);
   const sendAttack = (targetId: string, aim?: Step) => {
     if (!active || !selected) return;
     setAiming(null);
@@ -877,7 +885,7 @@ export function PlayScreen({ session }: { session: Session }) {
           onPing={ping}
         />
         {inLesson && <TutorialBoard center={center} />}
-        <TestHook offset={center} page={{ drawing, latest: drawings }} />
+        <TestHook offset={center} page={{ drawing, latest: drawings, looking: pointedKey !== null && pointedKey !== lookedFor }} />
       </Canvas>
       <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />

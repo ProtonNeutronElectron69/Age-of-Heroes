@@ -21,6 +21,7 @@ declare global {
       /**
        * The play screen has changed and the board has not caught up: the 3D board takes in a change a
        * moment after the page around it, and until then a click on it plays by what it showed before.
+       * Or a tutorial tip has just come, and the camera may be about to move to the hex it points at.
        */
       boardBehind: () => boolean;
       /**
@@ -72,8 +73,8 @@ declare global {
   }
 }
 
-/** Exposes a projection helper for automated browser tests. `page` counts the drawings of the screen around the board: this one, and the latest. */
-export function TestHook({ offset, page }: { offset: { x: number; z: number }; page?: { readonly drawing: number; readonly latest: { readonly current: number } } }) {
+/** Exposes a projection helper for automated browser tests. `page` counts the drawings of the screen around the board (this one, and the latest) and says whether the camera has yet to be checked for a tip. */
+export function TestHook({ offset, page }: { offset: { x: number; z: number }; page?: { readonly drawing: number; readonly latest: { readonly current: number }; readonly looking: boolean } }) {
   const { camera, gl, scene } = useThree();
   const activity = useBoardActivity();
   // Frames drawn, counted here: with post-processing the renderer's own frame number goes up once a pass.
@@ -98,7 +99,7 @@ export function TestHook({ offset, page }: { offset: { x: number; z: number }; p
         return { calls: r.calls, triangles: r.triangles, lines: r.lines, frames: drawn.current };
       },
       cameraBusy: () => activity.gliding,
-      boardBehind: () => caughtUp.current?.drawing !== caughtUp.current?.latest.current,
+      boardBehind: () => caughtUp.current?.drawing !== caughtUp.current?.latest.current || !!caughtUp.current?.looking,
       graphics() {
         let casters = 0;
         let edgeLit = 0;

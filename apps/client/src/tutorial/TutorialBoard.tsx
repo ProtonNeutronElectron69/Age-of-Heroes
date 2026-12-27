@@ -7,8 +7,14 @@ import { publishCamera, useTutorial } from "./tutorial";
 
 type Project = (hex: Hex, elevation: number) => { readonly x: number; readonly y: number } | null;
 
-/** Where a spot on the lesson's board is on the page, or null while it is behind the camera or no board is up. */
-export let spotOnPage: Project = () => null;
+let board: { readonly canvas: HTMLCanvasElement; readonly project: Project } | null = null;
+
+/**
+ * Tells where a spot on the lesson's board is on the page (null while it is behind the camera). It
+ * is null itself until the board has drawn, which takes a slow computer a while; the last scene's
+ * board can take as long to close, off the page.
+ */
+export const boardSpots = (): Project | null => (board?.canvas.isConnected ? board.project : null);
 
 /** How far the camera has to go for a step to count it: radians, world units, and a share of its distance. */
 const TURNED = 0.3;
@@ -23,6 +29,7 @@ export function TutorialBoard({ center }: { center: { x: number; z: number } }) 
   const tutorial = useTutorial();
   const step = tutorial ? `${tutorial.scene}:${tutorial.step}` : "";
 
+  const here = useRef<typeof board>(null);
   useEffect(() => {
     const project: Project = (hex, elevation) => {
       const { x, z } = hexToWorld(hex, HEX_SIZE);
@@ -31,9 +38,9 @@ export function TutorialBoard({ center }: { center: { x: number; z: number } }) 
       const rect = gl.domElement.getBoundingClientRect();
       return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
     };
-    spotOnPage = project;
+    here.current = { canvas: gl.domElement, project };
     return () => {
-      if (spotOnPage === project) spotOnPage = () => null;
+      if (board === here.current) board = null;
     };
   }, [camera, gl, center]);
 
@@ -41,6 +48,8 @@ export function TutorialBoard({ center }: { center: { x: number; z: number } }) 
   const began = useRef<{ step: string; way: Vector3; target: Vector3; distance: number } | null>(null);
   useFrame(() => {
     if (!controls) return;
+    // The first drawing also pulls the camera back to fit the board, so nothing is in its place before it.
+    board = here.current;
     const way = camera.position.clone().sub(controls.target);
     const distance = way.length();
     way.normalize();

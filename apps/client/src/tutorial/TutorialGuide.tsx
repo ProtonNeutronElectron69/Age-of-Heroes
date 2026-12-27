@@ -7,7 +7,7 @@ import { openRulesGuide } from "../ui/RulesGuide";
 import { LESSONS } from "./lessons";
 import { hexOf } from "./maps";
 import type { Point } from "./scenes";
-import { spotOnPage } from "./TutorialBoard";
+import { boardSpots } from "./TutorialBoard";
 import { checkStep, foldTip, hintFor, isTask, leaveTutorial, nextStep, sceneOf, startLesson, stepOf, useScreenFacts, useTutorial, type Tutorial } from "./tutorial";
 import "../ui/sheet.css";
 import "./tutorial.css";
@@ -59,8 +59,9 @@ function boxOf(point: Point | undefined, session: Session): { box: Box; beside: 
     low = found.figure.position.elevation;
     high = low + unitCard(found.unit, session.ctx)!.height;
   }
-  const feet = spotOnPage(hex, low);
-  const head = spotOnPage(hex, high);
+  const spot = boardSpots();
+  const feet = spot?.(hex, low);
+  const head = spot?.(hex, high);
   if (!feet || !head) return null;
   const box = { left: Math.min(feet.x, head.x) - 22, right: Math.max(feet.x, head.x) + 22, top: Math.min(feet.y, head.y) - 14, bottom: Math.max(feet.y, head.y) + 14 };
   const seen = box.right > 0 && box.left < window.innerWidth && box.bottom > 0 && box.top < window.innerHeight;
