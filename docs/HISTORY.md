@@ -796,6 +796,14 @@ The owner asked for a loading screen that feels epic, in the War Table look, wit
 - [x] After 20 seconds it says that the game is still loading, and to reload the page
 - [x] Tests: `menu` checks that it fits a wide and an upright window, stays its time and goes, that the first key starts the music 8 seconds in and that the next takes it down; `jukebox` checks where a mood opens
 
+### The loading screen's music starts on time (#151)
+The owner reported that the music came in as the loading screen faded into the menu, not with the screen.
+- [x] The cause: the game's script asked for the music and then built the War Table menu's 3D board, which keeps the page busy for seconds. The music's fade in, and the browser's own steps to open the file and find its place, had to wait until that was done. Measured without a graphics card, it was silent for the first 6 to 7 seconds
+- [x] Now `index.html` starts the music itself, before the script arrives, at its full volume and with no fade; `music.ts` and `jukebox.ts` carry on with the same sound. Measured the same way, it plays 0.4 to 1.1 seconds after the page opens, and keeps playing while the board is built
+- [x] The first screen is not drawn until the music plays and the next 6 seconds of it are loaded, or 1.5 seconds have passed (`openingUnderWay`). In the measurements it was always ready by then
+- [x] Where the browser holds sound back, "Click or tap for music" now shows at once, and a press works before the script has arrived. A press made while the board is being built still waits for it
+- [x] Tests: `menu` checks that the music sounds before the menu is drawn; `jukebox` checks that the page's music is carried on with, and that it matches `musicTracks.ts` and `settings.ts`
+
 ### A browser tab icon (#152)
 The owner asked for mockups of a tab icon, and chose the letter A in the gold hex over the plain gold hex, a sword and a helmet.
 - [x] The icon (`apps/client/src/icon/tab-icon.svg`) is the War Table's gold hex with a dark middle and the title's own A in it, traced from Cinzel and a little thickened so that it reads at 16 pixels, on light and dark tabs

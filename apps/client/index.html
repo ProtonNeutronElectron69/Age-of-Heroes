@@ -40,6 +40,42 @@
     <script>
       // The browser tests draw without a graphics card, where its animations slow everything down (src/testMode.ts).
       if (window.__aohTest && !window.__aohSplash) document.getElementById("splash").remove();
+      else {
+        // The menu music starts here, before the game's script arrives: that script then keeps the page too busy
+        // to start a sound until the loading screen is nearly over. src/music.ts carries on with it. The track,
+        // its start, the setting's name and the usual volume match musicTracks.ts and settings.ts (a test checks).
+        let saved = null;
+        try {
+          saved = JSON.parse(localStorage.getItem("aoh.display"));
+        } catch {}
+        if (saved?.music !== false && !document.hidden) {
+          const audio = new Audio("%BASE_URL%music/fall-of-arcana.mp3");
+          const volume = saved?.musicVolume >= 0 && saved.musicVolume <= 1 ? saved.musicVolume : 0.6;
+          audio.volume = volume * volume;
+          audio.currentTime = 8;
+          const opening = (window.__aohOpening = { audio, blocked: false });
+          const splash = document.getElementById("splash");
+          const presses = ["pointerdown", "click", "keydown"];
+          const play = () => {
+            opening.blocked = false;
+            audio.play().then(
+              () => {
+                splash.classList.remove("muted");
+                for (const p of presses) window.removeEventListener(p, press, true);
+              },
+              (e) => {
+                // No sound before the player's first click or key.
+                if (e.name !== "NotAllowedError") return;
+                opening.blocked = true;
+                splash.classList.add("muted");
+              },
+            );
+          };
+          const press = () => opening.blocked && play();
+          for (const p of presses) window.addEventListener(p, press, true);
+          play();
+        }
+      }
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

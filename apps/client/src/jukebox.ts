@@ -23,6 +23,15 @@ export const RETRY_MS = 5000;
 /** Moods that start again from their first track each time they come up; the others carry on from where they stopped. */
 const FRESH: readonly Mood[] = ["victory"];
 
+/** Music the page started before the jukebox was there, for it to carry on with. */
+export interface Opening {
+  readonly mood: Mood;
+  /** Playing the mood's first track, unless `blocked`. */
+  readonly audio: AudioLike;
+  /** The browser refused to play it before the player's first click or key. */
+  readonly blocked: boolean;
+}
+
 interface Channel {
   readonly audio: AudioLike;
   /** Which of the mood's tracks is loaded (-1 before the first). */
@@ -56,7 +65,13 @@ export class Jukebox {
     private readonly makeAudio: () => AudioLike,
     /** How many seconds in a mood's first track starts, the first time that mood plays. Later it starts from its beginning. */
     private readonly opensAt: Partial<Readonly<Record<Mood, number>>> = {},
-  ) {}
+    opening?: Opening,
+  ) {
+    if (!opening) return;
+    // Already at its full level: no fade in, and none after the first click either.
+    this.channels.set(opening.mood, { audio: opening.audio, index: 0, level: 1, gapUntil: null, retryAt: 0 });
+    this.blocked = opening.blocked;
+  }
 
   /** The mood to play, or null for silence. */
   setMood(mood: Mood | null): void {

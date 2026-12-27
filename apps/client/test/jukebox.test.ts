@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BLEND_MS, Jukebox, RETRY_MS, TRACK_FADE_MS, TRACK_GAP_MS, type AudioLike } from "../src/jukebox";
 import { MOODS, PLAYLISTS } from "../src/musicTracks";
+import { getDisplay } from "../src/settings";
 
 /** A stand-in for an `<audio>` element whose clock the test moves. */
 class FakeAudio implements AudioLike {
@@ -67,6 +69,45 @@ function setup(mayPlay: () => true | string = () => true, opensAt = {}) {
   box.tick(now);
   return { box, audios, run };
 }
+
+describe("the music the page starts itself", () => {
+  const opening = (paused: boolean, mayPlay: () => true | string = () => true) => {
+    const audio = new FakeAudio(LENGTHS, mayPlay);
+    audio.src = "a1";
+    audio.currentTime = 7;
+    audio.paused = paused;
+    const box = new Jukebox(FILES, () => new FakeAudio(LENGTHS, mayPlay), {}, { mood: "menu", audio, blocked: paused });
+    box.setMood("menu");
+    return { audio, box };
+  };
+
+  it("carries on where it is, at its full level", () => {
+    const { audio, box } = opening(false);
+    box.tick(0);
+    expect(box.status()).toMatchObject({ track: "a1", playing: true, at: 7, level: 1, blocked: false });
+    expect(audio.volume).toBe(1);
+  });
+
+  it("waits for the first click when the browser held it back", () => {
+    const { audio, box } = opening(true);
+    box.tick(0);
+    expect(box.status()).toMatchObject({ playing: false, blocked: true });
+    box.unblock();
+    box.tick(50);
+    expect(box.status()).toMatchObject({ playing: true, at: 7, level: 1 });
+    expect(audio.volume).toBe(1);
+  });
+
+  it("is the menu's first track, from the same place and as loud", () => {
+    const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const first = PLAYLISTS.menu[0]!;
+    expect(page).toContain(`music/${first.file}.mp3`);
+    expect(page).toContain(`audio.currentTime = ${first.opensAt};`);
+    expect(page).toContain(`: ${getDisplay().musicVolume};`);
+    expect(readFileSync(new URL("../src/settings.ts", import.meta.url), "utf8")).toContain('KEY = "aoh.display"');
+    expect(page).toContain('getItem("aoh.display")');
+  });
+});
 
 describe("the music player", () => {
   it("opens a mood part way into its first track, and only the first time", () => {

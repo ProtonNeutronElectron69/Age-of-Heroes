@@ -7,7 +7,7 @@
 // and from the "?" in the corner, which covers nothing, and fits a phone. Hex Command's hexes never overlap.
 // Play against CPU offers up to four seats, each a CPU or a person, with an army and a behavior for each CPU and
 // one difficulty, and fits with all of them; a quick battle against the CPU gives it a drafted army of its own.
-// The loading screen shows the game's name and its developer for its least time, then goes; the first key starts the menu music and the next skips the rest.
+// The loading screen shows the game's name and its developer for its least time, then goes; its music sounds before the menu is drawn; the first key starts the menu music and the next skips the rest.
 // Usage: node e2e/menu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -24,14 +24,14 @@ function fail(message) {
 const server = await preview({ preview: { port: 4186, strictPort: true }, logLevel: "error" });
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({
-  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"],
 });
 const errors = [];
 
 /** The page opened last, for a screenshot if the test fails. */
 let lastPage = null;
 
-async function open(viewport, { splash = false } = {}) {
+async function open(viewport, { splash = false, sound = false } = {}) {
   const context = await browser.newContext({ viewport });
   // Test mode (src/testMode.ts): a simpler gaming table to draw, and the narrower zoom limits.
   await context.addInitScript(() => {
@@ -39,17 +39,21 @@ async function open(viewport, { splash = false } = {}) {
   });
   // Test mode takes the loading screen down at once; this shows it as players see it.
   if (splash) {
-    await context.addInitScript(() => {
+    await context.addInitScript((sound) => {
       window.__aohSplash = true;
       // Most players' browsers play no sound before the first click or key. Playwright's own calls into the
       // page count as a click for Chromium, so this stands in for that rule.
-      let touched = false;
+      let touched = sound;
       for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => (touched = true), true);
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () {
-        return touched ? play.call(this) : Promise.reject(new DOMException("No click yet", "NotAllowedError"));
+        if (!touched) return Promise.reject(new DOMException("No click yet", "NotAllowedError"));
+        const started = play.call(this);
+        // How the first sound began, for the check that the music does not wait for the menu.
+        started.then(() => (window.__firstSound ??= { volume: this.volume, at: this.currentTime, menu: document.getElementById("root").childElementCount > 0 }), () => {});
+        return started;
       };
-    });
+    }, sound);
   }
   const page = await context.newPage();
   lastPage = page;
@@ -353,7 +357,7 @@ try {
   // The loading screen: the name and the credit fit the window, it stays for its least time (5 seconds from
   // opening the page), then leaves the page with the menu behind it. A key skips it, and goes no further.
   for (const viewport of [{ width: 1280, height: 720 }, { width: 400, height: 860 }]) {
-    const opening = await open(viewport, { splash: true });
+    const opening = await open(viewport, { splash: true, sound: viewport.width === 1280 });
     const what = `The loading screen at ${viewport.width}x${viewport.height}`;
     const splash = opening.getByRole("status", { name: "Age of Heroes, developed by ProtonNeutronElectron69" });
     await splash.waitFor();
@@ -376,9 +380,12 @@ try {
     // Drawn in software, its animations and the War Table board share the processor: give it time.
     await splash.waitFor({ state: "detached", timeout: 60_000 });
     const seconds = await opening.evaluate(() => performance.now() / 1000);
-    if (viewport.width === 1280 && seconds < 5) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
-    // The tab's icon, as an SVG and as a picture: a headless browser asks for neither by itself.
     if (viewport.width === 1280) {
+      if (seconds < 5) fail(`${what} went after ${seconds.toFixed(1)} seconds`);
+      // Drawing the menu keeps the page too busy to start a sound, so the music must be heard before that.
+      const first = await opening.evaluate(() => window.__firstSound);
+      if (!first || first.menu || first.at < 8 || !(first.volume > 0)) fail(`${what} should start the music before the menu is drawn: ${JSON.stringify(first)}`);
+      // The tab's icon, as an SVG and as a picture: a headless browser asks for neither by itself.
       const icons = await opening.evaluate(() =>
         Promise.all(
           [...document.querySelectorAll('link[rel="icon"]')].map(async (link) => {

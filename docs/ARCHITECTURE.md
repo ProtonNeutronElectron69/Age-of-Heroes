@@ -133,6 +133,8 @@ The screen is a war room in the play screen's colours (`screens/draft.css`): the
 
 The first thing on the page: plain HTML in `index.html`, with `splash/splash.css` built into it, so it is painted before any script arrives and needs nothing from React. The backdrop is a picture (`armies.webp`), and the words are masks (`age-of.svg`, `heroes.svg`, `developed-by.svg`, `developer.svg`, traced from the Cinzel fonts) over sheets of gold and silver. `main.tsx` calls `finishSplash()` once the first screen is rendered: it waits for the fonts and, in the War Table menu, for the board's first frame (`menuBoardDrawn`, at most 8 seconds), holds the tab's first showing to `LEAST_SECONDS` unless a click or a key skips it, then fades and removes the screen. `setSplashMuted` (kept up to date by `music.ts`) shows "Click or tap for music" while the browser holds the music back; the first click or key then starts the music rather than skipping the wait.
 
+The menu music is started by a script in `index.html`, not by the jukebox: building the first screen keeps the page busy for seconds, and no sound can start or fade in meanwhile. It leaves the sound in `window.__aohOpening`; `main.tsx` waits for `openingUnderWay()` (playing, with 6 seconds loaded, at most 1.5 seconds) before it renders, and the jukebox takes the sound over as its menu track. The script repeats the track, its start and the volume from `musicTracks.ts` and `settings.ts`; `jukebox.test.ts` checks they match.
+
 The browser tab's icon is `icon/tab-icon.svg`, linked from `index.html`; `tab-icon.png` is the same drawing for browsers that take no SVG icon, so draw it again when the SVG changes.
 
 ### The main menu (`screens/menu/`)
