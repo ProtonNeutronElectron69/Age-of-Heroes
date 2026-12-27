@@ -803,3 +803,11 @@ The owner reported that the music came in as the loading screen faded into the m
 - [x] The first screen is not drawn until the music plays and the next 6 seconds of it are loaded, or 1.5 seconds have passed (`openingUnderWay`). In the measurements it was always ready by then
 - [x] Where the browser holds sound back, "Click or tap for music" now shows at once, and a press works before the script has arrived. A press made while the board is being built still waits for it
 - [x] Tests: `menu` checks that the music sounds before the menu is drawn; `jukebox` checks that the page's music is carried on with, and that it matches `musicTracks.ts` and `settings.ts`
+
+### A browser tab icon (#152)
+The owner asked for mockups of a tab icon, and chose the letter A in the gold hex over the plain gold hex, a sword and a helmet.
+- [x] The icon (`apps/client/src/icon/tab-icon.svg`) is the War Table's gold hex with a dark middle and the title's own A in it, traced from Cinzel and a little thickened so that it reads at 16 pixels, on light and dark tabs
+- [x] A 96 pixel picture of it (`tab-icon.png`) is for browsers that take no SVG icon
+- [x] Tests: `menu` checks that the built page names both icons and that they load
+- [x] `online-cpu` failed once in CI because the test looked for a CPU's move after it had been made; each page now notes the moves it points out, and the test reads those
+- [x] `full-game` failed once in CI because no enemy came into view for its reach check; it now brings one into view first

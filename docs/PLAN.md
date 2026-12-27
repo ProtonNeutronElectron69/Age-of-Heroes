@@ -8,10 +8,7 @@ The core game is complete and playable, online too: the game server runs on Rend
 
 ## Next
 
-Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is a tab icon, touch, and the piece on hold. The owner picks what comes next.
-
-**First impressions**
-- **A favicon:** the browser tab has no icon of its own (`index.html`). The loading screen that was planned with it is built (#149).
+Two reviews in December 2026 filled the roadmap: one of the whole game (#125), whose fixes, hot-seat flow and graphics items were built in #125 to #129, and one of online play (#130), built in #130 to #132. Every idea the owner declined is under "Considered and closed" below. What is left is touch, and the piece on hold. The owner picks what comes next.
 
 **Bigger pieces**
 - **Tablets and touch:** hot-seat suits a tablet passed round the table. Only the unit gallery handles touch now; the board needs pinch to zoom, tap to choose, a way to attack (a right click with a mouse, #142) and a long press for a unit's card, checked on a real tablet.
@@ -45,6 +42,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- A browser tab icon (#152): the gold hex with the title's letter A in it.
 - The loading screen's music starts on time (#151): the page starts it before the game's script arrives, so it no longer waits until the menu's 3D board is built.
 - A loading screen (#149): two armies face each other over a field of hex tiles, with the game's name flashing in gold and the developer's credit shimmering in silver on a see-through black panel, in the War Table look. It is up before the game's script arrives and shows for at least 5 seconds the first time in a browser tab. The menu music starts with it, from a swell 8 seconds into the track; where the browser holds sound back, the first click or key starts it and the next skips the screen.
 - CPU players in online games (#148): the host adds them in the lobby, up to four armies in all, any mix of people and CPUs. The server plays their seats and paces them; the host's browser (another player's if the host is away) does the thinking. They draft no faster than the people do, everyone sees each action pointed out first, and saves with CPU players can be hosted online.

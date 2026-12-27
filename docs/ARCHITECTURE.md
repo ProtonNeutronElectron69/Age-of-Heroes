@@ -135,6 +135,8 @@ The first thing on the page: plain HTML in `index.html`, with `splash/splash.css
 
 The menu music is started by a script in `index.html`, not by the jukebox: building the first screen keeps the page busy for seconds, and no sound can start or fade in meanwhile. It leaves the sound in `window.__aohOpening`; `main.tsx` waits for `openingUnderWay()` (playing, with 6 seconds loaded, at most 1.5 seconds) before it renders, and the jukebox takes the sound over as its menu track. The script repeats the track, its start and the volume from `musicTracks.ts` and `settings.ts`; `jukebox.test.ts` checks they match.
 
+The browser tab's icon is `icon/tab-icon.svg`, linked from `index.html`; `tab-icon.png` is the same drawing for browsers that take no SVG icon, so draw it again when the SVG changes.
+
 ### The main menu (`screens/menu/`)
 
 `SetupScreen` keeps the menu's state and builds its choices and panels; `MenuFrame` draws them in the player's menu style: War Table, Atlas, Banner Hall or Hex Command (`settings.ts` keeps the choice). Every style has the same choices and the same panel markup (`.mp-*` classes), dressed by `menu.css`. On a landscape window the menu is laid out on a 1280 by 720 stage scaled to fit, so nothing scrolls; a narrow or upright window gets one scrolling column (`.compact`).

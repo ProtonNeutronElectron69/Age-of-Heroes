@@ -385,6 +385,18 @@ try {
       // Drawing the menu keeps the page too busy to start a sound, so the music must be heard before that.
       const first = await opening.evaluate(() => window.__firstSound);
       if (!first || first.menu || first.at < 8 || !(first.volume > 0)) fail(`${what} should start the music before the menu is drawn: ${JSON.stringify(first)}`);
+      // The tab's icon, as an SVG and as a picture: a headless browser asks for neither by itself.
+      const icons = await opening.evaluate(() =>
+        Promise.all(
+          [...document.querySelectorAll('link[rel="icon"]')].map(async (link) => {
+            const image = new Image();
+            image.src = link.href;
+            return { type: link.type, drawn: await image.decode().then(() => image.naturalWidth > 0, () => false) };
+          }),
+        ),
+      );
+      const drawn = icons.filter((i) => i.drawn).map((i) => i.type);
+      if (!drawn.includes("image/svg+xml") || !drawn.includes("image/png")) fail(`The tab icons do not load: ${JSON.stringify(icons)}`);
     }
     await opening.getByRole("button", { name: "Unit gallery" }).click();
     await opening.getByRole("heading", { name: "Unit gallery" }).waitFor();

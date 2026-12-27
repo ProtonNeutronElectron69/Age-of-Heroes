@@ -190,6 +190,48 @@ async function steadyCamera(frames = 5) {
   );
 }
 
+/**
+ * Pulls the camera back and drags the board until this figure is in the middle of the view: a turn starts with the
+ * camera close on the acting figure, which can leave every enemy off screen for a whole game. Returns a function that
+ * puts the camera back where it was.
+ */
+async function lookAt(id) {
+  const middle = { x: 700, y: 430 };
+  const zoom = async (by) => {
+    await page.mouse.move(middle.x, middle.y);
+    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, by);
+    await steadyCamera();
+  };
+  const drag = async (dx, dy) => {
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.down({ button: "right" });
+    await page.mouse.move(middle.x + dx, middle.y + dy, { steps: 4 });
+    await page.mouse.up({ button: "right" });
+    await steadyCamera();
+  };
+  const within = (d, most) => Math.round(Math.max(-most, Math.min(most, d)));
+  await steadyCamera();
+  await zoom(240);
+  const drags = [];
+  for (let i = 0; i < 12; i++) {
+    const at = await page.evaluate((id) => {
+      const b = document.querySelector(`.label-anchor[data-id="${id}"]`)?.getBoundingClientRect();
+      return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+    }, id);
+    if (!at || (Math.abs(at.x - middle.x) < 100 && Math.abs(at.y - middle.y) < 100)) break;
+    const by = [within(middle.x - at.x, 300), within(middle.y - at.y, 200)];
+    await drag(...by);
+    drags.push(by);
+  }
+  // Off the board, so nothing is under the pointer.
+  await page.mouse.move(120, 140);
+  return async () => {
+    for (const [dx, dy] of drags.reverse()) await drag(-dx, -dy);
+    await zoom(-240);
+    await page.mouse.move(120, 140);
+  };
+}
+
 /** True once the board draws no frame for 1.5 seconds; false if it is still drawing after 15. */
 async function boardRests() {
   return page.evaluate(
@@ -737,6 +779,7 @@ try {
           const ids = [...document.querySelectorAll(".label-anchor")].map((a) => a.dataset.id).filter((id) => id.split(":")[0] !== owner);
           return ids.sort((a, b) => Number(targets.has(b)) - Number(targets.has(a)));
         }, acting.split(":")[0]);
+        const lookBack = await lookAt(foes[0]);
         for (const id of foes) {
           const tag = await tagOf(id);
           if (!tag) continue;
@@ -758,6 +801,7 @@ try {
           reachChecked = true;
           break;
         }
+        await lookBack();
       }
       // N steps the name tags: on hover only the tag of the figure under the pointer shows, then none, then all again.
       if (acting && hoverChecked && !tagsChecked) {
