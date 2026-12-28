@@ -840,3 +840,4 @@ After a full online game against another person, the owner noted that the cards 
 - [x] Each glyph carries a label: "Every figure on one card", "One figure only" (the two traps) or "Your initiative roll", in the Glyphs tab, How to play and RULES.md, and its text says the same in full. The glyphs in play list what they give. The Glyph of Resurrection's text now says that it also brings back a squad's lost figures. How glyphs play has not changed
 - [x] Pointing at a score in the top bar shows the points won and lost, where they come from and how the game ends
 - [x] Tests: `glyphs.test.ts` holds each glyph's words to its scope and numbers; `full-game` checks the score's tooltip
+- [x] A server test of the CPU's answers failed in CI in about 1 random game in 15, when the CPU had just attacked: the server waits for everyone to watch the attack, and the test never said they had. It does now
