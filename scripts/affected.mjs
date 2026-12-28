@@ -33,6 +33,7 @@ export const E2E = {
   menu: "node e2e/menu.mjs",
   cpu: "node e2e/cpu.mjs",
   tutorial: "node e2e/tutorial.mjs",
+  advanced: "node e2e/advanced.mjs",
   graphics: "node e2e/graphics.mjs",
 };
 
@@ -76,7 +77,7 @@ export const RULES = [
 
   // The CPU player: it drafts and plays in games on one device, in quick battles and online (the server's tests play games with it).
   { area: "CPU player tests", match: /^packages\/cpu\/test\//, check: true, unit: [UNIT.cpu], e2e: [] },
-  { area: "CPU player", match: /^packages\/cpu\//, check: true, unit: [UNIT.cpu, UNIT.server, UNIT.client], e2e: ["menu", "cpu", "online-cpu", "tutorial"] },
+  { area: "CPU player", match: /^packages\/cpu\//, check: true, unit: [UNIT.cpu, UNIT.server, UNIT.client], e2e: ["menu", "cpu", "online-cpu", "tutorial", "advanced"] },
 
   { area: "server tests", match: /^apps\/server\/test\//, check: true, unit: [UNIT.server], e2e: [] },
   { area: "server", match: /^apps\/server\//, check: true, unit: [UNIT.server], e2e: ["online", "online-cpu"] },
@@ -92,6 +93,8 @@ export const RULES = [
   { area: "browser test", match: /^apps\/client\/e2e\/menu\.mjs$/, check: false, unit: [], e2e: ["menu"] },
   { area: "browser test", match: /^apps\/client\/e2e\/cpu\.mjs$/, check: false, unit: [], e2e: ["cpu"] },
   { area: "browser test", match: /^apps\/client\/e2e\/tutorial\.mjs$/, check: false, unit: [], e2e: ["tutorial"] },
+  { area: "browser test", match: /^apps\/client\/e2e\/advanced\.mjs$/, check: false, unit: [], e2e: ["advanced"] },
+  { area: "browser test", match: /^apps\/client\/e2e\/lib\/lessons\.mjs$/, check: false, unit: [], e2e: ["tutorial", "advanced"] },
   { area: "browser test", match: /^apps\/client\/e2e\/graphics\.mjs$/, check: false, unit: [], e2e: ["graphics"] },
 
   { area: "client tests", match: /^apps\/client\/test\//, check: true, unit: [UNIT.client], e2e: [] },
@@ -102,10 +105,10 @@ export const RULES = [
   { area: "map gallery", match: /^apps\/client\/src\/screens\/(MapGalleryScreen\.tsx|map-gallery\.css)$/, check: true, unit: [], e2e: ["gallery"] },
   { area: "quick battle", match: /^apps\/client\/src\/quickBattle\.ts$/, check: true, unit: [UNIT.client], e2e: ["menu"] },
 
-  { area: "CPU turns", match: /^apps\/client\/src\/(cpu\/|cpuSeats\.ts$|ui\/CpuSelects\.tsx$)/, check: true, unit: [UNIT.client], e2e: ["menu", "cpu", "online-cpu", "tutorial"] },
+  { area: "CPU turns", match: /^apps\/client\/src\/(cpu\/|cpuSeats\.ts$|ui\/CpuSelects\.tsx$)/, check: true, unit: [UNIT.client], e2e: ["menu", "cpu", "online-cpu", "tutorial", "advanced"] },
 
   // Client files that only one part of the game uses.
-  { area: "tutorial", match: /^apps\/client\/src\/tutorial\//, check: true, unit: [UNIT.client], e2e: ["menu", "tutorial"] },
+  { area: "tutorial", match: /^apps\/client\/src\/tutorial\//, check: true, unit: [UNIT.client], e2e: ["menu", "tutorial", "advanced"] },
   { area: "map editor", match: /^apps\/client\/src\/screens\/EditorScreen\.tsx$/, check: true, unit: [], e2e: ["editor"] },
   { area: "online play", match: /^apps\/client\/src\/(online\.ts|screens\/LobbyScreen\.tsx|ui\/OnlineBar\.tsx)$/, check: true, unit: [], e2e: ["online", "online-cpu"] },
   { area: "saves", match: /^apps\/client\/src\/(saves\.ts|ui\/SaveDialog\.tsx)$/, check: true, unit: [], e2e: ["saves", "online"] },

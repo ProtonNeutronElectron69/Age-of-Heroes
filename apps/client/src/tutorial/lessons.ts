@@ -2,20 +2,7 @@ import { CARD_CATALOG, TERRAIN, TUNING } from "@aoh/content";
 import { NEW_GAME_RULES, type GameEvent } from "@aoh/rules";
 import type { Session } from "../session";
 import { sketchMap } from "./maps";
-import { BLUE, RED, figure, redFirst, type Scene } from "./scenes";
-
-/** A lesson of the tutorial: one or more small battlefields, played step by step. */
-export interface Lesson {
-  readonly id: string;
-  readonly title: string;
-  /** One line for the lesson list. */
-  readonly about: string;
-  /** What the player has learned, for the panel at its end. */
-  readonly learned: readonly string[];
-  /** The player may do anything; the tips only advise (the last lesson). Otherwise only the step's own action is let through. */
-  readonly free?: boolean;
-  readonly scenes: readonly Scene[];
-}
+import { BLUE, RED, figure, redFirst, type Lesson, type Scene } from "./scenes";
 
 type Attack = Extract<GameEvent, { type: "attackRolled" }>;
 const rollsOf = (events: readonly GameEvent[]) => events.filter((e): e is Attack => e.type === "attackRolled");
@@ -393,7 +380,7 @@ const melee: Scene = {
     {
       title: "A special ability",
       text: "Every unit has at least one ability, explained on its card. Many work by themselves. Those you choose to use have a button here: press **Lobbed Grenade**.",
-      point: { ui: ['[data-guide="ability"]'] },
+      point: { ui: [`[data-guide="${GRENADE}"]`] },
       until: (f) => f.mode === GRENADE,
     },
     {
@@ -756,6 +743,7 @@ const round: Scene = {
 const BATTLE_POINTS = 300;
 
 const battle: Scene = {
+  free: true,
   map: sketchMap({
     id: "tutorial-battle",
     name: "Two hills",
@@ -883,8 +871,7 @@ export const LESSONS: readonly Lesson[] = [
     id: "battle",
     title: "Your first battle",
     about: "Draft a small army and fight the computer, on Easy",
-    learned: ["You have drafted, deployed and fought a whole battle", "Castles, flying and big figures come next: How to play explains them"],
-    free: true,
+    learned: ["You have drafted, deployed and fought a whole battle", "Castles, flying and big figures come next: each has an advanced lesson of its own"],
     scenes: [battle],
   },
 ];

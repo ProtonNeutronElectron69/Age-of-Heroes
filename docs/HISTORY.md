@@ -822,3 +822,12 @@ The owner asked for a tutorial where the player loads into special small maps an
 - [x] A lesson is never saved and does not touch the unfinished game or the saved ones. It cannot be started over another game
 - [x] No rule, card or map of the game changed, so saves and online games are not affected
 - [x] Tests: `tutorial.test.ts` plays every guided step by the rules, so a change that breaks a lesson fails, and the last battle to its end; a new browser test, `tutorial`, plays the lessons on screen
+
+### Advanced lessons (#154)
+After seeing the tutorial, the owner asked for the lessons it had left out, on castles, flying and big figures, as playable scenarios of their own.
+- [x] Three lessons under **Advanced lessons**, below the tutorial's in How to play, to play in any order. Each is guided first, as the tutorial's are, then ends in a small battle against an Easy CPU with both armies already in place
+- [x] **Storm the castle:** over the wall by ladder, breaking the gate and running in under the arch; then a siege, with the gate half broken
+- [x] **Take to the air:** up a crag and down again without harm, shooting from above, and taking off from an enemy's side; then an army that flies against one that walks
+- [x] **Big figures:** steering a figure on two hexes, choosing which way it stands, riding enemies down, and the Siege Walker's stomp; then cavalry and Old Rootback in a stampede
+- [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
+- [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)

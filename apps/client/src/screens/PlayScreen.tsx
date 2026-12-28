@@ -44,7 +44,8 @@ import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, isCpu, onlyViewer, type Session } from "../session";
 import { TutorialBoard, boardSpots } from "../tutorial/TutorialBoard";
 import { hexOf } from "../tutorial/maps";
-import { hintFor, publishScreen, useTutorial } from "../tutorial/tutorial";
+import { pointLevel } from "../tutorial/scenes";
+import { hintFor, publishScreen, sceneOf, useTutorial } from "../tutorial/tutorial";
 import { DisplayMenu } from "../ui/DisplayMenu";
 import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
@@ -119,7 +120,7 @@ export function PlayScreen({ session }: { session: Session }) {
   if (!cpuTurn) cameraTaken.current = false;
   const [follow, setFollowNow] = useState<Follow | null>(null);
   // In a guided lesson the camera stays put, with the whole small board in view, so what a tip points at is never out of sight.
-  const guided = !!tutorial && !tutorial.lesson.free;
+  const guided = !!tutorial && !sceneOf(tutorial).free;
   const setFollow = (next: (f: Follow | null) => Follow | null) => {
     if (!cameraTaken.current && !guided) setFollowNow(next);
   };
@@ -539,7 +540,7 @@ export function PlayScreen({ session }: { session: Session }) {
   // The hex or figure a tutorial tip points at glows; if the player's camera has left it out of sight, the camera brings it back.
   const hint = tutorial && !tutorial.acted && quiet ? hintFor(tutorial, { selected, eyeView, mode: attackMode }).point : undefined;
   const pointed: Step | undefined =
-    hint && "hex" in hint ? { hex: hexOf(hint.hex), elevation: board.topSurface(hexOf(hint.hex))!.elevation } : hint && "figure" in hint ? spotsOfFigure(hint.figure)[0] : undefined;
+    hint && "hex" in hint ? { hex: hexOf(hint.hex), elevation: pointLevel(hint, ctx) } : hint && "figure" in hint ? spotsOfFigure(hint.figure)[0] : undefined;
   if (pointed) markers.push({ step: pointed, color: GUIDE_GOLD, opacity: 0.6 });
   const pointedKey = pointed && tutorial ? `${tutorial.step}:${stepKey(pointed)}` : null;
   /** The last of these the camera has been checked for. */
@@ -1031,7 +1032,7 @@ export function PlayScreen({ session }: { session: Session }) {
                   <button
                     key={a.id ?? "attack"}
                     type="button"
-                    data-guide={a.id ? "ability" : "attack"}
+                    data-guide={a.id ?? "attack"}
                     role="radio"
                     aria-checked={attackMode === a.id}
                     className={attackMode === a.id ? "on" : ""}
