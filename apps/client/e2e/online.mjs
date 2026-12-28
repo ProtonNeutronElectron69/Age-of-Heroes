@@ -172,6 +172,14 @@ async function pingBoard(p) {
   await p.page.keyboard.press("p");
 }
 
+/** The other player's board has its arrow over the same figure as the acting player's. */
+async function sameArrow(p, figure) {
+  const other = everyone.find((x) => x !== p);
+  await other.page
+    .waitForFunction((id) => window.__aohUi?.marked === id && window.__aohUi.selected === null, figure, { timeout: 15000 })
+    .catch(async () => fail(`${p.label} chose ${figure}, but ${other.label}'s arrow is over ${await other.page.evaluate(() => window.__aohUi?.marked)}`));
+}
+
 /** Short waits: a button that is not there within a few seconds is not coming back. */
 const QUICK = { timeout: 5000 };
 
@@ -253,6 +261,7 @@ async function tryAct(p) {
   // Screen points are only good once the camera has stopped gliding to the acting figure.
   await steadyCamera(page);
   const ui = await page.evaluate(() => window.__aohUi);
+  if (ui?.selected) await sameArrow(p, ui.selected);
   if (ui?.selected && ui.targets.length > 0 && !p.handled.has(`attack:${ui.selected}`)) {
     const t = ui.targets[0];
     const pt = await screenPoint(page, t.hex.q, t.hex.r, t.elevation + t.height / 2);
@@ -290,6 +299,7 @@ async function tryAct(p) {
     await buttons.nth(i).click(QUICK);
     const now = await page.evaluate(() => window.__aohUi);
     const sel = now?.selected;
+    if (sel) await sameArrow(p, sel);
     if (sel && ((now.targets.length > 0 && !p.handled.has(`attack:${sel}`)) || (now.moves.length > 0 && !p.handled.has(`move:${sel}`)))) {
       return "switch";
     }
@@ -530,6 +540,12 @@ try {
   // starts with no rooms. Alice's browser brings the room back under its old code from that save,
   // Bob's knocks with his old seat and gets it, and the game carries on where it was.
   phase("restarting the server");
+  // On Alice's turn: her browser then also tells the server which figure she has chosen, once she is back in her seat.
+  for (let step = 0; ; step++) {
+    if (step === 400) fail("Alice's turn never came before the restart");
+    if (await alice.page.evaluate(() => !document.querySelector("[data-pending]") && window.__aohUi?.selected)) break;
+    if (!(await act(bob)) && !(await act(alice))) await alice.page.waitForTimeout(50);
+  }
   await alice.page.waitForFunction(() => !document.querySelector("[data-pending]"));
   const before = { round: await alice.page.locator(".round-label").innerText(), code: await alice.page.evaluate(() => document.querySelector(".online-bar")?.textContent ?? "") };
   const stopped = new Promise((r) => gameServer.once("exit", r));

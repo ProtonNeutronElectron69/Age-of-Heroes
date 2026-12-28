@@ -121,6 +121,12 @@ describe("affected checks", () => {
     });
   });
 
+  it("runs the client tests and the online browser tests for the pings and the shared arrow", () => {
+    for (const f of ["scene/Pings.tsx", "scene/pingMotion.ts", "scene/pingDrawing.ts", "screens/play/useChosenFigure.ts"]) {
+      expect(pick([`apps/client/src/${f}`])).toEqual({ check: true, unit: ["apps/client"], e2e: ["online", "online-cpu"] });
+    }
+  });
+
   it("combines areas and keeps a stable order", () => {
     expect(pick(["apps/client/src/online.ts", "apps/client/src/screens/EditorScreen.tsx", "docs/PLAN.md"])).toEqual({
       check: true,

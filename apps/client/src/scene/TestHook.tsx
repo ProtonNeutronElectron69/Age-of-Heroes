@@ -44,6 +44,8 @@ declare global {
     /** Read-only summary of the current turn, for browser tests. */
     __aohUi?: {
       selected: string | null;
+      /** The figure under the arrow: this player's own choice, or on another's turn the one they (or a CPU) have chosen. */
+      marked: string | null;
       /** Where the chosen figure stands. */
       selectedAt: UiStep | null;
       /** The figure the pointer is dragging, and the move it would make if let go. */

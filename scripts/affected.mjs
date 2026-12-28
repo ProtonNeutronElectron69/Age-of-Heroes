@@ -111,6 +111,7 @@ export const RULES = [
   { area: "tutorial", match: /^apps\/client\/src\/tutorial\//, check: true, unit: [UNIT.client], e2e: ["menu", "tutorial", "advanced"] },
   { area: "map editor", match: /^apps\/client\/src\/screens\/EditorScreen\.tsx$/, check: true, unit: [], e2e: ["editor"] },
   { area: "online play", match: /^apps\/client\/src\/(online\.ts|screens\/LobbyScreen\.tsx|ui\/OnlineBar\.tsx)$/, check: true, unit: [], e2e: ["online", "online-cpu"] },
+  { area: "pings and the shared arrow", match: /^apps\/client\/src\/(scene\/(Pings\.tsx|pingMotion\.ts|pingDrawing\.ts)|screens\/play\/useChosenFigure\.ts)$/, check: true, unit: [UNIT.client], e2e: ["online", "online-cpu"] },
   { area: "saves", match: /^apps\/client\/src\/(saves\.ts|ui\/SaveDialog\.tsx)$/, check: true, unit: [], e2e: ["saves", "online"] },
   // Graphics: how the board, the table and the figures are drawn, lit and animated in a fight. Every browser test, the graphics test too.
   {
