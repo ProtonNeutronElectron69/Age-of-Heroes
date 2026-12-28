@@ -134,7 +134,7 @@ const CARD_PARTS: readonly { x: number; y: number; name: string; text: string }[
   { x: 30, y: 230, name: "Traits", text: "Species, unit type, class and personality. The type says hero or squad, unique or common; a squad shows how many figures it has (×3). Abilities can name a trait, such as \"friendly Disciplined squads\"." },
   { x: 30, y: 300, name: "Size and Height", text: "Small, Medium, Large or Huge, and the figure's height in levels. A figure cannot climb a step taller than its Height; Height also decides how far it can drop safely and whether it can fight a figure above or below it." },
   { x: 386, y: 38, name: "Token label", text: "The letters on the unit's figures and tokens on the board, in its player's colour." },
-  { x: 500, y: 196, name: "Hit zone", text: `The figure's body in red: the part an attack must see (${SIGHT_SHARE}% of it) and can hit. Weapons and shields only block the view.` },
+  { x: 500, y: 196, name: "Hit zone", text: `The figure's body in red: the part an attack must see (${SIGHT_SHARE}% of it) and can hit. Weapons, shields, horns and tusks only block the view.` },
   { x: 376, y: 262, name: "Life", text: "Wounds a figure can take. Each figure of a squad has this much. In play the gem counts what is left." },
   { x: 438, y: 364, name: "Stats", text: "Move: hexes it may travel a turn. Range: how far it can attack (1 means only the hexes next to it). Attack and Defense: the dice it rolls." },
   { x: 386, y: 458, name: "Points", text: "What the unit costs to draft." },
