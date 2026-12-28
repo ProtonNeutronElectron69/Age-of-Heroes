@@ -7,6 +7,7 @@ import { HIVE_DETAILED } from "./units/hive";
 import { KAGERO_DETAILED } from "./units/kagero";
 import { NEXUS_DETAILED } from "./units/nexus";
 import { VERDANT_DETAILED } from "./units/verdant";
+import { WILDLANDS_DETAILED } from "./units/wildlands";
 
 /**
  * The detailed figure models, painted part by part (`paint.ts`), drawn in the detailed look. Each
@@ -22,4 +23,5 @@ export const DETAILED_MODELS: Readonly<Record<string, UnitModel>> = {
   ...ASHEN_DETAILED,
   ...HIVE_DETAILED,
   ...ELEMENTALS_DETAILED,
+  ...WILDLANDS_DETAILED,
 };

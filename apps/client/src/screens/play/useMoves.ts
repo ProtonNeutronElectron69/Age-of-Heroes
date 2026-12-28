@@ -36,6 +36,8 @@ interface MoveInputs {
   readonly attackMode: string | null;
   /** Hurl: the enemy picked up, while the player picks where to throw it. */
   readonly throwing: string | null;
+  /** Carry Off: the flight is chosen, and the player picks where to set the enemy down. */
+  readonly dropping: boolean;
   /** A blast at a figure covering several hexes waits here while the player picks the hex to aim at. */
   readonly aiming: string | null;
   /** The way a big figure should face at the end of its move, picked with R (its rotation), or null for the natural one. */
@@ -47,7 +49,7 @@ interface MoveInputs {
  * What the chosen figure may do: its moves (and the one the pointer is over), its targets, the
  * castle gates in its reach, and for powers the hexes to throw onto, breathe through or blast.
  */
-export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode, throwing, aiming, endRotation, hoverStep }: MoveInputs) {
+export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode, throwing, dropping, aiming, endRotation, hoverStep }: MoveInputs) {
   const { active, activeCard } = turn;
   // Call to Arms is not used instead of attacking: it has a control of its own.
   const allSpecials = activeCard ? specialActions(activeCard) : [];
@@ -58,8 +60,8 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
 
   const options = useMemo<Map<string, MoveOption>>(() => {
     if (!active || !selected || resurrecting) return new Map();
-    // Aiming Fire Breath or a throw: the red and orange hexes are for that, not for moving.
-    if (modeKind === "breath" || throwing) return new Map();
+    // Aiming Fire Breath, a throw or a drop: the red and orange hexes are for that, not for moving.
+    if (modeKind === "breath" || throwing || dropping) return new Map();
     const bonus = active.attacked.includes(selected) && (active.bonusMoves[selected] ?? 0) > 0;
     // A figure that has moved may move on with what it has left, until it attacks.
     if (!bonus && active.attacked.includes(selected)) return new Map();
@@ -68,7 +70,7 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     } catch {
       return new Map();
     }
-  }, [state, ctx, active, selected, resurrecting, modeKind, throwing]);
+  }, [state, ctx, active, selected, resurrecting, modeKind, throwing, dropping]);
   /** The moves that risk something: they are marked, and ask for a second click (`useMoveWarnings`). */
   const risky = useMemo(() => (selected && options.size > 0 ? riskyMoves(state, selected, options.values(), ctx) : new Set<MoveOption>()), [state, ctx, selected, options]);
   const targets = useMemo(() => {

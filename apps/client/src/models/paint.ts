@@ -24,6 +24,8 @@ export type Paint =
   | "rust" | "rag" | "breeches" | "shroud"
   | "toad" | "frog" | "lime" | "glowLime"
   | "deep" | "cinder" | "iceDeep" | "rime" | "bog" | "bogCloth"
+  | "polar" | "maw" | "elephant" | "elephantPale" | "eagle" | "eagleDark" | "eagleGrey" | "talon" | "tiger" | "tigerPale"
+  | "croc" | "crocPale" | "scute" | "boar" | "bristle" | "snout" | "bison" | "shag" | "wool" | "penguin" | "saffron"
   // The ground on a base, at high quality (`ground.ts`).
   | "stone" | "ash" | "wetSand" | "shell" | "coral" | "gravel" | "flower" | "brass";
 
@@ -50,6 +52,7 @@ export function paintLook(p: Paint, { scheme, main, faction }: PaintContext): Pa
   if (scheme === "grey") return look(MODEL_GREY);
   // A card's own colour in faction colours; in a player's, theirs (darkened if asked), so the army still reads.
   const own = (color: string, towards = main, by = 0) => (scheme === "faction" ? color : blend(main, towards, by));
+  const beast = (color: string) => (scheme === "faction" ? color : blend(color, main, 0.22));
   switch (p) {
     case "coat": return look(main);
     case "skin": return look("#d9a988");
@@ -160,6 +163,28 @@ export function paintLook(p: Paint, { scheme, main, faction }: PaintContext): Pa
     case "hairBrown": return look("#6e4524");
     case "skinTan": return look("#b98660");
     case "lip": return look("#9c5444");
+    // The Wildlands Beasts: each animal's own coat, which leans a little towards the player's colour in theirs.
+    case "polar": return look(beast("#ece6d4"), 0.85);
+    case "maw": return look("#b5535c", 0.5);
+    case "elephant": return look(beast("#857d77"), 0.85);
+    case "elephantPale": return look(beast("#a39a92"), 0.85);
+    case "eagle": return look(beast("#5d6570"));
+    case "eagleDark": return look(beast("#3a404a"));
+    case "eagleGrey": return look(beast("#a4aab1"));
+    case "talon": return look("#dcae3c", 0.5);
+    case "tiger": return look(beast("#d97b2a"), 0.75);
+    case "tigerPale": return look("#f3ead6", 0.8);
+    case "croc": return look(beast("#5f6d3b"), 0.6);
+    case "crocPale": return look("#cfc792", 0.65);
+    case "scute": return look(beast("#3d4722"), 0.7);
+    case "boar": return look(beast("#6c5240"), 0.85);
+    case "bristle": return look("#2c211c", 0.9);
+    case "snout": return look("#c4877a", 0.5);
+    case "bison": return look(beast("#875731"), 0.85);
+    case "shag": return look(beast("#4d3423"), 0.9);
+    case "wool": return look(beast("#38261b"), 0.95);
+    case "penguin": return look(beast("#262d3a"), 0.6);
+    case "saffron": return look("#f2ad2e", 0.6);
     case "stone": return look("#8f8a80", 0.8);
     case "ash": return look("#5d5956", 0.95);
     case "wetSand": return look("#b39a6c", 0.5);

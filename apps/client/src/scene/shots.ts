@@ -72,6 +72,7 @@ export const SPELL_COLORS: Readonly<Record<string, string>> = {
   "Dawnhold Covenant": "#f2d27a",
   "Sunken Hive": "#8f9a45",
   "Elemental Fracture": "#e8833a",
+  "Wildlands Beasts": "#c58347",
 };
 
 /** What the intro shows between the red arc and the dice, if anything. */

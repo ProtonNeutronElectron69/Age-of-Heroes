@@ -221,8 +221,8 @@ describe("cards", () => {
     expect(cardCatalog(CARDS).size).toBe(CARDS.length);
   });
 
-  it("has a roster of 64 units, 8 in each of 8 factions, six of them multi-hex", () => {
-    expect(CARDS).toHaveLength(64);
+  it("has a roster of 72 units, 8 in each of 9 factions, ten of them multi-hex", () => {
+    expect(CARDS).toHaveLength(72);
     expect(FACTIONS).toEqual([
       "Iron Concord",
       "House Kagero",
@@ -232,6 +232,7 @@ describe("cards", () => {
       "Dawnhold Covenant",
       "Sunken Hive",
       "Elemental Fracture",
+      "Wildlands Beasts",
     ]);
     for (const f of FACTIONS) expect(CARDS.filter((c) => c.faction === f), f).toHaveLength(8);
     expect(CARDS.filter((c) => c.footprint !== "1").map((c) => [c.id, c.footprint])).toEqual([
@@ -241,6 +242,10 @@ describe("cards", () => {
       ["marrowcoil", "3x1"],
       ["brass-hussars", "2x1"],
       ["pyroth", "2x1"],
+      ["tembara", "2x2"],
+      ["silentstripe-tigers", "2x1"],
+      ["saltjaw-crocodiles", "2x1"],
+      ["thunderplain-bison", "2x1"],
     ]);
     expect(new Set(CARDS.map((c) => c.tokenLabel)).size).toBe(CARDS.length);
   });
@@ -252,12 +257,12 @@ describe("cards", () => {
       expect(share).toBeGreaterThanOrEqual(0.35);
       expect(share).toBeLessThanOrEqual(0.65);
     }
-    // Every faction can field both kinds of unit and both kinds of attack.
+    // Every faction can field both kinds of unit and both kinds of attack, but the Wildlands Beasts, who are all melee (the owner's choice).
     for (const f of FACTIONS) {
       const units = CARDS.filter((c) => c.faction === f);
       expect(units.some((c) => c.figureCount === 1), `${f} heroes`).toBe(true);
       expect(units.some((c) => c.figureCount > 1), `${f} squads`).toBe(true);
-      expect(units.some((c) => c.range > 1), `${f} ranged`).toBe(true);
+      expect(units.some((c) => c.range > 1), `${f} ranged`).toBe(f !== "Wildlands Beasts");
       expect(units.some((c) => c.range === 1), `${f} melee`).toBe(true);
     }
   });
@@ -278,6 +283,8 @@ describe("cards", () => {
       "fire-breath",
       "ebb-and-flow", "current-walk", "restoring-tide", "kindling", "molten-heart", "searing-hide", "frozen-shell",
       "frostbite", "bitter-cold", "fen-haze", "festering-touch", "choking-miasma",
+      "sea-ice-hunter", "blood-scent", "herd-mother", "back-to-perch", "carry-off", "pounce", "swimmer", "death-roll",
+      "spiteful-tusks", "stampede", "huddle",
     ]);
     for (const c of CARDS) for (const a of c.abilities) expect(implemented.has(a.id), `${c.id} ${a.id}`).toBe(true);
   });
@@ -307,9 +314,9 @@ describe("cards", () => {
     expect(squads.filter((c) => c.life >= 2).length).toBeGreaterThan(squads.length / 2);
   });
 
-  it("gives every squad 1 special ability and every hero 2, not counting Flying", () => {
+  it("gives every squad 1 special ability and every hero 2, not counting Flying and Swimmer", () => {
     for (const c of CARDS) {
-      const special = c.abilities.filter((a) => a.id !== "flying");
+      const special = c.abilities.filter((a) => a.id !== "flying" && a.id !== "swimmer");
       expect(special.length, c.id).toBe(c.figureCount === 1 ? 2 : 1);
       expect(new Set(special.map((a) => a.id)).size, `${c.id} repeats an ability`).toBe(special.length);
     }

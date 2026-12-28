@@ -58,6 +58,8 @@ declare global {
       enemies: UiStep[];
       /** A blast waiting for the player to pick which of a big figure's hexes to aim at. */
       aiming: { id: string; spots: UiStep[] } | null;
+      /** Carry Off: the enemy to take along and the hexes it may be set down on, once the flight is chosen. */
+      dropping: { id: string | null; spots: UiStep[] } | null;
       /** Empty hexes the chosen blast may be aimed at. */
       blastHexes: UiStep[];
       /** The figure R turns (games with facing), and its facing in degrees. */

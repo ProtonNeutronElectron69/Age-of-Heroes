@@ -16,6 +16,7 @@ import {
   mindControlOf,
   param,
   onWetTerrain,
+  stampedeOf,
   standsOn,
   POWER_COMMAND_KINDS,
   powerOf,
@@ -38,7 +39,7 @@ import { figureSpots, placementSpots, standingElevation, tuningOf } from "./plac
 import { cardOf, findFigure, statsOf, unitCard } from "./queries";
 import { checkGameOver, destroyFigure, figureHealed, reviveFigure, woundFigure } from "./rounds";
 import { figureInSight, sightBlockers, spotInSight } from "./sight";
-import { canReach, elevationBonus, resolve, tokens } from "./strike";
+import { canReach, elevationBonus, loseNerve, resolve, tokens } from "./strike";
 import type { ScenerySpot } from "../board";
 import type { SceneryRules } from "../terrain";
 import type { ActiveTurn, GameEvent, GameState, PlayerId, RulesContext, Step, UnitState } from "./types";
@@ -388,13 +389,13 @@ function pullSpot(state: GameState, ctx: RulesContext, puller: Combatant, target
   return best?.step ?? null;
 }
 
-/** Where Shoulder Barge shoves a single-hex figure: one hex straight back, onto ground no higher than it stands. */
+/** Where Shoulder Barge and Stampede push a single-hex figure: one hex straight back, onto ground no higher than it stands. */
 function shoveSpot(state: GameState, ctx: RulesContext, attacker: Combatant, target: Combatant): Step | null {
-  const a = attacker.spots[0];
   const t = target.spots[0];
-  if (!a || !t || attacker.spots.length !== 1 || target.spots.length !== 1) return null;
+  // A figure on several hexes pushes from its front hex if that is beside the target, else from another that is.
+  const a = attacker.spots.find((s) => t && isAdjacent(s.hex, t.hex));
+  if (!a || !t || target.spots.length !== 1) return null;
   const dir = hexSub(t.hex, a.hex);
-  if (!DIRECTIONS.some((d) => hexEquals(d, dir))) return null;
   const hex = hexAdd(t.hex, dir);
   const height = target.card.height;
   const surface = ctx.board
@@ -537,9 +538,10 @@ export function attack(
     const cut = spotter ? param(spotter, "reduce", 1) : 0;
     const struckAt = defender.spots.map((s) => ({ ...s }));
     resolve(state, ctx, rng, attacker, defender, statsOf(attacker.card).attack - cut, undefined, events, numbed, spotter ? [`${spotter.name}: a friend spots the target, -${cut} attack`] : []);
-    // Shoulder Barge: a melee hit shoves the target one hex back.
-    const shove = hasAbility(attacker.card, "shove") ? abilityOf(attacker.card, "shove") : undefined;
-    if (shove && !attacker.figure.destroyed && !defender.figure.destroyed && defender.card.size !== "huge" && spotDistance(attacker.spots, defender.spots) <= 1) {
+    // Shoulder Barge: a melee hit shoves the target one hex back. Stampede does so to a Small or Medium one, after a run-up.
+    const smallOrMedium = defender.card.size === "small" || defender.card.size === "medium";
+    const shove = (defender.card.size !== "huge" ? abilityOf(attacker.card, "shove") : undefined) ?? (smallOrMedium ? stampedeOf(state, attacker) : undefined);
+    if (shove && !attacker.figure.destroyed && !defender.figure.destroyed && spotDistance(attacker.spots, defender.spots) <= 1) {
       const spot = shoveSpot(state, ctx, attacker, defender);
       events.push({
         type: "abilityUsed",
@@ -580,7 +582,17 @@ export function attack(
     active.bonusMoves[figureId] = param(abilityOf(attacker.card, "corpse-feast"), "move", 2);
   }
   ebbAndFlow(active, attacker, ctx);
+  if (!ability) backToPerch(active, attacker);
   checkGameOver(state, events, ctx);
+}
+
+/** Back to the Perch: after a normal attack, a flyer that has moved this turn may fly back to where the turn began for it. */
+function backToPerch(active: ActiveTurn, attacker: Combatant): void {
+  const began = active.startedAt?.[attacker.figure.id];
+  const at = attacker.figure.position;
+  if (!began || !at || attacker.figure.destroyed || !hasAbility(attacker.card, "back-to-perch")) return;
+  if (hexEquals(began.hex, at.hex) && began.elevation === at.elevation) return;
+  active.bonusMoves[attacker.figure.id] = Math.max(1, hexDistance(began.hex, at.hex));
 }
 
 /** Ebb and Flow: a figure that attacked while standing in water may move a little, through water only. */
@@ -623,32 +635,6 @@ function grantExtraAttacks(state: GameState, rng: Rng, attacker: Combatant, extr
     grant(1);
     events.push({ type: "abilityUsed", ability: arrow.id, figureId: id, detail: `${arrow.name}: it may attack again` });
   }
-}
-
-/**
- * Grave Dread: an enemy figure next to a figure with it rolls the d20 before it attacks (or uses a
- * special action), and on a low roll loses its nerve: the attack is lost. Returns true if it was.
- */
-function loseNerve(state: GameState, ctx: RulesContext, rng: Rng, attacker: Combatant, events: GameEvent[]): boolean {
-  for (const unit of state.units) {
-    if (unit.owner === attacker.unit.owner) continue;
-    const card = unitCard(unit, ctx);
-    const dread = card ? abilityOf(card, "grave-dread") : undefined;
-    if (!card || !dread) continue;
-    for (const figure of unit.figures) {
-      if (figure.destroyed || !figure.position) continue;
-      if (spotDistance(figureSpots(figure, card.footprint, card.height, ctx), attacker.spots) > 1) continue;
-      const failOn = param(dread, "failOnOrBelow", 6);
-      const roll = rng.d20();
-      const held = roll > failOn;
-      events.push({ type: "abilityRoll", ability: dread.id, figureId: figure.id, targetId: attacker.figure.id, roll, needed: failOn + 1, success: held });
-      if (!held) {
-        events.push({ type: "abilityUsed", ability: dread.id, figureId: figure.id, targetId: attacker.figure.id, detail: `${dread.name}: ${attacker.card.name} loses its nerve and the attack is lost` });
-      }
-      return !held;
-    }
-  }
-  return false;
 }
 
 /** Circle Cut: every enemy figure the figure could strike right now with it, all round. */
@@ -1201,6 +1187,7 @@ export function attackGate(state: GameState, player: PlayerId, figureId: string,
   if (!active.attacked.includes(figureId)) active.attacked.push(figureId);
   active.attackLog.push({ attackerId: figureId, targetId: gateId });
   stopTurning(state, figureId);
+  backToPerch(active, attacker);
 }
 
 /**

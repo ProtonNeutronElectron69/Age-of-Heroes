@@ -1,5 +1,6 @@
 // Saves a hot-seat game mid-battle and brings it back three ways: from the
 // saved games list, from the game kept after a reload, and from a save file.
+// Then plays Carry Off from a save file written here: a landing, then a hex to set the enemy down on.
 // Usage: node e2e/saves.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -55,6 +56,61 @@ async function expectSameGame(before, how) {
   const after = await snapshot();
   if (after.round !== before.round) fail(`${how}: expected "${before.round}", got "${after.round}"`);
   if (after.log !== before.log) fail(`${how}: the game log differs after loading`);
+}
+
+/** Clicks the top of a hex on the board, once the camera is still. */
+async function clickHex({ q, r }) {
+  const at = () => page.evaluate(([q, r]) => (window.__aoh?.canvas.isConnected && !window.__aoh.cameraBusy() && !window.__aoh.boardBehind() ? window.__aoh.project(q, r, 1) : null), [q, r]);
+  for (let last = null; ; ) {
+    const now = await at();
+    if (now && last && now.x === last.x && now.y === last.y) return page.mouse.click(now.x, now.y);
+    last = now;
+    await page.waitForTimeout(100);
+  }
+}
+
+/** A save as its first turn begins: Quillara (p1) beside three Thornwood Boars (p2) on a small field of grass. */
+function carryOffGame() {
+  const rows = [0, 1, 2, 3, 4];
+  const hexes = rows.flatMap((r) => Array.from({ length: 8 }, (_, c) => ({ q: c - Math.floor(r / 2), r })));
+  const spots = [[1, 2], [0, 2], [0, 3], [1, 3]].map(([q, r]) => ({ hex: { q, r }, elevation: 1, rotation: 0 }));
+  const map = {
+    formatVersion: 1,
+    id: "test-carry-off",
+    name: "Carry Off",
+    description: "",
+    pieces: hexes.map((origin, i) => ({ id: `p${i}`, shape: "single", terrain: "grass", origin, rotation: 0, layer: 0 })),
+    scenery: [],
+    startZones: [
+      { seat: 0, hexes: [spots[0].hex] },
+      { seat: 1, hexes: spots.slice(1).map((s) => s.hex) },
+    ],
+    layouts: { 2: [0, 1] },
+  };
+  const deploy = (player, at) => ({ type: "deployUnit", player, unitId: `${player}:0`, placements: at.map((s, i) => ({ figureId: `${player}:0#${i + 1}`, ...s })) });
+  const tokens = (player) => ({ type: "placeTokens", player, tokens: Object.fromEntries(["1", "2", "3", "X"].map((t) => [t, `${player}:0`])) });
+  return {
+    formatVersion: 1,
+    setup: {
+      mapId: map.id,
+      // The roll to grab the Boar succeeds with this seed.
+      seed: 1,
+      roundLimit: 5,
+      facing: true,
+      players: [
+        { id: "p1", name: "Ann", color: "#c0392b" },
+        { id: "p2", name: "Bo", color: "#2980b9" },
+      ],
+      armies: { p1: ["quillara"], p2: ["thornwood-boars"] },
+    },
+    map,
+    commands: [
+      deploy("p1", spots.slice(0, 1)),
+      deploy("p2", spots.slice(1)),
+      tokens("p1"),
+      tokens("p2"),
+    ],
+  };
 }
 
 try {
@@ -184,6 +240,33 @@ try {
   await page.getByRole("button", { name: "Delete Test battle", exact: true }).click();
   await confirmIn("Delete");
   if (await page.getByRole("list", { name: "Saved games" }).count()) fail("The save was not deleted");
+
+  // ---- Carry Off, from a save file written here ------------------------------
+  // Quillara starts her turn beside a Boar: the player picks the landing, then the hex to set the Boar down on.
+  await page.getByLabel("Save file").setInputFiles({ name: "carry-off.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(carryOffGame())) });
+  const boar = "p2:0#1";
+  const carryOff = page.getByRole("radio", { name: "Carry off Thornwood Boars 1" });
+  await carryOff.click();
+  const placed = (id) => page.evaluate((id) => window.__aohUi.placeOf(id)?.hex, id);
+  const landing = { q: 3, r: 1 };
+  await clickHex(landing);
+  const { dropping, moves } = await page.waitForFunction(() => window.__aohUi.dropping && { dropping: window.__aohUi.dropping, moves: window.__aohUi.moves }).then((h) => h.jsonValue());
+  if (dropping.id !== boar) fail(`Carrying off ${dropping.id}, not the Boar`);
+  if (dropping.spots.length !== 6 || moves.length > 0) fail(`Expected 6 hexes to set it down on and no moves, got ${dropping.spots.length} and ${moves.length}`);
+  if ((await placed("p1:0#1")).q !== 1) fail("She flew before the drop hex was picked");
+  await shot("5-carry-off");
+  // Esc goes back to picking a landing, with the Boar still chosen.
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.__aohUi.dropping && window.__aohUi.moves.length > 0);
+  if ((await carryOff.getAttribute("aria-checked")) !== "true") fail("Esc let go of the Boar");
+  await clickHex(landing);
+  await page.waitForFunction(() => window.__aohUi.dropping);
+  const drop = { q: 4, r: 1 };
+  await clickHex(drop);
+  await page.waitForFunction(() => window.__aohUi.placeOf("p1:0#1")?.hex.q === 3);
+  const boarAt = await placed(boar);
+  if (boarAt.q !== drop.q || boarAt.r !== drop.r) fail(`The Boar was set down at ${JSON.stringify(boarAt)}: ${await page.locator(".log-lines").innerText()}`);
+  if ((await page.evaluate(() => window.__aohUi.targets.length)) > 0) fail("Carry Off left Quillara an attack");
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
   console.log(`Saves test passed: saved at ${before.round}, loaded from the list, after a reload and from a file.`);

@@ -103,6 +103,18 @@ export function Emblem({ id, ink, ground }: { id: EmblemId; ink: string; ground:
           <path d="M5.4,9.6 V3.4 M7.8,9.6 Q8.2,6 9.4,4 M5.4,5.4 L3.6,3.6" strokeWidth={1.2} />
         </g>
       );
+    case "paw":
+      // A paw print: four toes, each with its claw, over a broad pad.
+      return (
+        <g fill={ink}>
+          <path d="M0,-0.4 C5,-0.4 9.6,4.4 9.4,8.4 C9.2,11.8 5.4,12.2 0,10.6 C-5.4,12.2 -9.2,11.8 -9.4,8.4 C-9.6,4.4 -5,-0.4 0,-0.4 Z" />
+          <ellipse cx={-10} cy={-1.4} rx={2.7} ry={4} transform="rotate(-24 -10 -1.4)" />
+          <ellipse cx={-3.8} cy={-6.2} rx={2.8} ry={4.3} transform="rotate(-7 -3.8 -6.2)" />
+          <ellipse cx={3.8} cy={-6.2} rx={2.8} ry={4.3} transform="rotate(7 3.8 -6.2)" />
+          <ellipse cx={10} cy={-1.4} rx={2.7} ry={4} transform="rotate(24 10 -1.4)" />
+          <path d="M-13.6,-5.4 L-13.8,-9.4 L-11.4,-6.6 Z M-5.6,-11 L-4.8,-14.8 L-3.2,-11.2 Z M5.6,-11 L4.8,-14.8 L3.2,-11.2 Z M13.6,-5.4 L13.8,-9.4 L11.4,-6.6 Z" />
+        </g>
+      );
     case "star":
       return <path d="M0,-13 L3.4,-4.4 L12.4,-4 L5.4,1.8 L7.6,10.6 L0,5.8 L-7.6,10.6 L-5.4,1.8 L-12.4,-4 L-3.4,-4.4 Z" fill={ink} />;
   }

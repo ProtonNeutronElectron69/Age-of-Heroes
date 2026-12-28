@@ -193,6 +193,11 @@ export interface ActiveTurn {
   attackLog: { attackerId: string; targetId: string }[];
   /** Extra moves granted after attacking (Smoke Step), by figure id: movement points allowed. */
   bonusMoves: Record<string, number>;
+  /**
+   * Where figures that need it (Stampede, Back to the Perch) stood when the turn began, noted at
+   * their first move, by figure id.
+   */
+  startedAt?: Record<string, PathStep>;
   /** Extra normal attacks a figure may still make this turn (Blood Surge, Second Arrow, Twin Cannons), by figure id. */
   extraAttacks?: Record<string, number>;
   /** Once-a-turn reactions already used this turn, as "ability:figureId" (Blood Surge, Lurk). */

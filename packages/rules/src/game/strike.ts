@@ -4,14 +4,14 @@ import { segmentHitsHexPrism } from "../los";
 import { Rng } from "../rng";
 import type { Tuning } from "../tuning";
 import { HEX_SIZE } from "../world";
-import { abilityModifiers, abilityOf, afterAttack, combatant, hasAbility, reduceWounds, shieldbearerFor, spotDistance, type Combatant } from "./abilities";
+import { abilityModifiers, abilityOf, afterAttack, combatant, hasAbility, param, reduceWounds, shieldbearerFor, spotDistance, type Combatant } from "./abilities";
 import { onRung } from "./castle";
 import { spotsEngaged } from "./engagement";
 import { facingOf, seesAny } from "./facing";
 import { glyphBonus } from "./glyphs";
 import { fail } from "./errors";
-import { standingElevation, tuningOf } from "./placement";
-import { findFigure, statsOf } from "./queries";
+import { figureSpots, standingElevation, tuningOf } from "./placement";
+import { findFigure, statsOf, unitCard } from "./queries";
 import { woundFigure } from "./rounds";
 import { figureInSight } from "./sight";
 import type { GameEvent, GameState, RulesContext, Step } from "./types";
@@ -155,6 +155,32 @@ function behindBonus(state: GameState, ctx: RulesContext, attacker: Combatant, d
 }
 
 /**
+ * Grave Dread: an enemy figure next to a figure with it rolls the d20 before it attacks (or uses a
+ * special action), and on a low roll loses its nerve: the attack is lost. Returns true if it was.
+ */
+export function loseNerve(state: GameState, ctx: RulesContext, rng: Rng, attacker: Combatant, events: GameEvent[]): boolean {
+  for (const unit of state.units) {
+    if (unit.owner === attacker.unit.owner) continue;
+    const card = unitCard(unit, ctx);
+    const dread = card ? abilityOf(card, "grave-dread") : undefined;
+    if (!card || !dread) continue;
+    for (const figure of unit.figures) {
+      if (figure.destroyed || !figure.position) continue;
+      if (spotDistance(figureSpots(figure, card.footprint, card.height, ctx), attacker.spots) > 1) continue;
+      const failOn = param(dread, "failOnOrBelow", 6);
+      const roll = rng.d20();
+      const held = roll > failOn;
+      events.push({ type: "abilityRoll", ability: dread.id, figureId: figure.id, targetId: attacker.figure.id, roll, needed: failOn + 1, success: held });
+      if (!held) {
+        events.push({ type: "abilityUsed", ability: dread.id, figureId: figure.id, targetId: attacker.figure.id, detail: `${dread.name}: ${attacker.card.name} loses its nerve and the attack is lost` });
+      }
+      return !held;
+    }
+  }
+  return false;
+}
+
+/**
  * Roll one attack against one defender and apply the result. Returns the wounds the defender
  * took (after Thick Hide, Mist Form and a Shieldbearer taking one).
  */
@@ -215,6 +241,24 @@ export function resolve(
       detail: `${stand.name}: strikes back as it falls`,
     });
     resolve(state, ctx, rng, defender, attacker, statsOf(defender.card).attack, stand.id, events);
+  }
+
+  // Spiteful Tusks: a wounded figure strikes back at once at an adjacent attacker, whichever way it faces, once a turn.
+  const tusks = abilityOf(defender.card, "spiteful-tusks");
+  const key = `spiteful-tusks:${defender.figure.id}`;
+  if (
+    tusks && wounds > 0 && distance <= 1 && state.active && !(state.active.once ?? []).includes(key) &&
+    !defender.figure.destroyed && !attacker.figure.destroyed && attacker.figure.position && canReach(state, ctx, defender, attacker, true)
+  ) {
+    (state.active.once ??= []).push(key);
+    events.push({
+      type: "abilityUsed",
+      ability: tusks.id,
+      figureId: defender.figure.id,
+      targetId: attacker.figure.id,
+      detail: `${tusks.name}: strikes back at once`,
+    });
+    resolve(state, ctx, rng, defender, attacker, statsOf(defender.card).attack, tusks.id, events);
   }
   return wounds;
 }

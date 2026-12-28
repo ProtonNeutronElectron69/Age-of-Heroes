@@ -6,6 +6,7 @@ import { HIVE } from "./drawings/hive";
 import { KAGERO } from "./drawings/kagero";
 import { NEXUS } from "./drawings/nexus";
 import { VERDANT } from "./drawings/verdant";
+import { WILDLANDS } from "./drawings/wildlands";
 import type { Drawing, Placed } from "./types";
 
 /** Every unit drawing so far, by card id. Units without one keep the card's stand-ins. */
@@ -18,6 +19,7 @@ export const DRAWINGS: Readonly<Record<string, Drawing>> = {
   ...DAWNHOLD,
   ...HIVE,
   ...ELEMENTALS,
+  ...WILDLANDS,
 };
 
 /** The box around every figure of an arrangement, for fitting it into a window. */

@@ -130,7 +130,7 @@ const EXAMPLE = CARD_CATALOG.get("marisol-vance") ?? CARDS[0]!;
 
 const CARD_PARTS: readonly { x: number; y: number; name: string; text: string }[] = [
   { x: 112, y: 98, name: "Name and faction", text: "Who the unit is, and the faction it fights for. In a game with One faction per army, every unit you draft shares your first pick's faction." },
-  { x: 282, y: 140, name: "Abilities", text: "What makes the unit special. Every hero has two and every squad one, besides Flying. They can bend or break the usual rules." },
+  { x: 282, y: 140, name: "Abilities", text: "What makes the unit special. Every hero has two and every squad one, besides Flying and Swimmer. They can bend or break the usual rules." },
   { x: 30, y: 230, name: "Traits", text: "Species, unit type, class and personality. The type says hero or squad, unique or common; a squad shows how many figures it has (×3). Abilities can name a trait, such as \"friendly Disciplined squads\"." },
   { x: 30, y: 300, name: "Size and Height", text: "Small, Medium, Large or Huge, and the figure's height in levels. A figure cannot climb a step taller than its Height; Height also decides how far it can drop safely and whether it can fight a figure above or below it." },
   { x: 386, y: 38, name: "Token label", text: "The letters on the unit's figures and tokens on the board, in its player's colour." },

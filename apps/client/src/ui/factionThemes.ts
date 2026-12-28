@@ -1,5 +1,5 @@
 /** Which emblem a faction's cards carry. The glyphs live in `hexCardArt.tsx`. */
-export type EmblemId = "gear" | "haze" | "leaf" | "nodes" | "skull" | "sun" | "eye" | "fracture" | "star";
+export type EmblemId = "gear" | "haze" | "leaf" | "nodes" | "skull" | "sun" | "eye" | "fracture" | "paw" | "star";
 
 /** The colours a faction's unit cards are painted in. */
 export interface FactionTheme {
@@ -145,6 +145,21 @@ const THEMES: Record<string, FactionTheme> = {
     onPrimary: "#22262a",
     art: ["#e1e3e4", "#868c90"],
     emblem: "fracture",
+  },
+  "Wildlands Beasts": {
+    primary: "#96562a",
+    primaryLight: "#c58347",
+    primaryDark: "#55300f",
+    deep: "#25160b",
+    accent: "#f0cf8e",
+    accentLight: "#fdebc4",
+    paper: "#f3e9d6",
+    paperShade: "#d8c7a6",
+    ink: "#271a10",
+    heading: "#7d4218",
+    onPrimary: "#fdf3e0",
+    art: ["#e3b877", "#8a5a2c"],
+    emblem: "paw",
   },
 };
 

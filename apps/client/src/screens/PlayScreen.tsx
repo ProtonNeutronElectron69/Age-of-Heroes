@@ -1,6 +1,7 @@
 import {
   HIT_BAND_FROM,
   LEVEL_HEIGHT,
+  carryFoes,
   carryFriends,
   carrySpots,
   callUnits,
@@ -153,8 +154,10 @@ export function PlayScreen({ session }: { session: Session }) {
   const [aiming, setAiming] = useState<string | null>(null);
   /** Hurl: the enemy picked up, while the player picks where to throw it. */
   const [throwing, setThrowing] = useState<string | null>(null);
-  /** Wings of Refuge: the friend the chosen flyer will carry on its next flight, if any. */
+  /** Wings of Refuge and Carry Off: the friend or enemy the chosen flyer will take on its next flight, if any. */
   const [carryId, setCarryId] = useState<string | null>(null);
+  /** Carry Off: the flight chosen, while the player picks the hex beside its end to set the enemy down on. */
+  const [dropping, setDropping] = useState<MoveOption | null>(null);
   const [showResult, setShowResult] = useState(true);
   /** The after-game summary is open over the game over panel; Back returns to the panel. */
   const [showSummary, setShowSummary] = useState(false);
@@ -255,10 +258,11 @@ export function PlayScreen({ session }: { session: Session }) {
   useEffect(() => setAiming(null), [selected, turnKey, attackMode, state]);
   useEffect(() => setThrowing(null), [selected, turnKey, attackMode, state]);
   useEffect(() => setCarryId(null), [selected, turnKey, session.events.length]);
+  useEffect(() => setDropping(null), [selected, turnKey, carryId, state]);
   useEffect(() => setEndRotation(null), [selected, turnKey, session.events.length]);
 
   // ---- What the chosen figure may do: moves, targets, gates, throws, fire breath and blasts (`useMoves`) ----
-  const moves = useMoves({ state, ctx, turn, selected, resurrecting: !!resurrecting, attackMode, throwing, aiming, endRotation, hoverStep });
+  const moves = useMoves({ state, ctx, turn, selected, resurrecting: !!resurrecting, attackMode, throwing, dropping: dropping !== null, aiming, endRotation, hoverStep });
   const { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption } = moves;
 
   /** Where a big figure being placed would stand if the hovered hex were clicked. */
@@ -289,6 +293,8 @@ export function PlayScreen({ session }: { session: Session }) {
       setAiming(null);
     } else if (key === "escape" && throwing) {
       setThrowing(null);
+    } else if (key === "escape" && dropping) {
+      setDropping(null);
     } else if (key === "escape" && resurrecting) {
       setResurrect(null);
     } else if (key === "escape" && pinnedFigure) {
@@ -363,7 +369,9 @@ export function PlayScreen({ session }: { session: Session }) {
     return unit ? spotsOf(unit.id, figureId) : [];
   };
   // ---- Risky moves: what they risk, and the second click they ask for (`useMoveWarnings`) ----
-  const { asked, shownOption, warning, mayMove, cancelAsk } = useMoveWarnings({ state, ctx, names, moves, selected, stamp: `${turnKey}/${session.events.length}`, spotsOfFigure });
+  const { asked, shownOption: pickedOption, warning, mayMove, cancelAsk } = useMoveWarnings({ state, ctx, names, moves, selected, stamp: `${turnKey}/${session.events.length}`, spotsOfFigure });
+  /** The move whose path and end show: a flight waiting for its drop hex stays up. */
+  const shownOption = dropping ?? pickedOption;
   const warningTag = useRef<HTMLDivElement>(null);
   const engagedCount = (figureId: string): number => {
     if (!activeUnit || !activeCard) return 0;
@@ -418,6 +426,7 @@ export function PlayScreen({ session }: { session: Session }) {
         .map((x) => ({ id: x.f.id, hex: x.pos.hex, elevation: x.pos.elevation, height: unitCard(x.unit, ctx)!.height })),
       enemies: positioned.filter((x) => active && x.unit.owner !== active.player).map((x) => x.pos),
       aiming: aiming ? { id: aiming, spots: aimSpots } : null,
+      dropping: dropping ? { id: foeToCarry, spots: dropSpots } : null,
       blastHexes,
       turning: turner ? { id: turner, facing: findFigure(state, turner)?.figure.facing ?? 0 } : null,
       preview: hoverOption ? { to: hoverOption.to, facing: facingAfter(hoverOption), path: hoverOption.path } : null,
@@ -497,13 +506,16 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- New powers' choices: squads to raise, friends to carry, squads to call to arms ----
   const raiseChoices = modeKind === "raise" && selected ? raiseUnits(state, selected, ctx) : [];
-  const carryChoices = selected && active && !active.moved.includes(selected) ? carryFriends(state, selected, ctx) : [];
+  const carryChoices = selected && active && !active.moved.includes(selected) ? [...carryFriends(state, selected, ctx), ...carryFoes(state, selected, ctx)] : [];
+  /** Carry Off: the enemy to take along, whose drop hex the player picks. */
+  const foeToCarry = carryId && carryId === carryChoices.find((id) => findFigure(state, id)?.unit.owner !== active?.player) ? carryId : null;
+  const dropSpots = dropping && foeToCarry && selected ? carrySpots(state, selected, foeToCarry, dropping.to, ctx) : [];
   const callerId = orders && activeUnit ? (activeUnit.figures.find((f) => !f.destroyed && f.position)?.id ?? null) : null;
   const calledThisRound = !!active && (state.called ?? []).includes(active.unitId);
   const callChoices = callerId ? callUnits(state, callerId, ctx) : [];
 
   // ---- The turn sheet: each figure's state, the chosen figure's pills and one line of help (`useTurnSheet`) ----
-  const { figureState, figurePills, turnHint } = useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, hoveredFigure, asking: asked !== null && shownOption === asked, engagedCount });
+  const { figureState, figurePills, turnHint } = useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, prey: foeToCarry, dropping: dropping !== null, hoveredFigure, asking: asked !== null && shownOption === asked, engagedCount });
 
   /** Is a spot on a terrain tile (not the battlements of a castle wall or a ladder's rung)? */
   const onTile = (at: Step) => !!board.surfaceAt(at.hex, at.elevation) && !board.castleCell(at.hex, at.elevation - 1);
@@ -653,9 +665,9 @@ export function PlayScreen({ session }: { session: Session }) {
     const best = [...spots].sort((a, b) => hexDistance(a.hex, from.hex) - hexDistance(b.hex, from.hex))[0]!;
     return { figureId: carryId, to: { hex: best.hex, elevation: best.elevation } };
   };
-  /** The move command for a move option: a teleport says so, and a flyer may carry a friend. */
-  const moveCommand = (figureId: string, option: MoveOption) => {
-    const carry = option.ability ? null : carryFor(option.to);
+  /** The move command for a move option: a teleport or a leap says so, and a flyer may carry a figure (an enemy to the hex picked, `drop`). */
+  const moveCommand = (figureId: string, option: MoveOption, drop?: Step) => {
+    const carry = option.ability ? null : drop && carryId ? { figureId: carryId, to: { hex: drop.hex, elevation: drop.elevation } } : carryFor(option.to);
     return {
       type: "move" as const,
       player: active!.player,
@@ -665,6 +677,19 @@ export function PlayScreen({ session }: { session: Session }) {
       ...(carry ? { carry } : {}),
     };
   };
+
+  /** Whether a move may be made now. With an enemy to carry off, the player first picks where to set it down; a risky move asks for a second click. */
+  const mayGo = (figureId: string, option: MoveOption): boolean => {
+    if (!foeToCarry) return mayMove(figureId, option);
+    setDropping(option);
+    return false;
+  };
+  /** Carry Off: fly off with the enemy and set it down here. */
+  const dropAt = (step: Step) => {
+    if (busy || !selected || !dropping || !dropSpots.some((s) => sameStep(s, step))) return;
+    dispatch(moveCommand(selected, dropping, step));
+  };
+  for (const s of dropSpots) markers.push({ step: s, color: "#ff9800", opacity: 0.45, onClick: () => dropAt(s), onAttack: () => dropAt(s) });
 
   // ---- Interaction -------------------------------------------------------
   const onSurfaceClick = (step: Step) => {
@@ -683,7 +708,7 @@ export function PlayScreen({ session }: { session: Session }) {
     }
     if (active && selected) {
       const option = optionAt(step);
-      if (option && mayMove(selected, option)) dispatch(moveCommand(selected, option));
+      if (option && mayGo(selected, option)) dispatch(moveCommand(selected, option));
     }
   };
 
@@ -699,6 +724,9 @@ export function PlayScreen({ session }: { session: Session }) {
       if (i >= 0 && i < resurrecting.items.length) setResurrectItems(resurrecting.items.filter((_, j) => j !== i));
       return;
     }
+    // Carry Off: the two figures leave their hexes, so the enemy may be set down on one of them.
+    const vacated = dropping ? spotsOfFigure(id).find((s) => dropSpots.some((d) => sameStep(d, s))) : undefined;
+    if (vacated) return dropAt(vacated);
     if (active && activeUnit?.figures.some((f) => f.id === id) && canAct(id)) {
       setSelected(id);
       return;
@@ -737,7 +765,7 @@ export function PlayScreen({ session }: { session: Session }) {
     acting: !!active,
     busy,
     hoverOption,
-    mayMove,
+    mayMove: mayGo,
     moveCommand,
   });
 
@@ -1096,12 +1124,23 @@ export function PlayScreen({ session }: { session: Session }) {
               </div>
             )}
             {myTurn && selected && carryChoices.length > 0 && options.size > 0 && (
-              <div className="segmented carry-choice" role="radiogroup" aria-label="Carry a friend">
-                {[null, ...carryChoices].map((id) => (
-                  <button key={id ?? "alone"} type="button" role="radio" aria-checked={carryId === id} className={carryId === id ? "on" : ""} onClick={() => setCarryId(id)}>
-                    {id ? `Carry ${names.figure(id)}` : "Fly alone"}
-                  </button>
-                ))}
+              <div className="segmented carry-choice" role="radiogroup" aria-label="Carry a figure">
+                {[null, ...carryChoices].map((id) => {
+                  const foe = id !== null && findFigure(state, id)?.unit.owner !== active.player;
+                  return (
+                    <button
+                      key={id ?? "alone"}
+                      type="button"
+                      role="radio"
+                      aria-checked={carryId === id}
+                      className={carryId === id ? "on" : ""}
+                      title={foe ? "Takes the place of this figure's attack this turn" : undefined}
+                      onClick={() => setCarryId(id)}
+                    >
+                      {id ? `${foe ? "Carry off" : "Carry"} ${names.figure(id)}` : "Fly alone"}
+                    </button>
+                  );
+                })}
               </div>
             )}
             {myTurn && orders && callerId && (
