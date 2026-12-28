@@ -90,4 +90,5 @@ What each client feature does, and the code that holds it, is in "Client feature
 - **Test routing:** `scripts/affected.mjs` decides what runs, in CI too. When you add a package, a browser test or a client file only one browser test uses, update its rules, `docs/TESTING.md` and `scripts/affected.test.mjs` in the same pull request.
 - **Pull requests:** work goes to a branch and lands as one pull request per phase or content drop, with CI green. The owner decides when to merge. Pull requests are squash merged, so start the next piece of work from the latest `origin/main`, not from the old branch.
 - **Unused code:** the typecheck fails on unused locals and parameters (`tsconfig.base.json`); delete what a change leaves unused.
+- **Army card or figure:** in text for players, "army card" means every figure on that card; anything that reaches fewer says "figure" or "figures" (the owner's rule, #156).
 - **Writing style for docs and UI text:** plain, short sentences; no em dashes (use commas or semicolons).

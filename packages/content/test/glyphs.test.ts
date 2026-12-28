@@ -5,13 +5,17 @@ import { GLYPHS, glyphEffect, glyphInPlay } from "../src/index";
 describe("glyph wording", () => {
   const byScope = (scope: string) => GLYPH_KINDS.filter((k) => GLYPHS[k].scope === scope);
 
-  it("says whether a glyph reaches a whole card, one figure or the initiative roll", () => {
-    // As the rules play them (packages/rules/src/game/glyphs.ts): only the traps act on a single figure.
+  it("says army card for every figure on a card, and figure for anything less", () => {
+    // As the rules play them (packages/rules/src/game/glyphs.ts).
     expect(byScope("figure").sort()).toEqual(["curse", "pit"]);
+    expect(byScope("destroyed")).toEqual(["summon"]);
     expect(byScope("initiative")).toEqual(["initiative"]);
-    for (const kind of byScope("card")) expect(glyphEffect(kind), kind).toMatch(/(every|destroyed|all its) figure/);
-    for (const kind of byScope("figure")) expect(glyphEffect(kind), kind).toMatch(/for one figure/);
-    expect(glyphEffect("initiative")).toMatch(/does nothing for the figures/);
+    for (const kind of byScope("card")) expect(glyphEffect(kind), kind).toMatch(/army card/);
+    for (const kind of byScope("figure")) {
+      expect(glyphEffect(kind), kind).toMatch(/the figure that picks it up/);
+      expect(glyphEffect(kind), kind).not.toMatch(/army card/);
+    }
+    expect(glyphEffect("summon")).toMatch(/the destroyed figures of one of your army cards/);
   });
 
   it("uses the tuned numbers, and one die or several dice", () => {

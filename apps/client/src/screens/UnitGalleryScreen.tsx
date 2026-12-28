@@ -6,18 +6,11 @@ import { useEffect, useMemo, useState } from "react";
 import { COLOR_SCHEMES, figureColors, type ColorScheme } from "../models";
 import { Camera, StandingUnit, Tiles, closeView, lineUp } from "../scene/standing";
 import { TestHook } from "../scene/TestHook";
+import { CardSizeControl, useCardSize } from "../ui/CardSize";
 import { HexCard } from "../ui/HexCard";
 import { factionTheme } from "../ui/factionThemes";
 import { ALL_FILTERS, SORTS, UnitFilterControls, filterCards, isFiltered, type Filters, type SortKey } from "../ui/UnitFilters";
 import "./unit-gallery.css";
-
-/** Cards across a row: small 5, medium 3, large 1. */
-export type CardSize = "small" | "medium" | "large";
-const SIZES: readonly { id: CardSize; name: string }[] = [
-  { id: "small", name: "Small" },
-  { id: "medium", name: "Medium" },
-  { id: "large", name: "Large" },
-];
 
 /** The cards that pass the filters, in the chosen order. */
 export const galleryCards = (filters: Filters, sort: SortKey, descending: boolean): UnitCard[] => filterCards(CARDS, filters, sort, descending);
@@ -49,7 +42,7 @@ export function UnitGalleryScreen({ onClose }: { onClose: () => void }) {
   const [filters, setFilters] = useState<Filters>(ALL_FILTERS);
   const [sort, setSort] = useState<SortKey>(() => remembered("sort", SORTS.map((s) => s.id), "faction"));
   const [descending, setDescending] = useState(false);
-  const [size, setSize] = useState<CardSize>(() => remembered("size", SIZES.map((s) => s.id), "medium"));
+  const [size, setSize] = useCardSize("aoh.gallery.size");
   const [chosen, setChosen] = useState<string | null>(null);
 
   const cards = useMemo(() => galleryCards(filters, sort, descending), [filters, sort, descending]);
@@ -80,26 +73,7 @@ export function UnitGalleryScreen({ onClose }: { onClose: () => void }) {
             setDescending(down);
           }}
         />
-        <div className="field">
-          <span>Size</span>
-          <div className="segmented" role="radiogroup" aria-label="Card size">
-            {SIZES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={size === s.id}
-                className={size === s.id ? "on" : ""}
-                onClick={() => {
-                  setSize(s.id);
-                  remember("size", s.id);
-                }}
-              >
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </div>
+        <CardSizeControl size={size} onSize={setSize} />
         {filtered && (
           <button type="button" className="link-button" onClick={() => setFilters(ALL_FILTERS)}>
             Clear filters

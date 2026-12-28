@@ -234,16 +234,45 @@
   font-size: 14px;
 }
 
-/* The cards lie on the board and scroll under the filters. */
+/* The cards lie on the board and scroll under the filters. The Size choice says how many go across. */
 .card-grid {
+  --across: 3;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(300px, 19vw, 400px)), 1fr));
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
   align-content: start;
   gap: 14px 12px;
   padding: 4px 6px 24px 2px;
+}
+
+.card-grid.small {
+  --across: 5;
+}
+
+.card-grid.large {
+  --across: 2;
+}
+
+@media (max-width: 1700px) {
+  .card-grid.small {
+    --across: 4;
+  }
+}
+
+@media (min-width: 2200px) {
+  .card-grid {
+    --across: 4;
+  }
+
+  .card-grid.small {
+    --across: 6;
+  }
+
+  .card-grid.large {
+    --across: 3;
+  }
 }
 
 .draft-card {
@@ -464,7 +493,30 @@
     overflow: visible;
   }
 
+  .card-grid {
+    --across: 2;
+  }
+
+  .card-grid.small {
+    --across: 3;
+  }
+
+  .card-grid.large {
+    --across: 1;
+  }
+
   .draft-map {
     height: 60vh;
+  }
+}
+
+/* A phone. */
+@media (max-width: 520px) {
+  .card-grid {
+    --across: 1;
+  }
+
+  .card-grid.small {
+    --across: 2;
   }
 }

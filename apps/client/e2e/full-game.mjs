@@ -255,6 +255,17 @@ async function boardRests() {
   );
 }
 
+/** Whether a right click in the middle of this opens the browser's own menu. The press is not a click on the board. */
+async function opensBrowserMenu(target) {
+  await page.evaluate(() => {
+    window.__menuKeptShut = null;
+    window.addEventListener("contextmenu", (e) => setTimeout(() => (window.__menuKeptShut ??= e.defaultPrevented)), { capture: true, once: true });
+  });
+  await target.click({ button: "right" });
+  await page.waitForFunction(() => window.__menuKeptShut !== null);
+  return !(await page.evaluate(() => window.__menuKeptShut));
+}
+
 /** The Display button, the Save game and Quit buttons and the "?" stay inside the window, whatever the cards above them. */
 async function buttonsOnScreen(when) {
   const off = await page.evaluate(() =>
@@ -495,6 +506,14 @@ try {
   if (points.some((p, i) => i > 0 && p > points[i - 1])) fail(`Sorting the draft by points, highest first, gave ${points.join(", ")}`);
   await page.getByRole("button", { name: "Clear filters" }).click();
   if ((await page.locator(".draft-card").count()) !== allCards) fail("Clearing the draft's filters did not bring every card back");
+  // Size lays out fewer, larger cards, and is remembered.
+  for (const [name, want] of [["Small", 4], ["Large", 2], ["Medium", 3]]) {
+    await page.getByRole("radio", { name }).click();
+    const across = await page.locator(".card-grid").evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length);
+    if (across !== want) fail(`${name} cards lie ${across} across in the draft, not ${want}`);
+    const kept = await page.evaluate(() => localStorage.getItem("aoh.draft.size"));
+    if (kept !== name.toLowerCase()) fail(`The draft remembers ${kept} cards after choosing ${name}`);
+  }
   // Back to the usual order: the draft below takes the first card it can, and the dearest first would leave tiny armies.
   await page.getByRole("combobox", { name: "Sort by" }).selectOption("faction");
 
@@ -594,6 +613,8 @@ try {
       if ((await page.evaluate(() => window.__aohMusic?.().mood)) !== "play") fail("The game is not playing its own music");
       if ((await page.getByRole("region", { name: "Display" }).getByRole("checkbox", { name: "Music" }).count()) !== 1) fail("The Display panel has no Music box");
       await buttonsOnScreen("With the Display panel open");
+      // A right drag can end over a panel, where the browser's menu must stay shut too.
+      if (await opensBrowserMenu(page.getByRole("region", { name: "Display" }))) fail("A right click on a panel opens the browser's menu");
       // The camera follows the acting unit by panning, turning and zooming, each a box of its own and all ticked at first.
       for (const name of ["Auto pan", "Auto rotate", "Auto zoom"]) {
         if (!(await page.getByRole("checkbox", { name }).isChecked())) fail(`${name} is not ticked at first`);

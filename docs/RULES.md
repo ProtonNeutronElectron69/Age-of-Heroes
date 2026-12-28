@@ -138,19 +138,21 @@ Glyphs are small hex tiles scattered face down on the battlefield after every un
 
 **Using**: a player can use any glyph they hold at any time during their own turn, before or after moving and attacking, even with a unit other than the one taking the turn. A used glyph is gone. The number in brackets is tunable (`TUNING.glyphs`). A stat glyph lies face up on the card of the unit it was played on, for everyone to see, until it ends.
 
+In the table, **army card** means every figure on that card; a glyph that reaches fewer says so in figures.
+
 | Glyph | Reaches | Effect |
 | --- | --- | --- |
-| Glyph of Fury | Every figure on one card | Stat glyph: +1 attack die (1) |
-| Glyph of the Bulwark | Every figure on one card | Stat glyph: +1 defense die (1) |
-| Glyph of the Herald | Your initiative roll | Stat glyph: +8 to its player's next initiative roll (8), rerolls in that roll-off included. Once that roll is made it is spent, and the unit can take another glyph. It is lost if the unit is destroyed (or the glyph cancelled) before the roll |
-| Glyph of the Hawk | Every figure on one card | Stat glyph: +3 range for normal attacks (3), only on a unit whose card has a Range above 1; special attacks keep their own range |
-| Glyph of the Stag | Every figure on one card | Stat glyph: +2 move (2) |
-| Glyph of Mending | Every figure on one card | Heals every wound on one of the player's living units |
-| Glyph of Resurrection | Every figure on one card | Brings back the figures one of the player's units has lost: a destroyed unit returns whole and unwounded, and a squad that still has figures standing gets back every figure it lost, unwounded (its survivors keep their wounds). The player places each returning figure, one hex at a time as at deployment, on a free spot within 3 hexes (3) of another of the player's figures on the battlefield, the squad's own survivors included (**Auto place** fills the nearest spots). The unit can be chosen only if all its returning figures fit. A destroyed unit's old stat glyph does not come back; a squad that never left the battlefield keeps its glyph |
-| Glyph of Blight | Every figure on one card | One enemy unit: a squad takes 1 wound on every figure; a hero loses half the Life it has left, rounded down, but at least 1 |
-| Glyph of Undoing | Every figure on one card | Cancels the stat glyph on one enemy unit |
-| Glyph of the Pit | One figure only | A trap: the figure that picks it up takes 1 wound (1) at once |
-| Glyph of Doom | One figure only | A trap: the figure that picks it up is destroyed at the end of its player's second turn after the one it was picked up in (2) |
+| Glyph of Fury | Army card | Stat glyph: +1 attack die (1) |
+| Glyph of the Bulwark | Army card | Stat glyph: +1 defense die (1) |
+| Glyph of the Herald | Initiative roll | Stat glyph: +8 to its player's next initiative roll (8), rerolls in that roll-off included. Once that roll is made it is spent, and the unit can take another glyph. It is lost if the unit is destroyed (or the glyph cancelled) before the roll |
+| Glyph of the Hawk | Army card | Stat glyph: +3 range for normal attacks (3), only on a unit whose card has a Range above 1; special attacks keep their own range |
+| Glyph of the Stag | Army card | Stat glyph: +2 move (2) |
+| Glyph of Mending | Army card | Heals every wound on one of the player's living units |
+| Glyph of Resurrection | Destroyed figures | Brings back the figures one of the player's units has lost: a destroyed unit returns whole and unwounded, and a squad that still has figures standing gets back every figure it lost, unwounded (its survivors keep their wounds). The player places each returning figure, one hex at a time as at deployment, on a free spot within 3 hexes (3) of another of the player's figures on the battlefield, the squad's own survivors included (**Auto place** fills the nearest spots). The unit can be chosen only if all its returning figures fit. A destroyed unit's old stat glyph does not come back; a squad that never left the battlefield keeps its glyph |
+| Glyph of Blight | Army card | One enemy unit: a squad takes 1 wound on every figure; a hero loses half the Life it has left, rounded down, but at least 1 |
+| Glyph of Undoing | Army card | Cancels the stat glyph on one enemy unit |
+| Glyph of the Pit | One figure | A trap: the figure that picks it up takes 1 wound (1) at once |
+| Glyph of Doom | One figure | A trap: the figure that picks it up is destroyed at the end of its player's second turn after the one it was picked up in (2) |
 
 - **Stat glyphs** go on one of the player's own living units and boost every figure on that card until the whole unit is destroyed (or the glyph is cancelled); the Herald lasts for one initiative roll only. A unit can hold only one glyph at a time.
 - **Traps** are sprung when picked up and are not held. Everyone sees what a trap was. A Doom figure's countdown is shown beside the board; only the turns of the figure's own player count. **Assumption.**

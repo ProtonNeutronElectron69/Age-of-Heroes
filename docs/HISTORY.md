@@ -832,12 +832,19 @@ After seeing the tutorial, the owner asked for the lessons it had left out, on c
 - [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
 - [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)
 
+### No browser menu during a game (#158)
+The owner saw the browser's right-click menu come up now and then while right clicking to attack or dragging to move the camera.
+- [x] The cause: the menu was kept off the board only. A right click that landed on a panel, or a right drag that ended over one (Windows opens the menu as the button comes up), still opened it
+- [x] While a game is open, from the draft to the last screen, the menu stays shut over the whole page (`browserMenu.ts`). Boxes a player types in keep it, for paste, and so do the main menu and the lobby
+- [x] Tests: `full-game` right clicks a panel during a game
+
 ### Readable cards (#156)
 After a full online game against another person, the owner noted that the cards were too small during the draft, that the cards on the table should show their real text, that glyphs should say whether they affect one figure or all the figures on an army card, and that the points in the top bar needed a tooltip.
-- [x] The draft lays its cards out larger, two to four across (at 1920 by 1080, 413 pixels wide, up from 233), and the card read at the side is up to 530 pixels wide, up from 300. A click on it opens it larger still
+- [x] The draft lays its cards out larger: three across in most windows (at 1920 by 1080, 413 pixels wide, up from 233). After trying it, the owner asked for a choice of size as in the unit gallery: **Size** is Small (five across), Medium (three, the default) or Large (two), fewer in a narrow window and more in a very wide one, and the browser remembers it. The gallery and the draft share the control (`ui/CardSize.tsx`) and each keeps its own choice
+- [x] The card read at the side is up to 530 pixels wide, up from 300. A click on it opens it larger still
 - [x] The cards on the table are painted with everything the screen's card has: the real rules text, wrapped as on the card, in the card's own lettering, at a finer resolution. Before, ability names had plain lines under them in place of the text (`scene/cardTexture.tsx`)
 - [x] A stat glyph now lies over its card's lower right edge, as it would have covered the end of the text
-- [x] Each glyph carries a label: "Every figure on one card", "One figure only" (the two traps) or "Your initiative roll", in the Glyphs tab, How to play and RULES.md, and its text says the same in full. The glyphs in play list what they give. The Glyph of Resurrection's text now says that it also brings back a squad's lost figures. How glyphs play has not changed
+- [x] Each glyph carries a label in the Glyphs tab, How to play and RULES.md: "Army card", "Destroyed figures" (Resurrection), "One figure" (the two traps) or "Initiative roll" (the Herald). The owner set the words: "army card" always means every figure on that card, and anything that reaches fewer says "figure"; every glyph's text follows it. The glyphs in play list what they give. The Glyph of Resurrection's text now says that it also brings back a squad's lost figures. How glyphs play has not changed
 - [x] Pointing at a score in the top bar shows the points won and lost, where they come from and how the game ends
-- [x] Tests: `glyphs.test.ts` holds each glyph's words to its scope and numbers; `full-game` checks the score's tooltip
+- [x] Tests: `glyphs.test.ts` holds each glyph's words to its scope and numbers; `full-game` checks the score's tooltip and the draft's card sizes
 - [x] A server test of the CPU's answers failed in CI in about 1 random game in 15, when the CPU had just attacked: the server waits for everyone to watch the attack, and the test never said they had. It does now
