@@ -16,7 +16,7 @@ import {
   type TokenAssignment,
   type TokenId,
 } from "@aoh/rules";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { logEntry, type LogEntry, type LogKind, type LogLook, type Names } from "../describe";
 
@@ -151,55 +151,36 @@ function battlePoints(state: GameState, ctx: RulesContext): Record<PlayerId, { w
   return Object.fromEntries(Object.entries(tally).map(([id, t]) => [id, { won: Math.round(t.won), lost: Math.round(t.lost) }]));
 }
 
-/** A player's score in the round bar. Pointing at it (or focusing it) says what it is made of. */
-function Score({ state, ctx, name, won, lost }: { state: GameState; ctx: RulesContext; name: string; won: number; lost: number }) {
+/** Something in the round bar that explains itself in a short tooltip while pointed at or focused. */
+function Explained({ className, label, tip, children }: { className: string; label?: string; tip: ReactNode; children: ReactNode }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const tipId = useId();
   const show = (e: SyntheticEvent<HTMLElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    // Under the score, kept inside the window.
+    // Under it, kept inside the window.
     const left = Math.min(window.innerWidth - SCORE_TIP_WIDTH - 8, Math.max(8, box.left + box.width / 2 - SCORE_TIP_WIDTH / 2));
     setAt({ left, top: box.bottom + 14 });
   };
   const hide = () => setAt(null);
-  const { loss } = tuningOf(ctx).battleScore ?? DEFAULT_BATTLE_SCORE;
-  const { roundLimit } = state.config;
   return (
     <>
       <span
-        className="score"
-        role="img"
+        className={className}
+        {...(label ? { role: "img", "aria-label": label } : {})}
         tabIndex={0}
-        aria-label={`${name}'s score: ${won - lost}`}
         aria-describedby={at ? tipId : undefined}
         onMouseEnter={show}
         onMouseLeave={hide}
         onFocus={show}
         onBlur={hide}
       >
-        {won - lost}
+        {children}
       </span>
       {at &&
         // Outside the bar, which scrolls sideways and would cut it off.
         createPortal(
           <div id={tipId} className="score-tip" role="tooltip" style={at}>
-            <strong>
-              {name}'s score: {won - lost}
-            </strong>
-            <dl>
-              <dt>Won</dt>
-              <dd className="amount">{won}</dd>
-              <dd>points of the enemy figures they destroyed</dd>
-              <dt>Lost</dt>
-              <dd className="amount">{lost}</dd>
-              <dd>{Math.round(loss * 100)}% of the points of their own fallen figures</dd>
-            </dl>
-            <p>
-              The score is won less lost.{" "}
-              {state.pointGoal !== undefined && `The game ends when a score reaches ${state.pointGoal}. `}
-              {roundLimit ? `The game ends after round ${roundLimit}. ` : ""}
-              The best score wins{state.pointGoal === undefined && !roundLimit ? " when one army is left" : ""}.
-            </p>
+            {tip}
           </div>,
           document.body,
         )}
@@ -209,6 +190,37 @@ function Score({ state, ctx, name, won, lost }: { state: GameState; ctx: RulesCo
 
 /** As wide as `.score-tip` in styles.css. */
 const SCORE_TIP_WIDTH = 270;
+
+/** A player's score in the round bar. Pointing at it says what it is made of and when the game ends. */
+function Score({ state, ctx, name, won, lost }: { state: GameState; ctx: RulesContext; name: string; won: number; lost: number }) {
+  const { loss } = tuningOf(ctx).battleScore ?? DEFAULT_BATTLE_SCORE;
+  const { roundLimit } = state.config;
+  const ends = [state.pointGoal !== undefined && `when a score reaches ${state.pointGoal}`, roundLimit && `after round ${roundLimit}`].filter(Boolean).join(" or ");
+  return (
+    <Explained
+      className="score"
+      label={`${name}'s score: ${won - lost}`}
+      tip={
+        <>
+          <strong>
+            {name}'s score: {won - lost}
+          </strong>
+          <dl>
+            <dt>Won</dt>
+            <dd className="amount">{won}</dd>
+            <dd>for enemy figures destroyed</dd>
+            <dt>Lost</dt>
+            <dd className="amount">{lost}</dd>
+            <dd>for own figures lost, at {Math.round(loss * 100)}%</dd>
+          </dl>
+          <p>The game ends {ends || "when one army is left"}. The best score wins.</p>
+        </>
+      }
+    >
+      {won - lost}
+    </Explained>
+  );
+}
 
 export function RoundBar({
   state,
@@ -232,7 +244,22 @@ export function RoundBar({
         Round {state.round}
         {state.config.roundLimit ? ` of ${state.config.roundLimit}` : ""}
         {active ? `, turn ${active.token}` : ""}
-        {state.pointGoal !== undefined ? `, first to ${state.pointGoal}` : ""}
+        {state.pointGoal !== undefined && (
+          <>
+            {", "}
+            <Explained
+              className="point-goal"
+              tip={
+                <>
+                  <strong>Point goal: {state.pointGoal}</strong>
+                  <p>The game ends when a turn finishes with a score of {state.pointGoal} or more. The best score wins.</p>
+                </>
+              }
+            >
+              first to {state.pointGoal}
+            </Explained>
+          </>
+        )}
       </span>
       <ol className="initiative">
         {order.map((id) => {

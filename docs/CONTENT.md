@@ -40,7 +40,7 @@ Rules the content tests enforce (`packages/content/test`):
 - **Figure model:** a unit's 3D model goes in its faction's file in `apps/client/src/models/units/`, under the card's id (see below). Units without one are drawn as tokens, on the board too.
 
 Conventions:
-- **Ability text:** write it with the unit's name, in plain words. Numbers in the text must match `params`.
+- **Ability text:** write it with the unit's name, in plain words. Numbers in the text must match `params`. "Army card" means every figure on that card ("its army card's next turn"); anything that reaches fewer says "figure" or "figures" ("an enemy figure", not "an enemy"). Never write "unit" or "its squad" on a card.
 - **Reusing a rule:** to reuse an existing rule under a new name, keep the `id` and change `name` and `text`. Then add the mapping to the list under the abilities table in [RULES.md](RULES.md).
 
 ## Figure models

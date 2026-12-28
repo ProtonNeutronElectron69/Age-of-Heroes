@@ -22,7 +22,7 @@
       {
         "id": "spawn-pool",
         "name": "Spawning Pool",
-        "text": "If no Hive Spawn attacks this turn, at the end of the turn roll the 20-sided die for each Hive Spawn still standing, one at a time. On 16 or more, a destroyed Hive Spawn returns, unwounded, next to the one that rolled. A Hive Spawn on water or swamp needs only 12.",
+        "text": "At the end of this army card's turn, if none of its figures attacked, roll the 20-sided die for each figure still standing, one at a time. On 16 or more, one of its destroyed figures returns, unwounded, next to the one that rolled. A figure on water or swamp needs only 12.",
         "params": {
           "needed": 16,
           "wetNeeded": 12
@@ -53,7 +53,7 @@
       {
         "id": "lantern-gaze",
         "name": "Mind Tether",
-        "text": "Instead of attacking, Vothrek may seize the mind of an enemy Small or Medium figure next to it that is not unique. Roll the 20-sided die: on 15 or more that figure leaves its unit and fights for you.",
+        "text": "Instead of attacking, Vothrek may seize the mind of an enemy Small or Medium figure next to it that is not unique. Roll the 20-sided die: on 15 or more that figure leaves its army card and joins your army as an army card of its own.",
         "params": {
           "range": 1,
           "needed": 15
@@ -62,7 +62,7 @@
       {
         "id": "hive-command",
         "name": "Hive Command",
-        "text": "Other friendly Aliens within 3 hexes of Vothrek roll 1 extra attack die.",
+        "text": "Other friendly Alien figures within 3 hexes of Vothrek roll 1 extra attack die.",
         "params": {
           "range": 3,
           "bonus": 1
@@ -128,7 +128,7 @@
       {
         "id": "grapple-line",
         "name": "Tongue Lash",
-        "text": "Instead of attacking, Gulpmaw may lash its tongue at a Small or Medium single-hex enemy 2 or 3 hexes away and in sight, and pull it into the free hex next to Gulpmaw nearest to where it stood.",
+        "text": "Instead of attacking, Gulpmaw may lash its tongue at a Small or Medium single-hex enemy figure 2 or 3 hexes away and in sight, and pull it into the free hex next to Gulpmaw nearest to where it stood.",
         "params": {
           "range": 3
         }
@@ -194,7 +194,7 @@
       {
         "id": "caustic-spores",
         "name": "Caustic Spores",
-        "text": "A figure that takes at least one skull from a Spore Lobber's attack is poisoned: at the end of each of its unit's next two turns it rolls the d20, and on 1 to 7 it takes 1 wound.",
+        "text": "A figure that takes at least one skull from a Spore Lobber's attack is poisoned: at the end of each of its army card's next two turns it rolls the d20, and on 1 to 7 it takes 1 wound.",
         "params": {
           "turns": 2,
           "woundOnOrBelow": 7
@@ -233,7 +233,7 @@
       {
         "id": "pin",
         "name": "Sticky Bile",
-        "text": "A figure Ulshae wounds but does not destroy cannot move on its unit's next turn. It can still attack."
+        "text": "A figure Ulshae wounds but does not destroy cannot move on its army card's next turn. It can still attack."
       }
     ]
   },
@@ -260,7 +260,7 @@
       {
         "id": "pack-hunt",
         "name": "Swarm Bite",
-        "text": "A Fen Leaper rolls 1 extra attack die when another Fen Leaper is next to the target.",
+        "text": "A Fen Leaper rolls 1 extra attack die when another Fen Leaper from its army card is next to the target.",
         "params": {
           "bonus": 1
         }

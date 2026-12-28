@@ -322,6 +322,14 @@ describe("cards", () => {
     }
   });
 
+  it("says \"army card\" for every figure on a card, and \"figure\" for fewer", () => {
+    // The owner's words (#156): never "unit", never a squad's turn, and never an enemy or a friend that may be one figure or many.
+    const vague = /\bunits?\b|\bsquad's (next )?turn|\b(its|that|the same) squad\b|\bfriends\b|\benemies\b|\b(an|adjacent|single-hex) enemy\b(?!( Small or Medium)? figure)/i;
+    for (const c of CARDS) {
+      for (const a of c.abilities) expect(a.text, `${c.name}: ${a.name}`).not.toMatch(vague);
+    }
+  });
+
   it("lets every multi-hex unit deploy in every start zone of every map", () => {
     const big = CARDS.filter((c) => c.footprint !== "1");
     for (const m of MAPS) {

@@ -407,8 +407,12 @@ legend {
   text-decoration: line-through;
 }
 
+.round-label .point-goal,
 .initiative .score {
   cursor: help;
+}
+
+.initiative .score {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1619,7 +1623,7 @@ p.bad {
 }
 
 .score-tip p {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--muted);
 }
 

@@ -177,7 +177,7 @@ The rules put a figure on its new hex at once, and only its drawing lags behind.
 
 ### UI (`ui/`)
 
-Unit cards, dice overlay, log, the hot keys list (`HotKeys` in `panels.tsx`), round bar (pointing at a score opens `Score`'s tooltip: points won, points lost and how the game ends), token panel, game menu and save dialog.
+Unit cards, dice overlay, log, the hot keys list (`HotKeys` in `panels.tsx`), round bar (pointing at a score or at the point goal opens a short tooltip, `Explained`: a score's says its points won, points lost and how the game ends), token panel, game menu and save dialog.
 
 **Dialogs** share one parchment look, the sheet (`sheet.css`: a `.panel.sheet` with Cinzel headings, brass buttons, a red `danger` button), matching the ledger: the pass screen, initiative, dice only, the dice panel, game over, save, the credits and the confirm dialog. `ConfirmDialog.tsx` replaces the browser's `window.confirm`: `confirmChoice({ title, message, confirm, danger })` returns a promise of the answer, and `App.tsx` mounts the one `ConfirmDialog` that draws it. Scrollbars are thin and brass everywhere (`styles.css`); parchment sets `--scroll-thumb` to a darker ink. In battle-scored games the round bar shows each player's score (points won and lost on hover) and the point goal, and the game-over panel lists points won, lost and the score, and opens the battle summary (`BattleSummary.tsx`, Client feature notes).
 

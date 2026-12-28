@@ -32,7 +32,7 @@
       {
         "id": "shove",
         "name": "Shoulder Barge",
-        "text": "After Brannock makes a normal attack on an adjacent single-hex enemy that is not Huge and it survives, he shoves it 1 hex straight back onto ground no higher than it stands, if there is room. It can fall, and rolls for lava where it lands."
+        "text": "After Brannock makes a normal attack on an adjacent single-hex enemy figure that is not Huge and it survives, he shoves it 1 hex straight back onto ground no higher than it stands, if there is room. It can fall, and rolls for lava where it lands."
       }
     ]
   },
@@ -93,7 +93,7 @@
       {
         "id": "trample",
         "name": "Ride Them Down",
-        "text": "Hussars may ride through Small and Medium enemy figures. Each figure they ride through rolls 1 defense die; on a blank it takes 1 wound.",
+        "text": "A Hussar may ride through Small and Medium enemy figures. Each figure it rides through rolls 1 defense die; on a blank it takes 1 wound.",
         "params": {
           "defenseDice": 1
         }
@@ -128,7 +128,7 @@
       {
         "id": "pin",
         "name": "Pinning Shot",
-        "text": "A figure that Lady Suzume wounds but does not destroy cannot move on its unit's next turn. It can still attack."
+        "text": "A figure that Lady Suzume wounds but does not destroy cannot move on its army card's next turn. It can still attack."
       }
     ]
   },
@@ -155,7 +155,7 @@
       {
         "id": "massed-volley",
         "name": "Volley Fire",
-        "text": "Each Gunner that is the second or later from its squad to attack the same target in a turn rolls 1 extra attack die.",
+        "text": "Each Gunner that is the second or later from its army card to attack the same target in a turn rolls 1 extra attack die.",
         "params": {
           "attacks": 2,
           "bonus": 1
@@ -293,7 +293,7 @@
       {
         "id": "regrowth",
         "name": "Regrowth",
-        "text": "At the end of the Treefolk's turn, each wounded Treefolk standing on forest removes 1 wound.",
+        "text": "At the end of this army card's turn, each of its wounded figures standing on forest removes 1 wound.",
         "params": {
           "heal": 1
         }
@@ -323,7 +323,7 @@
       {
         "id": "grapple-line",
         "name": "Grapple Line",
-        "text": "Instead of attacking, Proxima may fire a grapple at a Small or Medium single-hex enemy 2 or 3 hexes away in her line of sight, and pull it into the free hex next to her nearest to where it stood. It can fall, and rolls for lava where it lands.",
+        "text": "Instead of attacking, Proxima may fire a grapple at a Small or Medium single-hex enemy figure 2 or 3 hexes away in her line of sight, and pull it into the free hex next to her nearest to where it stood. It can fall, and rolls for lava where it lands.",
         "params": {
           "range": 3
         }
@@ -430,7 +430,7 @@
       {
         "id": "bonecall",
         "name": "Bonecall",
-        "text": "Instead of attacking, Grubnak may call back one destroyed figure of a friendly Orc or Undead squad. It returns unwounded on a free hex next to Grubnak."
+        "text": "Instead of attacking, Grubnak may call back one destroyed figure from a friendly Orc or Undead squad's army card. It returns unwounded on a free hex next to Grubnak."
       }
     ]
   },
@@ -549,7 +549,7 @@
       {
         "id": "bolt-through",
         "name": "Piercing Bolts",
-        "text": "A Crossbowman's bolt flies on past its target: the next figure behind it, along the same straight row of hexes and within range and sight, is also attacked, with 1 fewer attack die. Friends can be hit too.",
+        "text": "A Crossbowman's bolt flies on past its target: the next figure behind it, along the same straight row of hexes and within range and sight, is also attacked, with 1 fewer attack die. Friendly figures can be hit too.",
         "params": {
           "reduce": 1
         }
@@ -579,7 +579,7 @@
       {
         "id": "mending-hymn",
         "name": "Mending Hymn",
-        "text": "At the end of the Acolytes' turn, the most wounded friendly hero within 3 hexes of an Acolyte removes 1 wound.",
+        "text": "At the end of this army card's turn, the most wounded friendly hero within 3 hexes of an Acolyte removes 1 wound.",
         "params": {
           "range": 3,
           "heal": 1

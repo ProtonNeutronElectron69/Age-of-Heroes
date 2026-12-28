@@ -352,6 +352,7 @@ Each ability has a name and rules text on the card, and is implemented in code a
 
 General rulings:
 - Numbers in abilities (ranges, dice, bonuses, rolls needed) are on the card data and *tunable*.
+- **Army card or figure.** On the cards, "army card" means every figure on that card; text that reaches fewer says "figure" or "figures". "From its army card" means that one card: a second copy of the same squad does not count.
 - **Auras do not stack.** A figure gets each named bonus at most once, however many sources are nearby.
 - Bonus dice from abilities add to height bonuses. Every roll lists why its dice changed.
 - **Special actions** (Ember Spit, Mortar Barrage, Arc Lightning, Lantern Gaze, Grapple Line, Fae Step, and their renamed copies such as Mind Tether, Spore Pod and Tongue Lash) are used **instead of** the figure's normal attack, and follow the normal attack rules (engagement, line of sight) unless they say otherwise.
@@ -366,7 +367,7 @@ General rulings:
 | **Flying** | See 7. |
 | **Trample** | May move through Small and Medium enemies (not end on them). Each one moved through rolls 1 defense die; on no shield it takes 1 wound. |
 | **Smoke Step** | After attacking, the figure may move up to 2 hexes, drawing no passing strikes. |
-| **Massed Volley** | The third and later attacks by figures of the same squad on the same target in one turn get +2 attack dice. |
+| **Massed Volley** | The third and later attacks by figures of the same army card on the same target in one turn get +2 attack dice. |
 | **Grove Song** | Other friendly Elves within 3 hexes of the singer get +1 attack die. |
 | **Rally the Line** | Friendly Disciplined squad figures within 4 hexes of the commander get +1 defense die. |
 | **Deflector Field** | Friendly figures next to the guardian (not the guardian itself) get +1 defense die against attacks from 3 or more hexes away. |
@@ -375,43 +376,43 @@ General rulings:
 | **Brace** (on no card now) | +2 defense dice when attacked by an adjacent enemy that moved this turn. |
 | **Answering Blade** | When defending against an adjacent attacker and rolling more shields than it rolled skulls, the attacker takes 1 wound. |
 | **Thick Hide** | Attacks from 3 or more hexes away deal 1 less wound. |
-| **Salvage Protocol** | When a figure of the squad destroys an enemy, one destroyed figure of that squad returns, unwounded, on a free spot next to the attacker. |
+| **Salvage Protocol** | When a figure of the squad destroys an enemy, one destroyed figure of that army card returns, unwounded, on a free spot next to the attacker. |
 | **Field Dressing** | At the end of the medic's turn, remove 1 wound from the most wounded friendly hero next to her (or herself). |
 | **Ember Spit** (special action) | Range 3: 2 attack dice against the target, and 1 attack die against every other figure next to the target (friend or foe, never the attacker). Each defends normally. |
 | **Mortar Barrage** (special action) | Range 3 to 8, **needs no line of sight**: 3 attack dice against the target and 1 against every other figure next to it. |
-| **Lantern Gaze** (special action) | Range 4, in sight: target an enemy Small or Medium figure that is not unique and roll a d20. On 16 or more it leaves its unit and joins your army as a unit of its own (you can place tokens on it from the next round). |
+| **Lantern Gaze** (special action) | Range 4, in sight: target an enemy Small or Medium figure that is not unique and roll a d20. On 16 or more it leaves its army card and joins your army as an army card of its own (you can place tokens on it from the next round). |
 | **Arc Lightning** (special action) | Range 5, in sight: 3 attack dice against the target, and 1 attack die against every other figure next to the target (friend or foe, never the attacker). Each defends normally. |
 | **Charge** | +1 attack die when attacking an adjacent enemy after moving this turn. (Brace answers it.) |
 | **Steady Aim** | +1 attack die if the figure has not moved this turn. |
 | **Longshot** (on no card now) | +1 attack die against a figure 5 or more hexes away. |
-| **Pack Hunt** | +1 attack die when another figure of the same squad is next to the target. |
+| **Pack Hunt** | +1 attack die when another figure of the same army card is next to the target. |
 | **Way of the Blade** (duelist) | +1 attack die when attacking an adjacent hero. |
 | **Bloodrage** (on no card now) | +1 attack die once any figure of the squad has been destroyed. |
 | **Smite the Unholy** | +2 attack dice against Undead and Oni figures. |
 | **Command the Dead** (on no card now) | Other friendly Undead figures within 4 hexes of the necromancer get +1 attack die (an aura). |
-| **Shield Wall** | +1 defense die while another figure of the same squad stands next to the defender. |
+| **Shield Wall** | +1 defense die while another figure of the same army card stands next to the defender. |
 | **Soul Reap** | When the figure destroys a figure with an attack, it removes 1 wound from itself. |
 | **Reboot** | When a figure of the squad is destroyed by an attack, roll a d20. On 17 or more it stands back up where it fell, with no wounds. |
-| **Reassemble** | At the end of the squad's turn, if any of its figures are destroyed, roll a d20. On 15 or more one of them returns, with no wounds, next to a figure of the squad that is still standing. |
+| **Reassemble** | At the end of the army card's turn, if any of its figures are destroyed, roll a d20. On 15 or more one of them returns, with no wounds, next to one of its figures still standing. |
 | **Fury** | +1 attack die while the figure has at least 1 wound. |
-| **Pin** | A figure this figure wounds but does not destroy cannot move on its unit's next turn (it can still attack). The pin ends when that turn ends. |
+| **Pin** | A figure this figure wounds but does not destroy cannot move on its army card's next turn (it can still attack). The pin ends when that turn ends. |
 | **Shove** | After a normal attack on an adjacent single-hex enemy that is not Huge and survives, push it 1 hex straight back, onto the highest ground there no higher than it stands, if it fits and the spot is free. |
 | **Grapple Line** (special action) | Range 2 to 3, in sight: pull a Small or Medium single-hex enemy into the free hex next to the figure that is nearest to where it stood. |
 | **Last Stand** | When an attack destroys a figure of the squad, it makes a normal attack on its attacker as it falls, if the attacker is within its range (and engaged with it, for melee) and in sight. |
 | **Fae Step** (special action) | Swap places with a friendly single-hex figure up to 5 hexes away, if each fits where the other stands and neither is pinned. No line of sight is needed. |
 | **Will-o'-the-Wisp** | The figure cannot be the target of an attack or special action from more than 4 hexes away. Blasts aimed at others still catch it. |
-| **Regrowth** | At the end of the squad's turn, each wounded figure of the squad standing on forest removes 1 wound. |
+| **Regrowth** | At the end of the army card's turn, each of its wounded figures standing on forest removes 1 wound. |
 | **Volatile Core** | When an attack destroys a figure of the squad, every other figure next to it, friend or foe, rolls 1 defense die; on no shield it takes 1 wound. |
 | **War Drums** | Other friendly Orc figures that start a move within 3 hexes of the drummer get +2 Move for that move (an aura). |
 | **Corpse Feast** | When a figure of the squad destroys a figure with a normal attack, it may move up to 2 hexes, drawing no passing strikes. |
 | **Challenge** | An enemy figure next to this figure may only target this figure with its attacks and special actions. |
 | **Piercing** (on no card now) | The target rolls 1 fewer defense die (never fewer than none). |
-| **Mending Hymn** | At the end of the squad's turn, the most wounded friendly hero within 3 hexes of any figure of the squad removes 1 wound. |
+| **Mending Hymn** | At the end of the army card's turn, the most wounded friendly hero within 3 hexes of any of its figures removes 1 wound. |
 | **Hive Command** | Other friendly Alien figures within 3 hexes of the overmind get +1 attack die (an aura). |
 | **Mire Skin** (bog-skin) (on no card now) | On water or swamp, +2 defense dice. Swamp never wounds the squad. |
 | **Long Strides** (amphibious) | Water and swamp cost no extra Move to enter and do not end the figure's move, so it wades through them as through open ground. Swamp never wounds it. |
 | **Numbing Glare** | Before a normal attack on a Small or Medium figure, roll a d20. On 14 or more the target rolls no defense dice against that attack (cover and other bonuses included). Large and Huge targets are not rolled for. |
-| **Spawning Pool** (spawn-pool) | At the end of the squad's turn, if none of its figures attacked (special actions count as attacks), roll a d20 for each standing figure of the squad in turn, while any are destroyed. On 16 or more (12 or more for a figure on water or swamp) one destroyed figure returns, with no wounds, on a free spot next to the figure that rolled (if there is none, that roll is lost). |
+| **Spawning Pool** (spawn-pool) | At the end of the army card's turn, if none of its figures attacked (special actions count as attacks), roll a d20 for each standing figure of the squad in turn, while any are destroyed. On 16 or more (12 or more for a figure on water or swamp) one destroyed figure returns, with no wounds, on a free spot next to the figure that rolled (if there is none, that roll is lost). |
 | **Blood Surge** (blood-surge) | After a figure's first normal attack in a turn, roll the d20. On 15 or more it may make one more normal attack this turn. |
 | **Second Arrow** (second-arrow) | Once a turn, when the figure destroys a figure with a normal attack, it may make one more normal attack this turn. |
 | **Twin Cannons** (twin-cannons) | If the figure has not moved this turn, it may make two normal attacks, at the same target or different ones. |
@@ -419,17 +420,17 @@ General rulings:
 | **Constrict** (special action) | Against an adjacent Small or Medium enemy that is not unique: roll the d20. On 16 or more it is destroyed outright. |
 | **Circle Cut** (special action) | A normal attack on every enemy next to the figure, one after another, whichever way it faces. |
 | **Hurl** (power) | Pick up an adjacent Small or Medium single-hex enemy and throw it onto a free hex up to 3 hexes away that the figure can see. It lands as a forced move and takes 1 wound. |
-| **Quake Stomp** (power) | Every other figure next to the figure, friend or foe, rolls 1 defense die. On no shield it takes 1 wound and cannot move on its unit's next turn. |
+| **Quake Stomp** (power) | Every other figure next to the figure, friend or foe, rolls 1 defense die. On no shield it takes 1 wound and cannot move on its army card's next turn. |
 | **Fire Breath** (power) | Aimed through one of the hexes next to the figure's front hex, in front of it: a straight row of 4 hexes, never through the figure itself. Roll 3 attack dice against every figure in the row (each defends normally), friend or foe. Terrain or scenery higher than the figure's head stops the flames there. |
-| **Bonecall** (power) | One destroyed figure of a friendly Orc or Undead squad returns unwounded on a free hex next to the figure. |
-| **Call to Arms** | Once a round, the player picks a friendly Disciplined squad with a figure within 4 hexes of the figure's unit. When this turn ends, if the squad is still in reach, it takes a turn straight away without a token; then play moves on as it would have. |
+| **Bonecall** (power) | One destroyed figure from a friendly Orc or Undead squad's army card returns unwounded on a free hex next to the figure. |
+| **Call to Arms** | Once a round, the player picks a friendly Disciplined squad's army card with a figure within 4 hexes of the figure. When this turn ends, if that army card is still in reach, it takes a turn straight away without a token; then play moves on as it would have. |
 | **Grave Dread** (grave-dread) | An enemy figure next to the figure rolls the d20 before it attacks or uses a special action; on 1 to 6 the attack is lost (it still counts as made). |
 | **Mist Form** (mist-form) | Attacked from 2 or more hexes away, the figure takes no wounds if it rolls at least one shield. |
 | **Shieldbearers** | When a friendly hero next to a figure with this ability takes wounds from an attack, that figure takes 1 of them instead. |
 | **Second Wind** (second-wind) | Once a game, when wounds would destroy a friendly hero within 2 hexes of the figure (the figure included), it is left with 1 Life. |
 | **Lurk** | When an enemy figure ends a move next to the figure while it stands on water or swamp, it attacks that enemy at once, whichever way it faces; each figure does this once a turn. Swamp never wounds it. |
 | **Harry** | A passing strike from the figure is a full normal attack (the mover defends as usual). |
-| **Caustic Spores** (caustic-spores) | A figure that takes at least one skull from the attack is poisoned: at the end of each of its unit's next two turns it rolls the d20, and on 1 to 7 takes 1 wound. Poisoning again starts the count again. |
+| **Caustic Spores** (caustic-spores) | A figure that takes at least one skull from the attack is poisoned: at the end of each of its army card's next two turns it rolls the d20, and on 1 to 7 takes 1 wound. Poisoning again starts the count again. |
 | **Piercing Bolts** (bolt-through) | After a normal attack by a single-hex figure on a single-hex target along a straight row of hexes, the next figure behind the target on that row, within range and in sight, is also attacked with 1 fewer attack die, friend or foe. |
 | **Spotter's Call** (spotters-call) | A normal attack may target an enemy the figure cannot see if another friendly figure within 3 hexes of that enemy can see it; it rolls 1 fewer attack die. Range and facing still apply. |
 | **Blink** | Instead of walking, a single-hex figure that has not moved this turn may reappear on a free hex up to 4 hexes away that it can see. That ends its movement for the turn: no passing strikes, lava where it lands. |
@@ -440,11 +441,11 @@ General rulings:
 | **Ebb and Flow** (ebb-and-flow) | Water costs the figure no extra Move and does not end its move. A figure that attacks while standing in water may then move up to 2 hexes, only through water, drawing no passing strikes. |
 | **Current Walk** (current-walk) | Water costs the figure no extra Move and does not end its move. From a water hex, one step of 1 Move may reach any water hex within 6 (as Treewalk does in forest). |
 | **Restoring Tide** (restoring-tide) | At the end of the figure's turn, the most wounded other friendly Elemental figure within 3 hexes removes 1 wound; squad figures count as well as heroes. |
-| **Kindling** (kindling) | Lava never destroys the squad's figures. At the end of the squad's turn, while any of its figures are destroyed, each figure standing in lava rolls the d20 in turn: on 13 or more one destroyed figure returns, unwounded, on a free spot next to it (if there is none, that roll is lost). |
+| **Kindling** (kindling) | Lava never destroys the squad's figures. At the end of the army card's turn, while any of its figures are destroyed, each figure standing in lava rolls the d20 in turn: on 13 or more one destroyed figure returns, unwounded, on a free spot next to it (if there is none, that roll is lost). |
 | **Molten Heart** (molten-heart) | Lava never destroys the figure. At the end of its turn, if any of its hexes stands in lava, it removes 2 wounds. |
 | **Searing Hide** (searing-hide) | After an adjacent enemy attacks the figure, that enemy rolls 1 defense die; on no shield it takes 1 wound. |
 | **Frozen Shell** (frozen-shell) | The figure never slips on ice. While it stands on ice, every attack deals it 1 less wound. |
-| **Frostbite** (frostbite) | The figure never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its unit's next turn (as Pin). |
+| **Frostbite** (frostbite) | The figure never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its army card's next turn (as Pin). |
 | **Bitter Cold** (bitter-cold) | Enemy figures that start a move within 2 hexes of the figure have 2 less Move for that move (an aura; it counts once, however many are near). |
 | **Fen Haze** (fen-haze) | Swamp never wounds the figure. While it stands on swamp, nothing from more than 2 hexes away reaches it: no attack or special action may target it, and the splash of a blast, flames along a row (Fire Breath) and a bolt flying on (Piercing Bolts) from a figure further away pass it by. |
 | **Festering Touch** (festering-touch) | Swamp never wounds the figure. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned, as by Caustic Spores. |
