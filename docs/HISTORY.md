@@ -832,7 +832,7 @@ After seeing the tutorial, the owner asked for the lessons it had left out, on c
 - [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
 - [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)
 
-### Readable cards (#155)
+### Readable cards (#156)
 After a full online game against another person, the owner noted that the cards were too small during the draft, that the cards on the table should show their real text, that glyphs should say whether they affect one figure or all the figures on an army card, and that the points in the top bar needed a tooltip.
 - [x] The draft lays its cards out larger, two to four across (at 1920 by 1080, 413 pixels wide, up from 233), and the card read at the side is up to 530 pixels wide, up from 300. A click on it opens it larger still
 - [x] The cards on the table are painted with everything the screen's card has: the real rules text, wrapped as on the card, in the card's own lettering, at a finer resolution. Before, ability names had plain lines under them in place of the text (`scene/cardTexture.tsx`)
