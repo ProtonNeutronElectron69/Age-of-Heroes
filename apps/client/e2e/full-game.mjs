@@ -255,6 +255,17 @@ async function boardRests() {
   );
 }
 
+/** Whether a right click in the middle of this opens the browser's own menu. The press is not a click on the board. */
+async function opensBrowserMenu(target) {
+  await page.evaluate(() => {
+    window.__menuKeptShut = null;
+    window.addEventListener("contextmenu", (e) => setTimeout(() => (window.__menuKeptShut ??= e.defaultPrevented)), { capture: true, once: true });
+  });
+  await target.click({ button: "right" });
+  await page.waitForFunction(() => window.__menuKeptShut !== null);
+  return !(await page.evaluate(() => window.__menuKeptShut));
+}
+
 /** The Display button, the Save game and Quit buttons and the "?" stay inside the window, whatever the cards above them. */
 async function buttonsOnScreen(when) {
   const off = await page.evaluate(() =>
@@ -594,6 +605,8 @@ try {
       if ((await page.evaluate(() => window.__aohMusic?.().mood)) !== "play") fail("The game is not playing its own music");
       if ((await page.getByRole("region", { name: "Display" }).getByRole("checkbox", { name: "Music" }).count()) !== 1) fail("The Display panel has no Music box");
       await buttonsOnScreen("With the Display panel open");
+      // A right drag can end over a panel, where the browser's menu must stay shut too.
+      if (await opensBrowserMenu(page.getByRole("region", { name: "Display" }))) fail("A right click on a panel opens the browser's menu");
       // The camera follows the acting unit by panning, turning and zooming, each a box of its own and all ticked at first.
       for (const name of ["Auto pan", "Auto rotate", "Auto zoom"]) {
         if (!(await page.getByRole("checkbox", { name }).isChecked())) fail(`${name} is not ticked at first`);
