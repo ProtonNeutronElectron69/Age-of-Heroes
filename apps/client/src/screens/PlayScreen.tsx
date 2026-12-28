@@ -1,3 +1,4 @@
+import { specialIn } from "@aoh/content";
 import {
   HIT_BAND_FROM,
   LEVEL_HEIGHT,
@@ -35,7 +36,8 @@ import { SpotTag } from "../scene/SpotTag";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
-import { ATTACK_RED, FightIntro, WoundNumbers, anchorOf, type FigureAnchor } from "../scene/FightFx";
+import { FightIntro, WoundNumbers, anchorOf, type FigureAnchor } from "../scene/FightFx";
+import { ATTACK_RED, FRIENDLY_GOLD } from "../scene/fightIcons";
 import { attackRollsIn } from "../fight";
 import { GamingTable, TableCards, tableRoom } from "../scene/Table";
 import { tableFor, tableKey, tableUnits } from "../scene/tableData";
@@ -232,6 +234,9 @@ export function PlayScreen({ session }: { session: Session }) {
   // While the last command's show plays, what it did is kept back: the log, Life, scores, unit cards and
   // the game over panel show the game as it was before it (`shown`), so nothing gives the result away.
   const shown = held ? seen.current.before : state;
+  // A special action that rolls no attack dice moves, takes or brings back figures: they stay as they were until
+  // its show ends, and then slide to their places. (An attack's figures are drawn as it left them, its fallen as ghosts.)
+  const onBoard = held && specialIn(session.lastEvents) ? shown : state;
 
   // ---- The CPU's turns: what it is about to do, pointed out before it does it (`useCpu`) ----
   const quiet = !busy && !held && !show && !initiativeOpen && batches.length === 0;
@@ -462,7 +467,7 @@ export function PlayScreen({ session }: { session: Session }) {
   }, [eyeView, selected, activeUnit, activeCard, pinnedFigure, targets, state, ctx]);
 
   // ---- Board contents (`boardFigures`) ----
-  const figures = boardFigures({ state, shown, ctx, names, turn, selected: marked, targets: cpuNext ? new Set(cpuNext.targets) : targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
+  const figures = boardFigures({ state: onBoard, shown, arrow: onBoard === state, ctx, names, turn, selected: marked, targets: cpuNext ? new Set(cpuNext.targets) : targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
   const selectedView = figures.find((f) => f.id === selected);
   /** The figure a CPU is about to move, as the move will leave it. */
   const cpuPreview = (): FigurePreview | null => {
@@ -742,8 +747,8 @@ export function PlayScreen({ session }: { session: Session }) {
   });
 
   // ---- The table: every unit's card, with the figures that are off the board ----
-  const tableShape = tableKey(state);
-  const table = useMemo(() => tableFor(state, ctx), [tableShape, ctx]);
+  const tableShape = tableKey(onBoard);
+  const table = useMemo(() => tableFor(onBoard, ctx), [tableShape, ctx]);
   // Figures being placed are on the board, not their card; so are destroyed figures still shaking.
   const placing = new Set([
     ...(deployUnit ? deployUnit.figures.slice(0, pending.length).map((f) => f.id) : []),
@@ -753,7 +758,7 @@ export function PlayScreen({ session }: { session: Session }) {
   // Tokens on the cards show their numbers to their own player only (until revealed): online this
   // device's player; alone against CPUs the person; on a shared device the player whose turn it is, or who is placing tokens.
   const tokenViewer = isOnline || onlyViewer(session) ? onlyViewer(session) : state.phase === "turns" ? (active && !cpuTurn ? active.player : null) : state.phase === "placeTokens" && tokenPanelOpen ? tokenPlayer : null;
-  const cardsOnTable = tableUnits(state, ctx, (p) => names.playerColor(p), placing, tokenViewer);
+  const cardsOnTable = tableUnits(onBoard, ctx, (p) => names.playerColor(p), placing, tokenViewer);
   /** The figure a card on the table stands for: the unit's first still on the board, else its first. */
   const firstFigure = (unitId: string | null) => {
     const figures = state.units.find((u) => u.id === unitId)?.figures;
@@ -791,7 +796,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`), ----
   // ---- and centre the picture between the side columns (`useViewInset`) ----
-  const focusRequest = useCameraFocus(follow, state, ctx, fallen, display);
+  const focusRequest = useCameraFocus(follow, onBoard, ctx, fallen, display);
   const viewInset = useViewInset(leftColumn, rightColumn, showCard);
   const [hexTip, setHexTip] = useHexTip();
 
@@ -857,7 +862,7 @@ export function PlayScreen({ session }: { session: Session }) {
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
-          {intro && <FightIntro key={beat!.stamp} pairs={intro.pairs} attackers={intro.attackers} targets={intro.targets} center={center} effect={introEffect} />}
+          {intro && <FightIntro key={beat!.stamp} special={intro.special} friendly={intro.friendly} pairs={intro.pairs} attackers={intro.attackers} targets={intro.targets} center={center} effect={introEffect} />}
           {batches.map((b) => (
             <WoundNumbers
               key={b.stamp}
@@ -1314,10 +1319,10 @@ export function PlayScreen({ session }: { session: Session }) {
           className={`fight-intro${cpuTurn ? " through" : ""}`}
           role="dialog"
           aria-label="Attack begins"
-          data-kind={fight?.pairs[0]?.ranged ? "ranged" : "melee"}
+          data-kind={fight?.ability ? "special" : fight?.pairs[0]?.ranged ? "ranged" : "melee"}
           onClick={skipBeat}
         >
-          <div className="fight-title" style={{ borderColor: ATTACK_RED }}>
+          <div className="fight-title" style={{ borderColor: fight?.friendly ? FRIENDLY_GOLD : ATTACK_RED }}>
             {fightTitle}
           </div>
           <div className="fight-hint">{skipHint}</div>

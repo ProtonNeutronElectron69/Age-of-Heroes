@@ -868,3 +868,16 @@ From the owner's notes after a full online game against another person.
 - [x] The choice, pings and "finished watching" are sent only once the player is in their seat. Sent sooner, while coming back after a server restart, the server's refusal would have put the player out of the game; `online` now restarts the server on the host's turn, which caught it
 - [x] The protocol gains a message, so the game and the server must both be updated, as after any protocol change. No rule, card or map changed, so saves are not affected
 - [x] Tests: the server's tests check who may choose, who is told and when it is forgotten; `pings.test.ts` checks that the motion never jumps; `online` checks that both screens have the arrow over the same figure at every action
+
+### An icon and a name for special attacks (#159)
+The owner asked for a new icon in the attack intro when a special attack is made, beside the sword and shield and the bow, with the ability's name floating over it in the loading screen's gold lettering. Shown four in the game, the owner chose a starburst over a flaming sword, a lightning bolt and a star in a gold hex.
+- [x] An attack made with an ability (Arc Lightning, Fire Breath, Circle Cut, Mortar Barrage, Satchel Charge, Life Tap and the rest that roll attack dice) shows a gold and white starburst in a gold ring, whether from range or in melee. An ordinary attack keeps its icon
+- [x] The ability's name, as on the unit's card, stands over the icon in Cinzel Decorative and the title's gold. It flashes white-gold once as it appears, then cools; under reduced motion it does not flash. It shows at both graphics qualities and takes no extra time
+- [x] The name stays on the icon however the camera is tilted, and both come down the screen when they would sit behind the title at its top
+- [x] The icons moved out of `FightFx.tsx` into `scene/fightIcons.ts`, with the lettering
+- [x] The owner then asked for the same for the specials that roll no attack dice, so that players see what is happening on the map. Hurl, Quake Stomp, Lantern Gaze, Mind Tether, Constrict, Grapple Line, Tongue Lash, Fae Step, Bonecall and Call to Arms now open with a two-second intro too: the camera frames it, with the auras, the arrow, the starburst and the name. Before, they had none
+- [x] Used on a friend (Fae Step, Bonecall, Call to Arms), it is gold in place of red and blue. Quake Stomp and Call to Arms, which go out all round, have no arrow, and light up everyone they reach. Quake Stomp's ring of dust, drawn in #112, now plays: it waited for an attack roll that a stomp never makes
+- [x] Until the intro ends nothing gives the result away: figures stay where they were, then slide to where they were pulled or thrown, change sides or come back, and the d20's result comes after
+- [x] Online these count as shows, as attacks do: everyone sees them to the end unless all skip, and a CPU waits for them (`opensShow` in `packages/content/src/shows.ts`, which the screens and the server share)
+- [x] No rule or card changed, so saves play as before. The rules' and content's sources changed (Call to Arms's event names the squad), so the game and the server must both be updated
+- [x] Tests: `fight.test.ts` checks what the intro shows for a special with and without attack dice, and `shows.test.ts` which commands open a show

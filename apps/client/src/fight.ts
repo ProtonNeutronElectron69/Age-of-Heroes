@@ -1,13 +1,16 @@
+import { specialIn } from "@aoh/content";
 import {
   areaAttackOf,
   figureSpots,
   findFigure,
   hexDistance,
+  specialActions,
   statsOf,
   type FigurePosition,
   type GameEvent,
   type GameState,
   type RulesContext,
+  type SpecialKind,
   type Step,
   unitCard,
 } from "@aoh/rules";
@@ -35,12 +38,19 @@ export interface FightPair {
 }
 
 export interface Fight {
-  /** The arrow: the attacker to the first figure it attacked (a blast hits several). */
+  /** The arrow: the attacker to the first figure it attacked (a blast hits several). None for a special with nobody to point at. */
   readonly pairs: readonly FightPair[];
   readonly attackers: readonly string[];
-  /** Every figure the attacker attacked. */
+  /** Every figure the attacker attacked, or that a special was used on. */
   readonly targets: readonly string[];
+  /** The special attack or action used, if any: it has an icon of its own, with its name over it. */
+  readonly ability?: string;
+  /** A special that helps a friend (Fae Step, Bonecall, Call to Arms): shown in gold, not as an attack. */
+  readonly friendly?: true;
 }
+
+/** Special actions used on the player's own side. */
+const FRIENDLY: readonly SpecialKind[] = ["swap", "raise", "orders"];
 
 /**
  * Was this roll made from range? A normal attack on an adjacent figure is a blow in melee,
@@ -70,18 +80,40 @@ function adjacent(aId: string, bId: string, state: GameState, ctx: RulesContext)
 }
 
 /**
- * The fight in a command's events, or null if nobody attacked: the first attacker and every
+ * The fight in a command's events, or null if nobody attacked or used a special action: the first attacker and every
  * figure it attacked. Rolls by anyone else come from the result (a figure that strikes back as it
  * falls), so the intro leaves them out rather than give the result away; the dice show them.
  */
 export function fightIn(events: readonly GameEvent[], state: GameState, ctx: RulesContext): Fight | null {
   const first = attackRollsIn(events)[0];
-  if (!first) return null;
+  if (!first) return specialFight(events, state, ctx);
   const rolls = attackRollsIn(events).filter((r) => r.attackerId === first.attackerId);
   return {
     pairs: [{ attackerId: first.attackerId, targetId: first.targetId, ranged: isRanged(first, state, ctx) }],
     attackers: [first.attackerId],
     targets: [...new Set(rolls.map((r) => r.targetId))],
+    ...(first.ability ? { ability: first.ability } : {}),
+  };
+}
+
+/** A special action that rolls no attack dice, shown as an attack is: its user, and the figures it was used on. */
+function specialFight(events: readonly GameEvent[], state: GameState, ctx: RulesContext): Fight | null {
+  const special = specialIn(events);
+  const user = special && findFigure(state, special.figureId);
+  if (!special || !user) return null;
+  const kind = specialActions(unitCard(user.unit, ctx)!).find((s) => s.id === special.ability)?.kind;
+  const { figureId, ability, unitId } = special;
+  // The squad Call to Arms calls. A figure that Bonecall brings back is not on the board yet.
+  const called = state.units.find((u) => u.id === unitId)?.figures ?? [];
+  const targets = [...special.targets, ...called.map((f) => f.id)].filter((id) => !id.includes("#") || findFigure(state, id)?.figure.position);
+  // A stomp and a call go out all round, so they have no arrow.
+  const at = kind === "stomp" || kind === "orders" ? undefined : targets[0];
+  return {
+    pairs: at ? [{ attackerId: figureId, targetId: at, ranged: false }] : [],
+    attackers: [figureId],
+    targets,
+    ability,
+    ...(kind && FRIENDLY.includes(kind) ? { friendly: true } : {}),
   };
 }
 
