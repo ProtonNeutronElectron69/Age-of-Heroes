@@ -19,7 +19,7 @@ import { useBoardActivity } from "./activity";
 import type { FigureView } from "./Figures";
 import type { Bursts } from "./Particles";
 import { ShotFx } from "./ShotFx";
-import { ATTACK_RED, canvasTexture, meleeTexture, nameTexture, rangedTexture, specialTexture } from "./fightIcons";
+import { ATTACK_RED, FRIENDLY_GOLD, canvasTexture, meleeTexture, nameTexture, rangedTexture, specialTexture } from "./fightIcons";
 import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, SHOT_START, attackArc, shotPoint, type FightEffect } from "./shots";
 import { useWake } from "./wake";
 
@@ -182,11 +182,11 @@ const TUBE_SEGMENTS = 48;
 const TUBE_SIDES = 8;
 
 /**
- * A red arrow arcing from the attacker's chest to the target's, drawn out along its path. With
+ * An arrow (red, or gold to a friend) arcing from the attacker's chest to the target's, drawn out along its path. With
  * battle effects, `fadeAt` (seconds into the intro) is when the shot sets off along it: the arrow
  * then fades to a faint line the shot follows.
  */
-function AttackArrow({ from, to, born, reduced, center, fadeAt }: { from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
+function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color: string; from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
   const camera = useThree((s) => s.camera);
   const head = useRef<Mesh>(null);
   const tube = useRef<Mesh>(null);
@@ -231,11 +231,11 @@ function AttackArrow({ from, to, born, reduced, center, fadeAt }: { from: Figure
   return (
     <>
       <mesh ref={tube} geometry={geometry} raycast={() => null} visible={false}>
-        <meshBasicMaterial ref={paint} color={ATTACK_RED} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={paint} color={color} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
       <mesh ref={head} raycast={() => null} visible={false}>
         <coneGeometry args={[width * 3.2, width * 8, 16]} />
-        <meshBasicMaterial ref={headPaint} color={ATTACK_RED} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={headPaint} color={color} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
     </>
   );
@@ -314,7 +314,11 @@ function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity,
 }
 
 export interface FightIntroProps {
-  readonly pairs: readonly { readonly from: FigureAnchor; readonly to: FigureAnchor; readonly ranged: boolean; readonly special?: string | undefined }[];
+  readonly pairs: readonly { readonly from: FigureAnchor; readonly to: FigureAnchor; readonly ranged: boolean}[];
+  /** The name of the special attack or action used, if any. */
+  readonly special?: string | undefined;
+  /** Used on a friend: gold in place of red and blue. */
+  readonly friendly?: boolean;
   readonly attackers: readonly FigureAnchor[];
   readonly targets: readonly FigureAnchor[];
   /** Where the board's centre sits in the scene: the scene is moved by minus this. */
@@ -327,13 +331,15 @@ export interface FightIntroProps {
 }
 
 /** The attack intro. It plays for as long as it is drawn; the play screen times it. */
-export function FightIntro({ pairs, attackers, targets, center, effect = null }: FightIntroProps) {
+export function FightIntro({ pairs, special, friendly = false, attackers, targets, center, effect = null }: FightIntroProps) {
   const reduced = useReducedMotion();
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
   const born = useMemo(() => performance.now(), []);
   useEffect(() => wake(), [wake]);
-  const first = pairs[0];
+  // A special with nobody to point at (Quake Stomp, Bonecall) has its icon over the figure that uses it.
+  const user = attackers[0];
+  const first = pairs[0] ?? (user && { from: user, to: user, ranged: false });
   const clear = useMemo(() => {
     if (effect?.effect.kind !== "shot" || !first) return -Infinity;
     const arc = attackArc(first.from, first.to);
@@ -348,19 +354,19 @@ export function FightIntro({ pairs, attackers, targets, center, effect = null }:
   return (
     <>
       {attackers.map((a, i) => (
-        <Aura key={`a${i}`} anchor={a} color={ATTACK_RED} born={born} reduced={reduced} />
+        <Aura key={`a${i}`} anchor={a} color={friendly ? FRIENDLY_GOLD : ATTACK_RED} born={born} reduced={reduced} />
       ))}
       {targets.map((a, i) => (
-        <Aura key={`t${i}`} anchor={a} color={DEFENSE_BLUE} born={born} reduced={reduced} />
+        <Aura key={`t${i}`} anchor={a} color={friendly ? FRIENDLY_GOLD : DEFENSE_BLUE} born={born} reduced={reduced} />
       ))}
       {pairs.map((p, i) => (
-        <AttackArrow key={`r${i}`} from={p.from} to={p.to} born={born} reduced={reduced} center={center} {...(effect && i === 0 ? { fadeAt: SHOT_START } : {})} />
+        <AttackArrow key={`r${i}`} color={friendly ? FRIENDLY_GOLD : ATTACK_RED} from={p.from} to={p.to} born={born} reduced={reduced} center={center} {...(effect && i === 0 ? { fadeAt: SHOT_START } : {})} />
       ))}
-      {effect && pairs[0] && (
-        <ShotFx effect={effect.effect} from={pairs[0].from} to={pairs[0].to} others={effect.others} born={born} bursts={effect.bursts} center={center} />
+      {effect && first && (
+        <ShotFx effect={effect.effect} from={first.from} to={first.to} others={effect.others} born={born} bursts={effect.bursts} center={center} />
       )}
-      {pairs.map((p, i) => (
-        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} special={p.special} born={born} reduced={reduced} center={center} {...(i === 0 ? { clear } : {})} />
+      {(pairs.length > 0 ? pairs : first ? [first] : []).map((p, i) => (
+        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} special={special} born={born} reduced={reduced} center={center} {...(i === 0 ? { clear } : {})} />
       ))}
     </>
   );

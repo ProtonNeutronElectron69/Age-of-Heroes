@@ -8,6 +8,8 @@ import { CanvasTexture, SRGBColorSpace } from "three";
 
 /** The red of everything that shows an attack. */
 export const ATTACK_RED = "#e53935";
+/** The gold of a special used on a friend. */
+export const FRIENDLY_GOLD = "#ffc94d";
 
 export function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: number) => void): CanvasTexture {
   const canvas = document.createElement("canvas");

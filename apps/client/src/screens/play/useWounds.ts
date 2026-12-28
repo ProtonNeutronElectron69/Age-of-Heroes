@@ -1,7 +1,7 @@
-import { gateById, type GameEvent, type GameState, type RulesContext } from "@aoh/rules";
+import { findFigure, gateById, unitCard, type GameEvent, type GameState, type RulesContext } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { attackRollsIn, fallenSpots, woundMarksIn } from "../../fight";
-import type { FigureAnchor, WoundNumber } from "../../scene/FightFx";
+import { anchorOf, type FigureAnchor, type WoundNumber } from "../../scene/FightFx";
 import type { FigureReactions, FigureShake } from "../../scene/Figures";
 import { TOPPLE_DOWN } from "../../scene/reactions";
 import type { Session } from "../../session";
@@ -75,7 +75,9 @@ export function useWounds(
     for (const e of events) {
       const poisoned = e.type === "abilityUsed" && (e.ability === "caustic-spores" || e.ability === "festering-touch") ? e.targetId : e.type === "abilityRoll" && e.ability === "caustic-spores" ? e.figureId : null;
       const id = e.type === "figureHealed" || e.type === "figureRevived" || e.type === "figureControlled" ? e.figureId : poisoned;
-      const a = id ? anchors.current(id) : null;
+      // A figure called back by Bonecall is drawn only once the show has ended, a moment after this.
+      const back = e.type === "figureRevived" ? findFigure(state, e.figureId) : undefined;
+      const a = (id && anchors.current(id)) || (e.type === "figureRevived" && back ? anchorOf({ spots: [e.at], height: unitCard(back.unit, ctx)!.height }) : null);
       if (!a) continue;
       if (poisoned) bursts.spawn("poison", { x: a.x, y: a.base + (a.top - a.base) * 0.4, z: a.z }, { scale: a.radius / 0.62 });
       else if (e.type === "figureControlled") bursts.spawn("heal", { x: a.x, y: a.base, z: a.z }, { scale: a.radius / 0.62, colors: MIND_COLORS });

@@ -875,6 +875,9 @@ The owner asked for a new icon in the attack intro when a special attack is made
 - [x] The ability's name, as on the unit's card, stands over the icon in Cinzel Decorative and the title's gold. It flashes white-gold once as it appears, then cools; under reduced motion it does not flash. It shows at both graphics qualities and takes no extra time
 - [x] The name stays on the icon however the camera is tilted, and both come down the screen when they would sit behind the title at its top
 - [x] The icons moved out of `FightFx.tsx` into `scene/fightIcons.ts`, with the lettering
-- [x] Specials that roll no attack dice (Hurl, Lantern Gaze, Grapple Line and the like) have no attack intro, so they show no icon
-- [x] No rule or card changed, so saves and online games are not affected
-- [x] Tests: `fight.test.ts` checks that the intro knows a special attack from a normal one
+- [x] The owner then asked for the same for the specials that roll no attack dice, so that players see what is happening on the map. Hurl, Quake Stomp, Lantern Gaze, Mind Tether, Constrict, Grapple Line, Tongue Lash, Fae Step, Bonecall and Call to Arms now open with a two-second intro too: the camera frames it, with the auras, the arrow, the starburst and the name. Before, they had none
+- [x] Used on a friend (Fae Step, Bonecall, Call to Arms), it is gold in place of red and blue. Quake Stomp and Call to Arms, which go out all round, have no arrow, and light up everyone they reach. Quake Stomp's ring of dust, drawn in #112, now plays: it waited for an attack roll that a stomp never makes
+- [x] Until the intro ends nothing gives the result away: figures stay where they were, then slide to where they were pulled or thrown, change sides or come back, and the d20's result comes after
+- [x] Online these count as shows, as attacks do: everyone sees them to the end unless all skip, and a CPU waits for them (`opensShow` in `packages/content/src/shows.ts`, which the screens and the server share)
+- [x] No rule or card changed, so saves play as before. The rules' and content's sources changed (Call to Arms's event names the squad), so the game and the server must both be updated
+- [x] Tests: `fight.test.ts` checks what the intro shows for a special with and without attack dice, and `shows.test.ts` which commands open a show

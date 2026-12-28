@@ -7,6 +7,7 @@ export * from "./context";
 export * from "./balance";
 export * from "./cpu";
 export * from "./cpuPace";
+export * from "./shows";
 export * from "./players";
 export * from "./glyphs";
 export * from "./hitShapes";

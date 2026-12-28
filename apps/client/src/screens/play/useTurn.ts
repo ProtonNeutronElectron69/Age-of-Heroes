@@ -1,6 +1,6 @@
 import { attackTargets, faceProblem, findFigure, gateTargets, moveOptions, specialActions, unitCard, type GameState, type RulesContext } from "@aoh/rules";
 import { useEffect, type MutableRefObject } from "react";
-import { attackRollsIn } from "../../fight";
+import { opensShow } from "@aoh/content";
 import { canControl, dispatch, isCpu, type Session } from "../../session";
 
 interface TurnInputs {
@@ -164,7 +164,7 @@ export function useTurnSelection(
     if (next) setSelected(next);
     // The camera follows the selection to the squad's next figure; after the attack scene, if one plays.
     if (next && next !== actor.id) {
-      if (attackRollsIn(session.lastEvents).length > 0) pendingFollow.current = next;
+      if (opensShow(session.lastEvents)) pendingFollow.current = next;
       else followFigure(next);
     }
   }, [session.lastEvents]);

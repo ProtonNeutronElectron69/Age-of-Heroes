@@ -736,6 +736,8 @@ export type GameEvent =
       readonly ability: string;
       readonly figureId: string;
       readonly targetId?: string;
+      /** The unit it acts on (Call to Arms). */
+      readonly unitId?: string;
       readonly detail: string;
     }
   | {

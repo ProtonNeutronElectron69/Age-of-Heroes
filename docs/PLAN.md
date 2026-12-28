@@ -39,7 +39,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- An icon and a name for special attacks (#159): a special attack opens with a gold starburst in place of the sword and shield or the bow, with the ability's name over it in the loading screen's gold lettering.
+- An icon and a name for special attacks (#159): a special attack opens with a gold starburst in place of the sword and shield or the bow, with the ability's name over it in the loading screen's gold lettering. Specials that roll no attack dice (Hurl, Quake Stomp, Lantern Gaze, Bonecall and so on), which showed nothing, have the same intro, in gold when used on a friend.
 - Readable cards (#156): bigger cards in the draft, in a choice of three sizes, and a much bigger one at its side; the cards on the table show their real rules text; each glyph says whether it affects an army card (every figure on it) or fewer figures, and the 64 army cards use the same words; and pointing at a score or the point goal in the top bar explains it.
 - The arrow and pings online (#155): the red arrow shows on every screen over the figure the acting player has chosen, and a ping is now a crystal that drops with a trail of light, bounces, and sends ripples over the ground.
 - Move warnings, Grapple Line and token order (#157), from a full online game: a risky move (passing strikes, falls, lava, ice, water, swamp, Lurk) says what may happen and takes a second click; Proxima and Gulpmaw attack after they pull an enemy in (Grapple Line, Tongue Lash); and a player with fewer units than tokens places 1 before 2, 2 before 3 and so on.
