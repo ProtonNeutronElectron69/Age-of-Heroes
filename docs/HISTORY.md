@@ -848,6 +848,15 @@ The owner played a full online game against another person and sent notes. Three
 - [x] The tutorial's steps on passing strikes, water, ice and taking off now ask for the second click, and How to play and the Keys tab explain it
 - [x] Tests: `risks.test.ts`, `moveWarnings.test.ts`, and new cases for the tokens, the pull and the CPU; the `tutorial` test checks the warning, the second click, a drop that asks and Esc
 
+### The arrow and pings online (#155)
+From the owner's notes after a full online game against another person.
+- [x] Both players see the red arrow over the active figure. Which figure is chosen was known only to the acting player's own screen; it now goes to the others as a small message outside the game (`chosen`), so the arrow and the yellow ring follow each choice, for spectators and after a reload too
+- [x] A new ping animation. The old one was an arrow that flew in and was gone in half a second. Now a crystal in the player's colour drops onto the spot with a trail of light, springs back to hover while three ripples spread over the ground and a few sparks fly, then rises away, in about two seconds. Low leaves out the trail and the sparks, and reduced motion only fades it in and out
+- [x] It plays from its beginning on a slow computer too: its time starts once its first frame is drawn
+- [x] The choice, pings and "finished watching" are sent only once the player is in their seat. Sent sooner, while coming back after a server restart, the server's refusal would have put the player out of the game; `online` now restarts the server on the host's turn, which caught it
+- [x] The protocol gains a message, so the game and the server must both be updated, as after any protocol change. No rule, card or map changed, so saves are not affected
+- [x] Tests: the server's tests check who may choose, who is told and when it is forgotten; `pings.test.ts` checks that the motion never jumps; `online` checks that both screens have the arrow over the same figure at every action
+
 ### An icon and a name for special attacks (#159)
 The owner asked for a new icon in the attack intro when a special attack is made, beside the sword and shield and the bow, with the ability's name floating over it in the loading screen's gold lettering. Shown four in the game, the owner chose a starburst over a flaming sword, a lightning bolt and a star in a gold hex.
 - [x] An attack made with an ability (Arc Lightning, Fire Breath, Circle Cut, Mortar Barrage, Satchel Charge, Life Tap and the rest that roll attack dice) shows a gold and white starburst in a gold ring, whether from range or in melee. An ordinary attack keeps its icon

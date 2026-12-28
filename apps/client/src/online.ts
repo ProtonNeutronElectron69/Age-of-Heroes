@@ -39,6 +39,10 @@ export interface OnlineState {
   readonly watching: { readonly show: number; readonly waiting: readonly string[] } | null;
   /** What a CPU player is about to do, and how it will then face; `at` is the game's event count before it happens. */
   readonly cpuNext: { readonly at: number; readonly command: Command; readonly facing: number | null } | null;
+  /** The figure the acting player has chosen on their own screen (null once none can act), and the turn (`turnKey`) it was chosen in. */
+  readonly chosen: { readonly turn: string; readonly figure: string | null } | null;
+  /** How many times the server has sent the whole game: a new one means this device is (back) in its seat with the game going on. */
+  readonly catchUps: number;
   /** What is happening to the connection, for the screen to say (the server restarting, a game coming back). */
   readonly notice: string | null;
   /** The server refused this copy of the game as a different version: offer to reload. */
@@ -133,6 +137,8 @@ let state: OnlineState = {
   wantsSeat: false,
   watching: null,
   cpuNext: null,
+  chosen: null,
+  catchUps: 0,
   notice: null,
   outdated: false,
   away: {},
@@ -279,14 +285,23 @@ export function onPing(listener: (ping: Ping) => void): () => void {
   return () => pingListeners.delete(listener);
 }
 
-/** Point at a spot on the board for the other players. False if there is no connection to send it on. */
+/** Point at a spot on the board for the other players. False if this device is not in its seat to send it from. */
 export function sendPing(at: Ping["at"]): boolean {
-  return send({ t: "ping", at: { x: at.x, y: at.y, z: at.z } });
+  return !awaitingWelcome && send({ t: "ping", at: { x: at.x, y: at.y, z: at.z } });
+}
+
+/**
+ * Tell the other players which figure this player has chosen to act with (null once none can act).
+ * Not before the server has given this device its seat (back): it would refuse, and a refusal while
+ * waiting for the seat means there is none.
+ */
+export function sendChosen(figure: string | null): boolean {
+  return !awaitingWelcome && send({ t: "chosen", figure });
 }
 
 /** Tell everyone this player has finished watching an attack show, or wants to skip it. */
 export function sendWatched(show: number): boolean {
-  return send({ t: "watched", show });
+  return !awaitingWelcome && send({ t: "watched", show });
 }
 
 function receive(msg: ServerMessage): void {
@@ -322,7 +337,7 @@ function receive(msg: ServerMessage): void {
       return;
     case "game":
       if (state.map) applyServerGame(state.map, state.me, msg.view, msg.events, msg.snapshot, msg.turnEndsIn);
-      set({ status: "playing" });
+      set({ status: "playing", ...(msg.snapshot ? { catchUps: state.catchUps + 1 } : {}) });
       return;
     case "saved":
       // Every save the host gets is kept, to bring the game back if the server loses the room.
@@ -341,6 +356,9 @@ function receive(msg: ServerMessage): void {
       // For browser tests: how many pings from other players this page has heard.
       window.__aohPingsHeard = pingsHeard;
       for (const l of pingListeners) l({ player: msg.player, at: msg.at });
+      return;
+    case "chosen":
+      set({ chosen: { turn: msg.turn, figure: msg.figure } });
       return;
     case "watching":
       set({ watching: { show: msg.show, waiting: msg.waiting } });
@@ -544,7 +562,7 @@ function disconnect(forgetSeat = true): void {
   recoveringSince = null;
   stopHeartbeat();
   if (forgetSeat) write(SEAT_KEY, null);
-  set({ status: "idle", code: null, me: null, room: null, map: null, connected: false, error: null, watching: null, cpuNext: null, notice: null, outdated: false, away: {} });
+  set({ status: "idle", code: null, me: null, room: null, map: null, connected: false, error: null, watching: null, cpuNext: null, chosen: null, notice: null, outdated: false, away: {} });
   restCpu();
   endOnlineSession();
 }

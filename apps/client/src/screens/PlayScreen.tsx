@@ -70,6 +70,7 @@ import type { Follow } from "./play/types";
 import { useAttackShow } from "./play/useAttackShow";
 import { useBeat } from "./play/useBeat";
 import { useCameraFocus } from "./play/useCameraFocus";
+import { useChosenFigure } from "./play/useChosenFigure";
 import { useDelayedHover } from "./play/useDelayedHover";
 import { useDeployment } from "./play/useDeployment";
 import { useEndTurn } from "./play/useEndTurn";
@@ -195,6 +196,9 @@ export function PlayScreen({ session }: { session: Session }) {
   const { resurrectUnit, resurrecting, resurrectFigures, resurrectCard, resurrectBig, resurrectOptions, resurrectAt, setResurrectItems, autoResurrect, confirmResurrect } = resurrection;
   useTurnSelection(turn, { session, state, selected, setSelected, setEyeView, followFigure, pendingFollow });
 
+  /** Online, another player's turn: the figure they have chosen, for the arrow. */
+  const theirFigure = useChosenFigure(turn, { session, state, selected });
+
   /** The unit being placed is one of an army that places the rest by itself. */
   const placingNow = !!deploying && placingRest.includes(deploying.player);
 
@@ -236,6 +240,8 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The path and the targets show until it has moved or attacked; the acting figure stays marked. */
   const cpuNext = cpu?.at === progressOf(session) ? cpu : null;
   const cpuFigure = cpu?.figure ?? null;
+  /** The figure under the arrow: this player's own, or the one a CPU or another player has chosen. */
+  const marked = selected ?? cpuFigure ?? theirFigure;
   useEffect(() => followFigure(cpuFigure), [cpuFigure, cpu?.turn]);
   // Its attacks leave the pointer to the board, so the player can go on moving the camera.
   useClickThrough(cpuTurn && beat !== null, skipBeat);
@@ -403,6 +409,7 @@ export function PlayScreen({ session }: { session: Session }) {
     );
     window.__aohUi = {
       selected,
+      marked,
       selectedAt: selected ? (findFigure(state, selected)?.figure.position ?? null) : null,
       dragging: drag && !drag.dropped ? { id: drag.id, over: hoverOption?.to ?? null } : null,
       moves: [...options.values()].map((o) => (risky.has(o) ? { ...o.to, asks: true as const } : o.to)),
@@ -421,7 +428,7 @@ export function PlayScreen({ session }: { session: Session }) {
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
       placeOf: (id: string) => findFigure(state, id)?.figure.position ?? null,
     };
-  }, [state, ctx, selected, options, risky, asked, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
+  }, [state, ctx, selected, marked, options, risky, asked, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
 
   // ---- Figure's-eye view -------------------------------------------------
   const eye = useMemo(() => {
@@ -456,7 +463,7 @@ export function PlayScreen({ session }: { session: Session }) {
   }, [eyeView, selected, activeUnit, activeCard, pinnedFigure, targets, state, ctx]);
 
   // ---- Board contents (`boardFigures`) ----
-  const figures = boardFigures({ state, shown, ctx, names, turn, selected: selected ?? cpuFigure, targets: cpuNext ? new Set(cpuNext.targets) : targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
+  const figures = boardFigures({ state, shown, ctx, names, turn, selected: marked, targets: cpuNext ? new Set(cpuNext.targets) : targets, hidden: eye ? selected : null, ghosts, deployment, resurrection });
   const selectedView = figures.find((f) => f.id === selected);
   /** The figure a CPU is about to move, as the move will leave it. */
   const cpuPreview = (): FigurePreview | null => {
