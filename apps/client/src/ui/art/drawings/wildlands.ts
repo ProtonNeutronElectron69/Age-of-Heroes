@@ -58,44 +58,50 @@ const paw = (x: number, w: number): string => `M${x - w * 0.45},232 L${x + w * 0
 
 // ---- Hrimgar, the Pale Hunter ----
 
-/** Hrimgar: a scarred polar bear reared up on his hind legs, roaring, a paw raised to strike. */
+/** Curved claws, each `w` wide at its root and reaching (dx, dy) from it. */
+const claws = (places: readonly P[], w: number, dx: number, dy: number): string =>
+  places.map(([x, y]) => `M${x - w / 2},${y} Q${x + dx * 0.3 - w / 2},${y + dy * 0.7} ${x + dx},${y + dy} Q${x + dx * 0.6 + w / 2},${y + dy * 0.4} ${x + w / 2},${y} Z`).join(" ");
+
+/** Hrimgar: a scarred polar bear reared up on his hind legs, roaring, one paw raised and one swinging. */
 const hrimgar: Figure = {
-  top: 14,
+  top: 12,
   bottom: 244,
-  tint: { armor: "#f0ebdc", plate: "#fbf8ee", cloth: "#cbc5b3", skin: "#b8505a", bone: "#3a3531", glow: "#3a2a1c", boot: "#1d1a1b", jewel: "#fffdf2" },
+  tint: { armor: "#f0ebdc", cloth: "#cdc7b6", skin: "#b8505a", bone: "#3a3531", glow: "#2a1c14", boot: "#1d1a1b", jewel: "#fffdf2" },
   parts: [
-    // The far arm, raised high, and the far leg.
-    part("cloth", tube([122, 100, 32], [152, 92, 29], [170, 66, 25], [170, 46, 27])),
-    part("bone", points([[159, 41], [166, 36], [174, 35], [182, 39]], 6, -5, -14)),
-    part("cloth", tube([100, 184, 36], [86, 206, 30], [78, 226, 26], [74, 233, 24])),
-    part("cloth", "M58,230 C70,222 88,224 94,234 L94,244 L50,244 C46,238 50,232 58,230 Z", "M58,238 v6 M66,237 v7"),
-    part("armor", oval([160, 206], 9, 7)),
-    // The body, broad at the hips, with its paler belly.
-    part("armor", "M88,66 C72,90 66,122 66,152 C64,186 74,212 98,222 L142,224 C164,212 170,180 164,148 C158,112 150,84 132,60 C118,50 98,52 88,66 Z", "M150,104 l6,9 M156,128 l5,10 M160,152 l3,10"),
-    part("plate", "M94,84 C78,104 68,152 78,186 C86,204 102,206 108,192 C114,162 114,112 94,84 Z", "M86,124 l4,8 M94,132 l3,9 M84,150 l4,8 M95,160 l3,9 M90,178 l4,8"),
-    // The near leg, planted.
-    part("armor", "M110,178 C126,160 158,170 164,198 C166,218 160,232 158,244 L96,244 C88,240 92,230 106,229 C116,226 112,214 107,204 C102,194 104,184 110,178 Z", "M150,190 l3,9 M142,202 l3,9 M104,237 v7 M113,236 v8"),
-    part("bone", points([[92, 238], [100, 239], [109, 240]], 5, -7, 5)),
-    // The neck and the roaring head.
-    part("armor", "M140,84 C146,52 134,24 112,18 C98,14 86,20 80,30 L82,72 C96,96 126,100 140,84 Z", "M132,52 l4,8 M126,68 l5,7"),
-    part("armor", disc([101, 19], 7)),
-    part("cloth", disc([101.5, 20], 3.4)),
+    // Behind the body: the far ear, the stub of a tail and the far leg.
+    part("cloth", disc([90, 18], 6)),
+    part("armor", oval([172, 204], 8, 6)),
+    part("bone", claws([[56, 238], [62, 241], [69, 242]], 6, -9, 3)),
+    part("cloth", "M78,188 C92,182 106,196 106,214 L106,244 L62,244 C53,243 52,234 59,231 C67,228 74,227 78,221 C73,211 70,198 78,188 Z", "M64,237 v6 M72,236 v7"),
+    // The body, neck and head in one, the jaws open wide in a roar.
+    part(
+      "armor",
+      "M43,30 C53,28 65,28 74,21 C83,14 93,12 102,14 C116,17 127,27 132,42 C139,60 151,74 159,93 C169,117 175,147 173,176 C172,196 167,210 162,220 L160,228 L100,228 C86,216 75,198 71,174 L66,168 L69,160 C66,142 66,128 70,116 L64,113 L73,103 C79,98 84,94 85,88 C76,87 64,85 54,80 C46,76 48,68 56,68 C68,67 80,63 89,57 C77,52 62,51 48,50 C39,49 35,43 37,36 C38,32 40,31 43,30 Z",
+      "M100,50 l5,8 M108,46 l5,9 M104,62 l4,8 M150,100 l5,9 M158,124 l4,10 M162,152 l2,10 M80,176 l4,9 M90,186 l4,9 M80,196 l5,8 M96,204 l5,8 M94,172 l3,9",
+    ),
     // The mouth's lining, along each jaw and joined at the back, open between.
-    part("skin", "M50,44 L92,44 L98,68 L62,66 L64,60.5 C72,60.5 79,59.5 84,57 C74,53.5 62,53 51,50 Z"),
-    part("armor", "M106,24 C94,20 84,24 78,30 L54,32 C45,33 42,41 47,46 C58,50 72,50 84,54 C94,58 110,54 112,42 Z", "M86,26 L92,42 M91,25 L96,40"),
-    part("boot", oval([48.5, 37], 5.5, 4.4)),
-    part("glow", oval([83, 35.5], 2.8, 2.4)),
-    part("armor", "M98,56 C90,62 78,64 64,62 C56,62 54,70 61,73 C78,80 98,80 108,68 Z"),
-    part("jewel", `${points([[54, 47], [70, 50]], 5, 0, 8)} ${points([[62, 63], [74, 64]], 5, 0, -7)}`),
-    // The near arm, reaching forward.
-    part("armor", tube([128, 100, 38], [104, 122, 34], [78, 126, 28], [58, 116, 27], [50, 112, 27]), "M118,118 l-2,9 M106,126 l-3,8 M92,130 l-2,7"),
-    part("bone", points([[40, 104], [38, 112], [40, 121], [48, 126]], 6, -14, 2)),
+    part("skin", "M49,50 C62,51 77,52 89,57 C80,63 68,67 57,68 L60,63.5 C68,63 75,61 81,58 C73,55.5 62,54.5 51,54 Z"),
+    part("jewel", `${points([[54, 51]], 6, 0, 10)} ${points([[63, 52], [70, 53]], 4.5, 0, 5)} ${points([[61, 67]], 6, 0, -9)} ${points([[70, 65]], 4.5, 0, -5)}`),
+    part("boot", "M37,36 C38,30 46,28 51,31 C51,37 47,41 41,41 C38,40 36.5,38.5 37,36 Z"),
+    part("glow", oval([76, 34], 3.2, 2.6), "M69,28 L82,32 M86,19 L91,34 M92,18 L96,31"),
+    part("armor", disc([106, 19], 7.5)),
+    part("cloth", disc([106.5, 20], 3.6)),
+    // The far arm, its paw raised with the claws out.
+    part("bone", claws([[18, 80], [24, 75], [31, 74], [38, 77]], 6, -4, -15)),
+    part("cloth", "M100,106 C86,104 74,112 62,115 C52,115 47,108 45,100 C48,90 47,80 38,75 C29,70 16,73 14,83 C12,93 18,100 22,107 C25,123 38,137 56,138 C74,137 92,132 104,126 Z", "M48,122 l7,4 M60,122 l7,3"),
+    part("boot", `${oval([30, 90], 6.5, 5)} ${oval([21, 82.5], 2.4, 2.8)} ${oval([28, 80], 2.4, 2.8)} ${oval([35.5, 81.5], 2.4, 2.8)}`),
+    // The near leg, planted.
+    part("bone", claws([[92, 238], [98, 241], [106, 242]], 6, -9, 3)),
+    part("armor", "M112,184 C122,168 150,166 163,184 C173,200 169,216 163,228 L163,238 C163,242 160,244 156,244 L98,244 C89,243 88,234 95,231 C104,228 112,228 117,222 C111,210 106,197 112,184 Z", "M152,188 l3,9 M144,200 l3,9 M156,206 l1,9 M100,237 v6 M109,236 v7"),
+    // The near arm, swinging across.
+    part("bone", claws([[42, 156], [48, 161], [55, 163], [62, 162]], 6, -7, 12)),
+    part("armor", "M106,106 C120,92 144,98 150,118 C155,138 142,158 122,165 C106,172 80,169 68,163 C56,167 42,162 40,151 C38,140 46,133 57,134 C68,135 82,140 93,137 C98,130 98,116 106,106 Z", "M134,116 l4,9 M124,128 l4,9 M136,136 l0,9 M112,148 l-3,8 M98,150 l-3,8 M47,152 l5,-4 M54,157 l4,-5"),
   ],
 };
 
 // ---- Tembara, the Matriarch ----
 
-/** Tembara: an old elephant with long tusks and torn ears, her trunk curled up to seize. */
+/** Tembara: an old elephant with long tusks and torn ears, her trunk raised over them to seize. */
 const tembara: Figure = {
   top: 40,
   bottom: 244,
@@ -112,12 +118,15 @@ const tembara: Figure = {
     part("armor", "M70,150 C82,142 104,146 108,160 L104,206 C104,222 108,234 108,244 L72,244 C72,232 74,220 74,206 Z", "M78,196 h24 M80,204 h20"),
     part("armor", "M156,142 C176,136 194,148 194,166 L186,204 C186,222 190,234 190,244 L154,244 C154,232 158,220 156,204 C150,186 148,156 156,142 Z", "M160,200 h24 M160,208 h22"),
     part("bone", `M74,244 a5,6 0 0 1 10,0 Z M85,244 a5,6 0 0 1 10,0 Z M96,244 a5,6 0 0 1 10,0 Z M156,244 a5,6 0 0 1 10,0 Z M167,244 a5,6 0 0 1 10,0 Z M178,244 a5,6 0 0 1 10,0 Z`),
-    // The far tusk, the head, the trunk and the near tusk.
-    part("bone", tube([44, 118, 9], [30, 134, 8], [14, 138, 6], [2, 128, 2.5])),
-    part("armor", "M96,64 C86,44 60,38 46,50 C34,60 30,80 32,98 C34,116 42,130 56,136 C74,142 92,130 98,112 Z", "M52,58 Q60,52 70,54"),
-    part("armor", tube([44, 106, 30], [36, 130, 25], [26, 152, 20], [12, 160, 16], [2, 148, 13], [4, 132, 11], [12, 126, 9]), "M26,122 Q36,128 48,124 M22,134 Q32,142 44,138 M17,146 Q24,154 34,152 M10,152 Q11,160 14,167 M2,146 h-6"),
+    // The far tusk, the head and trunk in one, and the near tusk.
+    part("bone", tube([46, 120, 9], [32, 131, 8], [16, 133, 6], [2, 124, 2.5])),
+    part(
+      "armor",
+      "M96,64 C86,44 60,38 47,50 C38,58 34,70 33,80 C31,90 24,91 20,84 C16,76 16,66 18,58 C20,51 25,50 29,47 C32,42 28,37 22,38 C11,41 4,50 1,62 C-2,76 -1,92 6,103 C14,116 28,121 40,121 C46,132 54,137 62,137 C78,138 92,130 98,112 Z",
+      "M53,58 Q61,52 71,54 M42,96 Q36,106 38,115 M32,95 Q26,104 27,114 M23,93 Q16,99 15,107 M19,87 Q10,87 3,93 M16,76 Q8,73 0,77 M17,64 Q9,60 2,62 M19,56 Q13,50 7,50",
+    ),
     part("skin", "M46,128 Q56,142 68,134 Q62,128 54,124 Z"),
-    part("bone", tube([60, 118, 12], [50, 142, 10], [32, 156, 8], [14, 162, 2.5])),
+    part("bone", tube([60, 120, 12], [48, 140, 10], [29, 149, 8], [9, 143, 2.5])),
     part("glow", oval([50, 86], 3.4, 3)),
     // The great ear, torn at its edge.
     part("plate", "M78,62 C98,46 124,58 128,82 L121,88 L130,96 C130,118 120,142 102,156 L96,146 L90,152 C76,136 70,104 72,82 C72,74 74,66 78,62 Z", "M88,74 Q108,78 116,96 M86,92 Q102,100 106,120 M84,110 Q94,120 96,134"),
@@ -358,7 +367,7 @@ const penguin = (look: 1 | -1, out: number, tint?: Tint): Figure => {
 };
 
 export const WILDLANDS: Record<string, Drawing> = {
-  hrimgar: solo(hrimgar, [22, 186]),
+  hrimgar: solo(hrimgar, [8, 184]),
   tembara: solo(tembara, [-6, 202]),
   quillara: solo(quillara, [0, 200]),
   "silentstripe-tigers": squad([tiger(-14, 14, { armor: "#e6964a" }), tiger(4, 0)], { tall: [[122, 140, 0.76], [120, 246, 0.8]] }),

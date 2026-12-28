@@ -104,7 +104,7 @@ const hrimgar = (): Part[] => {
 
 // ---------- Tembara, the Matriarch ----------
 
-/** Tembara: an old elephant striding, great ears spread, her trunk curled up to seize. */
+/** Tembara: an old elephant striding, great ears spread, her trunk raised over the tusks to seize. */
 const tembara = (): Part[] => {
   const body: Section[] = [[-1.2, 1.5, 0.16, 0.2], [-1.08, 1.56, 0.42, 0.46], [-0.72, 1.64, 0.62, 0.64], [-0.2, 1.68, 0.68, 0.7], [0.28, 1.74, 0.6, 0.64], [0.6, 1.82, 0.4, 0.48]];
   const column = (hip: V3, knee: V3, foot: V3, r: number): Part[] => [
@@ -120,7 +120,7 @@ const tembara = (): Part[] => {
       ],
       { at: [0.34, 2.04, 0.92], turn: [0, -38, 0] },
     );
-  const trunk: V3[] = [[0, 1.86, 1.2], [0, 1.52, 1.4], [0, 1.18, 1.46], [0, 0.92, 1.54], [0, 0.8, 1.7], [0, 0.92, 1.86], [0, 1.14, 1.88], [0, 1.24, 1.8]];
+  const trunk: V3[] = [[0, 1.86, 1.2], [0, 1.68, 1.44], [0, 1.72, 1.7], [0, 1.94, 1.86], [0, 2.2, 1.88], [0, 2.4, 1.8], [0, 2.5, 1.66], [0, 2.48, 1.54]];
   return [
     ...paint([spine(body, { sides: 12 })], "elephant"),
     ...column([0.36, 1.4, 0.36], [0.38, 0.72, 0.48], [0.38, 0, 0.52], 0.21),
