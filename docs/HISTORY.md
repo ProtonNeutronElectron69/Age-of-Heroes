@@ -832,7 +832,7 @@ After seeing the tutorial, the owner asked for the lessons it had left out, on c
 - [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
 - [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)
 
-### Move warnings, Grapple Line and token order (#NNN)
+### Move warnings, Grapple Line and token order (#157)
 The owner played a full online game against another person and sent notes. Three of them are here: better warnings for tiles that draw a passing strike and for special tiles, with a click to confirm; an attack after Proxima's Grapple Line; and tokens placed in order when few unit cards are left.
 - [x] The rules now work out everything a move could set off (`moveRisks` in `game/risks.ts`): each passing strike and whether it comes from leaving an enemy or from another step beside it, each fall, each hex of lava or ice, water and swamp that stop the move, swamp at its end, and an enemy with Lurk beside it. Before, only passing strikes, falls, lava and ice were marked, with no word of which. A figure that a terrain cannot harm or stop gets no warning
 - [x] A tag by the hex says in plain words what may happen, never how likely it is, and the dangerous tiles and the enemies that would strike are tinted orange

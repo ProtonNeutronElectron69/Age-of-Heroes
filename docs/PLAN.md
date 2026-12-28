@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,182 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #NNN (move warnings, Grapple Line and token order).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,182 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #157 (move warnings, Grapple Line and token order).
 
 ## Next
 
@@ -39,7 +39,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Move warnings, Grapple Line and token order (#NNN), from a full online game: a risky move (passing strikes, falls, lava, ice, water, swamp, Lurk) says what may happen and takes a second click; Proxima attacks after her Grapple Line; and a player with fewer units than tokens places 1 before 2, 2 before 3 and so on.
+- Move warnings, Grapple Line and token order (#157), from a full online game: a risky move (passing strikes, falls, lava, ice, water, swamp, Lurk) says what may happen and takes a second click; Proxima attacks after her Grapple Line; and a player with fewer units than tokens places 1 before 2, 2 before 3 and so on.
 - Advanced lessons (#154): storming a castle, flying, and big figures, each a guided battlefield or two and then a small battle of its own against an Easy CPU, under the tutorial in How to play.
 - An interactive tutorial (#153): six short lessons on small battlefields, opened from the top of How to play and offered once to a new player. Floating tips and highlighted buttons lead through the camera, moving, attacking, close combat, the ground and a full round; the last lesson is a small battle against an Easy CPU.
 - A browser tab icon (#152): the gold hex with the title's letter A in it.
