@@ -14,6 +14,7 @@ import {
   draftableCards,
   livingUnitsOf,
   glyphProblem,
+  tokensInOrder,
   tokensToPlace,
   tokenIdsFor,
   moveOptions,
@@ -73,8 +74,9 @@ function randomCommand(state: GameState, rng: Rng, c: RulesContext): Command {
       if (state.config.tokenRule !== "onePerUnit") {
         return { type: "placeTokens", player, tokens: { "1": pick(rng, units), "2": pick(rng, units), "3": pick(rng, units), X: pick(rng, units) } };
       }
-      // One token on each of some units: random tokens on random units, as many as the rules ask for.
-      const tokens = shuffle(rng, tokenIdsFor(state, player)).slice(0, tokensToPlace(state, player));
+      // One token on each of some units: random tokens on random units, as many as the rules ask for (the lowest, when they must go in order).
+      const ids = tokenIdsFor(state, player);
+      const tokens = (tokensInOrder(state, player) ? ids : shuffle(rng, ids)).slice(0, tokensToPlace(state, player));
       const holders = shuffle(rng, units);
       return { type: "placeTokens", player, tokens: Object.fromEntries(tokens.map((t, i) => [t, holders[i]!])) };
     }
@@ -205,6 +207,7 @@ function playRandomGame(seed: number, players: number, budget: number, online = 
     facing: true,
     // Tokens for half of each army, rounded up, plus the bluff.
     tokenAllowance: "half",
+    tokenOrder: "inOrder",
     ...(hitZones ? { hitZones: "models" as const } : {}),
   };
   const rng = new Rng(seed * 7919 + 1);

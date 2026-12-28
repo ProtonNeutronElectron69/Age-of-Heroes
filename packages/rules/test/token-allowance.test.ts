@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { applyCommand, createGame, tokenIdsFor, tokensToPlace, viewFor, type GameState } from "../src";
+import { applyCommand, createGame, tokenIdsFor, tokensInOrder, tokensToPlace, viewFor, type GameSetup, type GameState } from "../src";
 import { apply, ctx, deployAll, setup } from "./fixtures";
 
 /** p1 drafts three heroes, p2 one; both under the "half" allowance and one token per unit. */
-function placing(allowance = true): GameState {
+function placing(allowance = true, extra: Partial<GameSetup> = {}): GameState {
   const s = setup(2, {
     armies: { p1: ["hero", "hero", "hero"], p2: ["hero"] },
     tokenRule: "onePerUnit",
     ...(allowance ? { tokenAllowance: "half" as const } : {}),
+    ...extra,
   });
   return deployAll(createGame(s, ctx).state).state;
 }
@@ -55,6 +56,38 @@ describe("the token allowance", () => {
     const s = placing(false);
     expect(s.tokenCounts).toBeUndefined();
     expect(tokenIdsFor(s, "p1")).toEqual(["1", "2", "3", "X"]);
+  });
+});
+
+describe("placing tokens in order", () => {
+  /** p1 has lost `lost` of its three heroes; its tokens are 1, 2 and X. */
+  const down = (lost: number, extra: Partial<GameSetup> = { tokenOrder: "inOrder" }) => {
+    const s = placing(true, extra);
+    for (const u of s.units.filter((x) => x.owner === "p1").slice(3 - lost)) for (const f of u.figures) Object.assign(f, { destroyed: true, position: null });
+    return s;
+  };
+  const place = (s: GameState, tokens: Record<string, string>) => applyCommand(s, { type: "placeTokens", player: "p1", tokens }, ctx);
+
+  it("asks for 1 before 2, and for the 1 before the bluff, once units are fewer than tokens", () => {
+    const two = down(1);
+    expect(tokensInOrder(two, "p1")).toBe(true);
+    const skipped = place(two, { "2": "p1:0", X: "p1:1" });
+    expect(skipped.ok ? null : skipped.error).toMatch(/^Place token 1 first/);
+    expect(place(two, { "1": "p1:0", "2": "p1:1" }).ok).toBe(true);
+    // The bluff may still take the place of the highest number.
+    expect(place(two, { "1": "p1:0", X: "p1:1" }).ok).toBe(true);
+    const one = down(2);
+    expect(place(one, { "2": "p1:0" }).ok).toBe(false);
+    expect(place(one, { X: "p1:0" }).ok).toBe(false);
+    expect(place(one, { "1": "p1:0" }).ok).toBe(true);
+  });
+
+  it("changes nothing while every token is placed, nor in older games", () => {
+    expect(tokensInOrder(down(0), "p1")).toBe(false);
+    expect(place(down(0), { "1": "p1:2", "2": "p1:0", X: "p1:1" }).ok).toBe(true);
+    const older = down(1, {});
+    expect(tokensInOrder(older, "p1")).toBe(false);
+    expect(place(older, { "2": "p1:0", X: "p1:1" }).ok).toBe(true);
   });
 });
 

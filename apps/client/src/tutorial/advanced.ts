@@ -306,7 +306,7 @@ const crag: Scene = {
     },
     {
       title: "Taking off",
-      text: "A skeleton stands right beside the third Glimmer. Flying away from an enemy's side still draws a **passing strike**, as walking away does, but a flyer can go where nobody follows. **Click the glowing hex.**",
+      text: "A skeleton stands right beside the third Glimmer. Flying away from an enemy's side still draws a **passing strike**, as walking away does, but a flyer can go where nobody follows. **Click the glowing hex twice.**",
       point: { hex: [2, 7] },
       action: { type: "move", figure: ESCAPER, to: [2, 7] },
       want: (events) => rollsOf(events).every((r) => r.wounds === 0) && destroyed(events) === 0,

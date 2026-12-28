@@ -31,6 +31,7 @@ import { Names, type LogLook } from "../describe";
 import { BoardScene, boardCenter, type Marker } from "../scene/BoardScene";
 import { MoveLines, ReachLines } from "../scene/MoveLines";
 import { RightClicks } from "../scene/RightClicks";
+import { SpotTag } from "../scene/SpotTag";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
@@ -75,6 +76,7 @@ import { useFightEffects } from "./play/useFightEffects";
 import { useFightScene } from "./play/useFightScene";
 import { useGlyphPickups } from "./play/useGlyphPickups";
 import { useMoves } from "./play/useMoves";
+import { useMoveWarnings } from "./play/useMoveWarnings";
 import { useMoving, type Drag } from "./play/useMoving";
 import { useResurrection, type Resurrect } from "./play/useResurrection";
 import { useTokens } from "./play/useTokens";
@@ -240,7 +242,9 @@ export function PlayScreen({ session }: { session: Session }) {
   const beatDice = useMemo(() => (display.dice === "scene" && cpuTurn && cameraTaken.current ? "dice" : display.dice), [display.dice, beat?.stamp, beat?.part]);
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
-  useEffect(() => setAttackMode(null), [selected, turnKey]);
+  // (Once it has attacked, a figure is back to normal attacks: Proxima makes hers after Grapple Line.)
+  const hasAttacked = selected !== null && (active?.attacked.includes(selected) ?? false);
+  useEffect(() => setAttackMode(null), [selected, turnKey, hasAttacked]);
   useEffect(() => setRotation(null), [selected, turnKey, nextDeployment?.unitId, resurrect?.unitId]);
   useEffect(() => setAiming(null), [selected, turnKey, attackMode, state]);
   useEffect(() => setThrowing(null), [selected, turnKey, attackMode, state]);
@@ -249,7 +253,7 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- What the chosen figure may do: moves, targets, gates, throws, fire breath and blasts (`useMoves`) ----
   const moves = useMoves({ state, ctx, turn, selected, resurrecting: !!resurrecting, attackMode, throwing, aiming, endRotation, hoverStep });
-  const { specials, orders, modeKind, blast, options, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption } = moves;
+  const { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption } = moves;
 
   /** Where a big figure being placed would stand if the hovered hex were clicked. */
   const landing = !hoverStep
@@ -273,7 +277,9 @@ export function PlayScreen({ session }: { session: Session }) {
     // The initiative dice cover the board and the first turn waits behind them: no key may play it unseen.
     if (initiativeOpen) return;
     const key = e.key.toLowerCase();
-    if (key === "escape" && aiming) {
+    if (key === "escape" && asked) {
+      cancelAsk();
+    } else if (key === "escape" && aiming) {
       setAiming(null);
     } else if (key === "escape" && throwing) {
       setThrowing(null);
@@ -350,6 +356,9 @@ export function PlayScreen({ session }: { session: Session }) {
     const unit = state.units.find((u) => u.figures.some((f) => f.id === figureId));
     return unit ? spotsOf(unit.id, figureId) : [];
   };
+  // ---- Risky moves: what they risk, and the second click they ask for (`useMoveWarnings`) ----
+  const { asked, shownOption, warning, mayMove, cancelAsk } = useMoveWarnings({ state, ctx, names, moves, selected, stamp: `${turnKey}/${session.events.length}`, spotsOfFigure });
+  const warningTag = useRef<HTMLDivElement>(null);
   const engagedCount = (figureId: string): number => {
     if (!activeUnit || !activeCard) return 0;
     return engagedEnemies(state, activeUnit.owner, spotsOf(activeUnit.id, figureId), activeCard.height, ctx).length;
@@ -395,7 +404,8 @@ export function PlayScreen({ session }: { session: Session }) {
       selected,
       selectedAt: selected ? (findFigure(state, selected)?.figure.position ?? null) : null,
       dragging: drag && !drag.dropped ? { id: drag.id, over: hoverOption?.to ?? null } : null,
-      moves: [...options.values()].map((o) => o.to),
+      moves: [...options.values()].map((o) => (risky.has(o) ? { ...o.to, asks: true as const } : o.to)),
+      asked: asked?.to ?? null,
       targets: positioned
         .filter((x) => targets.has(x.f.id))
         .map((x) => ({ id: x.f.id, hex: x.pos.hex, elevation: x.pos.elevation, height: unitCard(x.unit, ctx)!.height })),
@@ -410,7 +420,7 @@ export function PlayScreen({ session }: { session: Session }) {
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
       placeOf: (id: string) => findFigure(state, id)?.figure.position ?? null,
     };
-  }, [state, ctx, selected, options, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
+  }, [state, ctx, selected, options, risky, asked, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
 
   // ---- Figure's-eye view -------------------------------------------------
   const eye = useMemo(() => {
@@ -474,8 +484,8 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The chosen figure as the hovered move would leave it, or a big one being placed: where it ends and which way it faces. */
   const preview: FigurePreview | null = cpuNext?.path
     ? cpuPreview()
-    : hoverOption && selectedView && !eyeView && !drag?.dropped
-      ? { figure: selectedView, spots: hoverOption.spots, facing: facingAfter(hoverOption), cone: !!state.config.facing }
+    : shownOption && selectedView && !eyeView && !drag?.dropped
+      ? { figure: selectedView, spots: shownOption.spots, facing: facingAfter(shownOption), cone: !!state.config.facing }
       : placingPreview();
 
   // ---- New powers' choices: squads to raise, friends to carry, squads to call to arms ----
@@ -486,24 +496,25 @@ export function PlayScreen({ session }: { session: Session }) {
   const callChoices = callerId ? callUnits(state, callerId, ctx) : [];
 
   // ---- The turn sheet: each figure's state, the chosen figure's pills and one line of help (`useTurnSheet`) ----
-  const { figureState, figurePills, turnHint } = useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, hoveredFigure, engagedCount });
+  const { figureState, figurePills, turnHint } = useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, hoveredFigure, asking: asked !== null && shownOption === asked, engagedCount });
 
   /** Is a spot on a terrain tile (not the battlements of a castle wall or a ladder's rung)? */
   const onTile = (at: Step) => !!board.surfaceAt(at.hex, at.elevation) && !board.castleCell(at.hex, at.elevation - 1);
-  // Where the chosen figure may move: an outline round the area (`MoveLines`), orange inside each spot that is dangerous to move to.
+  // Where the chosen figure may move: an outline round the area (`MoveLines`), orange inside each spot that is risky to move to.
   const reach = useMemo(() => {
-    const least = new Map<string, { step: Step; hazards: number }>();
+    // A big figure may end on a hex facing several ways: it is risky if every one of them is.
+    const spots = new Map<string, { step: Step; risky: boolean }>();
     for (const o of options.values()) {
       const key = stepKey(o.to);
-      const was = least.get(key);
-      if (!was || o.hazards < was.hazards) least.set(key, { step: o.to, hazards: o.hazards });
+      const was = spots.get(key);
+      if (!was || (was.risky && !risky.has(o))) spots.set(key, { step: o.to, risky: risky.has(o) });
     }
-    const all = [...least.values()];
-    return { spots: all.map((r) => r.step), danger: all.filter((r) => r.hazards > 0).map((r) => r.step) };
-  }, [options]);
+    const all = [...spots.values()];
+    return { spots: all.map((r) => r.step), danger: all.filter((r) => r.risky).map((r) => r.step) };
+  }, [options, risky]);
   const movePath = useMemo(
-    () => (cpuNext?.path ? cpuNext.path : hoverOption && moverAt ? { start: moverAt, steps: hoverOption.path } : null),
-    [cpuNext, hoverOption, moverAt],
+    () => (cpuNext?.path ? cpuNext.path : shownOption && moverAt ? { start: moverAt, steps: shownOption.path } : null),
+    [cpuNext, shownOption, moverAt],
   );
   const markers: Marker[] = [];
   if (resurrecting && resurrectUnit && resurrecting.items.length < resurrectFigures.length) {
@@ -530,10 +541,12 @@ export function PlayScreen({ session }: { session: Session }) {
   for (const s of reach.spots) {
     if (!onTile(s)) markers.push({ step: s, color: "#4caf50", opacity: 0.12, onClick: () => onSurfaceClick(s) });
   }
-  if (hoverOption) {
-    if (moveBig) for (const s of hoverOption.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
-    else markers.push({ step: hoverOption.to, color: "#ffeb3b", opacity: 0.35 });
+  if (shownOption) {
+    if (moveBig) for (const s of shownOption.spots) markers.push({ step: s, color: "#ffffff", opacity: 0.6 });
+    else markers.push({ step: shownOption.to, color: "#ffeb3b", opacity: 0.35 });
   }
+  // What makes the move risky: the tiles on its way, and the enemies that would strike.
+  for (const s of warning?.spots ?? []) markers.push({ step: s, color: "#ff8c00", opacity: 0.55 });
   // Where a CPU is about to go, and the hex or gate it is about to attack.
   if (cpuNext?.path?.steps.length) markers.push({ step: cpuNext.path.steps.at(-1)!, color: "#ffeb3b", opacity: 0.35 });
   for (const s of cpuNext?.spots ?? []) markers.push({ step: s, color: "#e53935", opacity: 0.45 });
@@ -663,7 +676,7 @@ export function PlayScreen({ session }: { session: Session }) {
     }
     if (active && selected) {
       const option = optionAt(step);
-      if (option) dispatch(moveCommand(selected, option));
+      if (option && mayMove(selected, option)) dispatch(moveCommand(selected, option));
     }
   };
 
@@ -717,6 +730,7 @@ export function PlayScreen({ session }: { session: Session }) {
     acting: !!active,
     busy,
     hoverOption,
+    mayMove,
     moveCommand,
   });
 
@@ -832,6 +846,7 @@ export function PlayScreen({ session }: { session: Session }) {
               onBoard={(h) => ctx.board.has(h)}
             />
           )}
+          {warning && !drag?.dropped && <SpotTag at={warning.to} tag={warningTag} center={center} words={warning.lines.join()} />}
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
@@ -889,6 +904,16 @@ export function PlayScreen({ session }: { session: Session }) {
         <TestHook offset={center} page={{ drawing, latest: drawings, looking: pointedKey !== null && pointedKey !== lookedFor }} />
       </Canvas>
       <FigureLabels figures={figures} layer={labelLayer} show={display.nameTags} pointed={pointedFigure} />
+      {warning && !drag?.dropped && (
+        <div ref={warningTag} className={`move-warning${asked === shownOption ? " asked" : ""}`} role="status" aria-label="Move warning">
+          <ul>
+            {warning.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p>{asked === shownOption ? "Click the hex again to go. Esc cancels." : "A risky move takes two clicks."}</p>
+        </div>
+      )}
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
       {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} presence={presence} />}

@@ -306,6 +306,24 @@ describe("a CPU's turns", () => {
     expect(ways[0]! + ways[1]!, ways.join()).toBeGreaterThan(moves * 0.85);
   }, 60_000);
 
+  it("pulls an enemy in with Grapple Line, then attacks with the same figure", () => {
+    const armies = { p1: ["proxima", "harrow-riflemen"], p2: ["proxima", "harrow-riflemen"] };
+    let pulls = 0;
+    let struck = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const { commands } = play(setupOf("twin-fords", [{ style: "aggressive" }, { style: "aggressive" }], { armies, seed, roundLimit: 8 }));
+      commands.forEach((c, i) => {
+        if (c.type !== "attack" || c.ability !== "grapple-line") return;
+        pulls++;
+        const next = commands.slice(i + 1).find((n) => n.type !== "face");
+        if (next?.type === "attack" && next.figureId === c.figureId && !next.ability) struck++;
+      });
+    }
+    expect(pulls).toBeGreaterThan(0);
+    // Unless the pull itself brought the enemy down (or out of reach), the attack follows.
+    expect(struck).toBeGreaterThan(pulls / 2);
+  }, 60_000);
+
   it("fights to the last army without a round limit", () => {
     const { state } = play(setupOf("twin-fords", [{ style: "defensive" }, { style: "defensive" }], { roundLimit: null, budget: 250 }));
     expect(state.phase).toBe("gameOver");

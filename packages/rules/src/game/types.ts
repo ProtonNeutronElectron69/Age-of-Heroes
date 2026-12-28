@@ -147,6 +147,9 @@ export type TokenRule = "stack" | "onePerUnit";
 /** How many numbered tokens a player has: "half" their starting army's cards, rounded up. */
 export type TokenAllowance = "half";
 
+/** "inOrder": with fewer units than tokens, a player places 1 before 2, 2 before 3 and so on. */
+export type TokenOrder = "inOrder";
+
 /**
  * Glyphs: small tiles scattered face down on the battlefield. A figure that ends a move on one
  * picks it up. Traps act at once (`pit`, `curse`); the rest are held off the board and used later.
@@ -321,6 +324,11 @@ export interface GameConfig {
    */
   readonly tokenAllowance?: TokenAllowance;
   /**
+   * "inOrder": a player with fewer units than tokens leaves off the highest numbers, never a
+   * lower one. Left out by older games, where any token may stay off.
+   */
+  readonly tokenOrder?: TokenOrder;
+  /**
    * Figures face a way: ranged attacks need the target in front, and a melee attack from behind
    * rolls extra dice. Left out by games saved before the rule existed, which have no facing.
    */
@@ -491,6 +499,8 @@ export interface GameSetup {
   readonly glyphs?: number;
   /** New games give each player tokens for half their army; older ones leave it out and have three. */
   readonly tokenAllowance?: TokenAllowance;
+  /** New games place 1 before 2 and so on when units are few; older ones leave it out. */
+  readonly tokenOrder?: TokenOrder;
   /** New games turn facing on; older ones leave it out and have none. */
   readonly facing?: boolean;
   /** New games roll a d20 for swamp; older ones leave it out and roll an attack die. */

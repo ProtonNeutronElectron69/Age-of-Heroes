@@ -362,7 +362,7 @@ const melee: Scene = {
     },
     {
       title: "Getting away",
-      text: "Walking away from an enemy lets it swing at you: a **passing strike**. Risky hexes have an **orange** outline. Take the risk: **click the glowing hex.**",
+      text: "Walking away from an enemy lets it swing at you: a **passing strike**. Risky hexes have an **orange** outline: the first click only shows the danger, and a second one goes. **Click the glowing hex twice.**",
       point: { hex: [1, 3] },
       action: { type: "move", figure: ONE, to: [1, 3] },
       want: (events) => rollsOf(events).every((r) => r.hits === 0),
@@ -541,7 +541,7 @@ const ground: Scene = {
     },
     {
       title: "Water",
-      text: `Water costs **${terrain("water")?.moveCost} Move** a hex, and stepping into it from dry land **ends the move**. Wade in: **click the glowing hex.**`,
+      text: `Water costs **${terrain("water")?.moveCost} Move** a hex, and stepping into it from dry land **ends the move**. That is a risk, so it asks for a second click too. Wade in: **click the glowing hex twice.**`,
       point: { hex: [3, 4] },
       action: { type: "move", figure: TWO, to: [3, 4] },
     },
@@ -553,7 +553,7 @@ const ground: Scene = {
     },
     {
       title: "Ice",
-      text: "Every step onto ice may make a figure **slip**. Try to cross: **click the glowing hex.**",
+      text: "Every step onto ice may make a figure **slip**. Try to cross: **click the glowing hex twice.**",
       point: { hex: [5, 7] },
       action: { type: "move", figure: THREE, to: [5, 7] },
       want: (events) => events.some((e) => e.type === "terrainRoll" && e.outcome === "slipped"),
