@@ -67,6 +67,23 @@ export function tokensToPlace(state: GameState, player: PlayerId): number {
   return Math.min(all, livingUnitsOf(state, player).length);
 }
 
+/**
+ * Whether this player must place their tokens in order (games with `tokenOrder`): they have fewer
+ * living units than tokens, so some stay off, and those must be the highest numbers (or the bluff).
+ */
+export function tokensInOrder(state: GameState, player: PlayerId): boolean {
+  return state.config.tokenOrder === "inOrder" && tokensToPlace(state, player) < tokenIdsFor(state, player).length;
+}
+
+/** The number missing below the tokens placed when they must go down in order, or null if none is. The bluff needs a 1 before it. */
+export function tokenGap(state: Pick<GameState, "config" | "tokenCounts">, player: PlayerId, placed: readonly TokenId[]): TokenId | null {
+  const numbered = tokenIdsFor(state, player).filter((t) => t !== BLUFF_TOKEN);
+  const first = numbered.findIndex((t) => !placed.includes(t));
+  if (first < 0) return null;
+  const later = numbered.slice(first + 1).some((t) => placed.includes(t));
+  return later || (first === 0 && placed.includes(BLUFF_TOKEN)) ? numbered[first]! : null;
+}
+
 export function activePlayers(state: GameState): PlayerId[] {
   return state.players.filter((p) => !p.eliminated).map((p) => p.id);
 }

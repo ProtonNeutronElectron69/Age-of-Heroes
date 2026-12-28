@@ -50,7 +50,10 @@ declare global {
       selectedAt: UiStep | null;
       /** The figure the pointer is dragging, and the move it would make if let go. */
       dragging: { id: string; over: UiStep | null } | null;
-      moves: UiStep[];
+      /** Where it may move; `asks` marks a risky move, which takes a second click. */
+      moves: (UiStep & { asks?: true })[];
+      /** The risky move waiting for its second click. */
+      asked: UiStep | null;
       targets: (UiStep & { id: string; height: number })[];
       enemies: UiStep[];
       /** A blast waiting for the player to pick which of a big figure's hexes to aim at. */

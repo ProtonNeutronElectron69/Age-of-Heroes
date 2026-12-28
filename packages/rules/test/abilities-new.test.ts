@@ -35,6 +35,7 @@ const NEW_CARDS: UnitCard[] = [
   hero("archer", [ab("pin")], { life: 4, move: 5, range: 6, attack: 3, defense: 3, points: 100, abilities: [ab("pin")] }),
   hero("sapper", [ab("shove")]),
   hero("grappler", [ab("grapple-line", { range: 3 })]),
+  hero("duelist", [ab("grapple-line", { range: 3, attackAfter: 1 })]),
   squad("ronin", [ab("last-stand")], { life: 1, move: 5, range: 1, attack: 3, defense: 0, points: 60, abilities: [ab("last-stand")] }),
   hero("fae", [ab("fae-step", { range: 5 })]),
   squad("sprites", [ab("will-o-wisp", { maxDistance: 4 })]),
@@ -115,6 +116,26 @@ describe("grapple line", () => {
     const r = apply(g.state, attack("p1", "p1:0#1", "p2:0#1", "grapple-line"), g.ctx);
     expect(r.state.units[1]!.figures[0]!.position?.hex).toEqual(hex(1, 0));
     expect(r.state.active!.attacked).toEqual(["p1:0#1"]);
+    // It was used instead of attacking.
+    expect(attackTargets(r.state, "p1:0#1", g.ctx)).toEqual([]);
+  });
+
+  it("with attackAfter, leaves one normal attack to make, but no move and no second pull", () => {
+    const g = game(flat(9), { p1: ["duelist"], p2: ["hero", "hero"] }, { "p1:0#1": at(1), "p2:0#1": at(4), "p2:1#1": at(0) });
+    // Engaged with one enemy, it may still pull another (as in new games).
+    Object.assign(g.state.config, { engagedSpecials: true });
+    const pulled = apply(g.state, attack("p1", "p1:0#1", "p2:0#1", "grapple-line"), g.ctx).state;
+    expect(pulled.units[1]!.figures[0]!.position?.hex).toEqual(hex(2, 0));
+    // The pulled enemy, or another in reach.
+    expect(attackTargets(pulled, "p1:0#1", g.ctx).sort()).toEqual(["p2:0#1", "p2:1#1"]);
+    expect(applyCommand(pulled, { type: "move", player: "p1", figureId: "p1:0#1", path: [step(3)] }, g.ctx).error).toMatch(/after attacking/);
+    expect(attackProblem(pulled, "p1:0#1", "p2:0#1", g.ctx, "grapple-line")).not.toBeNull();
+    const struck = apply(pulled, attack("p1", "p1:0#1", "p2:0#1"), g.ctx);
+    expect(ofType(struck.events, "attackRolled")).toHaveLength(1);
+    expect(applyCommand(struck.state, attack("p1", "p1:0#1", "p2:0#1"), g.ctx).error).toMatch(/already attacked/);
+    // Attacking first leaves no pull for later.
+    const first = apply(g.state, attack("p1", "p1:0#1", "p2:1#1"), g.ctx).state;
+    expect(attackTargets(first, "p1:0#1", g.ctx, "grapple-line")).toEqual([]);
   });
 
   it("cannot pull large figures, figures already next to it, or from out of range", () => {

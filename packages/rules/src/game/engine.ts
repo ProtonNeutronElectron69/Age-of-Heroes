@@ -19,7 +19,7 @@ import { fail, RulesError } from "./errors";
 import { faceFigure } from "./facing";
 import { curseTurnEnded, pickUpGlyphs, useGlyph } from "./glyphs";
 import { moveFigure } from "./movement";
-import { findUnit, isUnitAlive, tokenIdsFor, tokensToPlace } from "./queries";
+import { findUnit, isUnitAlive, tokenGap, tokenIdsFor, tokensInOrder, tokensToPlace } from "./queries";
 import { advance, checkGameOver, checkPointGoal, eliminate, maybeStartTurns, scoresNow, stepPointer } from "./rounds";
 import {
   GLYPH_KINDS,
@@ -55,6 +55,8 @@ export const NEW_GAME_RULES = {
   // At most one activation token on each unit, and tokens for half the army, rounded up, plus the bluff.
   tokenRule: "onePerUnit",
   tokenAllowance: "half",
+  // A player with fewer units than tokens places 1 before 2, 2 before 3 and so on.
+  tokenOrder: "inOrder",
   // Figures face a way.
   facing: true,
   // Swamp rolls a d20, and figures beside an enemy get one free step.
@@ -143,6 +145,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.glyphs ? { glyphs: Math.max(0, Math.min(GLYPH_KINDS.length, Math.floor(setup.glyphs))) } : {}),
       ...(setup.facing ? { facing: true } : {}),
       ...(setup.tokenAllowance ? { tokenAllowance: setup.tokenAllowance } : {}),
+      ...(setup.tokenOrder ? { tokenOrder: setup.tokenOrder } : {}),
       ...(setup.swampRoll ? { swampRoll: setup.swampRoll } : {}),
       ...(setup.iceSlip ? { iceSlip: setup.iceSlip } : {}),
       ...(setup.treeShapes ? { treeShapes: setup.treeShapes } : {}),
@@ -400,6 +403,10 @@ function placeTokens(
   if (!spread && keys.length !== ids.length) fail(`All your tokens (${named}) must be placed`);
   if (spread && keys.length !== needed) {
     fail(needed === ids.length ? `All your tokens (${named}) must be placed` : `Place ${needed} token${needed === 1 ? "" : "s"}, one on each of your units`);
+  }
+  if (tokensInOrder(state, player)) {
+    const gap = tokenGap(state, player, keys);
+    if (gap) fail(`Place token ${gap} first: with fewer units than tokens, 1 goes down before 2, 2 before 3 and so on`);
   }
   const placed: TokenAssignment = {};
   for (const t of ids) {

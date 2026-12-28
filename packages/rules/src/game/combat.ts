@@ -453,6 +453,8 @@ export function attack(
   if (extra) active.extraAttacks![figureId]! -= 1;
   const spotted = !ability && spottedAttack(state, figureId, targetId, ctx);
   const lost = !swap && loseNerve(state, ctx, rng, attacker, events);
+  /** Grapple Line on a card with `attackAfter`: the pull comes before the figure's attack, not instead of it. */
+  const attackAfter = pull?.attackAfter === true && !lost;
 
   if (lost) {
     // Grave Dread: the attack is lost, but it counts as made.
@@ -564,7 +566,11 @@ export function attack(
   state.rng = rng.state;
   if (!active.attacked.includes(figureId)) active.attacked.push(figureId);
   active.attackLog.push({ attackerId: figureId, targetId });
-  stopTurning(state, figureId);
+  if (attackAfter) {
+    // It may turn to face whom it attacks, but not move again.
+    (active.extraAttacks ??= {})[figureId] = (active.extraAttacks[figureId] ?? 0) + 1;
+    if (state.config.facing && attacker.card.footprint === "1" && !active.turnable?.includes(figureId)) (active.turnable ??= []).push(figureId);
+  } else stopTurning(state, figureId);
   // Smoke Step: a short move after attacking.
   if (!attacker.figure.destroyed && hasAbility(attacker.card, "smoke-step")) {
     active.bonusMoves[figureId] = param(abilityOf(attacker.card, "smoke-step"), "move", 2);
@@ -1088,6 +1094,25 @@ export function calledUnit(state: GameState, ctx: RulesContext): string | null {
 // ---------------------------------------------------------------------------
 // Reactions to a move
 
+/** Figures with Lurk that would strike at an enemy standing where `mover` stands: beside them, while they stand on water or swamp. */
+export function lurkersBeside(state: GameState, mover: Combatant, ctx: RulesContext): Combatant[] {
+  const found: Combatant[] = [];
+  for (const unit of state.units) {
+    if (unit.owner === mover.unit.owner) continue;
+    const card = unitCard(unit, ctx);
+    if (!card || !hasAbility(card, "lurk")) continue;
+    for (const figure of unit.figures) {
+      if (figure.destroyed || !figure.position) continue;
+      const lurker = combatant(unit, figure, ctx);
+      if (!onWetTerrain(lurker.spots, ctx)) continue;
+      if (!spotsEngaged(lurker.spots, card.height, mover.spots, mover.card.height)) continue;
+      if ((state.active?.once ?? []).includes(`lurk:${figure.id}`)) continue;
+      if (canReach(state, ctx, lurker, mover, true)) found.push(lurker);
+    }
+  }
+  return found;
+}
+
 /**
  * Lurk: when an enemy figure ends a move next to a figure with Lurk standing on water or swamp,
  * that figure attacks it at once, whichever way it faces. Each does this at most once a turn.
@@ -1097,24 +1122,15 @@ export function lurkAttacks(state: GameState, moverId: string, events: GameEvent
   const m = findFigure(state, moverId);
   if (!active || !m || m.figure.destroyed || !m.figure.position) return;
   const rng = new Rng(state.rng);
-  for (const unit of state.units) {
-    if (unit.owner === m.unit.owner) continue;
-    const card = unitCard(unit, ctx);
-    const lurk = card ? abilityOf(card, "lurk") : undefined;
-    if (!card || !lurk) continue;
-    for (const figure of unit.figures) {
-      if (figure.destroyed || !figure.position || m.figure.destroyed) continue;
-      const lurker = combatant(unit, figure, ctx);
-      const mover = combatant(m.unit, m.figure, ctx);
-      if (!onWetTerrain(lurker.spots, ctx)) continue;
-      if (!spotsEngaged(lurker.spots, card.height, mover.spots, mover.card.height)) continue;
-      const key = `lurk:${figure.id}`;
-      if ((active.once ?? []).includes(key)) continue;
-      if (!canReach(state, ctx, lurker, mover, true)) continue;
-      (active.once ??= []).push(key);
-      events.push({ type: "abilityUsed", ability: lurk.id, figureId: figure.id, targetId: moverId, detail: `${lurk.name}: ${card.name} strikes from the water` });
-      resolve(state, ctx, rng, lurker, mover, statsOf(card).attack, lurk.id, events);
-    }
+  const mover = combatant(m.unit, m.figure, ctx);
+  for (const lurker of lurkersBeside(state, mover, ctx)) {
+    // A strike may destroy the mover, or a reaction to one the next lurker.
+    if (m.figure.destroyed || lurker.figure.destroyed) continue;
+    const { figure, card } = lurker;
+    const lurk = abilityOf(card, "lurk")!;
+    (active.once ??= []).push(`lurk:${figure.id}`);
+    events.push({ type: "abilityUsed", ability: lurk.id, figureId: figure.id, targetId: moverId, detail: `${lurk.name}: ${card.name} strikes from the water` });
+    resolve(state, ctx, rng, lurker, mover, statsOf(card).attack, lurk.id, events);
   }
   state.rng = rng.state;
   checkGameOver(state, events, ctx);

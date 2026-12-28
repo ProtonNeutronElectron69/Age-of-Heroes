@@ -838,6 +838,16 @@ The owner saw the browser's right-click menu come up now and then while right cl
 - [x] While a game is open, from the draft to the last screen, the menu stays shut over the whole page (`browserMenu.ts`). Boxes a player types in keep it, for paste, and so do the main menu and the lobby
 - [x] Tests: `full-game` right clicks a panel during a game
 
+### Move warnings, Grapple Line and token order (#157)
+The owner played a full online game against another person and sent notes. Three of them are here: better warnings for tiles that draw a passing strike and for special tiles, with a click to confirm; an attack after Proxima's Grapple Line; and tokens placed in order when few unit cards are left.
+- [x] The rules now work out everything a move could set off (`moveRisks` in `game/risks.ts`): each passing strike and whether it comes from leaving an enemy or from another step beside it, each fall, each hex of lava or ice, water and swamp that stop the move, swamp at its end, and an enemy with Lurk beside it. Before, only passing strikes, falls, lava and ice were marked, with no word of which. A figure that a terrain cannot harm or stop gets no warning
+- [x] A tag by the hex says in plain words what may happen, never how likely it is, and the dangerous tiles and the enemies that would strike are tinted orange
+- [x] A risky move takes a second click on its hex. The first only asks; Esc cancels, and another hex may be picked instead. A figure dragged onto a risky hex goes back and asks too. The orange outlines ring exactly the hexes that ask; every other move still takes one click
+- [x] Proxima's Grapple Line comes before her attack: after the pull she may turn and make her normal attack, but not move or pull again. The owner then asked for the same on Gulpmaw's Tongue Lash, the same ability by another name. Both stay at 105 points: the balance model puts them at 103 and 107 (it does not count the extra attack), and over 62 games between CPUs with the same armies but for Gulpmaw's old and new card, the new one won 28 and the old one 34. A CPU pulls and then attacks
+- [x] A player with fewer living units than tokens places 1 before 2, 2 before 3 and so on, so the highest numbers stay off; the X can go on once the 1 is down. The rule is an option (`tokenOrder`) that new games set; older saves choose freely, as before. The token panel greys out the numbers that cannot go down yet
+- [x] The tutorial's steps on passing strikes, water, ice and taking off now ask for the second click, and How to play and the Keys tab explain it
+- [x] Tests: `risks.test.ts`, `moveWarnings.test.ts`, and new cases for the tokens, the pull and the CPU; the `tutorial` test checks the warning, the second click, a drop that asks and Esc
+
 ### The arrow and pings online (#155)
 From the owner's notes after a full online game against another person.
 - [x] Both players see the red arrow over the active figure. Which figure is chosen was known only to the acting player's own screen; it now goes to the others as a small message outside the game (`chosen`), so the arrow and the yellow ring follow each choice, for spectators and after a reload too

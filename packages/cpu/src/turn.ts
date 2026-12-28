@@ -396,7 +396,9 @@ function specialValue(acting: Acting, id: string, kind: string, foe: Fighter, pr
       return distance > 1 || isUnique(foe.card) || !small ? 0 : ((21 - powerOf(card, id)!.needed) / 20) * prize;
     case "pull": {
       const pull = pullOf(card, id)!;
-      return distance > pull.range || distance < 2 || !small || foe.card.footprint !== "1" ? 0 : prize * 0.05;
+      if (distance > pull.range || distance < 2 || !small || foe.card.footprint !== "1") return 0;
+      // A pull that leaves the attack to make is worth nearly what striking it is.
+      return pull.attackAfter ? 0.9 * hitWorth(card.attack, foe.card.defense, prize, foe.card.life, foe.figure.wounds) : prize * 0.05;
     }
     default:
       return 0;
@@ -429,10 +431,16 @@ function bestAction(acting: Acting, figure: FigureState, place: Place, strikes: 
     let sum = 0;
     let legal = true;
     for (const seed of seeds) {
-      const result = applyCommand({ ...t.state, rng: seed }, t.command, ctx);
+      let result = applyCommand({ ...t.state, rng: seed }, t.command, ctx);
       if (!result.ok) {
         legal = false;
         break;
+      }
+      // A pull that comes before an attack is judged with the attack it sets up.
+      if (t.command.type === "attack" && t.command.ability && pullOf(card, t.command.ability)?.attackAfter) {
+        const { ability: _pull, ...strike } = t.command;
+        const struck = applyCommand(result.state, strike, ctx);
+        if (struck.ok) result = struck;
       }
       sum += standingFor(result.state, me, ctx, battle.prized) - before;
     }

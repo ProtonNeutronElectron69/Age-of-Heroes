@@ -115,6 +115,13 @@ function squadHandOff(before, after) {
   if (after.selected !== before.selected || after.moves.length > 0) cycled++;
 }
 
+/** Click a hex the chosen figure may move to: twice, if the move is a risky one, which asks first. */
+async function clickMove(p) {
+  await page.mouse.click(p.x, p.y);
+  await page.waitForTimeout(120);
+  if (await page.evaluate(() => window.__aohUi?.asked)) await page.mouse.click(p.x, p.y);
+}
+
 /** Move the chosen figure again, with what its first piece left, and check that it went. */
 async function secondPiece(ui) {
   // A passing strike's show would take the click; try again with a later move.
@@ -123,7 +130,7 @@ async function secondPiece(ui) {
   for (const m of ui.moves.slice(0, 8)) {
     const p = await screenPoint(m.hex.q, m.hex.r, m.elevation);
     if (!p) continue;
-    await page.mouse.click(p.x, p.y);
+    await clickMove(p);
     const went = await page
       .waitForFunction(({ id, was }) => JSON.stringify(window.__aohUi?.selectedAt) !== was || window.__aohUi?.selected !== id, { id: ui.selected, was: JSON.stringify(ui.selectedAt) }, { timeout: 5000 })
       .then(() => true, () => false);
@@ -1007,12 +1014,13 @@ try {
       const score = (m) => Math.min(...ui.enemies.map((e) => hexDistance(m.hex, e.hex)));
       const ranked = [...ui.moves].sort((a, b) => score(a) - score(b));
       // Until it has worked once, move by dragging the figure onto the hex. The camera must stay still meanwhile.
+      // (Onto a hex without risks: a risky one asks for a click after the drop, which the tutorial test covers.)
       if (!dragged) {
         const tag = await tagOf(ui.selected);
         const grip = tag && { x: tag.x, y: tag.y + 30 };
         const onCanvas = grip && (await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName === "CANVAS", grip));
         let drop = null;
-        for (const m of ranked.slice(0, 8)) {
+        for (const m of ranked.filter((r) => !r.asks).slice(0, 8)) {
           drop = await screenPoint(m.hex.q, m.hex.r, m.elevation);
           if (drop) break;
         }
@@ -1065,7 +1073,7 @@ try {
           if (!preview) continue;
         }
         const linesBefore = await page.locator(".log-lines li").count();
-        await page.mouse.click(p.x, p.y);
+        await clickMove(p);
         await page.waitForTimeout(120);
         const { after, lines } = await page.evaluate(() => ({ after: window.__aohUi, lines: document.querySelectorAll(".log-lines li").length }));
         // A big figure's model can stand over the hex and take the click, which chooses that figure: its

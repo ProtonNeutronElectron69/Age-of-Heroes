@@ -27,7 +27,7 @@ import type { FigureState, GameEvent, GameState, RulesContext, Step, UnitState }
  *   shove (push back 1 hex), last-stand (strike back when destroyed), volatile-core (bursts when destroyed)
  * - End of turn: field-dressing, reassemble, regrowth, mending-hymn, spawn-pool (if the squad did not attack)
  * - Special actions (used instead of a normal attack): ember-spit, mortar-barrage, arc-lightning (area attacks),
- *   lantern-gaze (mind control), grapple-line (pull an enemy close), fae-step (swap places with a friend)
+ *   lantern-gaze (mind control), grapple-line (pull an enemy close; with `attackAfter`, before a normal attack), fae-step (swap places with a friend)
  *
  * Added with the second ability drop (each is used once in the roster; see RULES.md):
  * - More attacks: blood-surge (a d20 after a normal attack for one more), second-arrow (one more after a kill),
@@ -950,6 +950,11 @@ export interface ReachSpec {
   readonly range: number;
 }
 
+export interface PullSpec extends ReachSpec {
+  /** The pull comes before the figure's normal attack, not instead of it (`attackAfter: 1` on the card). */
+  readonly attackAfter: boolean;
+}
+
 const AREA_IDS = ["ember-spit", "mortar-barrage", "arc-lightning"] as const;
 const MIND_IDS = ["lantern-gaze"] as const;
 const PULL_IDS = ["grapple-line"] as const;
@@ -962,8 +967,9 @@ function reachOf(card: UnitCard, id: string, ids: readonly string[], range: numb
 }
 
 /** Grapple Line: pull an enemy into a hex next to the figure. */
-export function pullOf(card: UnitCard, id: string): ReachSpec | undefined {
-  return reachOf(card, id, PULL_IDS, 3);
+export function pullOf(card: UnitCard, id: string): PullSpec | undefined {
+  const reach = reachOf(card, id, PULL_IDS, 3);
+  return reach && { ...reach, attackAfter: param(abilityOf(card, id), "attackAfter", 0) === 1 };
 }
 
 /** Fae Step: swap places with a friendly single-hex figure. */

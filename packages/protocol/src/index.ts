@@ -190,6 +190,8 @@ const setupSchema = z
     facing: z.boolean().optional(),
     /** New games: tokens for half each army, rounded up. Older files leave it out (three). */
     tokenAllowance: z.enum(["half"]).optional(),
+    /** New games: with fewer units than tokens, 1 is placed before 2 and so on. Older files leave it out (any may stay off). */
+    tokenOrder: z.enum(["inOrder"]).optional(),
     /** New games: swamp rolls a d20. Older files leave it out (an attack die). */
     swampRoll: z.enum(["d20"]).optional(),
     /** New games: a slip on ice stops the figure for the rest of its turn. Older files leave it out (a slide). */

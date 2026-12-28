@@ -4,6 +4,7 @@ import {
   findFigure,
   livingUnitsOf,
   tokenIdsFor,
+  tokensInOrder,
   tokensToPlace,
   viewFor,
   type DieFace,
@@ -16,6 +17,7 @@ import {
 } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { logEntry, type LogEntry, type LogKind, type LogLook, type Names } from "../describe";
+import { placeToken } from "./placeToken";
 
 // ---------------------------------------------------------------------------
 // Pass-the-device screen
@@ -61,17 +63,9 @@ export function TokenPanel({
   const needed = tokensToPlace(state, player);
   const count = ids.filter((t) => assigned[t]).length;
   const complete = spread ? count === needed : ids.every((t) => assigned[t]);
-  const choose = (t: TokenId, unitId: string) => {
-    // A second click takes the token off again.
-    if (assigned[t] === unitId) {
-      const { [t]: _off, ...rest } = assigned;
-      return setAssigned(rest);
-    }
-    const next: TokenAssignment = { ...assigned, [t]: unitId };
-    // A unit holds one token: the one it had goes back.
-    if (spread) for (const other of ids) if (other !== t && next[other] === unitId) delete next[other];
-    setAssigned(next);
-  };
+  /** Fewer units than tokens: 1 goes down before 2, 2 before 3 and so on, so the highest numbers stay off. */
+  const inOrder = tokensInOrder(state, player);
+  const after = (t: TokenId, unitId: string) => placeToken(assigned, t, unitId, ids, spread, inOrder);
 
   return (
     <section className="panel token-panel" aria-label="Place activation tokens">
@@ -84,7 +78,7 @@ export function TokenPanel({
         {!spread
           ? "One unit can hold several tokens."
           : needed < ids.length
-            ? `Each unit holds one token. With ${needed} unit${needed === 1 ? "" : "s"} left, place ${needed} token${needed === 1 ? "" : "s"}; the rest stay off, and a turn whose token is off is skipped.`
+            ? `Each unit holds one token. With ${needed} unit${needed === 1 ? "" : "s"} left, place ${needed} token${needed === 1 ? "" : "s"}${inOrder ? (needed === 1 ? ": the 1" : ", 1 before 2 and so on; X can go on once the 1 is down") : ""}. The rest stay off, and a turn whose token is off is skipped.`
             : "Each unit holds one token."}
       </p>
       <table className="token-table">
@@ -112,7 +106,10 @@ export function TokenPanel({
                     className={`token-chip ${assigned[t] === u.id ? "on" : ""} ${t === BLUFF_TOKEN ? "bluff" : ""}`}
                     aria-pressed={assigned[t] === u.id}
                     aria-label={`Token ${t} on ${names.unit(u.id)}`}
-                    onClick={() => choose(t, u.id)}
+                    // A token whose turn to go down has not come cannot be chosen yet.
+                    disabled={assigned[t] !== u.id && !after(t, u.id)[t]}
+                    title={assigned[t] !== u.id && !after(t, u.id)[t] ? "Place the lower numbers first" : undefined}
+                    onClick={() => setAssigned(after(t, u.id))}
                   >
                     {t}
                   </button>
@@ -475,7 +472,7 @@ export function TurnClock({ endsAt, onTimeUp }: { endsAt: number; onTimeUp?: () 
 /** The play screen's keys and mouse controls, as [what to press, what it does]. */
 export function hotKeys(online: boolean): readonly (readonly [string, string])[] {
   return [
-    ["Left click", "Choose, move, or see an enemy's reach"],
+    ["Left click", "Choose, move (twice for a risky move), or see an enemy's reach"],
     ["Right click", "Attack"],
     ["Left drag", "Turn the camera"],
     ["Right drag", "Move the camera"],
@@ -492,7 +489,7 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["T", "Models or tokens"],
     ["N", "Name tags: all, on hover or off"],
     ["B", "Detailed or classic look"],
-    ["Esc", "Stop aiming a blast, or hide an enemy's reach"],
+    ["Esc", "Cancel a risky move, stop aiming a blast, or hide an enemy's reach"],
     ...(online ? ([["P", "Ping the spot under the pointer"]] as const) : []),
   ];
 }
