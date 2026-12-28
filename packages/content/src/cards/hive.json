@@ -128,9 +128,10 @@
       {
         "id": "grapple-line",
         "name": "Tongue Lash",
-        "text": "Instead of attacking, Gulpmaw may lash its tongue at a Small or Medium single-hex enemy 2 or 3 hexes away and in sight, and pull it into the free hex next to Gulpmaw nearest to where it stood.",
+        "text": "Before attacking, Gulpmaw may lash its tongue at a Small or Medium single-hex enemy 2 or 3 hexes away and in sight, and pull it into the free hex next to Gulpmaw nearest to where it stood. It may then make its normal attack, but not move.",
         "params": {
-          "range": 3
+          "range": 3,
+          "attackAfter": 1
         }
       },
       {

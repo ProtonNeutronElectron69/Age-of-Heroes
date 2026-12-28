@@ -216,9 +216,10 @@ try {
   // The new round's dice panel can cover the board: close it.
   const closeDice = page.getByRole("button", { name: "Close dice" });
   if (await closeDice.count()) await closeDice.click({ timeout: 3000 }).catch(() => {});
-  // The furthest move to a hex in plain sight on the board, so the figure hops a few times.
+  // The furthest move to a hex in plain sight on the board, so the figure hops a few times; not a risky one, which asks first.
   const inSight = await page.evaluate(() =>
     window.__aohUi.moves
+      .filter((m) => !m.asks)
       .map((m) => ({ hex: m.hex, ...window.__aoh.project(m.hex.q, m.hex.r, m.elevation) }))
       .filter((p) => document.elementFromPoint(p.x, p.y)?.tagName === "CANVAS")
       .reverse(),

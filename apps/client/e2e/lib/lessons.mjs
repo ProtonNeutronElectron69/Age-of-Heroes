@@ -66,6 +66,19 @@ export async function openLessons({ name, port, flags = {}, kept = {} }) {
     const { x, y } = await spot(target);
     await page.mouse.move(x, y);
     await page.mouse.click(x, y, { button });
+    if (button !== "left" || typeof target === "string") return;
+    // A risky move only shows its danger at the first click, and goes at the second.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    if (!(await page.evaluate(() => window.__aohUi?.asked))) return;
+    const warned = page.locator(".move-warning");
+    await warned.waitFor();
+    const over = await page.evaluate(() => {
+      const [a, b] = [".move-warning", "[role=status][aria-label=Tutorial]"].map((s) => document.querySelector(s)?.getBoundingClientRect());
+      return a && b ? a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom : false;
+    });
+    if (over) fail(`The tutorial's tip covers the warning at ${target}`);
+    if (shots) await page.screenshot({ path: `${shots}/${name}-${String(++shot).padStart(2, "0")}-warning.png` });
+    await page.mouse.click(x, y);
   }
   const attack = (figure) => click(figure, "right");
   async function drag(button) {
@@ -109,5 +122,5 @@ export async function openLessons({ name, port, flags = {}, kept = {} }) {
       server.httpServer.close();
     }
   }
-  return { page, url, tip, step, next, click, attack, drag, watch, finishLesson, run };
+  return { page, url, tip, step, next, spot, click, attack, drag, watch, finishLesson, run };
 }
