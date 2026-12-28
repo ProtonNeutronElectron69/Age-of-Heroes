@@ -715,10 +715,12 @@ export class RoomManager {
   /**
    * The acting player chose a figure: tell everyone else, so their screens mark the same one. Like
    * pings, this is not part of the game. One that is not theirs to choose (the turn has just passed)
-   * is dropped without an error.
+   * is dropped without an error, and so is one from a player who is not (yet) in a room.
    */
   private choose(conn: Connection, figure: string | null): void {
-    const { room, playerId } = this.seatOf(conn);
+    const seat = this.seats.get(conn);
+    if (!seat) return;
+    const { room, playerId } = seat;
     const active = room.state?.active;
     const turn = room.state ? turnKey(room.state) : null;
     if (!playerId || !active || !turn || active.player !== playerId) return;

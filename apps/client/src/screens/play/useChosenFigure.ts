@@ -12,16 +12,16 @@ import type { Turn } from "./useTurn";
  */
 export function useChosenFigure(turn: Turn, { session, state, selected }: { readonly session: Session; readonly state: GameState; readonly selected: string | null }): string | null {
   const { active, activeUnit, myTurn, canAct, mayAct } = turn;
-  const { chosen, connected } = useOnline();
+  const { chosen, catchUps } = useOnline();
   const online = session.kind === "online";
   const key = turnKey(state);
 
   // Undefined while the choice is moving on (its figure has just acted): the next one follows at once.
   const mine = !online || !active || !activeUnit || !myTurn ? undefined : selected && canAct(selected) ? selected : activeUnit.figures.some((f) => canAct(f.id)) ? undefined : null;
-  // Sent again after a reconnect: a server that restarted has lost it.
+  // Sent again after coming back to the game: a server that restarted has lost it.
   useEffect(() => {
-    if (connected && mine !== undefined) sendChosen(mine);
-  }, [mine, key, connected]);
+    if (mine !== undefined) sendChosen(mine);
+  }, [mine, key, catchUps]);
 
   if (!online || !active || !activeUnit || myTurn || isCpu(state, active.player)) return null;
   if (chosen?.turn !== key) return activeUnit.figures.find((f) => mayAct(f.id))?.id ?? null;

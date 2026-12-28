@@ -278,6 +278,12 @@ describe("the figure a player has chosen", () => {
     expect(chosenOf(late).at(-1)).toMatchObject({ figure: null });
   });
 
+  it("is dropped without an error from a player who is not in a room", () => {
+    const c = connection();
+    new RoomManager().handle(c, JSON.stringify({ t: "chosen", figure: "p1:1#1" }));
+    expect(c.messages).toEqual([]);
+  });
+
   it("is forgotten when the turn passes", () => {
     const { rooms, host, guest, code } = underWay();
     const active = host.games().at(-1)!.view.active!;

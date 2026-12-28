@@ -535,6 +535,12 @@ try {
   // starts with no rooms. Alice's browser brings the room back under its old code from that save,
   // Bob's knocks with his old seat and gets it, and the game carries on where it was.
   phase("restarting the server");
+  // On Alice's turn: her browser then also tells the server which figure she has chosen, once she is back in her seat.
+  for (let step = 0; ; step++) {
+    if (step === 400) fail("Alice's turn never came before the restart");
+    if (await alice.page.evaluate(() => !document.querySelector("[data-pending]") && window.__aohUi?.selected)) break;
+    if (!(await act(bob)) && !(await act(alice))) await alice.page.waitForTimeout(50);
+  }
   await alice.page.waitForFunction(() => !document.querySelector("[data-pending]"));
   const before = { round: await alice.page.locator(".round-label").innerText(), code: await alice.page.evaluate(() => document.querySelector(".online-bar")?.textContent ?? "") };
   const stopped = new Promise((r) => gameServer.once("exit", r));
