@@ -34,7 +34,8 @@ import { RightClicks } from "../scene/RightClicks";
 import { FigureLabels, Figures, SHAKE_SECONDS, type FigureJump, type FigurePreview } from "../scene/Figures";
 import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
-import { ATTACK_RED, FightIntro, WoundNumbers, anchorOf, type FigureAnchor } from "../scene/FightFx";
+import { FightIntro, WoundNumbers, anchorOf, type FigureAnchor } from "../scene/FightFx";
+import { ATTACK_RED } from "../scene/fightIcons";
 import { attackRollsIn } from "../fight";
 import { GamingTable, TableCards, tableRoom } from "../scene/Table";
 import { tableFor, tableKey, tableUnits } from "../scene/tableData";
@@ -1282,7 +1283,7 @@ export function PlayScreen({ session }: { session: Session }) {
           className={`fight-intro${cpuTurn ? " through" : ""}`}
           role="dialog"
           aria-label="Attack begins"
-          data-kind={fight?.pairs[0]?.ranged ? "ranged" : "melee"}
+          data-kind={fight?.pairs[0]?.ability ? "special" : fight?.pairs[0]?.ranged ? "ranged" : "melee"}
           onClick={skipBeat}
         >
           <div className="fight-title" style={{ borderColor: ATTACK_RED }}>

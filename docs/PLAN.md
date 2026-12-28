@@ -39,6 +39,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- An icon and a name for special attacks (#159): a special attack opens with a gold starburst in place of the sword and shield or the bow, with the ability's name over it in the loading screen's gold lettering.
 - No browser menu during a game (#158): a right click, or a right drag that ends over a panel, no longer opens the browser's own menu.
 - Advanced lessons (#154): storming a castle, flying, and big figures, each a guided battlefield or two and then a small battle of its own against an Easy CPU, under the tutorial in How to play.
 - An interactive tutorial (#153): six short lessons on small battlefields, opened from the top of How to play and offered once to a new player. Floating tips and highlighted buttons lead through the camera, moving, attacking, close combat, the ground and a full round; the last lesson is a small battle against an Easy CPU.

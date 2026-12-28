@@ -377,7 +377,7 @@ async function handleAttackIntro() {
     // Nothing gives the result away while the attack is shown: the log keeps its line back.
     if (lastLogLineBefore !== null && read.log !== lastLogLineBefore) fail("The log gave the attack's result away during its intro");
     await shot("6a-attack-intro");
-    if (kind !== "melee" && kind !== "ranged") fail(`The intro shows no melee or ranged icon: ${kind}`);
+    if (!["melee", "ranged", "special"].includes(kind)) fail(`The intro shows no melee, ranged or special icon: ${kind}`);
     if (!/attacks|strikes|:/.test(title)) fail("The intro does not say who attacks whom");
     // The battle music comes in with the attack.
     await page.waitForFunction(() => window.__aohMusic?.().mood === "battle", null, { timeout: 3000 }).catch(() => fail("An attack did not bring in the battle music"));

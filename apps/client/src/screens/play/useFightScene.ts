@@ -36,7 +36,7 @@ export function useFightScene({ ctx, names, me, beat, watching, seen, effects, a
           pairs: fight.pairs.flatMap((p) => {
             const from = anchorFor(p.attackerId);
             const to = anchorFor(p.targetId);
-            return from && to ? [{ from, to, ranged: p.ranged }] : [];
+            return from && to ? [{ from, to, ranged: p.ranged, ...(p.ability ? { special: names.ability(p.attackerId, p.ability) } : {}) }] : [];
           }),
           attackers: fight.attackers.flatMap((id) => anchorFor(id) ?? []),
           targets: fight.targets.flatMap((id) => anchorFor(id) ?? []),

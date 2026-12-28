@@ -32,6 +32,8 @@ export interface FightPair {
   readonly targetId: string;
   /** A shot from range (a bow), rather than a blow in melee (sword and shield). */
   readonly ranged: boolean;
+  /** The special attack used, if any: it has an icon of its own, with its name over it. */
+  readonly ability?: string;
 }
 
 export interface Fight {
@@ -79,7 +81,7 @@ export function fightIn(events: readonly GameEvent[], state: GameState, ctx: Rul
   if (!first) return null;
   const rolls = attackRollsIn(events).filter((r) => r.attackerId === first.attackerId);
   return {
-    pairs: [{ attackerId: first.attackerId, targetId: first.targetId, ranged: isRanged(first, state, ctx) }],
+    pairs: [{ attackerId: first.attackerId, targetId: first.targetId, ranged: isRanged(first, state, ctx), ...(first.ability ? { ability: first.ability } : {}) }],
     attackers: [first.attackerId],
     targets: [...new Set(rolls.map((r) => r.targetId))],
   };

@@ -837,3 +837,13 @@ The owner saw the browser's right-click menu come up now and then while right cl
 - [x] The cause: the menu was kept off the board only. A right click that landed on a panel, or a right drag that ended over one (Windows opens the menu as the button comes up), still opened it
 - [x] While a game is open, from the draft to the last screen, the menu stays shut over the whole page (`browserMenu.ts`). Boxes a player types in keep it, for paste, and so do the main menu and the lobby
 - [x] Tests: `full-game` right clicks a panel during a game
+
+### An icon and a name for special attacks (#159)
+The owner asked for a new icon in the attack intro when a special attack is made, beside the sword and shield and the bow, with the ability's name floating over it in the loading screen's gold lettering. Shown four in the game, the owner chose a starburst over a flaming sword, a lightning bolt and a star in a gold hex.
+- [x] An attack made with an ability (Arc Lightning, Fire Breath, Circle Cut, Mortar Barrage, Satchel Charge, Life Tap and the rest that roll attack dice) shows a gold and white starburst in a gold ring, whether from range or in melee. An ordinary attack keeps its icon
+- [x] The ability's name, as on the unit's card, stands over the icon in Cinzel Decorative and the title's gold. It flashes white-gold once as it appears, then cools; under reduced motion it does not flash. It shows at both graphics qualities and takes no extra time
+- [x] The name stays on the icon however the camera is tilted, and both come down the screen when they would sit behind the title at its top
+- [x] The icons moved out of `FightFx.tsx` into `scene/fightIcons.ts`, with the lettering
+- [x] Specials that roll no attack dice (Hurl, Lantern Gaze, Grapple Line and the like) have no attack intro, so they show no icon
+- [x] No rule or card changed, so saves and online games are not affected
+- [x] Tests: `fight.test.ts` checks that the intro knows a special attack from a normal one

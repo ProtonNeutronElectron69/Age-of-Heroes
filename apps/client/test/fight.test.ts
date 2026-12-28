@@ -47,6 +47,14 @@ describe("the attack intro", () => {
     expect(fightIn([{ type: "roundEnded", round: 1 }], state, ctx)).toBeNull();
   });
 
+  it("names the special attack used, and none for a normal attack", () => {
+    const state = game();
+    const asagiri = figureOf(state, "lady-asagiri").id;
+    const kenzo = figureOf(state, "kenzo").id;
+    expect(fightIn([roll(asagiri, kenzo, 1, { ability: "circle-cut" })], state, ctx)!.pairs[0]!.ability).toBe("circle-cut");
+    expect(fightIn([roll(asagiri, kenzo, 1)], state, ctx)!.pairs[0]!.ability).toBeUndefined();
+  });
+
   it("shows a normal attack on a neighbouring figure as melee, even from a ranged attacker", () => {
     const state = game();
     const marisol = figureOf(state, "marisol-vance");
