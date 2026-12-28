@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,190 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #155 (the arrow and pings online).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 64-unit roster in 8 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,193 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #156 (readable cards).
 
 ## Next
 
@@ -39,6 +39,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Readable cards (#156): bigger cards in the draft, in a choice of three sizes, and a much bigger one at its side; the cards on the table show their real rules text; each glyph says whether it affects an army card (every figure on it) or fewer figures, and the 64 army cards use the same words; and pointing at a score or the point goal in the top bar explains it.
 - The arrow and pings online (#155): the red arrow shows on every screen over the figure the acting player has chosen, and a ping is now a crystal that drops with a trail of light, bounces, and sends ripples over the ground.
 - Move warnings, Grapple Line and token order (#157), from a full online game: a risky move (passing strikes, falls, lava, ice, water, swamp, Lurk) says what may happen and takes a second click; Proxima and Gulpmaw attack after they pull an enemy in (Grapple Line, Tongue Lash); and a player with fewer units than tokens places 1 before 2, 2 before 3 and so on.
 - No browser menu during a game (#158): a right click, or a right drag that ends over a panel, no longer opens the browser's own menu.

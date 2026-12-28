@@ -63,6 +63,7 @@ try {
   await page.getByLabel("Points per player").fill("100");
   await page.getByLabel("Points per player").blur();
   await page.getByRole("radio", { name: "5 rounds" }).click();
+  await page.getByRole("radio", { name: "Point goal 75%" }).click();
   await page.getByRole("button", { name: "Start draft" }).click();
 
   // Draft: saving is offered here too.
@@ -114,6 +115,17 @@ try {
   }
   await page.getByRole("button", { name: "End turn" }).waitFor();
   const before = await snapshot();
+
+  // Pointing at the point goal in the round bar explains it, and a score's tooltip names it too.
+  const goal = (await page.locator(".point-goal").innerText()).match(/^first to (\d+)$/)?.[1];
+  if (!goal) fail(`The round bar shows no point goal: ${before.round}`);
+  const tip = page.getByRole("tooltip");
+  await page.locator(".point-goal").hover();
+  if (!(await tip.innerText()).includes(`a score of ${goal} or more`)) fail(`The point goal's tooltip says: ${await tip.innerText()}`);
+  await page.locator(".round-bar .score").first().hover();
+  if (!(await tip.innerText()).includes(`when a score reaches ${goal} or after round 5`)) fail(`The score's tooltip says: ${await tip.innerText()}`);
+  await page.locator(".turn-banner").first().hover();
+  await tip.waitFor({ state: "detached" });
 
   // ---- Save under a name, and download a file -----------------------------
   await page.getByRole("button", { name: "Save game" }).click();

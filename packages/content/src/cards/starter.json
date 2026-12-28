@@ -31,7 +31,7 @@
       {
         "id": "call-to-arms",
         "name": "Call to Arms",
-        "text": "Once a round, choose a friendly Disciplined squad with a figure within 4 hexes of Captain Vance. When her turn ends, that squad takes a turn straight away, without a token.",
+        "text": "Once a round, choose a friendly Disciplined squad's army card with a figure within 4 hexes of Captain Vance. When her turn ends, that army card takes a turn straight away, without a token.",
         "params": {
           "range": 4
         }
@@ -61,7 +61,7 @@
       {
         "id": "massed-volley",
         "name": "Massed Volley",
-        "text": "Each Fusilier that is the third or later from its squad to attack the same target in a turn rolls 2 extra attack dice.",
+        "text": "Each Fusilier that is the third or later from its army card to attack the same target in a turn rolls 2 extra attack dice.",
         "params": {
           "attacks": 3,
           "bonus": 2
@@ -272,7 +272,7 @@
       {
         "id": "salvage-protocol",
         "name": "Salvage Protocol",
-        "text": "When a Reclaimer destroys an enemy figure, return one destroyed Reclaimer to the battlefield adjacent to the attacker."
+        "text": "When a Reclaimer destroys an enemy figure, return one destroyed Reclaimer from its army card to the battlefield, next to the attacker."
       }
     ]
   },
@@ -403,7 +403,7 @@
       {
         "id": "lantern-gaze",
         "name": "Lantern Gaze",
-        "text": "Instead of attacking, Kenzo may stare down an enemy Small or Medium figure that is not unique, up to 4 hexes away and in sight. Roll a d20: on 16 or more, that figure leaves its unit and joins your army as a unit of its own.",
+        "text": "Instead of attacking, Kenzo may stare down an enemy Small or Medium figure that is not unique, up to 4 hexes away and in sight. Roll a d20: on 16 or more, that figure leaves its army card and joins your army as an army card of its own.",
         "params": {
           "range": 4,
           "needed": 16
@@ -442,7 +442,7 @@
       {
         "id": "hurl",
         "name": "Hurl",
-        "text": "Instead of attacking, the Oni may grab an adjacent Small or Medium single-hex enemy and throw it onto a free hex up to 3 hexes away that the Oni can see. It takes 1 wound as it lands, plus any fall, and rolls for lava where it lands.",
+        "text": "Instead of attacking, the Oni may grab an adjacent Small or Medium single-hex enemy figure and throw it onto a free hex up to 3 hexes away that the Oni can see. It takes 1 wound as it lands, plus any fall, and rolls for lava where it lands.",
         "params": {
           "range": 3,
           "wounds": 1
@@ -532,7 +532,7 @@
       {
         "id": "quake-stomp",
         "name": "Quake Stomp",
-        "text": "Instead of attacking, Atlas stamps: every other figure next to it, friend or foe, rolls 1 defense die. On a blank it takes 1 wound and cannot move on its unit's next turn.",
+        "text": "Instead of attacking, Atlas stamps: every other figure next to it, friend or foe, rolls 1 defense die. On a blank it takes 1 wound and cannot move on its army card's next turn.",
         "params": {
           "defenseDice": 1,
           "wounds": 1

@@ -1,4 +1,4 @@
-import { GLYPHS, glyphEffect } from "@aoh/content";
+import { GLYPHS, GLYPH_SCOPES, glyphEffect, glyphInPlay } from "@aoh/content";
 import {
   glyphProblem,
   summonPlacements,
@@ -101,6 +101,7 @@ export function GlyphPanel({ state, ctx, names, shown, user, onUse, onResurrect,
                           </button>
                         )}
                       </div>
+                      <p className="glyph-scope small">{GLYPH_SCOPES[GLYPHS[kind].scope]}</p>
                       <p className="muted small">{glyphEffect(kind, ctx.tuning?.glyphs)}</p>
                       {mine && choosing === h.id && options.length > 0 && (
                         <div className="glyph-targets" role="group" aria-label={`Use ${GLYPHS[kind].name} on`}>
@@ -134,6 +135,7 @@ export function GlyphPanel({ state, ctx, names, shown, user, onUse, onResurrect,
               <Chip kind={b.kind} />
               <span>
                 {GLYPHS[b.kind].name} on <strong>{names.unit(b.unitId)}</strong>
+                <span className="glyph-gives muted small">{glyphInPlay(b.kind, ctx.tuning?.glyphs)}</span>
               </span>
             </li>
           ))}
