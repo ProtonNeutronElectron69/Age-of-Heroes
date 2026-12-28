@@ -91,7 +91,7 @@
       {
         "id": "kindling",
         "name": "Kindling",
-        "text": "Lava never destroys a Cinderhurler. At the end of the squad's turn, while any Cinderhurlers are destroyed, each one standing in lava rolls the 20-sided die: on 13 or more a destroyed Cinderhurler returns, unwounded, next to it.",
+        "text": "Lava never destroys a Cinderhurler. At the end of this army card's turn, while any of its figures are destroyed, each one standing in lava rolls the 20-sided die: on 13 or more one destroyed figure returns, unwounded, next to it.",
         "params": {
           "needed": 13
         }
@@ -129,7 +129,7 @@
       {
         "id": "searing-hide",
         "name": "Searing Hide",
-        "text": "After an adjacent enemy attacks Pyroth, that enemy rolls 1 defense die; on no shield it takes 1 wound.",
+        "text": "After an adjacent enemy figure attacks Pyroth, that figure rolls 1 defense die; on no shield it takes 1 wound.",
         "params": {
           "defenseDice": 1,
           "wounds": 1
@@ -190,7 +190,7 @@
       {
         "id": "frostbite",
         "name": "Frostbite",
-        "text": "Vashka never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its unit's next turn (it can still attack)."
+        "text": "Vashka never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its army card's next turn (it can still attack)."
       },
       {
         "id": "bitter-cold",
@@ -261,7 +261,7 @@
       {
         "id": "festering-touch",
         "name": "Festering Touch",
-        "text": "Swamp never wounds the Rot Mother. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned: at the end of each of its unit's next 2 turns it rolls the 20-sided die, and on 1 to 7 takes 1 wound.",
+        "text": "Swamp never wounds the Rot Mother. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned: at the end of each of its army card's next 2 turns it rolls the 20-sided die, and on 1 to 7 takes 1 wound.",
         "params": {
           "turns": 2,
           "woundOnOrBelow": 7

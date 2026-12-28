@@ -4,11 +4,13 @@ import { onPing } from "../online";
 import { useCpu } from "../cpu/useCpu";
 import { canControl, dispatch, isCpu, type Session } from "../session";
 import { Names } from "../describe";
+import { CardSizeControl, useCardSize } from "../ui/CardSize";
 import { confirmChoice } from "../ui/ConfirmDialog";
 import { GameMenu } from "../ui/GameMenu";
 import { HexCard } from "../ui/HexCard";
 import { FactionSeal } from "../ui/Ledger";
 import { OnlineBar } from "../ui/OnlineBar";
+import { UnitCardView } from "../ui/UnitCardView";
 import { ALL_FILTERS, UnitFilterControls, filterCards, isFiltered, type Filters, type SortKey } from "../ui/UnitFilters";
 import { DraftMap } from "./DraftMap";
 import "./draft.css";
@@ -28,7 +30,7 @@ function shortReason(reason: string): string {
 /**
  * The draft: players pick units for their armies. The screen is a war room: a wooden board with the
  * cards laid out on it, a parchment strip of filters over them, the card under the pointer (or the
- * one clicked) read large at the side, and each army's units and points below it. A card's Draft
+ * one clicked) read large at the side (a click enlarges it), and each army's units and points below it. A card's Draft
  * button or a double click drafts it; Random pick drafts one of the cards shown at random.
  */
 export function DraftScreen({ session }: { session: Session }) {
@@ -43,6 +45,8 @@ export function DraftScreen({ session }: { session: Session }) {
   const [filters, setFilters] = useState<Filters>(ALL_FILTERS);
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: "faction", descending: false });
   const [draftableOnly, setDraftableOnly] = useState(false);
+  /** How large the cards are laid out, remembered from draft to draft. */
+  const [size, setSize] = useCardSize("aoh.draft.size");
   /** The card read large at the side: the one under the pointer, else the one clicked last. */
   const [hovered, setHovered] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
@@ -241,6 +245,7 @@ export function DraftScreen({ session }: { session: Session }) {
           <div className="draft-cards">
             <div className="unit-gallery-controls draft-filters" aria-label="Sort and filter units">
               <UnitFilterControls filters={filters} onFilters={setFilters} sort={sort.key} descending={sort.descending} onSort={(key, descending) => setSort({ key, descending })} />
+              <CardSizeControl size={size} onSize={setSize} />
               <label className="check">
                 <input type="checkbox" checked={draftableOnly} onChange={(e) => setDraftableOnly(e.target.checked)} /> Only units I can draft
               </label>
@@ -257,7 +262,7 @@ export function DraftScreen({ session }: { session: Session }) {
               )}
               <span className="draft-count">{shown.length === 1 ? "1 unit" : `${shown.length} units`}</span>
             </div>
-            <section className="card-grid" aria-label="Available units" onMouseLeave={() => setHovered(null)}>
+            <section className={`card-grid ${size}`} data-size={size} aria-label="Available units" onMouseLeave={() => setHovered(null)}>
               {shown.map((card) => {
                 const reason = problemOf(card);
                 const ok = reason === null;
@@ -297,7 +302,7 @@ export function DraftScreen({ session }: { session: Session }) {
             <section className="draft-preview" aria-label="Unit preview">
               {preview ? (
                 <>
-                  <HexCard card={preview} />
+                  <UnitCardView card={preview} />
                   <button
                     type="button"
                     className="primary"

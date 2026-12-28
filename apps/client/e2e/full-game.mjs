@@ -513,6 +513,14 @@ try {
   if (points.some((p, i) => i > 0 && p > points[i - 1])) fail(`Sorting the draft by points, highest first, gave ${points.join(", ")}`);
   await page.getByRole("button", { name: "Clear filters" }).click();
   if ((await page.locator(".draft-card").count()) !== allCards) fail("Clearing the draft's filters did not bring every card back");
+  // Size lays out fewer, larger cards, and is remembered.
+  for (const [name, want] of [["Small", 4], ["Large", 2], ["Medium", 3]]) {
+    await page.getByRole("radio", { name }).click();
+    const across = await page.locator(".card-grid").evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length);
+    if (across !== want) fail(`${name} cards lie ${across} across in the draft, not ${want}`);
+    const kept = await page.evaluate(() => localStorage.getItem("aoh.draft.size"));
+    if (kept !== name.toLowerCase()) fail(`The draft remembers ${kept} cards after choosing ${name}`);
+  }
   // Back to the usual order: the draft below takes the first card it can, and the dearest first would leave tiny armies.
   await page.getByRole("combobox", { name: "Sort by" }).selectOption("faction");
 
@@ -702,6 +710,12 @@ try {
       await page.getByRole("tab", { name: "Glyphs" }).click();
       await page.getByRole("region", { name: "Glyphs" }).getByText("4 face down on the battlefield").waitFor();
       if (await page.locator(".log-lines").isVisible()) fail("The log is still showing under the Glyphs tab");
+      // Pointing at a score in the round bar says what it is made of; the tooltip goes with the pointer.
+      await page.locator(".round-bar .score").first().hover();
+      const scoreTip = page.getByRole("tooltip");
+      if (!/score: -?\d+.*Won.*Lost.*best score wins/s.test(await scoreTip.innerText())) fail(`The score's tooltip says: ${await scoreTip.innerText()}`);
+      await page.locator(".round-label").hover();
+      await scoreTip.waitFor({ state: "detached" });
       await page.getByRole("tab", { name: "Log" }).click();
       await page.locator(".log-lines").waitFor();
       // The turn timer counts down from 15 minutes.

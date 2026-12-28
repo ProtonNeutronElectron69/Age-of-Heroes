@@ -1,4 +1,4 @@
-import { CARD_CATALOG, CARDS, CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, GLYPHS, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
+import { CARD_CATALOG, CARDS, CPU_ARMIES, CPU_DIFFICULTIES, CPU_STYLES, GLYPHS, GLYPH_SCOPES, SCENERY_TABLE, TERRAIN, TUNING, glyphEffect } from "@aoh/content";
 import { ONLINE_TURN_TIMER } from "@aoh/protocol";
 import { NEW_GAME_RULES, TURN_TIMER_CHOICES } from "@aoh/rules";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
@@ -571,7 +571,7 @@ function Battlefield() {
       <h3>Glyphs</h3>
       <ul>
         <li>Glyphs lie face down on the battlefield. A figure picks one up by ending its turn on it; only its player learns what it is.</li>
-        <li>Use a held glyph at any time during your turn, from the Glyphs tab. Each is used once.</li>
+        <li>Use a held glyph at any time during your turn, from the Glyphs tab. Each is used once. “Army card” means every figure on that card; a glyph that affects fewer says “figure”.</li>
       </ul>
       <dl className="rg-glyphs">
         {Object.values(GLYPHS).map((g) => (
@@ -582,7 +582,9 @@ function Battlefield() {
               </span>
               {g.name}
             </dt>
-            <dd>{glyphEffect(g.kind)}</dd>
+            <dd>
+              <strong>{GLYPH_SCOPES[g.scope]}.</strong> {glyphEffect(g.kind)}
+            </dd>
           </div>
         ))}
       </dl>

@@ -139,7 +139,7 @@
       {
         "id": "reassemble",
         "name": "Reassemble",
-        "text": "At the end of the Legion's turn, if any of its figures are destroyed, roll a d20. On 15 or more one of them returns, with no wounds, next to a Legion figure still standing.",
+        "text": "At the end of this army card's turn, if any of its figures are destroyed, roll a d20. On 15 or more one of them returns, with no wounds, next to one of its figures still standing.",
         "params": {
           "needed": 15
         }
@@ -316,7 +316,7 @@
       {
         "id": "charge",
         "name": "Charge",
-        "text": "A Knight that has moved this turn rolls 1 extra attack die when it attacks an adjacent enemy.",
+        "text": "A Knight that has moved this turn rolls 1 extra attack die when it attacks an adjacent enemy figure.",
         "params": {
           "bonus": 1
         }
@@ -346,7 +346,7 @@
       {
         "id": "shield-wall",
         "name": "Shield Wall",
-        "text": "A Huscarl rolls 1 extra defense die while another Huscarl stands next to it.",
+        "text": "A Huscarl rolls 1 extra defense die while another Huscarl from its army card stands next to it.",
         "params": {
           "bonus": 1
         }
@@ -376,7 +376,7 @@
       {
         "id": "spotters-call",
         "name": "Spotter's Call",
-        "text": "A Sunbound Archer may shoot at an enemy it cannot see if another friendly figure within 3 hexes of that enemy can see it. It rolls 1 fewer attack die for that shot.",
+        "text": "A Sunbound Archer may shoot at an enemy figure it cannot see if another friendly figure within 3 hexes of that enemy figure can see it. It rolls 1 fewer attack die for that shot.",
         "params": {
           "range": 3,
           "reduce": 1

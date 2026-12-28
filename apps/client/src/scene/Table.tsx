@@ -469,10 +469,9 @@ function TableCard({
       {unit.markers.map((m, i) => (
         <TableToken key={`token:${i}`} label={m.label} color={unit.color} x={(i - (unit.markers.length - 1) / 2) * TOKEN_SPACING} z={TOKEN_ROW} cardYaw={spot.yaw} />
       ))}
-      {unit.glyphs.map((kind, i) => {
-        const at = GLYPH_SPOTS[i % GLYPH_SPOTS.length]!;
-        return <TableGlyph key={`glyph:${kind}:${i}`} kind={kind} x={at.x} z={at.z} />;
-      })}
+      {unit.glyphs.map((kind) => (
+        <TableGlyph key={`glyph:${kind}`} kind={kind} x={GLYPH_SPOT.x} z={GLYPH_SPOT.z} />
+      ))}
     </group>
   );
 }
@@ -482,11 +481,11 @@ function TableCard({
 /** Tokens stand in a row across the top of the card, between the hexes a squad's first figures take. */
 const TOKEN_ROW = -1.4 * HEX_SIZE;
 const TOKEN_SPACING = 0.8;
-/** Glyphs lie on the card's two lower hexes. */
-const GLYPH_SPOTS = [
-  { x: -(Math.sqrt(3) / 2) * HEX_SIZE, z: 1.5 * HEX_SIZE },
-  { x: (Math.sqrt(3) / 2) * HEX_SIZE, z: 1.5 * HEX_SIZE },
-];
+/**
+ * A glyph lies over the card's lower right edge, in the notch between two hexes, where it hides
+ * neither the rules text nor the stats. A unit holds one at a time.
+ */
+const GLYPH_SPOT = { x: 2.15 * HEX_SIZE, z: 1.65 * HEX_SIZE };
 
 /** An activation token: a small shield standing on a round foot, like the printed order markers. */
 const TOKEN_SHIELD = (() => {

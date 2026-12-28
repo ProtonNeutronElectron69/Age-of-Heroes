@@ -407,6 +407,11 @@ legend {
   text-decoration: line-through;
 }
 
+.round-label .point-goal,
+.initiative .score {
+  cursor: help;
+}
+
 .initiative .score {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1617,6 +1622,47 @@ p.bad {
   min-height: 0;
 }
 
+/* ---- Score tooltip: over a score in the round bar ------------------------------ */
+.score-tip {
+  position: fixed;
+  z-index: 40;
+  width: 270px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-solid);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.score-tip dl {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 4px 8px;
+  margin: 6px 0;
+}
+
+.score-tip dt {
+  font-weight: 700;
+}
+
+.score-tip dd {
+  margin: 0;
+}
+
+.score-tip dd.amount {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-tip p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
 /* ---- Hex tooltip: a middle click on the board -------------------------------- */
 .hex-tip {
   position: fixed;
@@ -1818,6 +1864,14 @@ p.bad {
   color: #fff;
   font-size: 11px;
   font-weight: 700;
+}
+/* What a glyph reaches: an army card, some of its figures or the initiative roll. */
+.glyph-list li p.glyph-scope {
+  margin-top: 0;
+  font-weight: 700;
+}
+.glyph-gives {
+  display: block;
 }
 .glyph-use {
   margin-left: auto;

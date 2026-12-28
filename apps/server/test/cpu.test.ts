@@ -257,6 +257,9 @@ describe("CPU players in an online game", () => {
     const retry = t.last(t.host, "think");
     expect(retry.id).toBeGreaterThan(asked.id);
     expect(retry.seed).not.toBe(asked.seed);
+    // The game may have got here by an attack, whose show the CPU waits for: everyone has watched it.
+    const show = t.of(t.host, "watching").at(-1)?.show;
+    if (show !== undefined) for (const p of t.players) t.send(p, { t: "watched", show });
     // A browser that never has an answer does not stop the game: the CPU's turn ends.
     for (let i = 0; i < 100 && events() === before; i++) {
       const q = t.last(t.host, "think");
