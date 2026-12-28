@@ -1,10 +1,12 @@
 import {
   BLUFF_TOKEN,
+  DEFAULT_BATTLE_SCORE,
   battleTally,
   findFigure,
   livingUnitsOf,
   tokenIdsFor,
   tokensToPlace,
+  tuningOf,
   viewFor,
   type DieFace,
   type GameEvent,
@@ -14,7 +16,8 @@ import {
   type TokenAssignment,
   type TokenId,
 } from "@aoh/rules";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { createPortal } from "react-dom";
 import { logEntry, type LogEntry, type LogKind, type LogLook, type Names } from "../describe";
 
 // ---------------------------------------------------------------------------
@@ -148,6 +151,65 @@ function battlePoints(state: GameState, ctx: RulesContext): Record<PlayerId, { w
   return Object.fromEntries(Object.entries(tally).map(([id, t]) => [id, { won: Math.round(t.won), lost: Math.round(t.lost) }]));
 }
 
+/** A player's score in the round bar. Pointing at it (or focusing it) says what it is made of. */
+function Score({ state, ctx, name, won, lost }: { state: GameState; ctx: RulesContext; name: string; won: number; lost: number }) {
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const tipId = useId();
+  const show = (e: SyntheticEvent<HTMLElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    // Under the score, kept inside the window.
+    const left = Math.min(window.innerWidth - SCORE_TIP_WIDTH - 8, Math.max(8, box.left + box.width / 2 - SCORE_TIP_WIDTH / 2));
+    setAt({ left, top: box.bottom + 14 });
+  };
+  const hide = () => setAt(null);
+  const { loss } = tuningOf(ctx).battleScore ?? DEFAULT_BATTLE_SCORE;
+  const { roundLimit } = state.config;
+  return (
+    <>
+      <span
+        className="score"
+        role="img"
+        tabIndex={0}
+        aria-label={`${name}'s score: ${won - lost}`}
+        aria-describedby={at ? tipId : undefined}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
+        {won - lost}
+      </span>
+      {at &&
+        // Outside the bar, which scrolls sideways and would cut it off.
+        createPortal(
+          <div id={tipId} className="score-tip" role="tooltip" style={at}>
+            <strong>
+              {name}'s score: {won - lost}
+            </strong>
+            <dl>
+              <dt>Won</dt>
+              <dd className="amount">{won}</dd>
+              <dd>points of the enemy figures they destroyed</dd>
+              <dt>Lost</dt>
+              <dd className="amount">{lost}</dd>
+              <dd>{Math.round(loss * 100)}% of the points of their own fallen figures</dd>
+            </dl>
+            <p>
+              The score is won less lost.{" "}
+              {state.pointGoal !== undefined && `The game ends when a score reaches ${state.pointGoal}. `}
+              {roundLimit ? `The game ends after round ${roundLimit}. ` : ""}
+              The best score wins{state.pointGoal === undefined && !roundLimit ? " when one army is left" : ""}.
+            </p>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+/** As wide as `.score-tip` in styles.css. */
+const SCORE_TIP_WIDTH = 270;
+
 export function RoundBar({
   state,
   ctx,
@@ -184,9 +246,7 @@ export function RoundBar({
                 <span className={`presence ${presence(id)}`} role="img" aria-label={presence(id) === "on" ? "connected" : "away"} title={presence(id) === "on" ? "Connected" : "Away"} />
               )}
               {points?.[id] && (
-                <span className="score" aria-label={`${names.player(id)}'s score`} title={`Won ${points[id].won}, lost ${points[id].lost}`}>
-                  {points[id].won - points[id].lost}
-                </span>
+                <Score state={state} ctx={ctx} name={names.player(id)} won={points[id].won} lost={points[id].lost} />
               )}
               <span className="revealed">
                 {tokenIdsFor(state, id).filter((t) => t !== BLUFF_TOKEN).map((t) => (

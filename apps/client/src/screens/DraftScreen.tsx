@@ -9,6 +9,7 @@ import { GameMenu } from "../ui/GameMenu";
 import { HexCard } from "../ui/HexCard";
 import { FactionSeal } from "../ui/Ledger";
 import { OnlineBar } from "../ui/OnlineBar";
+import { UnitCardView } from "../ui/UnitCardView";
 import { ALL_FILTERS, UnitFilterControls, filterCards, isFiltered, type Filters, type SortKey } from "../ui/UnitFilters";
 import { DraftMap } from "./DraftMap";
 import "./draft.css";
@@ -28,7 +29,7 @@ function shortReason(reason: string): string {
 /**
  * The draft: players pick units for their armies. The screen is a war room: a wooden board with the
  * cards laid out on it, a parchment strip of filters over them, the card under the pointer (or the
- * one clicked) read large at the side, and each army's units and points below it. A card's Draft
+ * one clicked) read large at the side (a click enlarges it), and each army's units and points below it. A card's Draft
  * button or a double click drafts it; Random pick drafts one of the cards shown at random.
  */
 export function DraftScreen({ session }: { session: Session }) {
@@ -297,7 +298,7 @@ export function DraftScreen({ session }: { session: Session }) {
             <section className="draft-preview" aria-label="Unit preview">
               {preview ? (
                 <>
-                  <HexCard card={preview} />
+                  <UnitCardView card={preview} />
                   <button
                     type="button"
                     className="primary"

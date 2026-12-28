@@ -682,6 +682,12 @@ try {
       await page.getByRole("tab", { name: "Glyphs" }).click();
       await page.getByRole("region", { name: "Glyphs" }).getByText("4 face down on the battlefield").waitFor();
       if (await page.locator(".log-lines").isVisible()) fail("The log is still showing under the Glyphs tab");
+      // Pointing at a score in the round bar says what it is made of; the tooltip goes with the pointer.
+      await page.locator(".round-bar .score").first().hover();
+      const scoreTip = page.getByRole("tooltip");
+      if (!/score: -?\d+.*Won.*Lost.*best score wins/s.test(await scoreTip.innerText())) fail(`The score's tooltip says: ${await scoreTip.innerText()}`);
+      await page.locator(".round-label").hover();
+      await scoreTip.waitFor({ state: "detached" });
       await page.getByRole("tab", { name: "Log" }).click();
       await page.locator(".log-lines").waitFor();
       // The turn timer counts down from 15 minutes.

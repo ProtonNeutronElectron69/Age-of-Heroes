@@ -831,3 +831,12 @@ After seeing the tutorial, the owner asked for the lessons it had left out, on c
 - [x] **Big figures:** steering a figure on two hexes, choosing which way it stands, riding enemies down, and the Siege Walker's stomp; then cavalry and Old Rootback in a stampede
 - [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
 - [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)
+
+### Readable cards (#155)
+After a full online game against another person, the owner noted that the cards were too small during the draft, that the cards on the table should show their real text, that glyphs should say whether they affect one figure or all the figures on an army card, and that the points in the top bar needed a tooltip.
+- [x] The draft lays its cards out larger, two to four across (at 1920 by 1080, 413 pixels wide, up from 233), and the card read at the side is up to 530 pixels wide, up from 300. A click on it opens it larger still
+- [x] The cards on the table are painted with everything the screen's card has: the real rules text, wrapped as on the card, in the card's own lettering, at a finer resolution. Before, ability names had plain lines under them in place of the text (`scene/cardTexture.tsx`)
+- [x] A stat glyph now lies over its card's lower right edge, as it would have covered the end of the text
+- [x] Each glyph carries a label: "Every figure on one card", "One figure only" (the two traps) or "Your initiative roll", in the Glyphs tab, How to play and RULES.md, and its text says the same in full. The glyphs in play list what they give. The Glyph of Resurrection's text now says that it also brings back a squad's lost figures. How glyphs play has not changed
+- [x] Pointing at a score in the top bar shows the points won and lost, where they come from and how the game ends
+- [x] Tests: `glyphs.test.ts` holds each glyph's words to its scope and numbers; `full-game` checks the score's tooltip
