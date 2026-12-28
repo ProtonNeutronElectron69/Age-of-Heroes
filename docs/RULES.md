@@ -297,7 +297,7 @@ New games give every figure a **facing**: the way it looks. Games saved before t
 ### Line of sight
 Every figure has an **eye point**: the centre of the top of a token as tall as its Height, on each hex it covers. What it must see depends on the game.
 
-**Hit zones (new games).** Each figure is a set of boxes made from its figure model, turned the way it faces: its **body** (head, torso, arms, legs, a mount, a beast's whole body) and its **gear** (weapons, shields, flight stands).
+**Hit zones (new games).** Each figure is a set of boxes made from its figure model, turned the way it faces: its **body** (head, torso, arms, legs, a mount, a beast's whole body) and its **gear** (weapons, shields, flight stands, and the tusks and horns of the Wildlands Beasts).
 - Only the body can be hit. The attacker needs a clear straight line from its eye point to at least **20%** *(tunable)* of the target's body. The game measures the share with lines to points spread evenly through the body; a multi-hex attacker sees from the best of its hexes.
 - Terrain, scenery, other figures' bodies and gear (friend or enemy), and the target's own gear block the lines. So a shield held towards the attacker hides part of its bearer, and the attacker can see between another figure's legs or past its spear.
 - The token view (T) draws every figure as these boxes: the body in its player's colour, gear in grey. Hovering an enemy with a figure chosen says how much of its body that figure sees.

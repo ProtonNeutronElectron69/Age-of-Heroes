@@ -1,10 +1,11 @@
-import { disc, limb, line, oval, part, pts, solo, squad, swell, type P } from "../build";
+import { disc, held, limb, line, oval, part, pts, solo, squad, swell, type P } from "../build";
 import type { Drawing, Figure, Part, Role } from "../types";
 
 /**
  * The Wildlands Beasts: wild animals, one or more from every continent. "armor" is an animal's coat,
  * "plate" its paler parts, "cloth" the limbs on its far side, "boot" its nose, hooves and markings,
- * and "bone" its teeth, tusks, horns and claws. None of them holds any gear.
+ * and "bone" its teeth, tusks, horns and claws. Tusks and
+ * horns are gear, as weapons are, so they are no part of the hit zone.
  */
 type Tint = Partial<Record<Role, string>>;
 
@@ -119,14 +120,14 @@ const tembara: Figure = {
     part("armor", "M156,142 C176,136 194,148 194,166 L186,204 C186,222 190,234 190,244 L154,244 C154,232 158,220 156,204 C150,186 148,156 156,142 Z", "M160,200 h24 M160,208 h22"),
     part("bone", `M74,244 a5,6 0 0 1 10,0 Z M85,244 a5,6 0 0 1 10,0 Z M96,244 a5,6 0 0 1 10,0 Z M156,244 a5,6 0 0 1 10,0 Z M167,244 a5,6 0 0 1 10,0 Z M178,244 a5,6 0 0 1 10,0 Z`),
     // The far tusk, the head and trunk in one, and the near tusk.
-    part("bone", tube([46, 120, 9], [32, 131, 8], [16, 133, 6], [2, 124, 2.5])),
+    ...held(part("bone", tube([46, 120, 9], [32, 131, 8], [16, 133, 6], [2, 124, 2.5]))),
     part(
       "armor",
       "M96,64 C86,44 60,38 47,50 C38,58 34,70 33,80 C31,90 24,91 20,84 C16,76 16,66 18,58 C20,51 25,50 29,47 C32,42 28,37 22,38 C11,41 4,50 1,62 C-2,76 -1,92 6,103 C14,116 28,121 40,121 C46,132 54,137 62,137 C78,138 92,130 98,112 Z",
       "M53,58 Q61,52 71,54 M42,96 Q36,106 38,115 M32,95 Q26,104 27,114 M23,93 Q16,99 15,107 M19,87 Q10,87 3,93 M16,76 Q8,73 0,77 M17,64 Q9,60 2,62 M19,56 Q13,50 7,50",
     ),
     part("skin", "M46,128 Q56,142 68,134 Q62,128 54,124 Z"),
-    part("bone", tube([60, 120, 12], [48, 140, 10], [29, 149, 8], [9, 143, 2.5])),
+    ...held(part("bone", tube([60, 120, 12], [48, 140, 10], [29, 149, 8], [9, 143, 2.5]))),
     part("glow", oval([50, 86], 3.4, 3)),
     // The great ear, torn at its edge.
     part("plate", "M78,62 C98,46 124,58 128,82 L121,88 L130,96 C130,118 120,142 102,156 L96,146 L90,152 C76,136 70,104 72,82 C72,74 74,66 78,62 Z", "M88,74 Q108,78 116,96 M86,92 Q102,100 106,120 M84,110 Q94,120 96,134"),
@@ -291,7 +292,7 @@ const boar = (low: number, tint?: Tint): Figure => {
       part("plate", `M36,${y(198)} C48,${y(188)} 64,${y(186)} 78,${y(192)} C70,${y(206)} 50,${y(208)} 36,${y(198)} Z`),
       part("skin", oval([17, y(186)], 6.5, 9.5)),
       part("boot", `${oval([15.5, y(182.5)], 1.8, 2.2)} ${oval([15.5, y(189.5)], 1.8, 2.2)}`),
-      part("bone", tube([40, y(196), 7], [28, y(192), 6], [24, y(180), 4.6], [30, y(168), 1.4])),
+      ...held(part("bone", tube([40, y(196), 7], [28, y(192), 6], [24, y(180), 4.6], [30, y(168), 1.4]))),
       part("glow", oval([49, y(166)], 3, 2.6)),
       part("boot", `M41,${y(160)} L56,${y(160)} L55,${y(163)} L42,${y(163.5)} Z`),
       part("armor", pts([66, y(146)], [72, y(118)], [84, y(148)]), `M72,${y(142)} L73,${y(128)}`),
@@ -325,13 +326,13 @@ const bison = (low: number, stride: number, tint?: Tint): Figure => {
       // The shaggy cape over the hump and shoulders.
       part("hair", "M42,130 C42,96 68,62 98,64 C122,66 138,88 142,116 C144,140 136,156 142,170 L130,166 L128,184 L116,174 L112,196 L98,182 L90,200 L78,186 L66,194 L58,176 C48,166 42,150 42,130 Z", "M84,84 q-6,10 -4,20 M104,82 q-4,12 0,22 M122,98 q-4,12 0,22 M92,120 q-6,12 -2,24 M112,130 q-4,12 0,24 M76,112 q-6,10 -4,20"),
       // The head, low and broad, with its woolly crown, horns and beard.
-      part("bone", tube([64, y(118), 12], [74, y(108), 10], [74, y(94), 6], [68, y(84), 1.6])),
+      ...held(part("bone", tube([64, y(118), 12], [74, y(108), 10], [74, y(94), 6], [68, y(84), 1.6]))),
       part("hair", `M20,${y(180)} L26,${y(204)} L34,${y(192)} L40,${y(210)} L48,${y(192)} L58,${y(202)} L62,${y(172)} Z`),
       part("cloth", `M70,${y(116)} C54,${y(100)} 28,${y(106)} 22,${y(126)} C16,${y(144)} 8,${y(160)} 9,${y(172)} C12,${y(186)} 30,${y(190)} 42,${y(186)} C62,${y(180)} 78,${y(150)} 70,${y(116)} Z`),
       part("hair", `M26,${y(134)} L22,${y(120)} L30,${y(122)} L28,${y(106)} L38,${y(112)} L42,${y(98)} L50,${y(108)} L60,${y(100)} L64,${y(112)} L76,${y(116)} L74,${y(136)} L62,${y(132)} L56,${y(144)} L46,${y(134)} L38,${y(144)} L34,${y(132)} Z`),
       part("skin", `M8,${y(168)} C10,${y(158)} 24,${y(158)} 30,${y(168)} C30,${y(182)} 18,${y(188)} 11,${y(182)} Z`, `M14,${y(168)} q3,3 1,6 M9,${y(179)} Q18,${y(182)} 28,${y(178)}`),
       part("glow", oval([36, y(148)], 3, 2.6)),
-      part("bone", tube([44, y(124), 13], [30, y(122), 11], [20, y(110), 7], [22, y(94), 1.8])),
+      ...held(part("bone", tube([44, y(124), 13], [30, y(122), 11], [20, y(110), 7], [22, y(94), 1.8]))),
     ],
   };
 };

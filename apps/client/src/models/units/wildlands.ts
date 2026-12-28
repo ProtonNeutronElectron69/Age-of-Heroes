@@ -1,4 +1,4 @@
-import { ball, both, lathe, limb, mirror, place, spine, tube, type Section } from "../build";
+import { ball, both, gear, lathe, limb, mirror, place, spine, tube, type Section } from "../build";
 import { band, byLook, cut, fine, hero, looks, paint, turns } from "../dress";
 import { flightStand } from "../gear";
 import type { Paint } from "../paint";
@@ -8,7 +8,7 @@ import type { Part, UnitModel, V3 } from "../types";
  * The Wildlands Beasts' figures, made to match their cards: wild animals in their own colours, which
  * lean a little towards a player's in player colours. They are written close to world size, facing +z.
  * Each builder makes the painted figure; the classic model is the same shape without its paint or
- * fine detail.
+ * fine detail. Tusks and horns are gear, like weapons, so an attack cannot aim at them.
  */
 
 // ---------- Shared kit ----------
@@ -138,7 +138,7 @@ const tembara = (): Part[] => {
       ],
       "elephant",
     ),
-    ...paint(both([tube([[0.2, 1.66, 1.12], [0.28, 1.38, 1.34], [0.29, 1.24, 1.6], [0.24, 1.3, 1.86]], [0.075, 0.066, 0.05, 0.004], 7)]), "bone"),
+    ...gear(paint(both([tube([[0.2, 1.66, 1.12], [0.28, 1.38, 1.34], [0.29, 1.24, 1.6], [0.24, 1.3, 1.86]], [0.075, 0.066, 0.05, 0.004], 7)]), "bone")),
     ...paint(both([ball([0.375, 2.08, 1.08], [0.03, 0.036, 0.042], 0)]), "black"),
     ...paint([lathe([0, 1.05, -1.36], [0, 0.8, -1.35], [[0, 0.026], [0.35, 0.06], [1, 0]], 5)], "black"),
     ...ear(false),
@@ -327,7 +327,7 @@ function boar(low: number, step: number): Part[] {
     [
       ...paint([spine([[-0.08, 0.02, 0.13, 0.16], [0.06, 0.0, 0.135, 0.145], [0.17, -0.04, 0.108, 0.112], [0.28, -0.085, 0.08, 0.082], [0.35, -0.105, 0.07, 0.07]], { sides: 9 }), spine([[0.06, -0.12, 0.09, 0.05], [0.2, -0.165, 0.062, 0.04], [0.29, -0.18, 0.04, 0.024]], { sides: 6 }), ...both([place([cut([[0, 0], [0.07, 0.02], [0.02, 0.17], [-0.03, 0.06]], 0.026)], { at: [0.085, 0.1, -0.03], turn: [-14, 24, -18] })[0]!])], "boar"),
       ...paint([limb([0, -0.107, 0.34], [0, -0.114, 0.38], 0.072, 0.066, 8)], "snout"),
-      ...paint(both([tube([[0.05, -0.14, 0.24], [0.112, -0.13, 0.27], [0.14, -0.055, 0.285], [0.116, 0.025, 0.275]], [0.022, 0.022, 0.016, 0.001], 6)]), "bone"),
+      ...gear(paint(both([tube([[0.05, -0.14, 0.24], [0.112, -0.13, 0.27], [0.14, -0.055, 0.285], [0.116, 0.025, 0.275]], [0.022, 0.022, 0.016, 0.001], 6)]), "bone")),
       ...paint(both([ball([0.103, 0.03, 0.15], [0.014, 0.016, 0.02], 0)]), "glow"),
       ...fine([
         ...paint(both([ball([0.026, -0.108, 0.382], [0.012, 0.018, 0.006], 0)]), "black"),
@@ -372,7 +372,7 @@ function bison(low: number, step: number): Part[] {
       ...paint([spine([[0.37, -0.28, 0.142, 0.125], [0.45, -0.37, 0.125, 0.105], [0.485, -0.42, 0.078, 0.065]], { sides: 8 }), ...both([ball([0.196, -0.05, 0.22], [0.024, 0.028, 0.032], 0)])], "black"),
       // A woolly crown and a beard.
       ...paint([ball([0, 0.2, 0.06], [0.23, 0.15, 0.2], 1), lathe([0, -0.22, 0.14], [0, -0.62, 0.1], [[-0.1, 0.1], [0.25, 0.13], [0.65, 0.085], [1, 0]], 7)], "wool"),
-      ...paint(both([tube([[0.19, 0.14, 0.06], [0.34, 0.12, 0.08], [0.42, 0.22, 0.09], [0.38, 0.38, 0.08]], [0.072, 0.062, 0.042, 0.002], 7)]), "bone"),
+      ...gear(paint(both([tube([[0.19, 0.14, 0.06], [0.34, 0.12, 0.08], [0.42, 0.22, 0.09], [0.38, 0.38, 0.08]], [0.072, 0.062, 0.042, 0.002], 7)]), "bone")),
       ...paint(both([lathe([0.21, 0.06, -0.02], [0.35, 0.0, -0.08], [[0, 0.03], [0.5, 0.05], [1, 0.006]], 5)]), "shag"),
       ...fine([
         ...paint([[0, 0.16], [0.1, 0.13], [-0.1, 0.13], [0.05, 0.2], [-0.05, 0.2]].map(([x, z]) => lathe([x!, 0.2, z!], [x! * 1.2, 0.0, z! + 0.1], [[0, 0.05], [1, 0]], 4)), "wool"),
