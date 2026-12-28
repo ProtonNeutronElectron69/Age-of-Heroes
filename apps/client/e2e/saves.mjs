@@ -242,10 +242,10 @@ try {
   if (await page.getByRole("list", { name: "Saved games" }).count()) fail("The save was not deleted");
 
   // ---- Carry Off, from a save file written here ------------------------------
-  // Quillara starts her turn beside a Boar: the player picks the landing, then the hex to set the Boar down on.
+  // Quillara starts her turn beside three Boars and takes the second: the player picks the landing, then the hex to set the Boar down on.
   await page.getByLabel("Save file").setInputFiles({ name: "carry-off.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(carryOffGame())) });
-  const boar = "p2:0#1";
-  const carryOff = page.getByRole("radio", { name: "Carry off Thornwood Boars 1" });
+  const boar = "p2:0#2";
+  const carryOff = page.getByRole("radio", { name: "Carry off Thornwood Boars 2" });
   await carryOff.click();
   const placed = (id) => page.evaluate((id) => window.__aohUi.placeOf(id)?.hex, id);
   const landing = { q: 3, r: 1 };

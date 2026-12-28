@@ -508,7 +508,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const raiseChoices = modeKind === "raise" && selected ? raiseUnits(state, selected, ctx) : [];
   const carryChoices = selected && active && !active.moved.includes(selected) ? [...carryFriends(state, selected, ctx), ...carryFoes(state, selected, ctx)] : [];
   /** Carry Off: the enemy to take along, whose drop hex the player picks. */
-  const foeToCarry = carryId && carryId === carryChoices.find((id) => findFigure(state, id)?.unit.owner !== active?.player) ? carryId : null;
+  const foeToCarry = carryId && carryChoices.includes(carryId) && findFigure(state, carryId)?.unit.owner !== active?.player ? carryId : null;
   const dropSpots = dropping && foeToCarry && selected ? carrySpots(state, selected, foeToCarry, dropping.to, ctx) : [];
   const callerId = orders && activeUnit ? (activeUnit.figures.find((f) => !f.destroyed && f.position)?.id ?? null) : null;
   const calledThisRound = !!active && (state.called ?? []).includes(active.unitId);
