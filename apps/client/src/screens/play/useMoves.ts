@@ -13,6 +13,7 @@ import {
   hurlSpots,
   moveOptions,
   placementKey,
+  riskyMoves,
   sameStep,
   specialActions,
   type GameState,
@@ -68,6 +69,8 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
       return new Map();
     }
   }, [state, ctx, active, selected, resurrecting, modeKind, throwing]);
+  /** The moves that risk something: they are marked, and ask for a second click (`useMoveWarnings`). */
+  const risky = useMemo(() => (selected && options.size > 0 ? riskyMoves(state, selected, options.values(), ctx) : new Set<MoveOption>()), [state, ctx, selected, options]);
   const targets = useMemo(() => {
     if (!active || !selected || resurrecting) return new Set<string>();
     // After its first attack, a figure with an extra attack may make another normal one.
@@ -144,7 +147,7 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     const score = (o: MoveOption) => {
       const to = centreOf(o.spots.map((s) => s.hex));
       const travel = from && Math.hypot(to.x - from.x, to.z - from.z) > 1e-6 ? (Math.atan2(to.x - from.x, to.z - from.z) * 180) / Math.PI : null;
-      return [o.hazards, travel === null ? 0 : apart(facingAfter(o), travel), now === null ? 0 : apart(facingAfter(o), now), o.cost];
+      return [risky.has(o) ? 1 : 0, o.hazards, travel === null ? 0 : apart(facingAfter(o), travel), now === null ? 0 : apart(facingAfter(o), now), o.cost];
     };
     const ranked = here.map((o) => ({ o, key: score(o) }));
     ranked.sort((a, b) => {
@@ -154,7 +157,7 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     return ranked[0]!.o;
   };
   const hoverOption = optionAt(hoverStep);
-  return { specials, orders, modeKind, blast, options, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption };
+  return { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption };
 }
 
 export type Moves = ReturnType<typeof useMoves>;

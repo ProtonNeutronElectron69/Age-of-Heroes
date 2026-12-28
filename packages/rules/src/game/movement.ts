@@ -29,6 +29,8 @@ export interface MoveOption {
   readonly cost: number;
   /** Risky moments on the path: lava and ice rolls, falls and passing strikes. */
   readonly hazards: number;
+  /** It ends by stepping into water or swamp, which ends the figure's movement for the turn. */
+  readonly stops?: true;
   /** A move by an ability rather than walking, sent with the move command ("blink"). */
   readonly ability?: string;
 }
@@ -219,8 +221,10 @@ interface StepInfo {
   readonly ice: number;
   /** Levels dropped (positive) by the figure's highest hex. */
   readonly drop: number;
-  /** Enemies the figure walks away from (passing strikes). */
+  /** Enemies that make a passing strike: those the figure walks away from, or keeps walking beside. */
   readonly strikes: Enemy[];
+  /** Enemies the figure is still engaged with after the step. */
+  readonly beside: ReadonlySet<string>;
   /** Zone of control: the walk after this step. */
   readonly walk: Walk;
   /** Enemies the figure moves through with Trample. */
@@ -331,6 +335,7 @@ function evaluateStep(
     // A figure climbing down a ladder does not fall.
     drop: ladder ? 0 : standingElevation(fromSpots) - standingElevation(spots),
     strikes,
+    beside: after,
     walk: nextWalk,
     trampled,
   };
@@ -521,6 +526,7 @@ function search(
       path,
       cost: label.cost,
       hazards: label.hazards,
+      ...(label.stopped ? { stops: true as const } : {}),
       shape: label,
     });
   }
@@ -589,6 +595,70 @@ export function moveOptions(state: GameState, figureId: string, ctx: RulesContex
     }
   }
   return options;
+}
+
+/** Something that may happen to a figure on a move, and the spot it happens at. */
+export type MoveRisk =
+  /** An enemy's passing strike, as the figure leaves its side or takes another step beside it. */
+  | { readonly kind: "strike"; readonly at: Step; readonly figureId: string; readonly why: "leaves" | "beside" }
+  /** An enemy with Lurk strikes as the move ends beside it. */
+  | { readonly kind: "lurk"; readonly at: Step; readonly figureId: string }
+  /** Lava may destroy it; ice may make it slip. */
+  | { readonly kind: "lava" | "ice"; readonly at: Step; readonly terrain: string }
+  /** A drop far enough to hurt. */
+  | { readonly kind: "fall"; readonly at: Step; readonly levels: number }
+  /** Water or swamp ends its movement for the turn. */
+  | { readonly kind: "stop"; readonly at: Step; readonly terrain: string }
+  /** Swamp may wound it if it is still there when its turn ends. */
+  | { readonly kind: "swamp"; readonly at: Step; readonly terrain: string };
+
+const asStep = (s: Step): Step => ({ hex: s.hex, elevation: s.elevation });
+
+/** What a move would meet on its way, step by step, by the same rules that play the move. See `moveRisks` for all of it. */
+export function pathRisks(state: GameState, figureId: string, option: MoveOption, ctx: RulesContext): MoveRisk[] {
+  ctx = withGates(state, ctx);
+  const mover = moverFor(state, figureId, ctx);
+  const enemies = enemiesOf(state, mover, ctx);
+  const risks: MoveRisk[] = [];
+  const lava = (spots: readonly Step[]) => {
+    for (const s of spots) {
+      const t = terrainOf(s, ctx);
+      if (!mover.lavaProof && t?.entryDestroyOnOrBelow !== undefined) risks.push({ kind: "lava", at: asStep(s), terrain: t.id });
+    }
+  };
+  if (mover.flying || option.ability === "blink") {
+    if (mover.flying && !mover.noStrikes) {
+      const landed = engagedIds(enemies, option.spots, mover.stats.height);
+      for (const id of engagedIds(enemies, mover.startSpots, mover.stats.height)) {
+        if (!landed.has(id)) risks.push({ kind: "strike", at: asStep(mover.start), figureId: id, why: "leaves" });
+      }
+    }
+    lava(landedOn(mover, option.spots));
+    return risks;
+  }
+  const occ = occupancy(state, ctx);
+  let from = mover.start;
+  let fromSpots = mover.startSpots;
+  let walk = mover.walk;
+  for (const raw of option.path) {
+    const to = toPlacement(raw, from, mover.footprint);
+    const info = evaluateStep(mover, from, fromSpots, to, occ, enemies, ctx, walk);
+    if (typeof info === "string") break; // the option was made from these steps; cannot happen
+    for (const e of info.strikes) {
+      risks.push({ kind: "strike", at: asStep(from), figureId: e.figure.id, why: info.beside.has(e.figure.id) ? "beside" : "leaves" });
+    }
+    if (fallDice(info.drop, mover.stats.height, ctx, mover.climbs) > 0) risks.push({ kind: "fall", at: asStep(to), levels: info.drop });
+    lava(info.entered);
+    if (info.ice > 0) risks.push({ kind: "ice", at: asStep(to), terrain: terrainOf(to, ctx)!.id });
+    if (info.stops) {
+      const wet = info.entered.find((s) => terrainOf(s, ctx)?.stopGroup !== undefined) ?? to;
+      risks.push({ kind: "stop", at: asStep(wet), terrain: terrainOf(wet, ctx)!.id });
+    }
+    walk = info.walk;
+    from = to;
+    fromSpots = info.spots;
+  }
+  return risks;
 }
 
 /** Why a figure that slipped on ice (games with `iceSlip: "stop"`) cannot act again this turn. */

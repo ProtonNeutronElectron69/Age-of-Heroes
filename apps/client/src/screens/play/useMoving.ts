@@ -28,12 +28,14 @@ interface MovingInputs {
   readonly acting: boolean;
   readonly busy: boolean;
   readonly hoverOption: MoveOption | undefined;
+  /** Whether the move may be made now; a risky one is asked about first (`useMoveWarnings`). */
+  readonly mayMove: (figureId: string, option: MoveOption) => boolean;
   /** The move command for a figure's move option. */
   readonly moveCommand: (figureId: string, option: MoveOption) => Extract<Command, { type: "move" }>;
 }
 
 /** Moving figures: hops along their paths, landings (sound, and dust or splashes at High), and dragging a figure to its hex. */
-export function useMoving({ session, state, ctx, effects, drag, setDrag, mayDrag, setSelected, selected, acting, busy, hoverOption, moveCommand }: MovingInputs) {
+export function useMoving({ session, state, ctx, effects, drag, setDrag, mayDrag, setSelected, selected, acting, busy, hoverOption, mayMove, moveCommand }: MovingInputs) {
   const { fx, bursts } = effects;
   /** A figure that was dragged to its hex is already there: it does not hop the path as well. */
   const carried = useRef<string | null>(null);
@@ -104,7 +106,8 @@ export function useMoving({ session, state, ctx, effects, drag, setDrag, mayDrag
   const onDragEnd = () => {
     if (!drag || drag.dropped) return;
     // The move options are the selected figure's, which a drag makes the dragged one.
-    if (acting && hoverOption && selected === drag.id && !busy) {
+    // A risky move is asked about first: the figure goes back to where it was until its hex is clicked.
+    if (acting && hoverOption && selected === drag.id && !busy && mayMove(drag.id, hoverOption)) {
       carried.current = drag.id;
       setDrag({ id: drag.id, dropped: hoverOption.to });
       // A tutorial lesson may refuse the move: the figure goes back to where it was.
