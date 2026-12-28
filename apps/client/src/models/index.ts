@@ -14,6 +14,7 @@ import { HIVE } from "./units/hive";
 import { KAGERO } from "./units/kagero";
 import { NEXUS } from "./units/nexus";
 import { VERDANT } from "./units/verdant";
+import { WILDLANDS } from "./units/wildlands";
 
 export { baseFrame, measure, HEIGHT_TOLERANCE, OVERHANG_LIMITS, TRIANGLE_BUDGET, type BaseFrame, type Fit } from "./measure";
 export { BASE_BEVEL, BASE_RADIUS, baseParts } from "./base";
@@ -28,7 +29,7 @@ export { paintLook, type Paint, type PaintContext, type PaintLook } from "./pain
  * Figure models by card id: every unit card has one. Stage 1 gives each unit
  * its size and shape in a single colour.
  */
-export const UNIT_MODELS: Readonly<Record<string, UnitModel>> = { ...CONCORD, ...KAGERO, ...VERDANT, ...NEXUS, ...ASHEN, ...DAWNHOLD, ...HIVE, ...ELEMENTALS };
+export const UNIT_MODELS: Readonly<Record<string, UnitModel>> = { ...CONCORD, ...KAGERO, ...VERDANT, ...NEXUS, ...ASHEN, ...DAWNHOLD, ...HIVE, ...ELEMENTALS, ...WILDLANDS };
 
 /**
  * A unit's model for a look: its detailed model in the detailed look where it has one, and

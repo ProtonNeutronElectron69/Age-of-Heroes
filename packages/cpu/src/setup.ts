@@ -52,6 +52,7 @@ const FRIENDS: Readonly<Record<string, (card: UnitCard) => boolean>> = {
   "field-dressing": (c) => !isSquad(c),
   "second-wind": (c) => !isSquad(c),
   "war-drums": (c) => c.range === 1,
+  "herd-mother": (c) => c.species === "Beast",
 };
 
 /** Pick a card, or stop. */

@@ -1,0 +1,280 @@
+[
+  {
+    "id": "hrimgar",
+    "name": "Hrimgar, the Pale Hunter",
+    "tokenLabel": "HM",
+    "faction": "Wildlands Beasts",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Beast",
+    "unitClass": "Hunter",
+    "personality": "Relentless",
+    "size": "large",
+    "height": 7,
+    "footprint": "1",
+    "life": 4,
+    "move": 4,
+    "range": 1,
+    "attack": 5,
+    "defense": 3,
+    "points": 100,
+    "abilities": [
+      {
+        "id": "sea-ice-hunter",
+        "name": "Sea Ice Hunter",
+        "text": "Hrimgar never slips on ice, and water costs him no extra Move and does not end his move. While he stands on ice, snow or water, he rolls 1 extra attack die.",
+        "params": {
+          "bonus": 1
+        }
+      },
+      {
+        "id": "blood-scent",
+        "name": "Blood Scent",
+        "text": "Hrimgar has 2 more Move while a wounded enemy figure is within 8 hexes of where he starts his move.",
+        "params": {
+          "range": 8,
+          "move": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "tembara",
+    "name": "Tembara, the Matriarch",
+    "tokenLabel": "TM",
+    "faction": "Wildlands Beasts",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Beast",
+    "unitClass": "Matriarch",
+    "personality": "Wise",
+    "size": "huge",
+    "height": 9,
+    "footprint": "2x2",
+    "life": 8,
+    "move": 4,
+    "range": 1,
+    "attack": 4,
+    "defense": 4,
+    "points": 175,
+    "abilities": [
+      {
+        "id": "herd-mother",
+        "name": "Herd Mother",
+        "text": "Other friendly Beast figures within 3 hexes of Tembara roll 1 extra defense die.",
+        "params": {
+          "range": 3,
+          "bonus": 1
+        }
+      },
+      {
+        "id": "hurl",
+        "name": "Trunk Toss",
+        "text": "Instead of attacking, Tembara may grab an adjacent Small or Medium single-hex enemy figure and throw it onto a free hex up to 3 hexes away that she can see. It takes 1 wound as it lands, plus any fall, and rolls for lava where it lands.",
+        "params": {
+          "range": 3,
+          "wounds": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "quillara",
+    "name": "Quillara, Shadow of the Canopy",
+    "tokenLabel": "QU",
+    "faction": "Wildlands Beasts",
+    "unitType": "uniqueHero",
+    "figureCount": 1,
+    "species": "Beast",
+    "unitClass": "Raptor",
+    "personality": "Precise",
+    "size": "small",
+    "height": 3,
+    "footprint": "1",
+    "life": 4,
+    "move": 7,
+    "range": 1,
+    "attack": 3,
+    "defense": 3,
+    "points": 110,
+    "abilities": [
+      {
+        "id": "flying",
+        "name": "Flying",
+        "text": "Quillara flies: count her move in hexes straight to where she lands, ignoring terrain, height and figures on the way. Terrain only affects her where she lands, and she never takes falling damage."
+      },
+      {
+        "id": "back-to-perch",
+        "name": "Back to the Perch",
+        "text": "After Quillara attacks, she may fly back to the spot where she started the turn, drawing no passing strikes."
+      },
+      {
+        "id": "carry-off",
+        "name": "Carry Off",
+        "text": "Instead of attacking, before she flies, Quillara may grab an adjacent Small or Medium single-hex enemy figure that is not unique. Roll the 20-sided die: on 11 or more she takes it with her and sets it down on a free hex you choose next to where she lands. It rolls for lava there.",
+        "params": {
+          "needed": 11
+        }
+      }
+    ]
+  },
+  {
+    "id": "silentstripe-tigers",
+    "name": "Silentstripe Tigers",
+    "tokenLabel": "ST",
+    "faction": "Wildlands Beasts",
+    "unitType": "commonSquad",
+    "figureCount": 2,
+    "species": "Beast",
+    "unitClass": "Stalker",
+    "personality": "Patient",
+    "size": "large",
+    "height": 4,
+    "footprint": "2x1",
+    "life": 2,
+    "move": 6,
+    "range": 1,
+    "attack": 4,
+    "defense": 2,
+    "points": 100,
+    "abilities": [
+      {
+        "id": "pounce",
+        "name": "Pounce",
+        "text": "Instead of moving normally, a Tiger may leap up to 4 hexes over anything, landing up to 4 levels higher or lower. It draws no passing strikes and takes no falling damage.",
+        "params": {
+          "range": 4,
+          "levels": 4
+        }
+      }
+    ]
+  },
+  {
+    "id": "saltjaw-crocodiles",
+    "name": "Saltjaw Crocodiles",
+    "tokenLabel": "SJ",
+    "faction": "Wildlands Beasts",
+    "unitType": "commonSquad",
+    "figureCount": 2,
+    "species": "Beast",
+    "unitClass": "Ambusher",
+    "personality": "Tricky",
+    "size": "large",
+    "height": 3,
+    "footprint": "2x1",
+    "life": 3,
+    "move": 2,
+    "range": 1,
+    "attack": 3,
+    "defense": 4,
+    "points": 115,
+    "abilities": [
+      {
+        "id": "swimmer",
+        "name": "Swimmer",
+        "text": "Each hex of water or swamp costs a Crocodile half a Move and does not end its move. Swamp never wounds it.",
+        "params": {
+          "hexesPerMove": 2
+        }
+      },
+      {
+        "id": "death-roll",
+        "name": "Death Roll",
+        "text": "After a Crocodile's attack wounds a Small or Medium figure, roll the 20-sided die: on 11 or more that figure takes 1 more wound. Keep rolling until a roll fails.",
+        "params": {
+          "needed": 11,
+          "wounds": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "thornwood-boars",
+    "name": "Thornwood Boars",
+    "tokenLabel": "TB",
+    "faction": "Wildlands Beasts",
+    "unitType": "commonSquad",
+    "figureCount": 3,
+    "species": "Beast",
+    "unitClass": "Tusker",
+    "personality": "Wild",
+    "size": "medium",
+    "height": 3,
+    "footprint": "1",
+    "life": 2,
+    "move": 4,
+    "range": 1,
+    "attack": 3,
+    "defense": 2,
+    "points": 105,
+    "abilities": [
+      {
+        "id": "spiteful-tusks",
+        "name": "Spiteful Tusks",
+        "text": "When an adjacent enemy figure's attack wounds a Boar but does not destroy it, that Boar attacks it back at once. Each Boar may do this once a turn."
+      }
+    ]
+  },
+  {
+    "id": "thunderplain-bison",
+    "name": "Thunderplain Bison",
+    "tokenLabel": "BI",
+    "faction": "Wildlands Beasts",
+    "unitType": "commonSquad",
+    "figureCount": 2,
+    "species": "Beast",
+    "unitClass": "Charger",
+    "personality": "Relentless",
+    "size": "large",
+    "height": 6,
+    "footprint": "2x1",
+    "life": 3,
+    "move": 6,
+    "range": 1,
+    "attack": 3,
+    "defense": 3,
+    "points": 125,
+    "abilities": [
+      {
+        "id": "stampede",
+        "name": "Stampede",
+        "text": "A Bison at least 3 hexes from where it started the turn rolls 1 extra attack die. A Small or Medium figure on one hex that survives its attack is knocked 1 hex straight back onto ground no higher than it stands, if there is room, and can fall.",
+        "params": {
+          "distance": 3,
+          "bonus": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "emperor-penguins",
+    "name": "Emperor Penguins",
+    "tokenLabel": "EP",
+    "faction": "Wildlands Beasts",
+    "unitType": "commonSquad",
+    "figureCount": 4,
+    "species": "Beast",
+    "unitClass": "Guardian",
+    "personality": "Patient",
+    "size": "small",
+    "height": 3,
+    "footprint": "1",
+    "life": 1,
+    "move": 4,
+    "range": 1,
+    "attack": 2,
+    "defense": 2,
+    "points": 75,
+    "abilities": [
+      {
+        "id": "huddle",
+        "name": "Huddle",
+        "text": "A Penguin rolls 1 extra defense die for each other Penguin next to it, up to 3. Penguins never slip on ice.",
+        "params": {
+          "bonus": 1,
+          "most": 3
+        }
+      }
+    ]
+  }
+]

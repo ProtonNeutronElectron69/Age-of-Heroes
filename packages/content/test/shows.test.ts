@@ -17,6 +17,11 @@ describe("the commands shown before play goes on", () => {
     expect(opensShow(events)).toBe(true);
   });
 
+  it("shows Carry Off itself, not the passing strikes it draws as it flies away", () => {
+    const grab: GameEvent = { type: "abilityRoll", ability: "carry-off", figureId: "a#1", targetId: "b#1", roll: 12, needed: 11, success: true };
+    expect(specialIn([grab, roll("b#2"), used("carry-off", "a#1", "b#1")])).toEqual({ figureId: "a#1", ability: "carry-off", targets: ["b#1"] });
+  });
+
   it("opens no show for abilities that act by themselves, falls and moves", () => {
     expect(opensShow([used("field-dressing", "a#1")])).toBe(false);
     expect(opensShow([roll(null)])).toBe(false);

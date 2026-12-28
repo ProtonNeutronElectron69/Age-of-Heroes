@@ -40,7 +40,7 @@ try {
   const units = page.locator("[data-unit]");
   await units.first().waitFor();
   const count = await units.count();
-  if (count !== 64) fail(`Expected all 64 units to have a model, found ${count}`);
+  if (count !== 72) fail(`Expected all 72 units to have a model, found ${count}`);
 
   // Every unit says how it fits its base, and none needs a larger one.
   const list = await page.getByRole("list", { name: "Units" }).innerText();

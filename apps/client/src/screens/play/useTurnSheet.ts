@@ -15,6 +15,9 @@ interface SheetInputs {
   readonly eyeView: boolean;
   readonly aiming: string | null;
   readonly throwing: string | null;
+  /** Carry Off: the enemy to take along on the next flight, if any, and whether that flight is chosen and waits for a drop hex. */
+  readonly prey: string | null;
+  readonly dropping: boolean;
   readonly hoveredFigure: string | null;
   /** A risky move waits for a second click on its hex (`useMoveWarnings`). */
   readonly asking: boolean;
@@ -23,7 +26,7 @@ interface SheetInputs {
 }
 
 /** The turn sheet: each figure's state, the chosen figure's pills and one line of help. */
-export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, hoveredFigure, asking, engagedCount }: SheetInputs) {
+export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, prey, dropping, hoveredFigure, asking, engagedCount }: SheetInputs) {
   const { active, activeUnit, myTurn, extraAttacks, canMoveOn, canAct, turner } = turn;
   const { options, targets, modeKind, blastHexes, breaths, blast, moveBig, hoverOption } = moves;
   const figureState = (id: string): string => {
@@ -70,6 +73,8 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     if (!selected) return "This unit has finished: end the turn.";
     if (aiming) return "Right-click a red hex to aim the blast; figures next to it are hit too. Esc picks another target.";
     if (throwing) return `Right-click an orange hex to throw ${names.figure(throwing)} there. Esc picks another enemy.`;
+    if (prey && dropping) return `Click an orange hex to set ${names.figure(prey)} down there. Esc picks another landing.`;
+    if (prey) return `Click where to land, then pick a hex beside it to set ${names.figure(prey)} down.`;
     if (modeKind === "throw") return targets.size > 0 ? "Right-click an enemy beside the figure to pick it up." : "No Small or Medium enemy beside it to throw.";
     if (modeKind === "breath") return breaths.length > 0 ? "Right-click a red hex beside the figure to breathe fire that way; hover one to see the row it burns." : "There is no way in front of it to breathe fire.";
     if (modeKind === "stomp") return "Press the button below to stamp: every figure beside it, friend or foe, may be wounded.";
@@ -87,7 +92,7 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     else if (activeUnit?.figures.some((f) => f.id !== selected && canAct(f.id))) first = "This figure is done: pick another, or end the turn.";
     else first = "Nothing left to do: end the turn.";
     const more: string[] = [];
-    if (hoverOption) more.push(hoverOption.cost === 0 ? "Turning is free." : `Costs ${hoverOption.cost} Move.`);
+    if (hoverOption) more.push(hoverOption.ability === "pounce" ? "A leap, in place of its move." : hoverOption.cost === 0 ? "Turning is free." : `Costs ${hoverOption.cost} Move.`);
     if (shareSeen !== null && hoveredFigure) {
       const need = sightShareNeeded(ctx);
       const pct = Math.round(shareSeen * 100);

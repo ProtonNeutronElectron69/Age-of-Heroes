@@ -1,3 +1,4 @@
+import { specialIn } from "@aoh/content";
 import { findFigure, unitCard, type RulesContext } from "@aoh/rules";
 import { useMemo } from "react";
 import type { Names } from "../../describe";
@@ -52,7 +53,8 @@ export function useFightScene({ ctx, names, me, beat, watching, seen, effects, a
           ...(fight.ability ? { special: names.ability(fight.attackers[0]!, fight.ability) } : {}),
         }
       : null;
-  const firstRoll = beat ? attackRollsIn(beat.events)[0] : undefined;
+  // A special action's intro is about its user, whatever blows it draws.
+  const firstRoll = beat && !specialIn(beat.events) ? attackRollsIn(beat.events)[0] : undefined;
   // Battle effects: what plays after the arc, the attacker's shot or its ability's own effect.
   const introEffect = useMemo(() => {
     const pair = fight?.pairs[0];

@@ -15,6 +15,8 @@ export interface Drag {
 
 interface MovingInputs {
   readonly session: Session;
+  /** The board still stands as it did before the last command, while a special action's show plays (Carry Off): the hops wait for its end. */
+  readonly waiting: boolean;
   readonly state: GameState;
   readonly ctx: RulesContext;
   readonly effects: FightEffects;
@@ -35,16 +37,17 @@ interface MovingInputs {
 }
 
 /** Moving figures: hops along their paths, landings (sound, and dust or splashes at High), and dragging a figure to its hex. */
-export function useMoving({ session, state, ctx, effects, drag, setDrag, mayDrag, setSelected, selected, acting, busy, hoverOption, mayMove, moveCommand }: MovingInputs) {
+export function useMoving({ session, waiting, state, ctx, effects, drag, setDrag, mayDrag, setSelected, selected, acting, busy, hoverOption, mayMove, moveCommand }: MovingInputs) {
   const { fx, bursts } = effects;
   /** A figure that was dragged to its hex is already there: it does not hop the path as well. */
   const carried = useRef<string | null>(null);
   const motions = useMemo<FigureMotions>(
     () => ({
-      key: session.events.length,
-      moves: session.lastEvents.flatMap((e) => (e.type === "figureMoved" && e.figureId !== carried.current ? [{ figureId: e.figureId, from: e.from, path: e.path }] : [])),
+      // A key of its own while the hops wait, so that the figures take them up once the show ends.
+      key: session.events.length - (waiting ? 0.5 : 0),
+      moves: waiting ? [] : session.lastEvents.flatMap((e) => (e.type === "figureMoved" && e.figureId !== carried.current ? [{ figureId: e.figureId, from: e.from, path: e.path }] : [])),
     }),
-    [session.lastEvents],
+    [session.lastEvents, waiting],
   );
   /** Falls that rolled dice in the last command: each figure and the spot it dropped onto (a hard landing). */
   const hardLandings = useRef(new Set<string>());

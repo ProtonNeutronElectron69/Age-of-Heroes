@@ -1,10 +1,10 @@
 import { ATTACK_DIE, countFaces, rollDice } from "../dice";
 import { DIRECTIONS, hexAdd, hexDistance, hexEquals, hexSub, isAdjacent } from "../hex";
 import { Rng } from "../rng";
-import type { UnitCard } from "../schema";
+import { isUnique, type UnitCard } from "../schema";
 import type { Footprint } from "../shapes";
 import { moveCostOf, type TerrainRules } from "../terrain";
-import { abilityOf, canTrample, combatant, hasAbility, isPinned, lavaProof, moveBonus, neverSlips, param, trampleRoll, wadesThrough } from "./abilities";
+import { abilityOf, canTrample, combatant, hasAbility, isPinned, lavaProof, miasmaProblem, moveBonus, neverSlips, param, swimPace, targetingProblem, trampleRoll, wadesThrough } from "./abilities";
 import { spotsEngaged } from "./engagement";
 import { fail } from "./errors";
 import { baseFacing, faceAfterMove, shiftsForward } from "./facing";
@@ -15,8 +15,8 @@ import { cardOf, findFigure, occupancy, statsOf, stepKey, unitCard, type Effecti
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
 import { sightBlockers } from "./sight";
 import { hasLineOfSight } from "../los";
-import { resolve } from "./strike";
-import type { FigureState, GameEvent, GameState, PathStep, PlayerId, RulesContext, Step, UnitState } from "./types";
+import { loseNerve, resolve } from "./strike";
+import type { ActiveTurn, FigureState, GameEvent, GameState, PathStep, PlayerId, RulesContext, Step, UnitState } from "./types";
 
 /** A reachable destination and the path the engine suggests to get there. */
 export interface MoveOption {
@@ -31,7 +31,7 @@ export interface MoveOption {
   readonly hazards: number;
   /** It ends by stepping into water or swamp, which ends the figure's movement for the turn. */
   readonly stops?: true;
-  /** A move by an ability rather than walking, sent with the move command ("blink"). */
+  /** A move by an ability rather than walking, sent with the move command ("blink", "pounce"). */
   readonly ability?: string;
 }
 
@@ -53,14 +53,18 @@ interface Mover {
   readonly flying: boolean;
   /** Trample: may move through Small and Medium enemies. */
   readonly trample: boolean;
-  /** Terrains that cost no extra Move and do not end the move (Long Strides: water and swamp; Ebb and Flow, Current Walk: water). */
+  /** Terrains that cost no extra Move and do not end the move (`wadesThrough`). */
   readonly wades: ReadonlySet<string>;
+  /** Hexes of those terrains it covers for 1 Move: 1, or more for a Swimmer. */
+  readonly pace: number;
   /** Lava never destroys it (Kindling, Molten Heart). */
   readonly lavaProof: boolean;
-  /** It never slips on ice (Frozen Shell, Frostbite). */
+  /** It never slips on ice (`neverSlips`). */
   readonly sureFooted: boolean;
   /** A bonus move after attacking that may only go through this terrain (Ebb and Flow: water). */
   readonly bonusOnly: string | null;
+  /** Back to the Perch: the one spot a flight after attacking may end on, or null. */
+  readonly returnTo: Placement | null;
   /** Zone of control (games with `zoneOfControl`). */
   readonly zone: boolean;
   /** Zone of control: where earlier pieces of this turn's move left it. */
@@ -173,15 +177,29 @@ function moverFor(state: GameState, figureId: string, ctx: RulesContext): Mover 
     flying: hasAbility(card, "flying"),
     trample: hasAbility(card, "trample"),
     wades: wadesThrough(card),
+    pace: swimPace(card),
     lavaProof: lavaProof(card),
     sureFooted: neverSlips(card),
     bonusOnly: bonus !== undefined && hasAbility(card, "ebb-and-flow") ? "water" : null,
+    returnTo: bonus !== undefined && hasAbility(card, "back-to-perch") ? perchOf(active!, figureId) : null,
     zone: !!state.config.zoneOfControl,
     walk: used ? { besideUsed: !!used.besideUsed, ridden: new Set(used.ridden ?? []) } : FRESH_WALK,
     phase: hasAbility(card, "phase-walk"),
     climbs: hasAbility(card, "mag-lock-boots"),
     treewalk: treeWalkOf(card),
   };
+}
+
+/** Where a figure stood when the turn began, if it was noted (`startedAt`). */
+function perchOf(active: ActiveTurn, figureId: string): Placement | null {
+  const began = active.startedAt?.[figureId];
+  return began ? { hex: began.hex, elevation: began.elevation, rotation: began.rotation ?? 0 } : null;
+}
+
+/** Note where a figure stands before its first move of the turn, if one of its abilities asks later (Stampede, Back to the Perch). */
+function noteStart(active: ActiveTurn, mover: Mover): void {
+  if (!hasAbility(mover.card, "stampede") && !hasAbility(mover.card, "back-to-perch")) return;
+  (active.startedAt ??= {})[mover.figure.id] ??= asPathStep(mover.start, mover.footprint);
 }
 
 function enemiesOf(state: GameState, mover: Mover, ctx: RulesContext): Enemy[] {
@@ -306,6 +324,8 @@ function evaluateStep(
   const climb = mover.climbs ? 0 : Math.max(0, ...spots.map((s, i) => s.elevation - fromSpots[i]!.elevation));
   // Climbing onto a low wall costs extra.
   const overWall = Math.max(0, ...entered.map((s) => ctx.board.sceneryAt(s.hex, s.elevation)?.rules.climb ?? 0));
+  // A Swimmer covers more than one hex of water or swamp for 1 Move.
+  const step = turning ? 0 : entered.every(wet) ? 1 / mover.pace : 1;
   const stops = spots.some((s, i) => entered.includes(s) && !wet(s) && stopsMovement(fromSpots[i]!, s, ctx));
   const before = engagedIds(enemies, fromSpots, height);
   const after = engagedIds(enemies, spots, height);
@@ -327,7 +347,7 @@ function evaluateStep(
   return {
     to,
     spots,
-    cost: ladder ? ladder.cost + extra : treeStep ? TREE_STEP_COST : (turning ? 0 : 1) + extra + climb + overWall,
+    cost: ladder ? ladder.cost + extra : treeStep ? TREE_STEP_COST : step + extra + climb + overWall,
     stops,
     entered,
     lava: mover.lavaProof ? 0 : entered.filter((s) => terrainOf(s, ctx)?.entryDestroyOnOrBelow !== undefined).length,
@@ -448,15 +468,18 @@ function search(
   const occ = occupancy(state, ctx);
   const enemies = enemiesOf(state, mover, ctx);
   const labels = new Map<string, Label>();
-  const buckets: Label[][] = Array.from({ length: Math.max(0, budget) + 1 }, () => []);
+  // One bucket for each cost: whole Moves, or for a Swimmer parts of one.
+  const parts = mover.pace;
+  const buckets: Label[][] = Array.from({ length: Math.max(0, Math.floor(budget * parts)) + 1 }, () => []);
   // The same step comes up once for every cost and walk that reaches its start: work each out once.
   const steps = new Map<string, StepInfo | string>();
   const nexts = new Map<string, { readonly to: Placement; readonly key: string }[]>();
   buckets[0]!.push({ key: null, placement: mover.start, spots: mover.startSpots, cost: 0, hazards: 0, sideways: 0, turns: 0, stopped: false, walk: mover.walk, prev: null });
 
-  for (let c = 0; c <= budget; c++) {
+  for (let i = 0; i <= budget * parts; i++) {
+    const c = i / parts;
     // Turning costs nothing, so labels can be appended to the bucket being read.
-    for (const label of buckets[c]!) {
+    for (const label of buckets[i]!) {
       if (label.stopped) continue;
       // A better way to the same place at the same cost has been found since: it is waiting in the bucket too.
       if (label.key !== null && labels.get(label.key) !== label) continue;
@@ -496,7 +519,7 @@ function search(
         const existing = labels.get(key);
         if (existing && !better(next, existing)) continue;
         labels.set(key, next);
-        buckets[cost]!.push(next);
+        buckets[Math.round(cost * parts)]!.push(next);
       }
     }
   }
@@ -555,10 +578,11 @@ function flightOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<s
   const rotations = mover.footprint === "1" ? [0] : [0, 1, 2, 3, 4, 5];
   for (const hex of ctx.board.hexes()) {
     const cost = hexDistance(mover.start.hex, hex);
-    if (cost > mover.budget) continue;
+    if (mover.returnTo ? !hexEquals(hex, mover.returnTo.hex) : cost > mover.budget) continue;
     for (const s of ctx.board.surfaces(hex)) {
       for (const rotation of rotations) {
         const to: Placement = { hex, elevation: s.elevation, rotation };
+        if (mover.returnTo && placementKey(to) !== placementKey(mover.returnTo)) continue;
         if (placementKey(to) === placementKey(mover.start)) continue;
         const spots = placementSpots(mover.footprint, mover.stats.height, to, ctx);
         if (!spots) continue;
@@ -583,8 +607,12 @@ export function moveOptions(state: GameState, figureId: string, ctx: RulesContex
   if (state.active?.moves?.[figureId]?.ended || state.active?.slipped?.includes(figureId)) return new Map();
   const options = search(state, mover, mover.budget, mover.bonusOnly, ctx);
   if (mover.bonusOnly) return options;
-  // Blink: where walking cannot reach, a teleport can (before the figure has moved).
-  for (const [key, opt] of blinkOptions(state, mover, ctx)) if (!options.has(key)) options.set(key, opt);
+  // Blink and Pounce: where walking cannot reach, a teleport or a leap can (before the figure has moved).
+  // A leap is also the better way where the walk is the riskier one.
+  for (const [key, opt] of leapOptions(state, mover, ctx)) {
+    const walk = options.get(key);
+    if (!walk || (opt.ability === "pounce" && walk.hazards > opt.hazards)) options.set(key, opt);
+  }
   const bonus = mover.noStrikes || !mover.bonusTerrainKept ? null : stayOnBonus(mover.startSpots, ctx);
   if (bonus) {
     for (const [key, opt] of search(state, mover, mover.budget + bonus.bonus, bonus.terrain, ctx)) {
@@ -626,7 +654,7 @@ export function pathRisks(state: GameState, figureId: string, option: MoveOption
       if (!mover.lavaProof && t?.entryDestroyOnOrBelow !== undefined) risks.push({ kind: "lava", at: asStep(s), terrain: t.id });
     }
   };
-  if (mover.flying || option.ability === "blink") {
+  if (mover.flying || option.ability !== undefined) {
     if (mover.flying && !mover.noStrikes) {
       const landed = engagedIds(enemies, option.spots, mover.stats.height);
       for (const id of engagedIds(enemies, mover.startSpots, mover.stats.height)) {
@@ -772,13 +800,14 @@ export function moveFigure(
 ): void {
   const { active, mover } = activeMover(state, player, figureId, ctx);
   if (ability !== undefined) {
-    if (ability !== "blink") fail("That is not a way to move");
-    blink(state, active, mover, path, events, ctx);
+    if (!isLeap(ability)) fail("That is not a way to move");
+    leap(state, active, mover, ability, path, events, ctx);
     return;
   }
-  if (carry && !mover.flying) fail("Only a flying figure can carry a friend");
+  if (carry && !mover.flying) fail("Only a flying figure can carry another");
   const piece = validatePath(state, mover, path, ctx);
-  const carried = carry ? carryProblemOrFriend(state, mover, toPlacement(path[0]!, mover.start, mover.footprint), carry, ctx) : null;
+  const carried = carry ? carriedBy(state, mover, toPlacement(path[0]!, mover.start, mover.footprint), carry, ctx) : null;
+  noteStart(active, mover);
   if (!active.moved.includes(figureId)) active.moved.push(figureId);
   // What this piece of the move used; a later piece has the rest (not for a bonus move after attacking).
   const record = mover.noStrikes ? null : ((active.moves ??= {})[figureId] ??= { spent: 0, ended: false, offBonus: false });
@@ -815,13 +844,18 @@ export function moveFigure(
   };
 
   if (mover.flying) {
-    flyTo(state, mover, toPlacement(path[0]!, from, mover.footprint), rng, enemies, after, traversed, lavaRolls, ctx);
-    // Wings of Refuge: the carried friend is set down beside where the flyer lands.
-    if (carried && carry && !figure.destroyed) setDown(state, mover, carried, carry.to, rng, after, ctx);
+    // Carry Off is the flyer's attack for the turn, whether or not it gets a grip.
+    const grip: GameEvent[] = [];
+    const held = carried !== null && (carried.unit.owner === unit.owner || getsGrip(state, active, mover, carried, rng, grip, ctx));
+    // A figure in its talons cannot strike at it as it leaves.
+    const watching = held ? enemies.filter((e) => e.figure.id !== carried.figure.id) : enemies;
+    flyTo(state, mover, toPlacement(path[0]!, from, mover.footprint), rng, watching, after, traversed, lavaRolls, ctx);
+    // The carried figure is set down beside where the flyer lands.
+    if (held && carry && !figure.destroyed) setDown(state, mover, carried, carry.to, rng, after, ctx);
     faceMoved(state, mover, traversed);
     if (state.config.glyphPickup !== "turnEnd") pickUpGlyphs(state, unit, figure, after, ctx);
     state.rng = rng.state;
-    events.push({ type: "figureMoved", figureId, from: asPathStep(mover.start, mover.footprint), path: traversed }, ...after);
+    events.push(...grip, { type: "figureMoved", figureId, from: asPathStep(mover.start, mover.footprint), path: traversed }, ...after);
     checkGameOver(state, events, ctx);
     return;
   }
@@ -1043,7 +1077,7 @@ export function freeSpotFor(state: GameState, spot: Step, height: number, ctx: R
 }
 
 // ---------------------------------------------------------------------------
-// Passing strikes, Blink and Wings of Refuge
+// Passing strikes, Blink, Pounce, Wings of Refuge and Carry Off
 
 /**
  * An enemy strikes at a figure walking away from it: the passing strike's dice with no defense,
@@ -1065,64 +1099,89 @@ function passingStrike(state: GameState, rng: Rng, e: Enemy, mover: Mover, from:
   if (!mover.figure.destroyed) mover.figure.position = here;
 }
 
-/** Blink: every free spot the figure could teleport to, within reach and in its sight, before it has moved this turn. */
-function blinkOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<string, MoveOption> {
+/** The ways to move that go straight to where the figure lands, instead of walking there. */
+const LEAPS = ["blink", "pounce"] as const;
+type Leap = (typeof LEAPS)[number];
+const isLeap = (ability: string): ability is Leap => (LEAPS as readonly string[]).includes(ability);
+
+/**
+ * Blink and Pounce: every free spot the figure could teleport or leap to, before it has moved this
+ * turn. Blink needs to see it; Pounce goes over anything, but only so far up or down (`levels`).
+ */
+function leapOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<string, MoveOption> {
   const options = new Map<string, MoveOption>();
-  const blink = abilityOf(mover.card, "blink");
-  if (!blink || mover.footprint !== "1" || mover.noStrikes || state.active?.moved.includes(mover.figure.id)) return options;
-  const range = param(blink, "range", 4);
+  const id = LEAPS.find((l) => hasAbility(mover.card, l));
+  if (!id || mover.noStrikes || state.active?.moved.includes(mover.figure.id)) return options;
+  if (id === "blink" && mover.footprint !== "1") return options;
+  const ability = abilityOf(mover.card, id);
+  const range = param(ability, "range", 4);
+  const levels = id === "pounce" ? param(ability, "levels", 4) : Infinity;
   const occ = occupancy(state, ctx);
   const blockers = sightBlockers(state, ctx, [mover.figure.id]);
   const eyes = mover.startSpots.map((s) => ({ ...s, height: mover.stats.height }));
+  const rotations = mover.footprint === "1" ? [0] : [0, 1, 2, 3, 4, 5];
   for (const hex of ctx.board.hexes()) {
     const cost = hexDistance(mover.start.hex, hex);
     if (cost < 1 || cost > range) continue;
     for (const s of ctx.board.surfaces(hex)) {
-      const to: Placement = { hex, elevation: s.elevation, rotation: 0 };
-      const spots = placementSpots("1", mover.stats.height, to, ctx);
-      if (!spots) continue;
-      const o = occ.get(stepKey(spots[0]!));
-      if (o && o.figure.id !== mover.figure.id) continue;
-      if (!hasLineOfSight(ctx.board, eyes, [{ ...to, height: 1 }], blockers)) continue;
-      const lava = !mover.lavaProof && ctx.terrain.get(s.terrain)?.entryDestroyOnOrBelow !== undefined ? 1 : 0;
-      const dest = asPathStep(to, "1");
-      options.set(placementKey(to), { to: dest, spots, path: [dest], cost, hazards: lava, ability: "blink" });
+      if (Math.abs(s.elevation - mover.start.elevation) > levels) continue;
+      for (const rotation of rotations) {
+        const to: Placement = { hex, elevation: s.elevation, rotation };
+        const spots = placementSpots(mover.footprint, mover.stats.height, to, ctx);
+        if (!spots) continue;
+        if (spots.some((at) => (occ.get(stepKey(at))?.figure.id ?? mover.figure.id) !== mover.figure.id)) continue;
+        if (id === "blink" && !hasLineOfSight(ctx.board, eyes, [{ hex, elevation: s.elevation, height: 1 }], blockers)) continue;
+        const lava = mover.lavaProof ? 0 : spots.filter((at) => terrainOf(at, ctx)?.entryDestroyOnOrBelow !== undefined).length;
+        const dest = asPathStep(to, mover.footprint);
+        options.set(placementKey(to), { to: dest, spots, path: [dest], cost, hazards: lava, ability: id });
+      }
     }
   }
   return options;
 }
 
-/** Blink: vanish and reappear on a free spot in sight. It is the figure's whole move for the turn: no passing strikes, and lava where it lands. */
-function blink(state: GameState, active: NonNullable<GameState["active"]>, mover: Mover, path: readonly PathStep[], events: GameEvent[], ctx: RulesContext): void {
-  const ability = abilityOf(mover.card, "blink");
-  if (!ability) fail("That figure cannot teleport");
+/**
+ * Blink (vanish and reappear on a free spot in sight) or Pounce (leap there). It is the figure's
+ * whole move for the turn: no passing strikes and no fall, and lava where it lands.
+ */
+function leap(state: GameState, active: ActiveTurn, mover: Mover, id: Leap, path: readonly PathStep[], events: GameEvent[], ctx: RulesContext): void {
+  const ability = abilityOf(mover.card, id);
+  if (!ability) fail(id === "blink" ? "That figure cannot teleport" : "That figure cannot leap");
   if (active.attacked.includes(mover.figure.id)) fail("A figure cannot move after attacking");
   if (active.moved.includes(mover.figure.id)) fail(`${ability.name} is instead of moving: this figure has already moved`);
-  if (path.length !== 1) fail(`${ability.name} goes straight to where the figure reappears`);
-  const to = toPlacement(path[0]!, mover.start, "1");
-  const option = blinkOptions(state, mover, ctx).get(placementKey(to));
-  if (!option) fail(`${ability.name} cannot reach there: a free hex within ${param(ability, "range", 4)} hexes, in sight`);
+  if (path.length !== 1) fail(`${ability.name} goes straight to where the figure ${id === "blink" ? "reappears" : "lands"}`);
+  const to = toPlacement(path[0]!, mover.start, mover.footprint);
+  const option = leapOptions(state, mover, ctx).get(placementKey(to));
+  if (!option) fail(`${ability.name} cannot reach there: a free hex within ${param(ability, "range", 4)} hexes${id === "blink" ? ", in sight" : ""}`);
   const { figure, unit } = mover;
+  noteStart(active, mover);
   active.moved.push(figure.id);
   const record = ((active.moves ??= {})[figure.id] ??= { spent: 0, ended: false, offBonus: false });
   record.spent = mover.budget;
   record.ended = true;
   record.offBonus = true;
   const rng = new Rng(state.rng);
-  const after: GameEvent[] = [{ type: "abilityUsed", ability: ability.id, figureId: figure.id, detail: `${ability.name}: ${mover.card.name} vanishes and reappears` }];
-  figure.position = { hex: to.hex, elevation: to.elevation, rotation: 0 };
-  const t = terrainOf(to, ctx);
-  if (t?.entryDestroyOnOrBelow !== undefined && !mover.lavaProof) {
-    const roll = rng.d20();
-    const destroyed = roll <= t.entryDestroyOnOrBelow;
-    after.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
-    if (destroyed) destroyFigure(state, unit, figure, "lava", null, after);
+  const after: GameEvent[] = [
+    { type: "abilityUsed", ability: ability.id, figureId: figure.id, detail: `${ability.name}: ${id === "blink" ? `${mover.card.name} vanishes and reappears` : "leaps instead of walking"}` },
+  ];
+  figure.position = { hex: to.hex, elevation: to.elevation, rotation: to.rotation };
+  if (!mover.lavaProof) {
+    for (const s of option.spots) {
+      const t = terrainOf(s, ctx);
+      if (t?.entryDestroyOnOrBelow === undefined) continue;
+      const roll = rng.d20();
+      const destroyed = roll <= t.entryDestroyOnOrBelow;
+      after.push({ type: "terrainRoll", figureId: figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
+      if (!destroyed) continue;
+      destroyFigure(state, unit, figure, "lava", null, after);
+      break;
+    }
   }
-  const traversed = [asPathStep(to, "1")];
+  const traversed = [asPathStep(to, mover.footprint)];
   faceMoved(state, mover, traversed);
   if (state.config.glyphPickup !== "turnEnd") pickUpGlyphs(state, unit, figure, after, ctx);
   state.rng = rng.state;
-  events.push({ type: "figureMoved", figureId: figure.id, from: asPathStep(mover.start, "1"), path: traversed }, ...after);
+  events.push({ type: "figureMoved", figureId: figure.id, from: asPathStep(mover.start, mover.footprint), path: traversed }, ...after);
   checkGameOver(state, events, ctx);
 }
 
@@ -1146,11 +1205,37 @@ export function carryFriends(state: GameState, figureId: string, ctx: RulesConte
   return result;
 }
 
-/** Wings of Refuge: free spots next to where the flyer lands that the carried friend could be set down on. */
-export function carrySpots(state: GameState, figureId: string, friendId: string, landing: Step, ctx: RulesContext): Step[] {
-  const friend = findFigure(state, friendId);
-  if (!friend) return [];
-  const height = cardOf(friend.unit, ctx).height;
+/**
+ * Carry Off: enemy figures the flyer could try to take with it now, instead of attacking: Small or
+ * Medium, on one hex, not unique, and engaged with it. What stops a special action stops this too.
+ */
+export function carryFoes(state: GameState, figureId: string, ctx: RulesContext): string[] {
+  const found = findFigure(state, figureId);
+  if (!found?.figure.position || state.active?.moved.includes(figureId) || state.active?.attacked.includes(figureId)) return [];
+  const card = cardOf(found.unit, ctx);
+  if (!hasAbility(card, "carry-off") || !hasAbility(card, "flying")) return [];
+  const flyer = combatant(found.unit, found.figure, ctx);
+  if (miasmaProblem(state, ctx, flyer)) return [];
+  const result: string[] = [];
+  for (const unit of state.units) {
+    if (unit.owner === found.unit.owner) continue;
+    const c = cardOf(unit, ctx);
+    if (c.footprint !== "1" || (c.size !== "small" && c.size !== "medium") || isUnique(c)) continue;
+    for (const f of unit.figures) {
+      if (f.destroyed || !f.position) continue;
+      const prey = combatant(unit, f, ctx);
+      if (!spotsEngaged(flyer.spots, card.height, prey.spots, c.height)) continue;
+      if (targetingProblem(state, ctx, flyer, prey, 1) === null) result.push(f.id);
+    }
+  }
+  return result;
+}
+
+/** Free spots next to where the flyer lands that the figure it carries (Wings of Refuge, Carry Off) could be set down on. */
+export function carrySpots(state: GameState, figureId: string, carriedId: string, landing: Step, ctx: RulesContext): Step[] {
+  const carried = findFigure(state, carriedId);
+  if (!carried) return [];
+  const height = cardOf(carried.unit, ctx).height;
   const occ = occupancy(state, ctx);
   const spots: Step[] = [];
   for (const d of DIRECTIONS) {
@@ -1159,15 +1244,17 @@ export function carrySpots(state: GameState, figureId: string, friendId: string,
       const at = { hex, elevation: s.elevation };
       if (!placementSpots("1", height, { ...at, rotation: 0 }, ctx)) continue;
       const o = occ.get(stepKey(at));
-      if (o && o.figure.id !== friendId && o.figure.id !== figureId) continue;
+      if (o && o.figure.id !== carriedId && o.figure.id !== figureId) continue;
       spots.push(at);
     }
   }
   return spots;
 }
 
-function carryProblemOrFriend(state: GameState, mover: Mover, landing: Placement, carry: { readonly figureId: string; readonly to: Step }, ctx: RulesContext): { unit: UnitState; figure: FigureState } {
-  if (!carryFriends(state, mover.figure.id, ctx).includes(carry.figureId)) fail("That figure cannot be carried");
+/** The friend (Wings of Refuge) or enemy (Carry Off) this flight takes along, or a refusal. */
+function carriedBy(state: GameState, mover: Mover, landing: Placement, carry: { readonly figureId: string; readonly to: Step }, ctx: RulesContext): { unit: UnitState; figure: FigureState } {
+  const able = [...carryFriends(state, mover.figure.id, ctx), ...carryFoes(state, mover.figure.id, ctx)];
+  if (!able.includes(carry.figureId)) fail("That figure cannot be carried");
   if (!carrySpots(state, mover.figure.id, carry.figureId, landing, ctx).some((s) => hexEquals(s.hex, carry.to.hex) && s.elevation === carry.to.elevation)) {
     fail("The carried figure must be set down on a free hex next to where the flyer lands");
   }
@@ -1175,8 +1262,21 @@ function carryProblemOrFriend(state: GameState, mover: Mover, landing: Placement
   return { unit: found.unit, figure: found.figure };
 }
 
+/** Carry Off: a d20 for whether the flyer takes the enemy with it. It uses the flyer's attack either way. */
+function getsGrip(state: GameState, active: ActiveTurn, mover: Mover, prey: { unit: UnitState; figure: FigureState }, rng: Rng, events: GameEvent[], ctx: RulesContext): boolean {
+  const ability = abilityOf(mover.card, "carry-off")!;
+  active.attacked.push(mover.figure.id);
+  active.attackLog.push({ attackerId: mover.figure.id, targetId: prey.figure.id });
+  if (loseNerve(state, ctx, rng, combatant(mover.unit, mover.figure, ctx), events)) return false;
+  const roll = rng.d20();
+  const needed = param(ability, "needed", 11);
+  events.push({ type: "abilityRoll", ability: ability.id, figureId: mover.figure.id, targetId: prey.figure.id, roll, needed, success: roll >= needed });
+  return roll >= needed;
+}
+
 function setDown(state: GameState, mover: Mover, carried: { unit: UnitState; figure: FigureState }, to: Step, rng: Rng, after: GameEvent[], ctx: RulesContext): void {
-  const ability = abilityOf(mover.card, "wings-of-refuge")!;
+  const foe = carried.unit.owner !== mover.unit.owner;
+  const ability = abilityOf(mover.card, foe ? "carry-off" : "wings-of-refuge")!;
   const from = carried.figure.position!;
   carried.figure.position = { hex: to.hex, elevation: to.elevation, rotation: 0 };
   const card = cardOf(carried.unit, ctx);
@@ -1187,6 +1287,6 @@ function setDown(state: GameState, mover: Mover, carried: { unit: UnitState; fig
     const roll = rng.d20();
     const destroyed = roll <= t.entryDestroyOnOrBelow;
     after.push({ type: "terrainRoll", figureId: carried.figure.id, terrain: t.id, roll, outcome: destroyed ? "destroyed" : "safe" });
-    if (destroyed) destroyFigure(state, carried.unit, carried.figure, "lava", null, after);
+    if (destroyed) destroyFigure(state, carried.unit, carried.figure, "lava", foe ? mover.unit.owner : null, after);
   }
 }

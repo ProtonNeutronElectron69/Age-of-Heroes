@@ -113,6 +113,18 @@ export const ABILITY_VALUE: Readonly<Record<string, number>> = {
   "fen-haze": 1.2,
   "festering-touch": 1.15,
   "choking-miasma": 1.15,
+  // Added with the Wildlands Beasts. Swimmer is a trait, worth a little on maps with water.
+  "sea-ice-hunter": 1.08,
+  "blood-scent": 1.08,
+  "herd-mother": 1.2,
+  "back-to-perch": 1.12,
+  "carry-off": 1.12,
+  pounce: 1.15,
+  swimmer: 1.08,
+  "death-roll": 1.15,
+  "spiteful-tusks": 1.15,
+  stampede: 1.12,
+  huddle: 1.2,
 };
 
 function binomial(n: number, k: number): number {

@@ -15,14 +15,18 @@ export interface SpecialUse {
   readonly unitId?: string;
 }
 
-const isAttack = (e: GameEvent) => e.type === "attackRolled" && e.attackerId !== null;
+const isAttack = (e: GameEvent): e is Extract<GameEvent, { type: "attackRolled" }> => e.type === "attackRolled" && e.attackerId !== null;
 
-/** The special action in a command's events, or null: none was used, or it rolled attack dice and so shows as an attack. */
+/**
+ * The special action in a command's events, or null: none was used, or it rolled attack dice and so shows as an
+ * attack. Blows it draws from others (passing strikes as Carry Off flies away) do not count: their dice come after.
+ */
 export function specialIn(events: readonly GameEvent[]): SpecialUse | null {
-  if (events.some(isAttack)) return null;
   const uses = events.filter((e) => e.type === "abilityUsed" || e.type === "abilityRoll").filter((e) => isSpecialAction(e.ability));
   const first = uses[0];
   if (!first) return null;
+  const attacks = events.filter(isAttack);
+  if (attacks.some((e) => e.attackerId === first.figureId) || (attacks[0] && events.indexOf(attacks[0]) < events.indexOf(first))) return null;
   // Quake Stomp tells what became of each figure in an event of its own.
   const targets = uses.flatMap((e) => (e.ability === first.ability && e.figureId === first.figureId && e.targetId ? [e.targetId] : []));
   return {

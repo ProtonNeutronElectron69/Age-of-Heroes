@@ -55,6 +55,16 @@ import type { FigureState, GameEvent, GameState, RulesContext, Step, UnitState }
  * - Anywhere: restoring-tide (heals the most wounded other friendly Elemental near it), searing-hide (burns
  *   an adjacent attacker), bitter-cold (enemies near it have less Move), choking-miasma (enemies next to it
  *   cannot use special actions or powers)
+ *
+ * Added with the Wildlands Beasts:
+ * - Movement: swimmer (a trait like flying: water and swamp cost part of a Move and never stop or wound it),
+ *   pounce (leap over anything instead of walking), blood-scent (more Move near a wounded enemy),
+ *   back-to-perch (after attacking, a flight back to where the turn began),
+ *   carry-off (a flyer takes an enemy with it, instead of attacking)
+ * - Attack: sea-ice-hunter (on ice, snow or water; never slips, and wades through water), stampede (after a run-up,
+ *   harder and with a push back), death-roll (d20s after a wound, each success one more)
+ * - Defense: herd-mother (aura for friendly Beasts), huddle (each squadmate beside it; never slips),
+ *   spiteful-tusks (strikes back when wounded)
  */
 
 /** Species that Smite the Unholy is aimed at. */
@@ -73,9 +83,9 @@ export function standsOn(spots: readonly Step[], terrain: string, ctx: RulesCont
   return spots.some((s) => ctx.board.surfaceAt(s.hex, s.elevation)?.terrain === terrain);
 }
 
-/** Swamp never wounds a figure with Long Strides (amphibious), Mire Skin (bog-skin), Lurk, Fen Haze or Festering Touch. */
+/** Swamp never wounds a figure with Long Strides (amphibious), Mire Skin (bog-skin), Lurk, Fen Haze, Festering Touch or Swimmer. */
 export function ignoresSwamp(card: UnitCard): boolean {
-  return ["amphibious", "bog-skin", "lurk", "fen-haze", "festering-touch"].some((id) => hasAbility(card, id));
+  return ["amphibious", "bog-skin", "lurk", "fen-haze", "festering-touch", "swimmer"].some((id) => hasAbility(card, id));
 }
 
 /** Lava never destroys a figure with Kindling or Molten Heart. */
@@ -83,16 +93,25 @@ export function lavaProof(card: UnitCard): boolean {
   return hasAbility(card, "kindling") || hasAbility(card, "molten-heart");
 }
 
-/** A figure with Frozen Shell or Frostbite never slips on ice. */
+/** A figure with Frozen Shell, Frostbite, Sea Ice Hunter or Huddle never slips on ice. */
 export function neverSlips(card: UnitCard): boolean {
-  return hasAbility(card, "frozen-shell") || hasAbility(card, "frostbite");
+  return ["frozen-shell", "frostbite", "sea-ice-hunter", "huddle"].some((id) => hasAbility(card, id));
 }
 
-/** The terrains a figure wades through as open ground: Long Strides (water and swamp), Ebb and Flow and Current Walk (water). */
+/**
+ * The terrains a figure wades through as open ground: Long Strides and Swimmer (water and swamp),
+ * Ebb and Flow, Current Walk and Sea Ice Hunter (water).
+ */
 export function wadesThrough(card: UnitCard): ReadonlySet<string> {
-  if (hasAbility(card, "amphibious")) return new Set(WET_TERRAIN);
-  if (hasAbility(card, "ebb-and-flow") || hasAbility(card, "current-walk")) return new Set(["water"]);
+  if (hasAbility(card, "amphibious") || hasAbility(card, "swimmer")) return new Set(WET_TERRAIN);
+  if (["ebb-and-flow", "current-walk", "sea-ice-hunter"].some((id) => hasAbility(card, id))) return new Set(["water"]);
   return new Set();
+}
+
+/** How many hexes of water or swamp a figure swims for 1 Move: more than 1 only for a Swimmer. */
+export function swimPace(card: UnitCard): number {
+  const swimmer = abilityOf(card, "swimmer");
+  return swimmer ? param(swimmer, "hexesPerMove", 2) : 1;
 }
 
 export function abilityOf(card: UnitCard, id: string): Ability | undefined {
@@ -251,6 +270,14 @@ export function abilityModifiers(
   const fury = abilityOf(attacker.card, "fury");
   if (fury && attacker.figure.wounds > 0) add("attack", param(fury, "bonus", 1), fury.name);
 
+  // Sea Ice Hunter: at home on ice, snow and water.
+  const seaIce = abilityOf(attacker.card, "sea-ice-hunter");
+  if (seaIce && ["ice", "snow", "water"].some((t) => standsOn(attacker.spots, t, ctx))) add("attack", param(seaIce, "bonus", 1), seaIce.name);
+
+  // Stampede: a run-up before the attack.
+  const stampede = stampedeOf(state, attacker);
+  if (stampede && distance <= 1) add("attack", param(stampede, "bonus", 1), stampede.name);
+
   // Smite the Unholy: against the undead and demons.
   const smite = abilityOf(attacker.card, "smite-the-unholy");
   if (smite && UNHOLY_SPECIES.includes(defender.card.species)) add("attack", param(smite, "bonus", 2), smite.name);
@@ -266,6 +293,30 @@ export function abilityModifiers(
         spotDistance(figureSpots(f, defender.card.footprint, defender.card.height, ctx), defender.spots) <= 1,
     );
     if (braced) add("defense", param(wall, "bonus", 1), wall.name);
+  }
+
+  // Huddle: each squadmate next to the defender counts, up to a limit.
+  const huddle = abilityOf(defender.card, "huddle");
+  if (huddle) {
+    const beside = defender.unit.figures.filter(
+      (f) =>
+        f.id !== defender.figure.id &&
+        !f.destroyed &&
+        f.position &&
+        spotDistance(figureSpots(f, defender.card.footprint, defender.card.height, ctx), defender.spots) <= 1,
+    ).length;
+    add("defense", Math.min(param(huddle, "most", 3), beside) * param(huddle, "bonus", 1), huddle.name);
+  }
+
+  // Herd Mother: other friendly Beasts near the matriarch defend better.
+  if (defender.card.species === "Beast") {
+    const mother = friendsWith(state, defender.unit.owner, "herd-mother", ctx, defender.figure.id).find(
+      (s) => spotDistance(s.spots, defender.spots) <= param(abilityOf(s.card, "herd-mother"), "range", 3),
+    );
+    if (mother) {
+      const a = abilityOf(mother.card, "herd-mother")!;
+      add("defense", param(a, "bonus", 1), a.name);
+    }
   }
 
   // Rally the Line: friendly Disciplined squads near the commander defend better.
@@ -320,6 +371,14 @@ export function abilityModifiers(
   return mods;
 }
 
+/** Stampede, if this figure now stands far enough from where it began the turn for it to count. */
+export function stampedeOf(state: GameState, attacker: Combatant): Ability | undefined {
+  const stampede = abilityOf(attacker.card, "stampede");
+  const began = state.active?.startedAt?.[attacker.figure.id];
+  if (!stampede || !began || !attacker.figure.position) return undefined;
+  return hexDistance(began.hex, attacker.figure.position.hex) >= param(stampede, "distance", 3) ? stampede : undefined;
+}
+
 /**
  * Why abilities stop `attacker` from targeting `target` with an attack or a
  * special action, or null. Will-o'-the-Wisp cannot be targeted from afar, and
@@ -371,7 +430,8 @@ export function hazeHides(from: Combatant, target: Combatant, ctx: RulesContext)
 
 /**
  * Move changed by auras for a figure starting a move: War Drums (other friendly Orcs near the drummer
- * get more) and Bitter Cold (enemies near the frostcaller get less). Each counts once, however many are near.
+ * get more), Blood Scent (more with a wounded enemy near) and Bitter Cold (enemies near the frostcaller
+ * get less). Each counts once, however many are near.
  */
 export function moveBonus(state: GameState, ctx: RulesContext, mover: Combatant): { bonus: number; notes: string[] } {
   let bonus = 0;
@@ -386,6 +446,11 @@ export function moveBonus(state: GameState, ctx: RulesContext, mover: Combatant)
       notes.push(`${a.name} +${param(a, "move", 2)} move`);
     }
   }
+  const scent = abilityOf(mover.card, "blood-scent");
+  if (scent && woundedEnemyWithin(state, ctx, mover, param(scent, "range", 8))) {
+    bonus += param(scent, "move", 2);
+    notes.push(`${scent.name} +${param(scent, "move", 2)} move`);
+  }
   const cold = enemiesWith(state, mover.unit.owner, "bitter-cold", ctx).find(
     (s) => spotDistance(s.spots, mover.spots) <= param(abilityOf(s.card, "bitter-cold"), "range", 2),
   );
@@ -395,6 +460,15 @@ export function moveBonus(state: GameState, ctx: RulesContext, mover: Combatant)
     notes.push(`${a.name} -${param(a, "move", 2)} move`);
   }
   return { bonus, notes };
+}
+
+/** Is a wounded enemy figure within this many hexes? */
+function woundedEnemyWithin(state: GameState, ctx: RulesContext, from: Combatant, range: number): boolean {
+  return state.units.some(
+    (u) =>
+      u.owner !== from.unit.owner &&
+      u.figures.some((f) => !f.destroyed && f.position && f.wounds > 0 && spotDistance(combatant(u, f, ctx).spots, from.spots) <= range),
+  );
 }
 
 /** Living figures of every other player whose card has the ability. */
@@ -473,6 +547,18 @@ export function afterAttack(
   wounds: number,
   events: GameEvent[],
 ): void {
+  // Death Roll: a wounded Small or Medium figure is dragged round and round, a wound each time, until a roll fails.
+  const death = abilityOf(attacker.card, "death-roll");
+  if (death && wounds > 0 && distance <= 1 && !attacker.figure.destroyed && (defender.card.size === "small" || defender.card.size === "medium")) {
+    const needed = param(death, "needed", 11);
+    while (!defender.figure.destroyed) {
+      const roll = rng.d20();
+      const success = roll >= needed;
+      events.push({ type: "abilityRoll", ability: death.id, figureId: attacker.figure.id, targetId: defender.figure.id, roll, needed, success });
+      if (!success) break;
+      woundFigure(state, defender.unit, defender.figure, param(death, "wounds", 1), defender.card.life, "attack", attacker.unit.owner, events, ctx);
+    }
+  }
 
   // Pin: a figure wounded (and still standing) cannot move on its next turn.
   // Frostbite does the same while the attacker stands on ice or snow.
@@ -1061,8 +1147,8 @@ export function mindControlOf(card: UnitCard, id: string): MindControlSpec | und
   return { id, name: a.name, range: param(a, "range", 4), needed: param(a, "needed", 16) };
 }
 
-/** Is this ability a special action or power, used in place of an attack (or, for Call to Arms, beside one)? */
-export const isSpecialAction = (id: string): boolean => [...AREA_IDS, ...MIND_IDS, ...PULL_IDS, ...SWAP_IDS].some((x) => x === id) || id in POWER_KINDS;
+/** Is this ability a special action or power, used in place of an attack (Carry Off as part of a flight), or, for Call to Arms, beside one? */
+export const isSpecialAction = (id: string): boolean => [...AREA_IDS, ...MIND_IDS, ...PULL_IDS, ...SWAP_IDS, "carry-off"].some((x) => x === id) || id in POWER_KINDS;
 
 /** Special actions a card can use instead of a normal attack. */
 export function specialActions(card: UnitCard): { id: string; name: string; kind: SpecialKind }[] {

@@ -167,10 +167,17 @@ function readiness(state: GameState, unit: UnitState): number {
   return token ? 0.95 : 0.6;
 }
 
-/** The state with one figure standing elsewhere (a shallow copy, so it is cheap). */
+/**
+ * The state with one figure standing elsewhere (a shallow copy, so it is cheap). On its own turn it is
+ * noted where it came from, as the move itself would, so that a Stampede counts its run-up.
+ */
 export function withFigureAt(state: GameState, figureId: string, to: { hex: Step["hex"]; elevation: number; rotation?: number }, facing: number | undefined): GameState {
+  const { active } = state;
+  const unit = active && state.units.find((u) => u.id === active.unitId);
+  const from = unit?.figures.find((f) => f.id === figureId)?.position;
   return {
     ...state,
+    ...(active && from ? { active: { ...active, startedAt: { [figureId]: from, ...active.startedAt } } } : {}),
     units: state.units.map((u) =>
       u.figures.some((f) => f.id === figureId)
         ? {

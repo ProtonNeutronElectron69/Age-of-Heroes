@@ -85,8 +85,10 @@ function adjacent(aId: string, bId: string, state: GameState, ctx: RulesContext)
  * falls), so the intro leaves them out rather than give the result away; the dice show them.
  */
 export function fightIn(events: readonly GameEvent[], state: GameState, ctx: RulesContext): Fight | null {
+  const special = specialFight(events, state, ctx);
+  if (special) return special;
   const first = attackRollsIn(events)[0];
-  if (!first) return specialFight(events, state, ctx);
+  if (!first) return null;
   const rolls = attackRollsIn(events).filter((r) => r.attackerId === first.attackerId);
   return {
     pairs: [{ attackerId: first.attackerId, targetId: first.targetId, ranged: isRanged(first, state, ctx) }],
