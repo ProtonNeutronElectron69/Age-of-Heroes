@@ -353,7 +353,7 @@ General rulings:
 - Numbers in abilities (ranges, dice, bonuses, rolls needed) are on the card data and *tunable*.
 - **Auras do not stack.** A figure gets each named bonus at most once, however many sources are nearby.
 - Bonus dice from abilities add to height bonuses. Every roll lists why its dice changed.
-- **Special actions** (Ember Spit, Mortar Barrage, Arc Lightning, Lantern Gaze, Grapple Line, Fae Step, and their renamed copies such as Mind Tether, Spore Pod and Tongue Lash) are used **instead of** the figure's normal attack (Proxima's Grapple Line is the exception: she attacks afterwards), and follow the normal attack rules (engagement, line of sight) unless they say otherwise.
+- **Special actions** (Ember Spit, Mortar Barrage, Arc Lightning, Lantern Gaze, Grapple Line, Fae Step, and their renamed copies such as Mind Tether, Spore Pod and Tongue Lash) are used **instead of** the figure's normal attack (Grapple Line and Tongue Lash are the exception: the figure attacks afterwards), and follow the normal attack rules (engagement, line of sight) unless they say otherwise.
 - **Blasts** (Ember Spit, Mortar Barrage, Arc Lightning, and the units' own blasts such as grenades) hit the target and every other figure next to the hex the blast lands on. A target on one hex is hit on that hex. Against a target on several hexes, the player picks which of its hexes to aim at (click the target, then one of its red hexes); that hex must be within the blast's range, and only figures next to it are caught. No figure is hit twice by one blast: the target takes the full dice once, however many of its hexes touch the aimed hex, and every other figure caught takes the splash dice once. A blast whose card says it may be aimed at a hex (`hexTarget`) can instead land on an empty hex in range and, unless it ignores sight, in sight; it then hits only the figures next to that hex, with the splash dice. Games saved before aiming existed have no aimed hex: they replay as they were played, splashing round every hex of a big target.
 - **Forced moves** (Shove, Grapple Line, Hurl) move a figure without walking: there are no passing strikes and no ice slips, but the figure takes falling damage if it drops far enough and rolls for lava where it lands. **Assumption.**
 - **Powers** (Hurl, Quake Stomp, Fire Breath, Bonecall) are special actions aimed at a place or a squad rather than at a figure; like the others they are used instead of the normal attack. Life Tap, Constrict and Circle Cut are aimed at a figure like any attack. Call to Arms is not instead of attacking.
@@ -395,7 +395,7 @@ General rulings:
 | **Fury** | +1 attack die while the figure has at least 1 wound. |
 | **Pin** | A figure this figure wounds but does not destroy cannot move on its unit's next turn (it can still attack). The pin ends when that turn ends. |
 | **Shove** | After a normal attack on an adjacent single-hex enemy that is not Huge and survives, push it 1 hex straight back, onto the highest ground there no higher than it stands, if it fits and the spot is free. |
-| **Grapple Line** (special action) | Range 2 to 3, in sight: pull a Small or Medium single-hex enemy into the free hex next to the figure that is nearest to where it stood. Proxima uses it before attacking: she may then make her normal attack, on the pulled enemy or another, but cannot move or pull again that turn. |
+| **Grapple Line** (special action) | Range 2 to 3, in sight: pull a Small or Medium single-hex enemy into the free hex next to the figure that is nearest to where it stood. It comes before the figure's attack: the figure may then make its normal attack, on the pulled enemy or another, but cannot move or pull again that turn. |
 | **Last Stand** | When an attack destroys a figure of the squad, it makes a normal attack on its attacker as it falls, if the attacker is within its range (and engaged with it, for melee) and in sight. |
 | **Fae Step** (special action) | Swap places with a friendly single-hex figure up to 5 hexes away, if each fits where the other stands and neither is pinned. No line of sight is needed. |
 | **Will-o'-the-Wisp** | The figure cannot be the target of an attack or special action from more than 4 hexes away. Blasts aimed at others still catch it. |
@@ -481,7 +481,7 @@ Every squad has 1 special ability and every hero has 2; Flying comes on top and 
 - Piercing: Piercing Bolts (Covenant Crossbowmen).
 - Lantern Gaze: Mind Tether (Vothrek the Overmind), with range 1 and 15 or more.
 - Mortar Barrage: Spore Pod (Spore Lobbers), with range 2 to 6 and 2 dice.
-- Grapple Line: Tongue Lash (Gulpmaw), used instead of attacking.
+- Grapple Line: Tongue Lash (Gulpmaw).
 - Thick Hide: Rubbery Hide (Gulpmaw).
 - Field Dressing: Mending Ooze (Ulshae, Brood Tender).
 - Pin: Sticky Bile (Ulshae, Brood Tender).

@@ -242,7 +242,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const beatDice = useMemo(() => (display.dice === "scene" && cpuTurn && cameraTaken.current ? "dice" : display.dice), [display.dice, beat?.stamp, beat?.part]);
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
-  // (Once it has attacked, a figure is back to normal attacks: Proxima makes hers after Grapple Line.)
+  // (Once it has attacked, a figure is back to normal attacks: some make one after pulling an enemy in with Grapple Line.)
   const hasAttacked = selected !== null && (active?.attacked.includes(selected) ?? false);
   useEffect(() => setAttackMode(null), [selected, turnKey, hasAttacked]);
   useEffect(() => setRotation(null), [selected, turnKey, nextDeployment?.unitId, resurrect?.unitId]);

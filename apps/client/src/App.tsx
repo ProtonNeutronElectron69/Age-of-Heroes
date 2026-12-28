@@ -1,5 +1,6 @@
 import type { MapDefinition } from "@aoh/rules";
 import { useState, type ReactNode } from "react";
+import { useNoBrowserMenu } from "./browserMenu";
 import { useTurnAlert } from "./turnAlert";
 import { useOnline } from "./online";
 import { DiceShowScreen } from "./screens/DiceShowScreen";
@@ -39,6 +40,8 @@ export function App() {
   useMusicScene(session?.state.phase === "gameOver" ? "victory" : session !== null ? "play" : "menu");
   // Online: tell this player when the game waits on them while its tab is in the background.
   useTurnAlert();
+  // A right click attacks and a right drag moves the camera, so the browser keeps its menu to itself.
+  useNoBrowserMenu(session !== null);
   // A new player is offered the tutorial, once, on the main menu.
   useTutorialOffer(!session && online.status === "idle" && view.name === "setup");
   useEventSounds(session?.lastEvents ?? null, session?.events.length ?? null);

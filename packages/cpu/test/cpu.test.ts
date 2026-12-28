@@ -306,8 +306,8 @@ describe("a CPU's turns", () => {
     expect(ways[0]! + ways[1]!, ways.join()).toBeGreaterThan(moves * 0.85);
   }, 60_000);
 
-  it("pulls an enemy in with Grapple Line, then attacks with the same figure", () => {
-    const armies = { p1: ["proxima", "harrow-riflemen"], p2: ["proxima", "harrow-riflemen"] };
+  it.each(["proxima", "gulpmaw"])("%s pulls an enemy in, then attacks with the same figure", (hero) => {
+    const armies = { p1: [hero, "harrow-riflemen"], p2: [hero, "harrow-riflemen"] };
     let pulls = 0;
     let struck = 0;
     for (const seed of [1, 2, 3, 4]) {
