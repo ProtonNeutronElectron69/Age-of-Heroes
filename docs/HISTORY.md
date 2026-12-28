@@ -831,3 +831,11 @@ After seeing the tutorial, the owner asked for the lessons it had left out, on c
 - [x] **Big figures:** steering a figure on two hexes, choosing which way it stands, riding enemies down, and the Siege Walker's stomp; then cavalry and Old Rootback in a stampede
 - [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
 - [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)
+
+### The arrow and pings online (#155)
+From the owner's notes after a full online game against another person.
+- [x] Both players see the red arrow over the active figure. Which figure is chosen was known only to the acting player's own screen; it now goes to the others as a small message outside the game (`chosen`), so the arrow and the yellow ring follow each choice, for spectators and after a reload too
+- [x] A new ping animation. The old one was an arrow that flew in and was gone in half a second. Now a crystal in the player's colour drops onto the spot with a trail of light, springs back to hover while three ripples spread over the ground and a few sparks fly, then rises away, in about two seconds. Low leaves out the trail and the sparks, and reduced motion only fades it in and out
+- [x] It plays from its beginning on a slow computer too: its time starts once its first frame is drawn
+- [x] The protocol gains a message, so the game and the server must both be updated, as after any protocol change. No rule, card or map changed, so saves are not affected
+- [x] Tests: the server's tests check who may choose, who is told and when it is forgotten; `pings.test.ts` checks that the motion never jumps; `online` checks that both screens have the arrow over the same figure at every action

@@ -1,35 +1,34 @@
 import { HEX_SIZE } from "@aoh/rules";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DoubleSide, Quaternion, Raycaster, Vector2, Vector3, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Raycaster, Vector2, Vector3 } from "three";
 import { useReducedMotion } from "../motion";
 import { onPing, sendPing } from "../online";
+import { useGraphics } from "../settings";
 import { playSound } from "../sfx";
+import { PingPool } from "./pingDrawing";
+import { PING_SECONDS, pingAt } from "./pingMotion";
+import { useGlow } from "./PostEffects";
 import { useWake } from "./wake";
 
 /**
- * Pings (online games): a player presses P and an arrow in their colour arcs
- * down onto the spot under their pointer, on every screen in the game. A ping
- * is not part of the game: it is never saved or replayed.
+ * Pings (online games): a player presses P and a crystal in their colour drops
+ * onto the spot under their pointer and sends ripples over the ground, on every
+ * screen in the game. `pingMotion.ts` says how it moves and `pingDrawing.ts` draws
+ * it. A ping is not part of the game: it is never saved or replayed.
  */
 
-/** How long a ping shows, in seconds: the arrow's flight, then a moment stuck in the ground. */
-export const PING_SECONDS = 0.5;
-const FLIGHT_SECONDS = 0.35;
 /** The fewest milliseconds between two of this player's pings (the server holds them to it too). */
 export const PING_COOLDOWN_MS = 1000;
 
 /**
- * The arrow's size and flight with the camera close in: it starts this far to the viewer's left and
- * this high, and rises a little more on the way, landing at about 50 degrees. Everything grows with
- * the camera's distance (SCALE_DISTANCE and beyond), so a ping is as easy to see zoomed out.
+ * A ping grows with the camera's distance (from SCALE_DISTANCE on, up to MAX_SCALE times), so it is
+ * as easy to see zoomed out.
  */
-const ARROW_LENGTH = 1.3 * HEX_SIZE;
-const ARC_SPAN = 3.5 * HEX_SIZE;
-const ARC_RISE = 1.2 * HEX_SIZE;
-const ARC_HUMP = 0.8 * HEX_SIZE;
 const SCALE_DISTANCE = 14;
 const MAX_SCALE = 6;
+/** A ping is let go this long after it should be over, in seconds: a slow computer may start it late. */
+const PING_SPARE_SECONDS = 1;
 
 export interface PingView {
   readonly id: number;
@@ -92,93 +91,56 @@ export function PingInput({
   return null;
 }
 
-const UP = new Vector3(0, 1, 0);
-
-/** One ping: the arrow arcs in from the viewer's left and lands point first, then a ring flashes round it. */
-function PingArrow({ ping, center }: { ping: PingView; center: { x: number; z: number } }) {
+/** One ping, drawn by a `PingDrawing` borrowed from the pool while it lasts. */
+function PingMarker({ ping, center, pool }: { ping: PingView; center: { x: number; z: number }; pool: PingPool }) {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
   const reduced = useReducedMotion();
-  const arrow = useRef<Group>(null);
-  const ring = useRef<Mesh>(null);
-  const born = useRef(performance.now());
-  const path = useMemo(() => {
-    const end = new Vector3(ping.at.x, ping.at.y + 0.04, ping.at.z);
+  const glow = useGlow();
+  const high = useGraphics() === "high";
+  const drawing = useMemo(() => pool.take(), [pool]);
+  const scale = useMemo(() => {
     // The board group is moved by minus the board's centre, so find the camera in board coordinates.
     const eye = camera.position.clone().add(new Vector3(center.x, 0, center.z));
-    const scale = Math.min(MAX_SCALE, Math.max(1, eye.distanceTo(end) / SCALE_DISTANCE));
-    // Fly in across the view, so every player sees the arc from the side.
-    const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0);
-    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
-    right.normalize();
-    const start = end.clone().addScaledVector(right, -ARC_SPAN * scale).add(new Vector3(0, ARC_RISE * scale, 0));
-    return { start, end, scale, hump: ARC_HUMP * scale };
-    // The path is fixed when the ping appears.
+    return Math.min(MAX_SCALE, Math.max(1, eye.distanceTo(new Vector3(ping.at.x, ping.at.y, ping.at.z)) / SCALE_DISTANCE));
+    // Its size is fixed when the ping appears.
   }, []);
-  const at = useMemo(() => new Vector3(), []);
-  const tangent = useMemo(() => new Vector3(), []);
-  const turn = useMemo(() => new Quaternion(), []);
+  useLayoutEffect(() => {
+    pool.hold(drawing);
+    drawing.group.position.set(ping.at.x, ping.at.y, ping.at.z);
+    drawing.group.scale.setScalar(scale * HEX_SIZE);
+    drawing.group.visible = false;
+    return () => pool.giveBack(drawing);
+  }, [drawing, pool, ping, scale]);
+  useLayoutEffect(() => drawing.paint(ping.color, glow, high), [drawing, ping.color, glow, high]);
   useEffect(() => wake(), [wake]);
+  /** When the ping's time starts: once its first frame is drawn, so setting up its first drawing skips none of it. */
+  const born = useRef<number | null>(null);
+  const drawn = useRef(false);
   useFrame(() => {
-    const g = arrow.current;
-    const r = ring.current;
-    if (!g || !r) return;
-    const t = (performance.now() - born.current) / 1000;
-    const done = t >= PING_SECONDS;
-    // With reduced motion the arrow does not fly: it stands in the spot for the same time.
-    const u = reduced ? 1 : Math.min(1, t / FLIGHT_SECONDS);
-    const { start, end, scale, hump } = path;
-    at.lerpVectors(start, end, u);
-    at.y += hump * 4 * u * (1 - u);
-    tangent.subVectors(end, start);
-    tangent.y += hump * 4 * (1 - 2 * u);
-    // Reduced motion: point straight down rather than along the last bit of the arc.
-    if (reduced) tangent.set(0, -1, 0);
-    g.position.copy(at);
-    g.scale.setScalar(scale);
-    // The model's tail is +Y and its tip -Y, so turn +Y to point back along the flight.
-    g.quaternion.copy(turn.setFromUnitVectors(UP, tangent.normalize().negate()));
-    g.visible = !done;
-    // The ring flashes out from the spot once the arrow has landed.
-    const landed = reduced ? t / PING_SECONDS : Math.max(0, (t - FLIGHT_SECONDS) / (PING_SECONDS - FLIGHT_SECONDS));
-    r.visible = !done && (reduced || t >= FLIGHT_SECONDS);
-    r.position.copy(end);
-    r.scale.setScalar(scale * (0.5 + 1.1 * Math.min(1, landed)));
-    (r.material as MeshBasicMaterial).opacity = 0.9 * (1 - Math.min(1, landed));
+    const now = performance.now();
+    if (!drawn.current) {
+      drawn.current = true;
+      drawing.group.visible = true;
+      drawing.warm(gl.domElement.height);
+      return invalidate();
+    }
+    born.current ??= now;
+    const t = (now - born.current) / 1000;
+    drawing.group.visible = t < PING_SECONDS;
     // Keep drawing until the ping is over; the frame that finds it over draws it hidden.
-    if (!done) invalidate();
+    if (!drawing.group.visible) return;
+    drawing.show(pingAt(t, reduced), gl.domElement.height);
+    invalidate();
   });
-  const shaft = ARROW_LENGTH * 0.7;
-  const head = ARROW_LENGTH * 0.3;
-  return (
-    <>
-      {/* The arrow points along -Y from its tip at the origin, then is turned to fly along its path. */}
-      <group ref={arrow} userData={{ aohPing: true }}>
-        <mesh position={[0, head / 2, 0]} rotation={[Math.PI, 0, 0]} raycast={() => null} userData={{ aohPing: true }}>
-          <coneGeometry args={[0.2 * HEX_SIZE, head, 12]} />
-          <meshBasicMaterial color={ping.color} toneMapped={false} />
-        </mesh>
-        <mesh position={[0, head + shaft / 2, 0]} raycast={() => null} userData={{ aohPing: true }}>
-          <cylinderGeometry args={[0.055 * HEX_SIZE, 0.055 * HEX_SIZE, shaft, 8]} />
-          <meshBasicMaterial color={ping.color} toneMapped={false} />
-        </mesh>
-        <mesh position={[0, head + shaft, 0]} raycast={() => null} userData={{ aohPing: true }}>
-          <boxGeometry args={[0.32 * HEX_SIZE, 0.22 * HEX_SIZE, 0.03 * HEX_SIZE]} />
-          <meshBasicMaterial color={ping.color} toneMapped={false} />
-        </mesh>
-      </group>
-      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} userData={{ aohPing: true }} visible={false}>
-        <ringGeometry args={[0.45 * HEX_SIZE, 0.6 * HEX_SIZE, 32]} />
-        <meshBasicMaterial color={ping.color} transparent opacity={0.9} side={DoubleSide} depthWrite={false} toneMapped={false} />
-      </mesh>
-    </>
-  );
+  return <primitive object={drawing.group} />;
 }
 
 /**
  * The pings on this screen: other players' as the server passes them on, and this
- * player's own at once, when `ping` sends it. Each one lasts PING_SECONDS.
+ * player's own at once, when `ping` sends it. Each one plays for PING_SECONDS.
  * Used by every online screen with a board (play and the draft map).
  */
 export function useOnlinePings(me: string | null, colorOf: (player: string) => string) {
@@ -195,7 +157,7 @@ export function useOnlinePings(me: string | null, colorOf: (player: string) => s
     const timer = window.setTimeout(() => {
       timers.current.delete(timer);
       setPings((list) => list.filter((p) => p.id !== id));
-    }, PING_SECONDS * 1000 + 100);
+    }, (PING_SECONDS + PING_SPARE_SECONDS) * 1000);
     timers.current.add(timer);
   }, []);
   useEffect(() => {
@@ -222,10 +184,12 @@ export function useOnlinePings(me: string | null, colorOf: (player: string) => s
 
 /** Every ping on screen. Place inside `BoardScene`, whose group is already in board coordinates. */
 export function Pings({ pings, center }: { pings: readonly PingView[]; center: { x: number; z: number } }) {
+  const pool = useMemo(() => new PingPool(), []);
+  useEffect(() => () => pool.dispose(), [pool]);
   return (
     <>
       {pings.map((p) => (
-        <PingArrow key={p.id} ping={p} center={center} />
+        <PingMarker key={p.id} ping={p} center={center} pool={pool} />
       ))}
     </>
   );

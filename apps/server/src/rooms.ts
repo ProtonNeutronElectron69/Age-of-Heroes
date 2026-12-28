@@ -99,6 +99,8 @@ interface Room {
    * the turn's time again.
    */
   clock: { readonly key: string; readonly endsAt: number } | null;
+  /** The figure the acting player has chosen, and the turn (`turnKey`) it was chosen in. Not part of the game. */
+  chosen: { readonly turn: string; readonly figure: string | null } | null;
   /** The last automatic save sent to the host: the turn (or phase) it was made in, and how many commands it held. */
   autosaved: { readonly mark: string; readonly commands: number } | null;
 }
@@ -255,6 +257,8 @@ export class RoomManager {
         return this.save(conn);
       case "ping":
         return this.ping(conn, msg.at);
+      case "chosen":
+        return this.choose(conn, msg.figure);
       case "watched":
         return this.watched(conn, msg.show);
     }
@@ -289,6 +293,7 @@ export class RoomManager {
       lastActive: this.now(),
       show: null,
       clock: null,
+      chosen: null,
       autosaved: null,
     };
     this.rooms.set(room.code, room);
@@ -345,6 +350,7 @@ export class RoomManager {
       lastActive: this.now(),
       show: null,
       clock: null,
+      chosen: null,
       autosaved: null,
     };
     this.rooms.set(room.code, room);
@@ -706,6 +712,23 @@ export class RoomManager {
     for (const { conn: other } of this.recipients(room)) if (other !== conn) other.send(message);
   }
 
+  /**
+   * The acting player chose a figure: tell everyone else, so their screens mark the same one. Like
+   * pings, this is not part of the game. One that is not theirs to choose (the turn has just passed)
+   * is dropped without an error.
+   */
+  private choose(conn: Connection, figure: string | null): void {
+    const { room, playerId } = this.seatOf(conn);
+    const active = room.state?.active;
+    const turn = room.state ? turnKey(room.state) : null;
+    if (!playerId || !active || !turn || active.player !== playerId) return;
+    const unit = room.state!.units.find((u) => u.id === active.unitId);
+    if (figure !== null && !unit?.figures.some((f) => f.id === figure && !f.destroyed)) return;
+    if (room.chosen?.turn === turn && room.chosen.figure === figure) return;
+    room.chosen = { turn, figure };
+    for (const { conn: other } of this.recipients(room)) if (other !== conn) other.send({ t: "chosen", turn, figure });
+  }
+
   private leave(conn: Connection): void {
     const { room, playerId } = this.seatOf(conn);
     this.seats.delete(conn);
@@ -855,6 +878,7 @@ export class RoomManager {
       // A catch-up: the game as this person may see it, and the log so far.
       const viewer = member?.playerId ?? null;
       conn.send({ t: "game", view: viewFor(room.state, viewer), events: eventsFor(room.events, viewer), snapshot: true, ...this.turnEndsIn(room) });
+      if (room.chosen && room.chosen.turn === turnKey(room.state)) conn.send({ t: "chosen", ...room.chosen });
       // The host coming back gets a fresh copy of the game to keep.
       if (viewer !== null && viewer === room.hostId) this.autosave(room, true);
     }

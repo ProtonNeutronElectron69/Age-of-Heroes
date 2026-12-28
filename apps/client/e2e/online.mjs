@@ -172,6 +172,14 @@ async function pingBoard(p) {
   await p.page.keyboard.press("p");
 }
 
+/** The other player's board has its arrow over the same figure as the acting player's. */
+async function sameArrow(p, figure) {
+  const other = everyone.find((x) => x !== p);
+  await other.page
+    .waitForFunction((id) => window.__aohUi?.marked === id && window.__aohUi.selected === null, figure, { timeout: 15000 })
+    .catch(async () => fail(`${p.label} chose ${figure}, but ${other.label}'s arrow is over ${await other.page.evaluate(() => window.__aohUi?.marked)}`));
+}
+
 /** Short waits: a button that is not there within a few seconds is not coming back. */
 const QUICK = { timeout: 5000 };
 
@@ -253,6 +261,7 @@ async function tryAct(p) {
   // Screen points are only good once the camera has stopped gliding to the acting figure.
   await steadyCamera(page);
   const ui = await page.evaluate(() => window.__aohUi);
+  if (ui?.selected) await sameArrow(p, ui.selected);
   if (ui?.selected && ui.targets.length > 0 && !p.handled.has(`attack:${ui.selected}`)) {
     const t = ui.targets[0];
     const pt = await screenPoint(page, t.hex.q, t.hex.r, t.elevation + t.height / 2);
@@ -285,6 +294,7 @@ async function tryAct(p) {
     await buttons.nth(i).click(QUICK);
     const now = await page.evaluate(() => window.__aohUi);
     const sel = now?.selected;
+    if (sel) await sameArrow(p, sel);
     if (sel && ((now.targets.length > 0 && !p.handled.has(`attack:${sel}`)) || (now.moves.length > 0 && !p.handled.has(`move:${sel}`)))) {
       return "switch";
     }

@@ -244,3 +244,49 @@ describe("online game flow", () => {
     expect(lastRoom(guest).members.find((m) => m.playerId === "p1")!.host).toBe(true);
   });
 });
+
+describe("the figure a player has chosen", () => {
+  const chosenOf = (c: ReturnType<typeof connection>) => c.messages.filter((m) => m.t === "chosen");
+
+  it("goes to everyone else once, and to a player or spectator who comes later", () => {
+    const { rooms, host, guest, code, hostToken, guestToken } = underWay();
+    const active = host.games().at(-1)!.view.active!;
+    const [actor, other, otherToken] = active.player === "p1" ? [host, guest, guestToken] : [guest, host, hostToken];
+    const figure = host.games().at(-1)!.view.units.find((u) => u.id === active.unitId)!.figures[0]!.id;
+    const choose = (c: typeof host, id: string | null) => rooms.handle(c, JSON.stringify({ t: "chosen", figure: id }));
+
+    choose(actor, figure);
+    choose(actor, figure);
+    expect(chosenOf(other)).toEqual([{ t: "chosen", turn: expect.any(String), figure }]);
+    expect(chosenOf(actor)).toEqual([]);
+
+    const late = connection();
+    rooms.handle(late, JSON.stringify({ t: "spectate", code }));
+    const back = connection();
+    rooms.handle(back, JSON.stringify({ t: "rejoin", code, token: otherToken }));
+    for (const c of [late, back]) expect(chosenOf(c)).toEqual(chosenOf(other));
+
+    // Only the acting player chooses, and only a figure of the unit that acts.
+    choose(back, figure);
+    choose(late, figure);
+    choose(actor, "nobody");
+    expect(chosenOf(late)).toHaveLength(1);
+    expect(chosenOf(actor)).toEqual([]);
+
+    // None left that can act.
+    choose(actor, null);
+    expect(chosenOf(late).at(-1)).toMatchObject({ figure: null });
+  });
+
+  it("is forgotten when the turn passes", () => {
+    const { rooms, host, guest, code } = underWay();
+    const active = host.games().at(-1)!.view.active!;
+    const figure = host.games().at(-1)!.view.units.find((u) => u.id === active.unitId)!.figures[0]!.id;
+    const actor = active.player === "p1" ? host : guest;
+    rooms.handle(actor, JSON.stringify({ t: "chosen", figure }));
+    rooms.handle(actor, JSON.stringify({ t: "command", command: { type: "endTurn", player: active.player } }));
+    const late = connection();
+    rooms.handle(late, JSON.stringify({ t: "spectate", code }));
+    expect(chosenOf(late)).toEqual([]);
+  });
+});

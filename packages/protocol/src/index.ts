@@ -284,6 +284,11 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   /** Point at a spot on the board for everyone else to see (the P key). Not part of the game: never saved or replayed. */
   z.object({ t: z.literal("ping"), at: pingPointSchema }),
   /**
+   * The figure this player has chosen to act with on their turn (null once none can act), for every
+   * other screen to mark with the arrow. Not part of the game: never saved or replayed.
+   */
+  z.object({ t: z.literal("chosen"), figure: id.nullable() }),
+  /**
    * This player has finished watching an attack show, or clicked to skip it. `show` is the
    * number of game events once the attack happened, which every player's log agrees on.
    */
@@ -435,6 +440,11 @@ export type ServerMessage =
   | { readonly t: "beat" }
   /** Another player pointed at this spot on the board (board coordinates). */
   | { readonly t: "ping"; readonly player: string; readonly at: { readonly x: number; readonly y: number; readonly z: number } }
+  /**
+   * The figure the acting player has chosen to act with, or null once none can act. `turn` is the turn
+   * it belongs to (`turnKey`), so one that comes late marks nothing.
+   */
+  | { readonly t: "chosen"; readonly turn: string; readonly figure: string | null }
   /**
    * Who is still watching an attack show (`show`: the number of game events once the attack happened).
    * Sent when the show starts and each time a player finishes or skips it. A show is skipped only
