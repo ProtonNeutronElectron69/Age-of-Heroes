@@ -832,6 +832,12 @@ After seeing the tutorial, the owner asked for the lessons it had left out, on c
 - [x] The maps stay under 100 hexes, the tips never give odds, and nothing is saved, as in the tutorial. No rule, card or map of the game changed
 - [x] Tests: `tutorial.test.ts` plays their guided steps by the rules too, and a new browser test, `advanced`, plays them on screen; it shares its helpers with `tutorial` (`e2e/lib/lessons.mjs`)
 
+### No browser menu during a game (#158)
+The owner saw the browser's right-click menu come up now and then while right clicking to attack or dragging to move the camera.
+- [x] The cause: the menu was kept off the board only. A right click that landed on a panel, or a right drag that ended over one (Windows opens the menu as the button comes up), still opened it
+- [x] While a game is open, from the draft to the last screen, the menu stays shut over the whole page (`browserMenu.ts`). Boxes a player types in keep it, for paste, and so do the main menu and the lobby
+- [x] Tests: `full-game` right clicks a panel during a game
+
 ### The arrow and pings online (#155)
 From the owner's notes after a full online game against another person.
 - [x] Both players see the red arrow over the active figure. Which figure is chosen was known only to the acting player's own screen; it now goes to the others as a small message outside the game (`chosen`), so the arrow and the yellow ring follow each choice, for spectators and after a reload too
