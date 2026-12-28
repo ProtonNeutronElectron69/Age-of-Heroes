@@ -323,9 +323,10 @@
       {
         "id": "grapple-line",
         "name": "Grapple Line",
-        "text": "Instead of attacking, Proxima may fire a grapple at a Small or Medium single-hex enemy figure 2 or 3 hexes away in her line of sight, and pull it into the free hex next to her nearest to where it stood. It can fall, and rolls for lava where it lands.",
+        "text": "Before attacking, Proxima may fire a grapple at a Small or Medium single-hex enemy figure 2 or 3 hexes away in her line of sight, and pull it into the free hex next to her nearest to where it stood. It can fall, and rolls for lava where it lands. She may then make her normal attack, but not move.",
         "params": {
-          "range": 3
+          "range": 3,
+          "attackAfter": 1
         }
       },
       {

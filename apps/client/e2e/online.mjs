@@ -273,6 +273,11 @@ async function tryAct(p) {
       await page.mouse.click(pt.x, pt.y);
       moves++;
       await page.waitForTimeout(250);
+      // A risky move asks for a second click.
+      if (await page.evaluate(() => window.__aohUi?.asked)) {
+        await page.mouse.click(pt.x, pt.y);
+        await page.waitForTimeout(250);
+      }
       return "move";
     }
   }

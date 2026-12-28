@@ -368,7 +368,7 @@ function Round() {
           You have numbered tokens for half of the unit cards your army started with, rounded up, plus a bluff token <b>X</b>. An army of 5 cards has tokens 1, 2 and 3, and X.
         </li>
         <li>In secret, put one token on each of your units' cards. Token 1 marks the unit that acts on your first turn, token 2 on your second, and so on.</li>
-        <li>With fewer living units than tokens, choose which tokens to leave off; a turn whose token is off is skipped.</li>
+        <li>With fewer living units than tokens, place 1 before 2, 2 before 3, and so on; X can go on once the 1 is down. The rest stay off, and a turn whose token is off is skipped.</li>
         <li>X does nothing. It hides which unit will sit still.</li>
         <li>Everyone can see which cards hold a token, but only you see the numbers until each is revealed. On one device, the others look away while you place yours.</li>
       </ul>
@@ -407,7 +407,7 @@ function Turn() {
       <Steps>
         <li>Click a figure of the active unit (1 to 4 pick a squad's figures).</li>
         <li>
-          A <b>green outline</b> rings where it can go; an <b>orange</b> outline inside a hex marks a risky move (lava, ice, a fall or a passing strike). Hover a hex to see the path and what it costs, then click it or drag the figure there.
+          A <b>green outline</b> rings where it can go; an <b>orange</b> outline inside a hex marks a risky move (a passing strike, a fall, lava, ice, water or swamp). Hover a hex to see the path, what it costs and what is risky about it, then click it or drag the figure there. A risky move takes a <b>second click</b>; Esc cancels it.
         </li>
         <li>
           A <b>red ring</b> marks an enemy it can attack: <b>right-click</b> it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet; aim those with a right click too.

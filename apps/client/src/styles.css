@@ -1141,6 +1141,42 @@ legend {
   will-change: transform;
 }
 
+/* What a risky move risks, just below its hex (SpotTag keeps it there). */
+.move-warning {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 16;
+  max-width: 290px;
+  padding: 7px 11px;
+  border: 1px solid #d98324;
+  border-radius: 6px;
+  background: var(--panel-solid);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.move-warning ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-warning p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.move-warning.asked p {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .save-dialog {
   width: min(420px, calc(100% - 32px));
   padding: 20px 22px;

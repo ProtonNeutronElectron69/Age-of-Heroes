@@ -4,7 +4,7 @@
 // Usage: node e2e/tutorial.mjs   (serves the build in apps/client/dist)
 import { fail, openLessons, shots } from "./lib/lessons.mjs";
 
-const { page, url, tip, step, next, click, attack, drag, watch, finishLesson, run } = await openLessons({ name: "tutorial", port: 4190, flags: { __aohOffer: true } });
+const { page, url, tip, step, next, spot, click, attack, drag, watch, finishLesson, run } = await openLessons({ name: "tutorial", port: 4190, flags: { __aohOffer: true } });
 const guide = page.getByRole("dialog", { name: "How to play" });
 const kept = () => page.evaluate(() => localStorage.getItem("age-of-heroes:save:v2"));
 
@@ -140,6 +140,20 @@ await run(async () => {
   await step("Second rifleman");
   await page.keyboard.press("2");
   await step("Water");
+  // Dropped on a risky hex, a figure goes back and the move asks for a click; Esc cancels it.
+  const [grip, wade] = [await spot("red:0#2"), await spot([3, 4])];
+  await page.mouse.move(grip.x, grip.y);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 8, grip.y + 8, { steps: 2 });
+  await page.waitForFunction(() => window.__aohUi?.dragging);
+  await page.mouse.move(wade.x, wade.y, { steps: 6 });
+  await page.waitForFunction(() => window.__aohUi?.dragging?.over);
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__aohUi?.asked && !window.__aohUi.dragging);
+  await page.locator(".move-warning", { hasText: "Enters water: its movement ends there." }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.__aohUi?.asked);
+  // The click helper clicks a risky hex twice: the first click asks again, as the move was cancelled.
   await click([3, 4]);
   await step("Third rifleman");
   await click("red:0#3");

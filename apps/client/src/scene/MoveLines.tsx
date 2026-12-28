@@ -53,8 +53,8 @@ function Lines({ segments, width }: { segments: Segments; width: number }) {
 
 /**
  * Where the chosen figure may move: an outline round the whole area it can reach, an orange
- * outline inside each spot it would be in danger moving to (lava and ice rolls, falls, passing
- * strikes), and the path to the hovered spot. Render it inside the board's group (a child of
+ * outline inside each spot that is risky to move to (`riskyMoves`: passing strikes, falls and
+ * special tiles), and the path to the hovered spot. Render it inside the board's group (a child of
  * `BoardScene`). Both are still lines: a resting board draws nothing.
  */
 export function MoveLines({

@@ -16,12 +16,14 @@ interface SheetInputs {
   readonly aiming: string | null;
   readonly throwing: string | null;
   readonly hoveredFigure: string | null;
+  /** A risky move waits for a second click on its hex (`useMoveWarnings`). */
+  readonly asking: boolean;
   /** How many enemies a figure of the acting unit is engaged with. */
   readonly engagedCount: (figureId: string) => number;
 }
 
 /** The turn sheet: each figure's state, the chosen figure's pills and one line of help. */
-export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, hoveredFigure, engagedCount }: SheetInputs) {
+export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, hoveredFigure, asking, engagedCount }: SheetInputs) {
   const { active, activeUnit, myTurn, extraAttacks, canMoveOn, canAct, turner } = turn;
   const { options, targets, modeKind, blastHexes, breaths, blast, moveBig, hoverOption } = moves;
   const figureState = (id: string): string => {
@@ -73,6 +75,7 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     if (modeKind === "stomp") return "Press the button below to stamp: every figure beside it, friend or foe, may be wounded.";
     if (modeKind === "raise") return "Choose a squad below to call back one of its fallen.";
     if (modeKind === "sweep") return targets.size > 0 ? "Right-click any enemy beside the figure: it strikes every one of them." : "No enemy beside it.";
+    if (asking) return "Click the hex again to make this move, or pick another. Esc cancels.";
     const canMove = options.size > 0;
     const hits = targets.size > 0;
     let first: string;
@@ -84,10 +87,7 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     else if (activeUnit?.figures.some((f) => f.id !== selected && canAct(f.id))) first = "This figure is done: pick another, or end the turn.";
     else first = "Nothing left to do: end the turn.";
     const more: string[] = [];
-    if (hoverOption) {
-      const cost = hoverOption.cost === 0 ? "Turning is free." : `Costs ${hoverOption.cost} Move.`;
-      more.push(hoverOption.hazards > 0 ? `Risky: lava, ice, a fall or a passing strike. ${cost}` : cost);
-    }
+    if (hoverOption) more.push(hoverOption.cost === 0 ? "Turning is free." : `Costs ${hoverOption.cost} Move.`);
     if (shareSeen !== null && hoveredFigure) {
       const need = sightShareNeeded(ctx);
       const pct = Math.round(shareSeen * 100);
