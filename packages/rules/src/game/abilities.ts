@@ -1147,6 +1147,9 @@ export function mindControlOf(card: UnitCard, id: string): MindControlSpec | und
   return { id, name: a.name, range: param(a, "range", 4), needed: param(a, "needed", 16) };
 }
 
+/** Is this ability a special action or power, used in place of an attack (Carry Off as part of a flight), or, for Call to Arms, beside one? */
+export const isSpecialAction = (id: string): boolean => [...AREA_IDS, ...MIND_IDS, ...PULL_IDS, ...SWAP_IDS, "carry-off"].some((x) => x === id) || id in POWER_KINDS;
+
 /** Special actions a card can use instead of a normal attack. */
 export function specialActions(card: UnitCard): { id: string; name: string; kind: SpecialKind }[] {
   const result: { id: string; name: string; kind: SpecialKind }[] = [];

@@ -263,9 +263,18 @@ try {
   await page.waitForFunction(() => window.__aohUi.dropping);
   const drop = { q: 4, r: 1 };
   await clickHex(drop);
+  // It opens as every special does, with its name, before the figures go anywhere on the board.
+  const intro = page.locator(".fight-intro");
+  await intro.waitFor();
+  const [kind, title] = [await intro.getAttribute("data-kind"), await intro.locator(".fight-title").innerText()];
+  if (kind !== "special" || !/carry off on thornwood boars 2/i.test(title)) fail(`Carry Off opened with a ${kind} intro: ${title}`);
+  await shot("6-carry-off-intro");
   await page.waitForFunction(() => window.__aohUi.placeOf("p1:0#1")?.hex.q === 3);
   const boarAt = await placed(boar);
   if (boarAt.q !== drop.q || boarAt.r !== drop.r) fail(`The Boar was set down at ${JSON.stringify(boarAt)}: ${await page.locator(".log-lines").innerText()}`);
+  await intro.waitFor({ state: "detached" });
+  if (shotsDir) await page.waitForTimeout(1500);
+  await shot("7-carried-off");
   if ((await page.evaluate(() => window.__aohUi.targets.length)) > 0) fail("Carry Off left Quillara an attack");
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);

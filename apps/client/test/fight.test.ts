@@ -47,6 +47,37 @@ describe("the attack intro", () => {
     expect(fightIn([{ type: "roundEnded", round: 1 }], state, ctx)).toBeNull();
   });
 
+  it("names the special attack used, and none for a normal attack", () => {
+    const state = game();
+    const asagiri = figureOf(state, "lady-asagiri").id;
+    const kenzo = figureOf(state, "kenzo").id;
+    expect(fightIn([roll(asagiri, kenzo, 1, { ability: "circle-cut" })], state, ctx)!.ability).toBe("circle-cut");
+    expect(fightIn([roll(asagiri, kenzo, 1)], state, ctx)!.ability).toBeUndefined();
+  });
+
+  it("shows a special action that rolls no attack dice, pointing at the figure it is used on", () => {
+    const state = game();
+    const kenzo = figureOf(state, "kenzo").id;
+    const pikeman = figureOf(state, "gatewarden-pikemen");
+    pikeman.position = { hex: { q: 1, r: 0 }, elevation: 1, rotation: 0 };
+    const gaze: GameEvent = { type: "abilityRoll", ability: "lantern-gaze", figureId: kenzo, targetId: pikeman.id, roll: 3, needed: 16, success: false };
+    expect(fightIn([gaze], state, ctx)).toEqual({
+      pairs: [{ attackerId: kenzo, targetId: pikeman.id, ranged: false }],
+      attackers: [kenzo],
+      targets: [pikeman.id],
+      ability: "lantern-gaze",
+    });
+  });
+
+  it("shows Call to Arms in gold on the squad it calls, with no arrow", () => {
+    const state = game();
+    const marisol = figureOf(state, "marisol-vance").id;
+    const squad = state.units.find((u) => u.cardId === "gatewarden-pikemen")!;
+    squad.figures.forEach((f, i) => (f.position = { hex: { q: i, r: 0 }, elevation: 1, rotation: 0 }));
+    const call: GameEvent = { type: "abilityUsed", ability: "call-to-arms", figureId: marisol, unitId: squad.id, detail: "" };
+    expect(fightIn([call], state, ctx)).toMatchObject({ pairs: [], attackers: [marisol], targets: squad.figures.map((f) => f.id), friendly: true });
+  });
+
   it("shows a normal attack on a neighbouring figure as melee, even from a ranged attacker", () => {
     const state = game();
     const marisol = figureOf(state, "marisol-vance");

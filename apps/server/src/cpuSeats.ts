@@ -1,4 +1,4 @@
-import { CPU_RETRIES, CPU_TURN_LIMIT, cpuPass, cpuPause, hopTime, isCpuSeat } from "@aoh/content";
+import { CPU_RETRIES, CPU_TURN_LIMIT, cpuPass, cpuPause, hopTime, isCpuSeat, opensShow } from "@aoh/content";
 import type { ServerMessage } from "@aoh/protocol";
 import { applyCommand, seedFromString, turnKey, viewFor, waitingOn, type Command, type CommandResult, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
 import type { Connection } from "./rooms";
@@ -67,7 +67,8 @@ export class CpuSeats {
 
   /** Any command has been made: how long the screens need to show it. */
   happened(events: readonly GameEvent[], now: number): void {
-    const attack = events.some((e) => e.type === "attackRolled");
+    // A fall rolls dice too, but opens no show.
+    const attack = opensShow(events) || events.some((e) => e.type === "attackRolled");
     const initiative = events.some((e) => e.type === "initiativeRolled");
     this.calmAt = now + Math.max(hopTime(events), attack ? WOUNDS_MS : 0, initiative ? INITIATIVE_MS : 0);
     this.watchedSince = attack ? now : null;

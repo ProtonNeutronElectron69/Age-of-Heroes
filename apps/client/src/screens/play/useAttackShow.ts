@@ -1,3 +1,4 @@
+import { opensShow } from "@aoh/content";
 import type { GameEvent, GameState, RulesContext } from "@aoh/rules";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { attackRollsIn, fightIn, woundMarksIn } from "../../fight";
@@ -82,11 +83,13 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     beatRef.current = next;
     setBeat(next);
   };
+  /** The dice follow this intro: a special action may roll none. */
+  const hasDice = (b: Beat) => b.part === "intro" && dice !== "none" && attackRollsIn(b.events).length > 0;
   /** The intro, or the dice, played to the end. */
   const beatPlayed = () => {
     const b = beatRef.current;
     if (!b) return;
-    if (b.part === "intro" && dice !== "none") return toDice(b);
+    if (hasDice(b)) return toDice(b);
     reportWatched(b.stamp);
     endBeat();
   };
@@ -100,7 +103,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     if (!b) return;
     if (b.part === "intro") introsSkipped.current++;
     if (!isOnline) {
-      if (b.part === "intro" && dice !== "none") toDice(b);
+      if (hasDice(b)) toDice(b);
       else endBeat();
       return;
     }
@@ -151,19 +154,21 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
       else setDoneStamp((d) => Math.max(d, stamp)); // so switching the dice on later does not open it
       return;
     }
-    const rolls = attackRollsIn(events);
-    if (rolls.length > 0) {
-      // Every attack opens with its intro, whatever Dice rolls says, and the camera frames the fight.
+    const fight = opensShow(events) ? fightIn(events, seen.current.before, ctx) : null;
+    if (fight) {
+      // Every attack and special action opens with its intro, whatever Dice rolls says, and the camera frames the fight.
       const next: Beat = { stamp, events, part: "intro", skipped: false };
-      const pair = fightIn(events, seen.current.before, ctx)?.pairs[0];
-      playSound(pair?.ranged ? "ranged" : "melee");
+      const pair = fight.pairs[0];
+      const struck = attackRollsIn(events).length > 0;
+      if (struck) playSound(pair?.ranged ? "ranged" : "melee");
       // At high quality the attacker lunges at its target (or kicks back as it shoots) as the arrow flies.
       const from = pair ? anchors.current(pair.attackerId) : null;
       const to = pair ? anchors.current(pair.targetId) : null;
-      if (pair && from && to) effects.react([{ id: pair.attackerId, kind: pair.ranged ? "kick" : "lunge", dir: { x: to.x - from.x, z: to.z - from.z } }]);
+      if (struck && pair && from && to) effects.react([{ id: pair.attackerId, kind: pair.ranged ? "kick" : "lunge", dir: { x: to.x - from.x, z: to.z - from.z } }]);
       beatRef.current = next;
       setBeat(next);
-      setFollow((f) => ({ id: rolls[0]!.attackerId, with: rolls[0]!.targetId, key: (f?.key ?? 0) + 1 }));
+      // The camera frames the two; a special with nobody to point at is brought into view where it is used.
+      setFollow((f) => ({ id: fight.attackers[0]!, ...(pair ? { with: pair.targetId } : { look: true }), key: (f?.key ?? 0) + 1 }));
       return;
     }
     // Wounds without an attack (a fall, lava, an ability) float up straight away.
@@ -211,13 +216,13 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
   const initiativeEvent = show?.kind === "initiative" ? initiativeIn(show.events) : freshInitiative;
   const initiativeOpen = dice !== "none" && ((together && state.phase === "initiative") || initiativeEvent !== null);
   /**
-   * The last command has a show (an attack, or initiative with Dice rolls on) that has not ended yet.
+   * The last command has a show (an attack, a special action, or initiative with Dice rolls on) that has not ended yet.
    * Until it ends the screen keeps back what the command did (its log lines, Life, scores), so
    * nothing gives the result away before the dice land. Read from the command itself, so it holds
    * from the first frame, before the show's effect has started it.
    */
   const stamp = session.events.length;
-  const hasShow = attackRollsIn(session.lastEvents).length > 0 || (dice !== "none" && initiativeIn(session.lastEvents) !== null);
+  const hasShow = opensShow(session.lastEvents) || (dice !== "none" && initiativeIn(session.lastEvents) !== null);
   const held = hasShow && doneStamp < stamp;
   return { show, beatPlayed, skipBeat, introsSkipped, together, closeShow, initiativeEvent, initiativeOpen, held };
 }

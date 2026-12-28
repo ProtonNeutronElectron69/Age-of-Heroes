@@ -6,7 +6,6 @@ import {
   CanvasTexture,
   DoubleSide,
   QuadraticBezierCurve3,
-  SRGBColorSpace,
   TubeGeometry,
   Vector3,
   type Group,
@@ -20,6 +19,7 @@ import { useBoardActivity } from "./activity";
 import type { FigureView } from "./Figures";
 import type { Bursts } from "./Particles";
 import { ShotFx } from "./ShotFx";
+import { ATTACK_RED, FRIENDLY_GOLD, canvasTexture, meleeTexture, nameTexture, rangedTexture, specialTexture } from "./fightIcons";
 import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, SHOT_START, attackArc, shotPoint, type FightEffect } from "./shots";
 import { useWake } from "./wake";
 
@@ -27,12 +27,12 @@ import { useWake } from "./wake";
  * What the board shows of a fight (the play screen decides when):
  * - the attack intro: a red aura round each attacker and a blue one round each
  *   figure attacked, a red arrow arcing from attacker to target, and a bow (a shot
- *   from range) or crossed sword and shield (melee) over the pair;
+ *   from range) or crossed sword and shield (melee) over the pair,
+ *   or a starburst with the ability's name in gold over it (a special attack);
  * - afterwards, a red number of wounds floating up from each figure hit.
  * Everything is drawn in board coordinates, inside `BoardScene`.
  */
 
-export const ATTACK_RED = "#e53935";
 export const DEFENSE_BLUE = "#2f8cff";
 
 /** Where a figure stands, for the effects: the middle of its base, its feet and head heights, and how wide it is. */
@@ -66,16 +66,6 @@ const scratchEye = new Vector3();
 // ---------------------------------------------------------------------------
 // Textures, drawn once
 
-function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: number) => void): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const g = canvas.getContext("2d");
-  if (g) draw(g, size);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 /** A vertical fade for the auras: bright at the base, gone at the top. */
 let auraFade: CanvasTexture | null = null;
 function auraTexture(): CanvasTexture {
@@ -89,106 +79,6 @@ function auraTexture(): CanvasTexture {
     g.fillRect(0, 0, n, n);
   });
   return auraFade;
-}
-
-function badge(g: CanvasRenderingContext2D, n: number): void {
-  g.beginPath();
-  g.arc(n / 2, n / 2, n * 0.46, 0, Math.PI * 2);
-  g.fillStyle = "rgba(40, 8, 8, 0.85)";
-  g.fill();
-  g.lineWidth = n * 0.05;
-  g.strokeStyle = ATTACK_RED;
-  g.stroke();
-}
-
-function sword(g: CanvasRenderingContext2D, n: number, angle: number): void {
-  g.save();
-  g.translate(n / 2, n / 2);
-  g.rotate(angle);
-  g.fillStyle = "#e8edf2";
-  g.beginPath();
-  g.moveTo(-n * 0.035, n * 0.16);
-  g.lineTo(-n * 0.035, -n * 0.27);
-  g.lineTo(0, -n * 0.34);
-  g.lineTo(n * 0.035, -n * 0.27);
-  g.lineTo(n * 0.035, n * 0.16);
-  g.closePath();
-  g.fill();
-  g.fillStyle = "#c9a227";
-  g.fillRect(-n * 0.11, n * 0.15, n * 0.22, n * 0.045);
-  g.fillStyle = "#6d4c2f";
-  g.fillRect(-n * 0.025, n * 0.195, n * 0.05, n * 0.11);
-  g.restore();
-}
-
-/** Crossed sword and shield: a blow in melee. */
-let meleeIcon: CanvasTexture | null = null;
-function meleeTexture(): CanvasTexture {
-  meleeIcon ??= canvasTexture(128, (g, n) => {
-    badge(g, n);
-    sword(g, n, Math.PI / 4);
-    sword(g, n, -Math.PI / 4);
-    // The shield in front.
-    g.beginPath();
-    g.moveTo(n * 0.36, n * 0.4);
-    g.lineTo(n * 0.64, n * 0.4);
-    g.lineTo(n * 0.64, n * 0.55);
-    g.quadraticCurveTo(n * 0.64, n * 0.7, n * 0.5, n * 0.77);
-    g.quadraticCurveTo(n * 0.36, n * 0.7, n * 0.36, n * 0.55);
-    g.closePath();
-    g.fillStyle = "#b71c1c";
-    g.fill();
-    g.lineWidth = n * 0.03;
-    g.strokeStyle = "#f5d76e";
-    g.stroke();
-  });
-  return meleeIcon;
-}
-
-/** A drawn bow with an arrow on the string: a shot from range. */
-let rangedIcon: CanvasTexture | null = null;
-function rangedTexture(): CanvasTexture {
-  rangedIcon ??= canvasTexture(128, (g, n) => {
-    badge(g, n);
-    g.save();
-    g.translate(n / 2, n / 2);
-    g.rotate(-Math.PI / 4);
-    // The bow: an arc, its string pulled back to the arrow's nock.
-    g.lineCap = "round";
-    g.strokeStyle = "#c58b4a";
-    g.lineWidth = n * 0.05;
-    g.beginPath();
-    g.arc(-n * 0.08, 0, n * 0.3, -Math.PI / 2.4, Math.PI / 2.4);
-    g.stroke();
-    const tipY = n * 0.3 * Math.sin(Math.PI / 2.4);
-    const tipX = -n * 0.08 + n * 0.3 * Math.cos(Math.PI / 2.4);
-    g.strokeStyle = "#e8edf2";
-    g.lineWidth = n * 0.015;
-    g.beginPath();
-    g.moveTo(tipX, -tipY);
-    g.lineTo(-n * 0.2, 0);
-    g.lineTo(tipX, tipY);
-    g.stroke();
-    // The arrow.
-    g.strokeStyle = "#e8edf2";
-    g.lineWidth = n * 0.025;
-    g.beginPath();
-    g.moveTo(-n * 0.22, 0);
-    g.lineTo(n * 0.32, 0);
-    g.stroke();
-    g.fillStyle = "#e8edf2";
-    g.beginPath();
-    g.moveTo(n * 0.38, 0);
-    g.lineTo(n * 0.29, -n * 0.05);
-    g.lineTo(n * 0.29, n * 0.05);
-    g.closePath();
-    g.fill();
-    g.fillStyle = ATTACK_RED;
-    g.fillRect(-n * 0.25, -n * 0.05, n * 0.08, n * 0.03);
-    g.fillRect(-n * 0.25, n * 0.02, n * 0.08, n * 0.03);
-    g.restore();
-  });
-  return rangedIcon;
 }
 
 const numberTextures = new Map<number, CanvasTexture>();
@@ -221,6 +111,11 @@ const ARROW_START = ARC_START;
 const ARROW_FLIGHT = ARC_FLIGHT;
 const ICON_START = 0.5;
 const ICON_POP = 0.25;
+/** How tall a special attack's name is against its icon, and how long its flash takes to cool. */
+const NAME_SIZE = 0.72;
+const NAME_FLASH = 0.5;
+/** The top of the screen kept clear for the fight's title, in pixels (`.fight-title`). */
+const TITLE_ROOM = 112;
 /** Rings that climb each aura, one every this many seconds. */
 const RING_PERIOD = 0.7;
 
@@ -287,11 +182,11 @@ const TUBE_SEGMENTS = 48;
 const TUBE_SIDES = 8;
 
 /**
- * A red arrow arcing from the attacker's chest to the target's, drawn out along its path. With
+ * An arrow (red, or gold to a friend) arcing from the attacker's chest to the target's, drawn out along its path. With
  * battle effects, `fadeAt` (seconds into the intro) is when the shot sets off along it: the arrow
  * then fades to a faint line the shot follows.
  */
-function AttackArrow({ from, to, born, reduced, center, fadeAt }: { from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
+function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color: string; from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
   const camera = useThree((s) => s.camera);
   const head = useRef<Mesh>(null);
   const tube = useRef<Mesh>(null);
@@ -336,11 +231,11 @@ function AttackArrow({ from, to, born, reduced, center, fadeAt }: { from: Figure
   return (
     <>
       <mesh ref={tube} geometry={geometry} raycast={() => null} visible={false}>
-        <meshBasicMaterial ref={paint} color={ATTACK_RED} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={paint} color={color} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
       <mesh ref={head} raycast={() => null} visible={false}>
         <coneGeometry args={[width * 3.2, width * 8, 16]} />
-        <meshBasicMaterial ref={headPaint} color={ATTACK_RED} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
+        <meshBasicMaterial ref={headPaint} color={color} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
     </>
   );
@@ -348,12 +243,19 @@ function AttackArrow({ from, to, born, reduced, center, fadeAt }: { from: Figure
 const UP = new Vector3(0, 1, 0);
 
 /**
- * The bow, or the sword and shield, floating over the middle of a fight. `clear` is the height
- * a battle effect's shot climbs to: the icon floats above it, so it never hides the shot.
+ * The bow, the sword and shield, or a special attack's starburst and its name (`special`),
+ * floating over the middle of a fight. `clear` is the height a battle effect's shot climbs to: the
+ * icon floats above it, so it never hides the shot. A special's
+ * name stays clear of the title at the top of the screen.
  */
-function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity }: { from: FigureAnchor; to: FigureAnchor; ranged: boolean; born: number; reduced: boolean; center: { x: number; z: number }; clear?: number }) {
+function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity, special }: { from: FigureAnchor; to: FigureAnchor; ranged: boolean; special?: string | undefined; born: number; reduced: boolean; center: { x: number; z: number }; clear?: number }) {
   const camera = useThree((s) => s.camera);
+  const height = useThree((s) => s.size.height);
+  const onScreen = useMemo(() => new Vector3(), []);
   const sprite = useRef<Sprite>(null);
+  const label = useRef<Sprite>(null);
+  const flash = useRef<Sprite>(null);
+  const name = useMemo(() => (special ? nameTexture(special) : null), [special]);
   const spot = useMemo(
     () => new Vector3((from.x + to.x) / 2, Math.max(from.top, to.top) + 0.9 * HEX_SIZE, (from.z + to.z) / 2),
     [from, to],
@@ -369,16 +271,54 @@ function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity 
     s.scale.set(size, size, 1);
     s.position.set(spot.x, Math.max(spot.y, clear + size * 0.65) + (reduced ? 0 : 0.08 * Math.sin(t * 4)), spot.z);
     s.visible = pop > 0;
+    if (!name) return;
+    const tall = NAME_SIZE * size;
+    // How far the two must come down the screen for the name to clear the title at its top.
+    onScreen.set(s.position.x - center.x, s.position.y, s.position.z - center.z).applyMatrix4(camera.matrixWorldInverse);
+    const pixels = (camera.projectionMatrix.elements[5]! * height) / 2 / -onScreen.z;
+    const top = ((1 - onScreen.applyMatrix4(camera.projectionMatrix).y) * height) / 2 - (size / 2 + tall) * pixels;
+    const drop = Math.max(0, TITLE_ROOM - top) / pixels;
+    if (size > 0) s.center.y = 0.5 + drop / size;
+    // The name stands on the icon on screen, whatever the camera's tilt: they share one place, each shifted from it by its centre.
+    for (const n of [label.current, flash.current]) {
+      if (!n) continue;
+      n.position.copy(s.position);
+      n.scale.set(tall * name.aspect, tall, 1);
+      if (tall > 0) n.center.set(0.5, -0.5 / NAME_SIZE + drop / tall);
+      n.visible = pop > 0;
+    }
+    // It flashes once, as the game's name does on the loading screen, and cools to gold.
+    if (flash.current) {
+      const heat = reduced ? 0 : 1 - (t - ICON_START - ICON_POP) / NAME_FLASH;
+      flash.current.material.opacity = Math.min(1, Math.max(0, heat));
+      flash.current.visible = pop > 0 && heat > 0;
+    }
   });
   return (
-    <sprite ref={sprite} raycast={() => null} renderOrder={20} visible={false}>
-      <spriteMaterial map={ranged ? rangedTexture() : meleeTexture()} depthTest={false} transparent toneMapped={false} fog={false} />
-    </sprite>
+    <>
+      <sprite ref={sprite} raycast={() => null} renderOrder={20} visible={false}>
+        <spriteMaterial map={special ? specialTexture() : ranged ? rangedTexture() : meleeTexture()} depthTest={false} transparent toneMapped={false} fog={false} />
+      </sprite>
+      {name && (
+        <>
+          <sprite ref={label} raycast={() => null} renderOrder={21} visible={false}>
+            <spriteMaterial map={name.gold} depthTest={false} transparent toneMapped={false} fog={false} />
+          </sprite>
+          <sprite ref={flash} raycast={() => null} renderOrder={22} visible={false}>
+            <spriteMaterial map={name.flash} depthTest={false} transparent toneMapped={false} fog={false} />
+          </sprite>
+        </>
+      )}
+    </>
   );
 }
 
 export interface FightIntroProps {
-  readonly pairs: readonly { readonly from: FigureAnchor; readonly to: FigureAnchor; readonly ranged: boolean }[];
+  readonly pairs: readonly { readonly from: FigureAnchor; readonly to: FigureAnchor; readonly ranged: boolean}[];
+  /** The name of the special attack or action used, if any. */
+  readonly special?: string | undefined;
+  /** Used on a friend: gold in place of red and blue. */
+  readonly friendly?: boolean;
   readonly attackers: readonly FigureAnchor[];
   readonly targets: readonly FigureAnchor[];
   /** Where the board's centre sits in the scene: the scene is moved by minus this. */
@@ -391,13 +331,15 @@ export interface FightIntroProps {
 }
 
 /** The attack intro. It plays for as long as it is drawn; the play screen times it. */
-export function FightIntro({ pairs, attackers, targets, center, effect = null }: FightIntroProps) {
+export function FightIntro({ pairs, special, friendly = false, attackers, targets, center, effect = null }: FightIntroProps) {
   const reduced = useReducedMotion();
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
   const born = useMemo(() => performance.now(), []);
   useEffect(() => wake(), [wake]);
-  const first = pairs[0];
+  // A special with nobody to point at (Quake Stomp, Bonecall) has its icon over the figure that uses it.
+  const user = attackers[0];
+  const first = pairs[0] ?? (user && { from: user, to: user, ranged: false });
   const clear = useMemo(() => {
     if (effect?.effect.kind !== "shot" || !first) return -Infinity;
     const arc = attackArc(first.from, first.to);
@@ -412,19 +354,19 @@ export function FightIntro({ pairs, attackers, targets, center, effect = null }:
   return (
     <>
       {attackers.map((a, i) => (
-        <Aura key={`a${i}`} anchor={a} color={ATTACK_RED} born={born} reduced={reduced} />
+        <Aura key={`a${i}`} anchor={a} color={friendly ? FRIENDLY_GOLD : ATTACK_RED} born={born} reduced={reduced} />
       ))}
       {targets.map((a, i) => (
-        <Aura key={`t${i}`} anchor={a} color={DEFENSE_BLUE} born={born} reduced={reduced} />
+        <Aura key={`t${i}`} anchor={a} color={friendly ? FRIENDLY_GOLD : DEFENSE_BLUE} born={born} reduced={reduced} />
       ))}
       {pairs.map((p, i) => (
-        <AttackArrow key={`r${i}`} from={p.from} to={p.to} born={born} reduced={reduced} center={center} {...(effect && i === 0 ? { fadeAt: SHOT_START } : {})} />
+        <AttackArrow key={`r${i}`} color={friendly ? FRIENDLY_GOLD : ATTACK_RED} from={p.from} to={p.to} born={born} reduced={reduced} center={center} {...(effect && i === 0 ? { fadeAt: SHOT_START } : {})} />
       ))}
-      {effect && pairs[0] && (
-        <ShotFx effect={effect.effect} from={pairs[0].from} to={pairs[0].to} others={effect.others} born={born} bursts={effect.bursts} center={center} />
+      {effect && first && (
+        <ShotFx effect={effect.effect} from={first.from} to={first.to} others={effect.others} born={born} bursts={effect.bursts} center={center} />
       )}
-      {pairs.map((p, i) => (
-        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} born={born} reduced={reduced} center={center} {...(i === 0 ? { clear } : {})} />
+      {(pairs.length > 0 ? pairs : first ? [first] : []).map((p, i) => (
+        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} special={special} born={born} reduced={reduced} center={center} {...(i === 0 ? { clear } : {})} />
       ))}
     </>
   );

@@ -14,6 +14,8 @@ interface BoardInputs {
   readonly names: Names;
   readonly turn: Turn;
   readonly selected: string | null;
+  /** The arrow over the chosen figure is up: a special action's icon stands in its place. */
+  readonly arrow: boolean;
   readonly targets: ReadonlySet<string>;
   /** In eye view the camera is inside this figure, so it is left out. */
   readonly hidden: string | null;
@@ -27,7 +29,7 @@ interface BoardInputs {
  * chosen or spent, targets ringed), the figures destroyed a moment ago where they fell, and the
  * figures being placed by deployment or a resurrection.
  */
-export function boardFigures({ state, shown, ctx, names, turn, selected, targets, hidden, ghosts, deployment, resurrection }: BoardInputs): FigureView[] {
+export function boardFigures({ state, shown, ctx, names, turn, selected, arrow, targets, hidden, ghosts, deployment, resurrection }: BoardInputs): FigureView[] {
   const { active, mayAct, turner } = turn;
   const figures: FigureView[] = [];
   const shaped = hasHitZones(state);
@@ -60,7 +62,7 @@ export function boardFigures({ state, shown, ctx, names, turn, selected, targets
         label: names.tokenLabel(f.id),
         hero: card.figureCount === 1,
         status,
-        ...(status === "selected" ? { arrow: true } : {}),
+        ...(status === "selected" && arrow ? { arrow: true } : {}),
         ...(life > 1 ? { lifeLeft: life - woundsShown(f.id, f.wounds) } : {}),
         ...(state.config.facing && f.facing !== undefined ? { facing: f.facing } : {}),
         ...(f.id === turner ? { cone: true } : {}),

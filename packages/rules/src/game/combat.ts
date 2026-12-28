@@ -858,7 +858,7 @@ export function usePower(state: GameState, player: PlayerId, figureId: string, a
 
   if (power.kind === "orders") {
     active.callUnit = aim.unitId!;
-    events.push({ type: "abilityUsed", ability, figureId, detail: `${power.name}: the ${cardName(state, aim.unitId!, ctx)} will take a turn when this one ends` });
+    events.push({ type: "abilityUsed", ability, figureId, unitId: aim.unitId!, detail: `${power.name}: the ${cardName(state, aim.unitId!, ctx)} will take a turn when this one ends` });
     return;
   }
 

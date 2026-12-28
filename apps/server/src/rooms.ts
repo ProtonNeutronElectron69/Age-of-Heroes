@@ -1,4 +1,4 @@
-import { SEAT_COLORS, contextFor, cpuSeat, isCpuSeat, mostArmies } from "@aoh/content";
+import { SEAT_COLORS, contextFor, cpuSeat, isCpuSeat, mostArmies, opensShow } from "@aoh/content";
 import {
   GAME_BUILD,
   HOST_HANDOVER_MS,
@@ -661,13 +661,12 @@ export class RoomManager {
   }
 
   /**
-   * An attack (a roll by a figure) starts a show on every screen: the attack intro, then the dice.
+   * An attack (a roll by a figure) or a special action starts a show on every screen: the intro, then an attack's dice.
    * Everyone sees it to the end unless every connected player skips it, so the server keeps
    * track of who is still watching. Any other move ends the last show.
    */
   private openShow(room: Room, events: GameEvent[]): void {
-    const attack = events.some((e) => e.type === "attackRolled" && e.attackerId !== null);
-    if (!attack) {
+    if (!opensShow(events)) {
       room.show = null;
       return;
     }
