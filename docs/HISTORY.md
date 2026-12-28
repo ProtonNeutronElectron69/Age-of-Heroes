@@ -868,3 +868,15 @@ From the owner's notes after a full online game against another person.
 - [x] The choice, pings and "finished watching" are sent only once the player is in their seat. Sent sooner, while coming back after a server restart, the server's refusal would have put the player out of the game; `online` now restarts the server on the host's turn, which caught it
 - [x] The protocol gains a message, so the game and the server must both be updated, as after any protocol change. No rule, card or map changed, so saves are not affected
 - [x] Tests: the server's tests check who may choose, who is told and when it is forgotten; `pings.test.ts` checks that the motion never jumps; `online` checks that both screens have the arrow over the same figure at every action
+
+### Wildlands Beasts (#160)
+The owner asked for a faction of wild animals, with a polar bear hero and an animal from each of the seven continents, and few or no ranged units. The animals were chosen first, then which are heroes, then each card was approved, changed or sent back.
+- [x] Eight units, for 72 in 9 factions. Heroes: Hrimgar, the Pale Hunter (polar bear, the Arctic), Tembara, the Matriarch (elephant, Africa) and Quillara, Shadow of the Canopy (harpy eagle, South America). Squads: Silentstripe Tigers (Asia), Saltjaw Crocodiles (Australia), Thornwood Boars (Europe), Thunderplain Bison (North America) and Emperor Penguins (Antarctica)
+- [x] The owner's changes: Hrimgar has 4 Life, 4 Move and Height 7; Quillara and the Boars are Height 3, and the Boars have 4 Move; the Crocodiles have 2 Move on land and 4 in water (Swimmer, a trait that does not count as their ability, like Flying)
+- [x] Eleven new abilities ([RULES.md](RULES.md), section 11): Sea Ice Hunter, Blood Scent, Herd Mother, Back to the Perch, Carry Off, Pounce, Swimmer, Death Roll, Spiteful Tusks, Stampede and Huddle. Tembara's Trunk Toss is Hurl by another name. The turn now keeps where each figure started (`startedAt`)
+- [x] Carry Off, as the owner set it: it takes the place of Quillara's attack, it and Back to the Perch cannot be used in the same turn, and the player chooses where the enemy is set down. On the play screen the player picks the enemy, the landing, then an orange hex beside it
+- [x] A saddle brown card theme with a paw emblem; a drawing, a classic and a detailed model for every unit; tufts and stones on their bases. The animals keep their natural colours, leaning a little to the player's in player colours
+- [x] The faction is all melee, the one exception to "every faction has ranged units". The roster is now 32 heroes and 40 squads, 32 ranged and 40 melee. Points follow the balance model (0.99 to 1.10 of its suggestions)
+- [x] The CPU drafts and plays them, with run-ups for Stampede, Pounce and the flight back. It does not use Carry Off, as it does not use Wings of Refuge
+- [x] No older card, rule or map changed, so saves replay as before
+- [x] Tests: `abilities-wildlands.test.ts`, the content, model and hit shape tests, and `saves`, which plays Carry Off on screen from a save file it writes

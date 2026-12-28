@@ -452,13 +452,25 @@ General rulings:
 | **Fen Haze** (fen-haze) | Swamp never wounds the figure. While it stands on swamp, nothing from more than 2 hexes away reaches it: no attack or special action may target it, and the splash of a blast, flames along a row (Fire Breath) and a bolt flying on (Piercing Bolts) from a figure further away pass it by. |
 | **Festering Touch** (festering-touch) | Swamp never wounds the figure. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned, as by Caustic Spores. |
 | **Choking Miasma** (choking-miasma) | Enemy figures next to the figure cannot use special actions or powers (they may still make normal attacks). |
+| **Sea Ice Hunter** (sea-ice-hunter) | The figure never slips on ice, and water costs it no extra Move and does not end its move. While it stands on ice, snow or water, it rolls 1 extra attack die. |
+| **Blood Scent** (blood-scent) | The figure has 2 more Move for a move it starts within 8 hexes of a wounded enemy figure. |
+| **Herd Mother** (herd-mother) | Other friendly Beast figures within 3 hexes of the figure roll 1 extra defense die. |
+| **Back to the Perch** (back-to-perch) | After a normal attack, a flying figure that has moved this turn may fly back to the spot where it started the turn, if that spot is free, and nowhere else. It draws no passing strikes. |
+| **Carry Off** (carry-off) | Before it moves, a flying figure that has not attacked may grab an adjacent (engaged) Small or Medium single-hex enemy figure that is not unique, in its front cone. This is its attack for the turn, whatever the roll, so Back to the Perch cannot follow. It rolls the d20: on 11 or more it carries the enemy along and sets it down on a free hex next to where it lands, which its player chooses. The enemy is set down gently (no fall), but rolls for lava there. On a lower roll the flying figure makes its flight alone. |
+| **Pounce** (pounce) | Instead of walking, a figure that has not moved this turn may leap onto free hexes up to 4 hexes away, over anything, landing up to 4 levels higher or lower. That ends its movement for the turn: no passing strikes and no fall, and lava where it lands. |
+| **Swimmer** (swimmer) | Water and swamp cost the figure half a Move a hex (so it swims 2 hexes for 1 Move) and do not end its move. Swamp never wounds it. |
+| **Death Roll** (death-roll) | After the figure's attack wounds a Small or Medium figure, it rolls the d20: on 11 or more that figure takes 1 more wound, and it rolls again, until a roll fails or the figure is destroyed. |
+| **Spiteful Tusks** (spiteful-tusks) | When an adjacent enemy figure's attack wounds the figure but does not destroy it, it makes a normal attack on that enemy at once, whichever way it faces. Each figure does this once a turn. |
+| **Stampede** (stampede) | While the figure stands at least 3 hexes from where it started the turn, its attacks on adjacent figures roll 1 extra attack die, and a Small or Medium single-hex figure that survives one is shoved 1 hex straight back (as by a Shoulder Barge), if that hex is free and no higher; it can fall. |
+| **Huddle** (huddle) | The figure rolls 1 extra defense die for each other living figure of its army card next to it, up to 3. It never slips on ice. |
 
 **Elemental Fracture's home terrain.** Each of its units belongs to a special terrain (water, lava, ice or swamp): its terrain's hazard does not touch it (water does not slow or stop it, lava does not destroy it, ice does not make it slip, swamp does not wound it), and its bonus works while it stands on that terrain (Frostbite on snow too). A figure on several hexes stands on a terrain when any of its hexes does. These figures still take falling damage, and other terrain affects them as usual.
 
-Every squad has 1 special ability and every hero has 2; Flying comes on top and does not count. Many cards give one of these rules a name of their own, and the card text spells it out. For example:
+Every squad has 1 special ability and every hero has 2; Flying and Swimmer come on top and do not count. Many cards give one of these rules a name of their own, and the card text spells it out. For example:
 - Flying: Jet Packs (Skyhook Raiders).
 - Smoke Step: Hit and Run (Skyhook Raiders), Drifting Lantern (Kenzo).
 - Charge: Lightning Draw (Lady Asagiri).
+- Hurl: Trunk Toss (Tembara).
 - Way of the Blade: Officer's Sabre (Captain Vance).
 - Steady Aim: Targeting Array (Sentinel K-7).
 - Moss Armor: Ember Scales (Cinderjaw).
