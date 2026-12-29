@@ -87,7 +87,15 @@ try {
   // A pond, then trees.
   await page.getByRole("button", { name: "Water", exact: true }).click();
   await page.getByRole("button", { name: "7-hex piece" }).click();
+  // Dropped on the slabs it stands above the ground beside it, so it is a problem, and fixing takes it away.
   await clickHex(0, 1, 1);
+  if ((await problems()) !== "1 PROBLEM") fail(`A raised pond should be a problem: ${await problems()}`);
+  await page.getByText(/^Water piece "p13" would flow away/).waitFor();
+  await page.getByRole("button", { name: "Fix problems" }).click();
+  if (!(await status()).startsWith("Fixed: removed 1 piece")) fail(`Fix the raised pond: ${await status()}`);
+  // On the table, level with the slabs, it is held in.
+  await clickHex(0, 5, 0);
+  if (!(await stats()).startsWith("13 pieces, 103 hexes") || (await problems()) !== "NO PROBLEMS") fail(`The pond beside the slabs: ${await stats()}, ${await problems()}`);
   await page.getByRole("tab", { name: "Scenery" }).click();
   await clickHex(-5, -3, 1);
   await clickHex(-4, -3, 1);

@@ -903,4 +903,4 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The map editor lists such a pool as a problem, and "Fix problems" removes it. A player's own map that has one cannot be hosted online until it is fixed
 - [x] Saved games keep the map they were made with, and one with a raised pool can still be continued, online too
 - [x] The rules and content changed, so the game and the server must both be updated
-- [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, and the server's check for new games and saves
+- [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
