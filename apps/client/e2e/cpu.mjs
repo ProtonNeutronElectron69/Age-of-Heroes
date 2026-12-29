@@ -222,11 +222,12 @@ try {
     await page.mouse.down();
     await page.mouse.move(700, 440, { steps: 3 });
     await page.mouse.up();
-    // Read in the page as it opens.
+    // Read in the page as it opens, once the page has said which fight it is (just after it draws).
     const seen = await page
       .waitForFunction(() => {
         const el = document.querySelector('[role="dialog"][aria-label="Attack begins"]');
-        return el && { covers: getComputedStyle(el).pointerEvents !== "none", framed: window.__aohUi.fight?.framed };
+        const fight = window.__aohUi.fight;
+        return el && fight && { covers: getComputedStyle(el).pointerEvents !== "none", framed: fight.framed };
       }, null, { timeout: 6000 })
       .catch((e) => {
         if (e.name !== "TimeoutError") throw e;
