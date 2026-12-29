@@ -15,6 +15,8 @@ export interface Beat {
   readonly part: "intro" | "dice";
   /** Online: this player has clicked to skip, and waits for the others to. */
   readonly skipped: boolean;
+  /** A special ability opened it, with a sound of its own. */
+  readonly special: boolean;
 }
 
 /** A figure destroyed by a recent command, still drawn where it fell until it has shaken. */

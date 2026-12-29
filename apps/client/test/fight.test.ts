@@ -1,7 +1,7 @@
 import { MAPS, contextFor } from "@aoh/content";
 import { createGame, hex, type GameEvent, type GameState } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
-import { fallenSpots, fightIn, woundMarksIn } from "../src/fight";
+import { fallenSpots, fightIn, resultSoundsIn, woundMarksIn } from "../src/fight";
 
 /**
  * The attack intro, the wound numbers and the figures left standing where they fell
@@ -123,6 +123,34 @@ describe("wound numbers", () => {
       { figureId: "d", wounds: 1, destroyed: false },
       { figureId: "e", wounds: null, destroyed: true },
     ]);
+  });
+});
+
+describe("the sound of an attack's result", () => {
+  const wounded = (figureId: string): GameEvent => ({ type: "figureWounded", figureId, wounds: 1, total: 1 });
+  const gate = (id: string): GameEvent[] => [roll("a", id, 1, { gate: true }), { type: "gateWounded", gateId: id, wounds: 1, total: 1 }];
+
+  it("is a blow when it wounds anyone, and a ringing shield only when it hurts nobody", () => {
+    expect(resultSoundsIn([roll("a", "b", 1), wounded("b")])).toEqual(["wounds"]);
+    expect(resultSoundsIn([roll("a", "b", 0)])).toEqual(["blocked"]);
+    expect(resultSoundsIn([roll("a", "b", 0), roll("a", "c", 1), wounded("c")])).toEqual(["wounds"]);
+    // Pushed into lava by an attack that did no wounds; and a fall into it, with no attack.
+    const lava: GameEvent = { type: "figureDestroyed", figureId: "b", unitId: "u", cause: "lava" };
+    expect(resultSoundsIn([roll("a", "b", 0), lava])).toEqual([]);
+    expect(resultSoundsIn([lava])).toEqual([]);
+    expect(resultSoundsIn([])).toEqual([]);
+  });
+
+  it("is timber for a castle gate, struck or broken, and its wounds are numbered", () => {
+    expect(woundMarksIn(gate("g"))).toEqual([{ figureId: "g", wounds: 1, destroyed: false }]);
+    expect(resultSoundsIn(gate("g"))).toEqual(["gateStruck"]);
+    expect(resultSoundsIn([...gate("g"), { type: "gateBroken", gateId: "g", attackerId: "a" }])).toEqual(["gateBroken"]);
+    expect(resultSoundsIn([...gate("g"), roll("a", "b", 1), wounded("b")])).toEqual(["wounds", "gateStruck"]);
+    expect(resultSoundsIn([roll("a", "g", 0, { gate: true })])).toEqual(["blocked"]);
+  });
+
+  it("is a warm glow for a figure healed, after what the attack did", () => {
+    expect(resultSoundsIn([roll("a", "b", 1), wounded("b"), { type: "figureHealed", figureId: "a", amount: 1, total: 0 }])).toEqual(["wounds", "healed"]);
   });
 });
 

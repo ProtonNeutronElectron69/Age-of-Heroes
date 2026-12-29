@@ -25,9 +25,9 @@ describe("picking a sound's file", () => {
 });
 
 describe("landing sounds", () => {
-  it("splash in water and swamp, flare in lava, and tap elsewhere", () => {
+  it("splash in water, squelch in swamp, flare in lava, and tap elsewhere", () => {
     expect(landingSound("water")).toBe("water");
-    expect(landingSound("swamp")).toBe("water");
+    expect(landingSound("swamp")).toBe("swamp");
     expect(landingSound("lava")).toBe("lava");
     expect(landingSound("grass")).toBe("hop");
     expect(landingSound(undefined)).toBe("hop");
@@ -42,8 +42,10 @@ describe("the sound list", () => {
       expect(s.gain).toBeGreaterThan(0);
       expect(s.gain).toBeLessThanOrEqual(1);
       for (const f of s.files) {
-        expect(f.title && f.maker).toBeTruthy();
-        expect(f.source).toMatch(/^https:\/\//);
+        for (const r of [f, ...(f.with ?? [])]) {
+          expect(r.title && r.maker).toBeTruthy();
+          expect(r.source).toMatch(/^https?:\/\//);
+        }
       }
     }
   });

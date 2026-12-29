@@ -275,6 +275,7 @@ try {
   await clickHex(drop);
   const intro = await page.waitForFunction(() => window.__introSeen).then((h) => h.jsonValue());
   if (intro.kind !== "special" || !/carry off on thornwood boars 2/i.test(intro.title)) fail(`Carry Off opened with a ${intro.kind} intro: ${intro.title}`);
+  if ((await page.evaluate(() => window.__aohSfx().special)) !== 1) fail("Carry Off opened without a special ability's sound");
   await shot("6-carry-off-intro");
   await page.waitForFunction(() => window.__aohUi.placeOf("p1:0#1")?.hex.q === 3);
   const boarAt = await placed(boar);

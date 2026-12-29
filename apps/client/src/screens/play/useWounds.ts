@@ -1,6 +1,6 @@
 import { findFigure, gateById, unitCard, type GameEvent, type GameState, type RulesContext } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { attackRollsIn, fallenSpots, woundMarksIn } from "../../fight";
+import { attackRollsIn, fallenSpots, resultSoundsIn, woundMarksIn } from "../../fight";
 import { anchorOf, type FigureAnchor, type WoundNumber } from "../../scene/FightFx";
 import type { FigureReactions, FigureShake } from "../../scene/Figures";
 import { TOPPLE_DOWN } from "../../scene/reactions";
@@ -67,7 +67,7 @@ export function useWounds(
   /** Float a command's wounds (once its show, if any, is over). */
   const release = (stamp: number, events: readonly GameEvent[]) => {
     const marks = woundMarksIn(events);
-    if (marks.some((m) => (m.wounds ?? 0) > 0)) playSound("wounds");
+    for (const id of resultSoundsIn(events)) playSound(id);
     if (marks.length > 0) setBatches((list) => [...list.filter((b) => b.stamp !== stamp), { stamp, marks, events }]);
     // A figure healed, or back from the dead, glows as green motes rise round it. A figure poisoned
     // (or bitten by its poison) gives off a small green cloud; one taken by mind control, purple motes.

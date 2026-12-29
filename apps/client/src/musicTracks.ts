@@ -85,10 +85,11 @@ export const PLAYLISTS: Readonly<Record<Mood, readonly Track[]>> = {
 };
 
 /** Where each licence is written out. */
-export const LICENCE_LINKS: Readonly<Record<Track["licence"], string>> = {
+export const LICENCE_LINKS: Readonly<Record<Track["licence"] | "public domain", string>> = {
   CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
   "CC-BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
   "CC-BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+  "public domain": "https://creativecommons.org/publicdomain/mark/1.0/",
 };
 
 export const MOODS: readonly Mood[] = ["menu", "play", "battle", "victory"];

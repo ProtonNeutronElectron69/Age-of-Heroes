@@ -14,6 +14,7 @@ import {
   type Step,
   unitCard,
 } from "@aoh/rules";
+import type { SoundId } from "./soundEffects";
 
 /**
  * What one command did in a fight, read from its events for the board to show:
@@ -130,7 +131,8 @@ export interface WoundMark {
 /**
  * The wounds each figure took in a command, in the order they happened. Every figure
  * attacked gets a number, 0 included; other damage (falls, passing strikes, terrain,
- * abilities) shows when it wounds. A figure destroyed without a wound has no number.
+ * abilities) shows when it wounds. A figure destroyed without a wound has no number. A castle
+ * gate counts like a figure.
  */
 export function woundMarksIn(events: readonly GameEvent[]): WoundMark[] {
   const marks = new Map<string, { wounds: number; numbered: boolean; destroyed: boolean }>();
@@ -145,9 +147,27 @@ export function woundMarksIn(events: readonly GameEvent[]): WoundMark[] {
       const m = mark(e.figureId);
       m.wounds += e.wounds;
       m.numbered = true;
+    } else if (e.type === "gateWounded") {
+      const m = mark(e.gateId);
+      m.wounds += e.wounds;
+      m.numbered = true;
     } else if (e.type === "figureDestroyed") mark(e.figureId).destroyed = true;
   }
   return [...marks].map(([figureId, m]) => ({ figureId, wounds: m.numbered ? m.wounds : null, destroyed: m.destroyed }));
+}
+
+/** What is heard as a command's wounds float up: once its show, if any, is over, as they tell its result. */
+export function resultSoundsIn(events: readonly GameEvent[]): SoundId[] {
+  const marks = woundMarksIn(events);
+  const gates = new Set(events.flatMap((e) => (e.type === "gateWounded" ? [e.gateId] : [])));
+  const sounds: SoundId[] = [];
+  if (marks.some((m) => (m.wounds ?? 0) > 0 && !gates.has(m.figureId))) sounds.push("wounds");
+  if (events.some((e) => e.type === "gateBroken")) sounds.push("gateBroken");
+  else if (gates.size > 0) sounds.push("gateStruck");
+  // An attack that did no harm to anyone; one that hurt some of its targets is heard as their wounds.
+  if (sounds.length === 0 && marks.some((m) => m.wounds === 0) && !marks.some((m) => m.destroyed)) sounds.push("blocked");
+  if (events.some((e) => e.type === "figureHealed" || e.type === "figureRevived")) sounds.push("healed");
+  return sounds;
 }
 
 /**

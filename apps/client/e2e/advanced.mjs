@@ -55,6 +55,7 @@ await run(async () => {
     await watch("Closed to you");
     await click([5, 4, 5], "right");
     await watch("Broken open");
+    await page.waitForFunction(() => window.__aohSfx().gateBroken === 1);
     await click([7, 5]);
     await step("Finish it");
     await attack("blue:0#2");

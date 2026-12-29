@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { createPortal } from "react-dom";
 import { LICENCE_LINKS, MOODS, PLAYLISTS, type Mood } from "../musicTracks";
 import { SOUND_IDS, SOUNDS } from "../soundEffects";
@@ -89,13 +89,18 @@ function Credits({ onClose }: { onClose: () => void }) {
             <ul>
               {SOUNDS[id].files.map((f) => (
                 <li key={f.file}>
-                  <a href={f.source} target="_blank" rel="noreferrer">
-                    {f.title}
-                  </a>{" "}
-                  by {f.maker},{" "}
-                  <a href={LICENCE_LINKS[f.licence]} target="_blank" rel="noreferrer">
-                    {f.licence}
-                  </a>
+                  {[f, ...(f.with ?? [])].map((r, i) => (
+                    <Fragment key={r.title}>
+                      {i > 0 && "; "}
+                      <a href={r.source} target="_blank" rel="noreferrer">
+                        {r.title}
+                      </a>{" "}
+                      by {r.maker},{" "}
+                      <a href={LICENCE_LINKS[r.licence]} target="_blank" rel="noreferrer">
+                        {r.licence}
+                      </a>
+                    </Fragment>
+                  ))}
                   .{f.changes && ` ${f.changes}.`}
                 </li>
               ))}

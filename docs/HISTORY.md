@@ -177,7 +177,7 @@ Saved games are done (#7), and How to play (#105) explains the rules, and the co
   - [x] Attacks: a sword sound (three to pick from) or a bow sound (two) as the intro begins, dice as they are thrown (attack, then defense, and each initiative d20), a blow as wounds land, and a clatter as a destroyed figure shakes
   - [x] Game: a gong as each round begins, a card placed when a unit is drafted or deployed, a glass ping when another player pings
   - [x] Interface: a tick when the pointer moves onto a menu button or a unit card in the draft or the gallery, and a click for every button
-  - Not wanted for now: sounds for a blocked attack, your turn, or a refused action
+  - Not wanted for now: sounds for a blocked attack (added later, #161), your turn, or a refused action
 - [x] 3D models for the figures in place of tokens
   - [x] Stage 1: a low polygon model for every unit, sized to its Height and its base. Open the game with `?models` in the address to see them
     - [x] Mockup (4 of 48): Captain Marisol Vance, Brass Hussars, Glade Wardens, Old Rootback
@@ -894,6 +894,19 @@ The owner asked for a faction of wild animals, with a polar bear hero and an ani
 - [x] The CPU drafts and plays them, with run-ups for Stampede, Pounce and the flight back. It does not use Carry Off, as it does not use Wings of Refuge
 - [x] No older card, rule or map changed. The seven older units' hit shapes did, so a saved game with hit zones that has one of them may see its line of sight change and replay differently
 - [x] Tests: `abilities-wildlands.test.ts`, the content, model and hit shape tests, and `saves`, which plays Carry Off on screen from a save file it writes
+
+### New sounds: swamp, healing, specials, blocked attacks and gates (#161)
+The owner asked for a splash on water and swamp, a burning sound on lava, a sound as a special ability's intro begins, and ideas for others, chosen from recordings in open libraries rather than made for the game. The options were offered on a page to listen to, beside the sounds in the game, in three sets: the owner found the second too short and simple, so the third layers longer recordings, with a little echo.
+- [x] Swamp has a sound of its own, a splash into mud; it shared water's splash before
+- [x] A figure that heals or comes back from the dead has one, a warm glow. It plays as the green motes rise, once the attack's or special's show has ended, and whatever the graphics quality
+- [x] Water keeps its heavy splash and lava its fireball: the owner preferred them to the other options
+- [x] Every special ability opens with a sound of its own: power gathers, then strikes 1.25 seconds in. If it also attacks, the sword or bow follows half a second after it begins. Skipping the intro fades it out
+- [x] An attack that hurts nobody rings off a shield, once the dice have told the result
+- [x] A castle gate has a heavy blow and a creak when it is struck, and splintering timber when it breaks, in place of nothing
+- [x] Fixed on the way: a gate that was struck floated "0" and a glint whatever its wounds; it now shows its wounds and throws splinters
+- [x] A sound file made from several recordings lists each of them in the Credits panel (`with` in `soundEffects.ts`)
+- Declined: sounds for a slip on ice, a hard fall and a flyer taking off
+- [x] Tests: `soundEffects.test.ts` checks each terrain's landing sound, and that every file is listed and credited; `fight.test.ts` which sound each result makes, a gate's included
 
 ### Liquid held in by the ground (#162)
 The owner asked that water, lava and swamp never stand higher than the ground beside them, since they are liquid.

@@ -72,7 +72,7 @@ export function useMoving({ session, waiting, state, ctx, effects, drag, setDrag
     }
     return out;
   }, [session.lastEvents]);
-  /** A hop's sound depends on what the figure lands on: water and swamp splash, lava flares. */
+  /** A hop's sound depends on what the figure lands on: water splashes, swamp squelches, lava flares. */
   const land = useCallback(
     (id: string, step: Step) => {
       const terrain = ctx.board.surfaceAt(step.hex, step.elevation)?.terrain;

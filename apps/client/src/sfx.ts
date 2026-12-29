@@ -18,11 +18,14 @@ declare global {
 
 const url = (file: string) => `${import.meta.env.BASE_URL}sfx/${file}.mp3`;
 
+/** How long a sound cut short takes to fade. */
+const CUT_SECONDS = 0.15;
+
 let audio: AudioContext | null = null;
 const buffers = new Map<string, AudioBuffer>();
 const lastFile = new Map<SoundId, number>();
 const lastAt = new Map<SoundId, number>();
-const playing = new Map<SoundId, AudioBufferSourceNode>();
+const playing = new Map<SoundId, { readonly source: AudioBufferSourceNode; readonly gain: GainNode }>();
 const asked: Partial<Record<SoundId, number>> = {};
 
 function load(ctx: AudioContext): void {
@@ -52,8 +55,8 @@ function wake(): void {
   if (audio.state === "suspended") void audio.resume().catch(() => {});
 }
 
-/** Plays one of a sound's files, if sounds are on (and the tab is in view, unless `evenHidden`). */
-export function playSound(id: SoundId, options: { readonly evenHidden?: boolean } = {}): void {
+/** Plays one of a sound's files, `delay` seconds from now, if sounds are on (and the tab is in view, unless `evenHidden`). */
+export function playSound(id: SoundId, options: { readonly evenHidden?: boolean; readonly delay?: number } = {}): void {
   const settings = getDisplay();
   if (!settings.sounds) return;
   const sound = SOUNDS[id];
@@ -67,7 +70,7 @@ export function playSound(id: SoundId, options: { readonly evenHidden?: boolean 
   lastFile.set(id, index);
   const buffer = buffers.get(sound.files[index]!.file);
   if (!buffer) return;
-  if (sound.exclusive) playing.get(id)?.stop();
+  if (sound.exclusive) playing.get(id)?.source.stop();
   const source = audio.createBufferSource();
   source.buffer = buffer;
   const gain = audio.createGain();
@@ -75,10 +78,18 @@ export function playSound(id: SoundId, options: { readonly evenHidden?: boolean 
   gain.gain.value = sound.gain * settings.soundsVolume * settings.soundsVolume;
   source.connect(gain).connect(audio.destination);
   source.onended = () => {
-    if (playing.get(id) === source) playing.delete(id);
+    if (playing.get(id)?.source === source) playing.delete(id);
   };
-  playing.set(id, source);
-  source.start();
+  playing.set(id, { source, gain });
+  source.start(audio.currentTime + (options.delay ?? 0));
+}
+
+/** Fades a sound out at once; one still waiting for its `delay` is not heard. */
+export function cutSound(id: SoundId): void {
+  const now = playing.get(id);
+  if (!now || !audio) return;
+  now.gain.gain.setTargetAtTime(0, audio.currentTime, CUT_SECONDS / 4);
+  now.source.stop(audio.currentTime + CUT_SECONDS);
 }
 
 /** Mouse over: menu buttons and the unit cards in the draft and the gallery. */
