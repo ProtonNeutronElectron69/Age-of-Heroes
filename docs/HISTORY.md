@@ -927,6 +927,28 @@ After a game against three CPU players, the owner noticed that they tend to rush
 - [x] The rules, cards and maps did not change, so saved games replay as before
 - [x] Tests: in `cpu.test.ts`, shooting from beyond a charge, staying out of one unless there is a hill, staying behind a fighter, and two armies of shooters that fight to the end
 
+### Glyphs nearer the middle (#167)
+After a game against three CPUs, the owner asked that glyphs cluster a bit towards the middle of the map, and never lie in a start zone or within 3 hexes of one.
+- [x] A new rule option, `glyphPlacement: "middle"`, that every new game takes. No glyph lies within 3 hexes of a start zone, as grown to fit the armies, and a hex is likelier to get one the nearer it is to the middle. Older saves leave it out and replay with their glyphs where they were
+- [x] Measured on every premade map with 500-point armies deployed: all 11 glyphs always fit. With the usual 4, a glyph lies about a third nearer the middle than before (6.3 hexes from it on the Proving Grounds with two players, down from 8.6)
+- [x] They still keep 3 hexes apart where there is room. Riverbend, and the Proving Grounds with six players, are too tight for that with all 11, so there some lie closer together
+- [x] Both numbers are tuning (`zoneGap` and `middlePull` in `TUNING.glyphs`)
+- [x] Fixed on the way: two careful CPUs could wait for each other for dozens of rounds, wherever the glyphs lay, because the last move's worth of ground to the enemy counted for nothing to them. After round 12 it counts more each round, and every CPU presses harder (`closing` and `pressing` in `packages/cpu/src/turn.ts`). Of 100 games between two Defensive CPUs on Twin Fords, 11 went past 30 rounds before the fix and none after. Nothing changes before round 13
+- [x] The rules and the protocol changed, so the game and the server must both be updated
+- [x] Tests: `glyphs.test.ts` (the gap, the lean, older games) and `glyphPlacement.test.ts`, which lays all 11 on every premade map with as many players as it hosts
+
+### CPU turns easier to follow (#165)
+After a game against three CPUs the owner found it hard to keep track: everything happened faster than they could read it or find the units. They asked for a pause, a camera that follows the CPUs, attacks that stay in view while the dice roll, results that stay up longer, and what the CPU turns setting does.
+- [x] **Pause CPUs** in the round bar, or K: the CPUs do nothing while the player moves the camera and reads cards. What a CPU had pointed out stays up, and shows a second more once they go on. Online (chosen here, as the request did not say) any player may pause them for everyone and any may resume, so nobody who leaves can stall the game
+- [x] **Camera follows each CPU figure** under Display, on by default: the camera goes to each figure a CPU acts with, with the pan, rotate and zoom the player has ticked, and the CPU waits a second more before that figure's first action. This replaces the older rule that a camera moved by hand was left alone for the rest of the CPU's turn; with the box unticked the camera never moves for a CPU's figures
+- [x] **Camera shows attacks and specials between CPUs** under Display, on by default. An attack or special that a person's figures make or take always brings the camera
+- [x] An attack's auras, arrow and icon stay on the board until the wounds float up. With dice only, the picture slides up so the fight stands clear above the dice
+- [x] Two sizes of the full dice scene, as the owner set it: it fills the screen of a person whose figure attacks or is attacked, and is a small dice board at the bottom, with the fight in sight above it, on everyone else's. So a fight between CPUs is always on the small board; online, when one person attacks a CPU the other people see the small board, and when two people fight both have the full screen. On a shared device any person's fight fills the screen
+- [x] An attack's result stays up 6.9 seconds, 3 more than before; a click still skips it. The server gives people longer to watch before a CPU goes on
+- [x] The pace is **CPU turn speed** under a **CPU players** heading, still Slow, Normal and Fast (the owner's choice over a new name), with a line saying what each does
+- [x] The protocol changed (`pauseCpus`, `cpusPausedBy`, `follow`), so the game and the server must both be updated. No rule changed: saved games replay as they did
+- [x] Tests: the server's pause and the longer wait in `apps/server/test/cpu.test.ts`; the pause, both camera boxes and the fight in sight above the dice in the `cpu` browser test
+
 ### Big figures move by any hex of their base (#164)
 In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. A first version let a big figure turn right about for 1 Move; the owner then asked for more: turning on the same hexes must be free, a big figure should move by carrying any part of its base towards free hexes that hold it, and figures of more than 2 hexes felt clunky.
 - [x] Any hex of the base may lead a move: it walks as a single-hex figure does, and the rest swings and slides round it for free. The same hex leads all turn; with free turns, changing ends would otherwise be free walking (`game/bigWalk.ts`)

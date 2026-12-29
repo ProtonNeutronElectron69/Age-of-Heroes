@@ -19,7 +19,7 @@ describe("glyph wording", () => {
   });
 
   it("uses the tuned numbers, and one die or several dice", () => {
-    const tuning = { attack: 2, defense: 1, initiative: 5, range: 4, move: 3, pitWounds: 2, curseTurns: 2, summonRange: 6 };
+    const tuning = { attack: 2, defense: 1, initiative: 5, range: 4, move: 3, pitWounds: 2, curseTurns: 2, summonRange: 6, zoneGap: 3, middlePull: 2 };
     const bonus: Partial<Record<GlyphKind, string>> = { attack: "+2 attack dice", defense: "+1 defense die", initiative: "+5", range: "+4 range", move: "+3 move" };
     for (const kind of STAT_GLYPHS) {
       expect(glyphEffect(kind, tuning), kind).toContain(`${bonus[kind]} `);

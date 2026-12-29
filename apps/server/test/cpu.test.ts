@@ -1,3 +1,4 @@
+import { CPU_LOOK_MS } from "@aoh/content";
 import { think } from "@aoh/cpu";
 import { stateFromView, type RoomCpu, type ServerMessage } from "@aoh/protocol";
 import { waitingOn, type Command, type GameState } from "@aoh/rules";
@@ -16,6 +17,8 @@ const STEP = 100;
 /** Rooms on a clock of the test's own, with every browser answering the server as the client does. */
 function table() {
   let now = 1_000_000;
+  /** Whether the browsers' cameras follow the CPUs' figures. */
+  const choices = { follow: true };
   const rooms = new RoomManager({ now: () => now, build: "dev" });
   const answered = new WeakMap<Connection, number>();
   const send = (conn: Player, message: object) => rooms.handle(conn, JSON.stringify(message));
@@ -25,7 +28,7 @@ function table() {
   /** Think for the server, and say every show has been watched. */
   const answer = (conn: Player) => {
     for (const m of conn.messages.slice(answered.get(conn) ?? 0)) {
-      if (m.t === "think") send(conn, { t: "thought", id: m.id, commands: think(stateFromView(m.view), m.player, ctx, m.seed), pace: 2000 });
+      if (m.t === "think") send(conn, { t: "thought", id: m.id, commands: think(stateFromView(m.view), m.player, ctx, m.seed), pace: 2000, follow: choices.follow });
       if (m.t === "watching" && m.waiting.length > 0) send(conn, { t: "watched", show: m.show });
     }
     answered.set(conn, conn.messages.length);
@@ -34,7 +37,7 @@ function table() {
     now += ms;
     rooms.stepCpus();
   };
-  return { rooms, send, of, last, stateOf, answer, step, now: () => now };
+  return { choices, rooms, send, of, last, stateOf, answer, step, now: () => now };
 }
 
 /** A person hosts a room, others join it, and the host adds CPU players. */
@@ -162,8 +165,10 @@ describe("CPU players in an online game", () => {
     expect(t.stateOf(t.host).phase).not.toBe("draft");
   });
 
-  it("show everyone what they are about to do for the host's pace, and keep their secrets", () => {
+  // With the host's camera following them, a figure's first action waits long enough to find it too.
+  it.each([false, true])("show everyone what they are about to do for the host's pace, and keep their secrets (camera follows: %s)", (follow) => {
     const t = lobby(2, [CPU]);
+    t.choices.follow = follow;
     const watcher = connection();
     t.send(watcher, { t: "spectate", code: t.code });
     t.send(t.host, { t: "start" });
@@ -181,8 +186,9 @@ describe("CPU players in an online game", () => {
     const games = t.of(watcher, "game").length;
     while (t.of(watcher, "game").length === games) t.step();
     const share = next.command.type === "endTurn" ? 0.5 : 1;
-    expect(t.now() - from).toBeGreaterThanOrEqual(2000 * share);
-    expect(t.now() - from).toBeLessThanOrEqual(2000 * share + STEP);
+    const wait = 2000 * share + (follow && "figureId" in next.command ? CPU_LOOK_MS : 0);
+    expect(t.now() - from).toBeGreaterThanOrEqual(wait);
+    expect(t.now() - from).toBeLessThanOrEqual(wait + STEP);
     // Only the host was asked to think; nobody was ever told where the CPU's tokens went.
     expect(t.of(t.players[1]!, "think")).toEqual([]);
     expect(t.of(watcher, "cpuNext").every((m) => m.command.type !== "placeTokens" && m.command.type !== "deployUnit")).toBe(true);
@@ -205,7 +211,7 @@ describe("CPU players in an online game", () => {
     const { show } = t.last(t.host, "watching");
     const seen = t.of(t.host, "cpuNext").length;
     const think1 = t.last(t.host, "think");
-    if (think1) t.send(t.host, { t: "thought", id: think1.id, commands: [{ type: "endTurn", player: think1.player }], pace: 2000 });
+    if (think1) t.send(t.host, { t: "thought", id: think1.id, commands: [{ type: "endTurn", player: think1.player }], pace: 2000, follow: true });
     for (let i = 0; i < 100; i++) t.step();
     expect(t.of(t.host, "cpuNext").length).toBe(seen);
     t.send(t.host, { t: "watched", show });
@@ -249,8 +255,8 @@ describe("CPU players in an online game", () => {
     asked = t.last(t.host, "think");
     const before = events();
     const concede: Command = { type: "concede", player: asked.player };
-    t.send(guest, { t: "thought", id: asked.id, commands: [{ type: "endTurn", player: asked.player }], pace: 0 });
-    t.send(t.host, { t: "thought", id: asked.id, commands: [concede], pace: 0 });
+    t.send(guest, { t: "thought", id: asked.id, commands: [{ type: "endTurn", player: asked.player }], pace: 0, follow: true });
+    t.send(t.host, { t: "thought", id: asked.id, commands: [concede], pace: 0, follow: true });
     t.step();
     expect(events()).toBe(before);
     // Asked again, with another seed.
@@ -263,7 +269,7 @@ describe("CPU players in an online game", () => {
     // A browser that never has an answer does not stop the game: the CPU's turn ends.
     for (let i = 0; i < 100 && events() === before; i++) {
       const q = t.last(t.host, "think");
-      t.send(t.host, { t: "thought", id: q.id, commands: [], pace: 0 });
+      t.send(t.host, { t: "thought", id: q.id, commands: [], pace: 0, follow: true });
       t.step();
     }
     expect(t.of(t.host, "game")[before]!.events.some((e) => e.type === "turnEnded")).toBe(true);
@@ -275,5 +281,45 @@ describe("CPU players in an online game", () => {
     playUntil(t, cpuTurn);
     for (let i = 0; i < 1500 && t.of(t.players[1]!, "think").length === 0; i++) t.step();
     expect(t.of(t.players[1]!, "think").length).toBe(1);
+  });
+});
+
+describe("Pausing the CPU players", () => {
+  it("holds them for everyone until any player lets them go on", () => {
+    const t = lobby(2, [CPU]);
+    const guest = t.players[1]!;
+    t.send(guest, { t: "pauseCpus", on: true });
+    expect(t.last(guest, "error").message).toMatch(/no CPU players/);
+    t.send(t.host, { t: "start" });
+    playUntil(t, cpuTurn);
+    // Stop with an action pointed out and not yet made.
+    const pointed = () => t.of(t.host, "cpuNext").length;
+    const before = pointed();
+    for (let i = 0; i < 300 && pointed() === before; i++) {
+      t.players.forEach(t.answer);
+      t.step();
+    }
+    const games = t.of(t.host, "game").length;
+    const shown = pointed();
+    t.send(guest, { t: "pauseCpus", on: true });
+    expect(t.last(t.host, "room").room.cpusPausedBy).toBe(t.last(guest, "welcome").playerId);
+    for (let i = 0; i < 300; i++) {
+      t.players.forEach(t.answer);
+      t.step();
+    }
+    expect(t.of(t.host, "game").length).toBe(games);
+    expect(pointed()).toBe(shown);
+    // Someone else may end the pause; what was pointed out shows a moment longer, then is made.
+    t.send(t.host, { t: "pauseCpus", on: false });
+    expect(t.last(guest, "room").room.cpusPausedBy).toBeNull();
+    t.step();
+    expect(t.of(t.host, "game").length).toBe(games);
+    for (let i = 0; i < 15; i++) t.step();
+    expect(t.of(t.host, "game").length).toBeGreaterThan(games);
+    // Someone who only watches cannot.
+    const watcher = connection();
+    t.send(watcher, { t: "spectate", code: t.code });
+    t.send(watcher, { t: "pauseCpus", on: true });
+    expect(t.last(watcher, "error").message).toMatch(/Spectators/);
   });
 });

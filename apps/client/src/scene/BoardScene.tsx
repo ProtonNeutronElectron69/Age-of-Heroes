@@ -98,8 +98,6 @@ interface Props {
   dragging?: boolean;
   /** A middle click (not a drag) on the board: the surface under the pointer, and where on screen the click was. */
   onInspect?: (hit: HexInspect) => void;
-  /** The player has moved the camera by hand: dragged, zoomed or panned with the keys. */
-  onCameraTaken?: () => void;
   /**
    * How far the side panels reach over the canvas, in pixels from its left and right edges. The
    * picture is centred in the open space between them (`ViewInset`), and the first view pulls
@@ -112,6 +110,9 @@ interface Props {
 export interface ViewInsets {
   readonly left: number;
   readonly right: number;
+  /** While an attack's dice are shown under the fight: the title over it, and the band the dice take below. */
+  readonly top?: number;
+  readonly bottom?: number;
 }
 
 /** A hex the player middle-clicked, for its terrain tooltip. */
@@ -297,14 +298,12 @@ function DepthRange({ eye }: { eye: boolean }) {
 const PAN_KEYS: Record<string, [number, number]> = { w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] };
 
 /** Pans the map camera with W, A, S and D, relative to where the camera faces. */
-function KeyboardPan({ onTaken }: { onTaken?: () => void }) {
+function KeyboardPan() {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update: () => void } | null;
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
   const held = useRef(new Set<string>());
-  const taken = useRef(onTaken);
-  taken.current = onTaken;
   useEffect(() => {
     const typing = (e: KeyboardEvent) =>
       e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
@@ -312,7 +311,6 @@ function KeyboardPan({ onTaken }: { onTaken?: () => void }) {
       const k = e.key.toLowerCase();
       if (!(k in PAN_KEYS) || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       held.current.add(k);
-      taken.current?.();
       wake();
     };
     const up = (e: KeyboardEvent) => held.current.delete(e.key.toLowerCase());
@@ -390,7 +388,8 @@ const ALL_PARTS = { pan: true, rotate: true, zoom: true } as const;
  * and comes no further away than FOCUS_DISTANCE; with one it ends at the
  * frame's distance and direction, or makes only the parts asked for. It waits
  * while any figure is still hopping along a move, so the camera never leaves a
- * figure mid-move. Turning or zooming the camera by hand stops it.
+ * figure mid-move. Turning or zooming the camera by hand stops it, and none starts while the
+ * player holds the camera.
  */
 function CameraFocus({ focus, center }: { focus: CameraFocusRequest; center: { x: number; z: number } }) {
   const camera = useThree((s) => s.camera);
@@ -410,11 +409,14 @@ function CameraFocus({ focus, center }: { focus: CameraFocusRequest; center: { x
     waited: number;
   } | null>(null);
   const { point, key, frame, parts } = focus;
+  /** The player is dragging the camera. */
+  const held = useRef(false);
   const setGoal = (g: typeof goal.current) => {
     goal.current = g;
     activity.gliding = g !== null;
   };
   useEffect(() => {
+    if (held.current) return;
     const target = new Vector3(point.x - center.x, point.y, point.z - center.z);
     const view = frame
       ? { direction: new Vector3(frame.from.x, frame.from.y, frame.from.z).normalize(), distance: frame.distance, parts: parts ?? ALL_PARTS }
@@ -429,9 +431,18 @@ function CameraFocus({ focus, center }: { focus: CameraFocusRequest; center: { x
   }, [key]);
   useEffect(() => {
     if (!controls?.addEventListener) return;
-    const stop = () => setGoal(null);
+    const stop = () => {
+      held.current = true;
+      setGoal(null);
+    };
+    const letGo = () => void (held.current = false);
     controls.addEventListener("start", stop);
-    return () => controls.removeEventListener?.("start", stop);
+    controls.addEventListener("end", letGo);
+    return () => {
+      controls.removeEventListener?.("start", stop);
+      controls.removeEventListener?.("end", letGo);
+      held.current = false;
+    };
   }, [controls]);
   useEffect(() => () => void (activity.gliding = false), [activity]);
   const offset = useMemo(() => new Vector3(), []);
@@ -486,7 +497,7 @@ const INSET_RATE = 10;
 /**
  * Centres the picture in the open space between the side panels rather than in the whole canvas:
  * the camera's projection is shifted sideways (`setViewOffset`), so what it looks at sits in the
- * middle of that space. Clicks, labels and `project` all go through the same projection. When a
+ * middle of that space; and up, while an attack's dice cover the bottom of the screen. Clicks, labels and `project` all go through the same projection. When a
  * panel opens or folds the picture slides across. On the first view it also pulls the camera back,
  * if needed and within the zoom limit, so the whole board fits across the open space.
  */
@@ -495,10 +506,10 @@ function ViewInset({ inset, span }: { inset: ViewInsets; span: number }) {
   const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update: () => void } | null;
   const invalidate = useThree((s) => s.invalidate);
   const reduced = useReducedMotion();
-  const shift = useRef<number | null>(null);
+  const shift = useRef<{ x: number; y: number } | null>(null);
   const fitted = useRef(false);
   // A change of panels (or of the window) draws a frame, which starts the slide.
-  useEffect(() => invalidate(), [inset.left, inset.right, invalidate]);
+  useEffect(() => invalidate(), [inset.left, inset.right, inset.top, inset.bottom, invalidate]);
   useEffect(
     () => () => {
       camera.clearViewOffset();
@@ -518,7 +529,7 @@ function ViewInset({ inset, span }: { inset: ViewInsets; span: number }) {
       right *= most / covered;
     }
     // How far the gap's middle lies right of the canvas's middle.
-    const wanted = (left - right) / 2;
+    const wanted = { x: (left - right) / 2, y: ((inset.top ?? 0) - (inset.bottom ?? 0)) / 2 };
     if (!fitted.current && controls) {
       fitted.current = true;
       const gap = width - left - right;
@@ -531,20 +542,25 @@ function ViewInset({ inset, span }: { inset: ViewInsets; span: number }) {
       }
     }
     const now = shift.current;
-    const next =
-      now === null || reduced || Math.abs(wanted - now) < 0.5 ? wanted : now + (wanted - now) * (1 - Math.exp(-INSET_RATE * Math.min(delta, 0.1)));
+    const slide = (from: number | undefined, to: number) =>
+      from === undefined || reduced || Math.abs(to - from) < 0.5 ? to : from + (to - from) * (1 - Math.exp(-INSET_RATE * Math.min(delta, 0.1)));
+    const next = { x: slide(now?.x, wanted.x), y: slide(now?.y, wanted.y) };
     shift.current = next;
     const view = camera.view;
-    const same =
-      Math.abs(next) < 0.01
-        ? !view?.enabled
-        : !!view?.enabled && view.fullWidth === width && view.fullHeight === size.height && Math.abs(view.offsetX + next) < 0.01;
+    const centred = Math.abs(next.x) < 0.01 && Math.abs(next.y) < 0.01;
+    const same = centred
+      ? !view?.enabled
+      : !!view?.enabled &&
+        view.fullWidth === width &&
+        view.fullHeight === size.height &&
+        Math.abs(view.offsetX + next.x) < 0.01 &&
+        Math.abs(view.offsetY + next.y) < 0.01;
     if (!same) {
-      if (Math.abs(next) < 0.01) camera.clearViewOffset();
-      else camera.setViewOffset(width, size.height, -next, 0, width, size.height);
+      if (centred) camera.clearViewOffset();
+      else camera.setViewOffset(width, size.height, -next.x, -next.y, width, size.height);
       camera.updateProjectionMatrix();
     }
-    if (next !== wanted) invalidate();
+    if (next.x !== wanted.x || next.y !== wanted.y) invalidate();
   });
   return null;
 }
@@ -1161,7 +1177,6 @@ export function BoardScene({
   backdrop = "#18202c",
   dragging = false,
   onInspect,
-  onCameraTaken,
   inset,
   children,
 }: Props) {
@@ -1300,7 +1315,7 @@ export function BoardScene({
         })}
         {children}
       </group>
-      {still ? null : eyeView ? <EyeCamera view={eyeView} center={center} /> : <KeyboardPan onTaken={onCameraTaken} />}
+      {still ? null : eyeView ? <EyeCamera view={eyeView} center={center} /> : <KeyboardPan />}
       {!still && <DepthRange eye={!!eyeView} />}
       {focus && !eyeView && !still && <CameraFocus focus={focus} center={center} />}
       {inset && !still && <ViewInset inset={inset} span={fitted.span} />}
@@ -1309,7 +1324,6 @@ export function BoardScene({
       {!still && <OrbitControls
         makeDefault
         enabled={!eyeView}
-        onStart={onCameraTaken}
         // The default damping (0.05) lets the camera trail the pointer and drift after release.
         dampingFactor={CAMERA_DAMPING}
         zoomSpeed={CAMERA_ZOOM_SPEED}

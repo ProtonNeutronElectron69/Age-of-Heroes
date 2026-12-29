@@ -99,6 +99,16 @@ export function fightIn(events: readonly GameEvent[], state: GameState, ctx: Rul
   };
 }
 
+/**
+ * The players in a fight: those whose figures attack, are attacked or strike a figure passing by, as the
+ * attack began. A figure that strikes back as it falls comes from the result, so it does not count.
+ */
+export function playersIn(fight: Fight, events: readonly GameEvent[], state: GameState): ReadonlySet<string> {
+  const passing = attackRollsIn(events).filter((r) => r.source === "passingStrike");
+  const ids = [...fight.attackers, ...fight.targets, ...passing.map((r) => r.attackerId)];
+  return new Set(ids.flatMap((id) => findFigure(state, id)?.unit.owner ?? []));
+}
+
 /** A special action that rolls no attack dice, shown as an attack is: its user, and the figures it was used on. */
 function specialFight(events: readonly GameEvent[], state: GameState, ctx: RulesContext): Fight | null {
   const special = specialIn(events);

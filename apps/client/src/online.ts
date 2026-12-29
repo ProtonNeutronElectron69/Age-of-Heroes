@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { askCpu, restCpu } from "./cpu/brain";
 import { builtServerUrl, normalizeServerUrl } from "./serverUrl";
 import { applyServerGame, connectRemote, endOnlineSession, setSessionError } from "./session";
-import { cpuPaceMs } from "./settings";
+import { cpuPaceMs, getDisplay } from "./settings";
 
 export { builtServerUrl, normalizeServerUrl };
 
@@ -411,7 +411,7 @@ async function thinkFor({ id, player, view, seed }: Extract<ServerMessage, { t: 
     console.error("The CPU could not think of a move", e);
     return [];
   });
-  send({ t: "thought", id, commands, pace: cpuPaceMs() });
+  send({ t: "thought", id, commands, pace: cpuPaceMs(), follow: getDisplay().cpuFollow });
 }
 
 /** This copy of the game and the server are different versions: stop, and offer to reload. */
@@ -544,6 +544,11 @@ export function rejoinSaved(): boolean {
 /** Host only: the CPU players in the game, in place of the ones there were. */
 export function setRoomCpus(seats: readonly RoomCpu[], difficulty: CpuDifficulty): void {
   if (!send({ t: "cpus", seats: [...seats], difficulty })) set({ error: "Not connected to the game server" });
+}
+
+/** Hold the CPU players' actions, or let them go on, for everyone in the game. */
+export function pauseCpus(on: boolean): void {
+  send({ t: "pauseCpus", on });
 }
 
 export function startRoom(): void {
