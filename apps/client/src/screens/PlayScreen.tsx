@@ -233,10 +233,7 @@ export function PlayScreen({ session }: { session: Session }) {
     followFigure,
     setFollow,
     // A fight a person's figures are in is always shown; one between CPUs as the player chose under Display.
-    mayFrame: (ids) => !guided && (display.cpuFights || ids.some((id) => {
-      const owner = findFigure(seen.current.before, id)?.unit.owner;
-      return owner !== undefined && !isCpu(state, owner);
-    })),
+    mayFrame: (players) => !guided && (display.cpuFights || [...players].some((p) => !isCpu(state, p))),
   });
   // While the last command's show plays, what it did is kept back: the log, Life, scores, unit cards and
   // the game over panel show the game as it was before it (`shown`), so nothing gives the result away.
@@ -263,8 +260,8 @@ export function PlayScreen({ session }: { session: Session }) {
   }, [cpuFigure, cpu?.turn]);
   // Its attacks leave the pointer to the board, so the player can go on moving the camera.
   useClickThrough(cpuTurn && beat !== null, skipBeat);
-  /** The dice of the attack being shown take a band at the bottom of the screen: the fight moves up, clear of it. */
-  const diceBelow = beat?.framed && display.dice !== "none" && attackRollsIn(beat.events).length > 0 ? display.dice : null;
+  /** The small dice board takes the bottom of the screen, so the fight moves up, clear of it. The full scene of a person's own fight fills the screen. */
+  const diceBelow = beat?.framed && !(beat.wide && display.dice === "scene") && display.dice !== "none" && attackRollsIn(beat.events).length > 0 ? display.dice : null;
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
   // (Once it has attacked, a figure is back to normal attacks: some make one after pulling an enemy in with Grapple Line.)
@@ -451,7 +448,7 @@ export function PlayScreen({ session }: { session: Session }) {
       reach: enemyReach && reachOf ? { id: reachOf, moves: enemyReach.moves.length, strikes: enemyReach.strikes.length } : null,
       introsSkipped: () => introsSkipped.current,
       followed: follow?.id ?? null,
-      fight: beat && { part: beat.part, framed: beat.framed, shown: intro !== null },
+      fight: beat && { part: beat.part, framed: beat.framed, wide: beat.wide, shown: intro !== null },
       cpu: cpu && { player: cpu.player, figure: cpu.figure, next: cpuNext ? { path: cpuNext.path?.steps ?? null, targets: cpuNext.targets } : null, text: cpu.text },
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
       placeOf: (id: string) => findFigure(state, id)?.figure.position ?? null,
@@ -1388,6 +1385,7 @@ export function PlayScreen({ session }: { session: Session }) {
           key={beat.stamp}
           rolls={attackRollsIn(beat.events)}
           mode={display.dice}
+          below={!beat.wide}
           through={cpuTurn}
           // The cards and figures as they stood before the attack: its wounds are dealt once the dice have landed.
           state={shown}

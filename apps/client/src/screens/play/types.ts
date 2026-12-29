@@ -19,6 +19,8 @@ export interface Beat {
   readonly special: boolean;
   /** The camera has come to it; if not, the view stays where the player has it. */
   readonly framed: boolean;
+  /** A person at this screen has a figure in it: the full dice scene fills the screen. Others get the small dice board, below the fight. */
+  readonly wide: boolean;
 }
 
 /** A figure destroyed by a recent command, still drawn where it fell until it has shaken. */

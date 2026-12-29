@@ -648,7 +648,7 @@ function Controls() {
           </div>
         ))}
       </dl>
-      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, music and sound. Under CPU players it sets how long a CPU shows each action before making it (online, the host's choice) and whether the camera goes to its figures and fights. Pause CPUs, in the bar at the top, holds them while you look round. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
+      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, music and sound. Under CPU players it sets CPU turn speed, how long a CPU shows each action before making it (online, the host's choice), and whether the camera goes to its figures and fights. Pause CPUs, in the bar at the top, holds them while you look round. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { opensShow } from "@aoh/content";
 import type { GameEvent, GameState, RulesContext } from "@aoh/rules";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { attackRollsIn, fightIn, woundMarksIn } from "../../fight";
+import { attackRollsIn, fightIn, playersIn, woundMarksIn } from "../../fight";
 import { sendWatched, useOnline } from "../../online";
 import type { FigureAnchor } from "../../scene/FightFx";
 import { INTRO_SECONDS } from "../../scene/shots";
@@ -38,8 +38,8 @@ interface ShowInputs {
   readonly pendingFollow: MutableRefObject<string | null>;
   readonly followFigure: (id: string | null | undefined) => void;
   readonly setFollow: (f: (old: Follow | null) => Follow | null) => void;
-  /** Whether the camera comes to a fight between these figures. */
-  readonly mayFrame: (figures: readonly string[]) => boolean;
+  /** Whether the camera comes to a fight between these players. */
+  readonly mayFrame: (players: ReadonlySet<string>) => boolean;
 }
 
 /**
@@ -160,8 +160,9 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     }
     const fight = opensShow(events) ? fightIn(events, seen.current.before, ctx) : null;
     if (fight) {
+      const players = playersIn(fight, events, seen.current.before);
       // Every attack and special action opens with its intro, whatever Dice rolls says, and the camera frames the fight.
-      const next: Beat = { stamp, events, part: "intro", skipped: false, special: fight.ability !== undefined, framed: mayFrame([...fight.attackers, ...fight.targets]) };
+      const next: Beat = { stamp, events, part: "intro", skipped: false, special: fight.ability !== undefined, framed: mayFrame(players), wide: [...players].some((p) => canControl(session, p)) };
       const pair = fight.pairs[0];
       const struck = attackRollsIn(events).length > 0;
       if (fight.ability) playSound("special");

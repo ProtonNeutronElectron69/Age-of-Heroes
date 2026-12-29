@@ -172,7 +172,7 @@ export function DisplayMenu() {
               ))}
             </select>
           </label>
-          <p className="muted small">The full scene shows both units' cards beside the dice, under the fight; a click skips it.</p>
+          <p className="muted small">The full scene fills your screen when your own figures fight. Other fights use the small dice board. A click skips either.</p>
           <fieldset className="checks">
             <legend>Camera follows the acting unit</legend>
             {(
@@ -191,17 +191,17 @@ export function DisplayMenu() {
           <p className="muted small">The camera waits for a figure to finish moving. It always comes to an attack that a person's figures make or take, whatever is ticked here.</p>
           <h2>CPU players</h2>
           <div className="field">
-            <span>Time to see each action</span>
-            <div className="segmented" role="radiogroup" aria-label="CPU turns">
+            <span>CPU turn speed</span>
+            <div className="segmented" role="radiogroup" aria-label="CPU turn speed">
               {CPU_PACES.map((c) => (
                 <button key={c.id} type="button" role="radio" aria-checked={display.cpuPace === c.id} className={display.cpuPace === c.id ? "on" : ""} onClick={() => setDisplay({ cpuPace: c.id })}>
-                  {c.name} <small>{c.seconds} s</small>
+                  {c.name}
                 </button>
               ))}
             </div>
           </div>
           <p className="muted small">
-            Before each move and attack, a CPU shows what it is about to do (the arrow over its figure, then its path or its target) for this long. It plays just as well at any speed. Online, the host's choice counts for
+            How long a CPU shows each move and attack before making it: {CPU_PACES.map((c) => `${c.seconds} seconds on ${c.name}`).join(", ")}. It plays just as well at any speed. Online, the host's choice counts for
             everyone.
           </p>
           <label className="check">

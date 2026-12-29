@@ -2,7 +2,8 @@
 // pick takes back the player's pick with the CPU's after it), deployment and tokens with no pass screen, to the CPU's
 // turns: each move is pointed out (its figure, its path, a line in the turn panel) and waits before it happens, the
 // camera goes to each figure (unless Display says not to) and to every attack on the player. A dialog, and Pause CPUs,
-// hold the CPU. An attack stays on the board, over its dice, until its wounds show. Reloaded, the game goes on.
+// hold the CPU. The dice of an attack on the player fill the screen. Reloaded, the game goes on. Then, from a save file
+// written here, one CPU attacks another: the small dice board, with the fight in sight above it until it is over.
 // Usage: node e2e/cpu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -40,6 +41,52 @@ const cpuNow = () => page.evaluate(() => window.__aohUi?.cpu ?? null);
 const LONG = { timeout: 60_000 };
 /** Longer than the slow pace and the moment a new figure gets: there is no state to wait for when nothing should happen. */
 const HELD_MS = 5000;
+
+/** The attack being shown, and where its dice are: how far down the window they start, and whether they are the small dice board. */
+const diceNow = (p) =>
+  p.evaluate(() => ({
+    ...window.__aohUi.fight,
+    below: document.querySelector(".attack-show.full.below") !== null,
+    top: document.querySelector(".attack-show .scene-canvas").getBoundingClientRect().top / window.innerHeight,
+  }));
+
+/** A save with two CPUs' heroes side by side and the person's far away, at the start of the first round. */
+function cpuDuel() {
+  const hexes = [0, 1, 2, 3, 4].flatMap((r) => Array.from({ length: 14 }, (_, c) => ({ q: c - Math.floor(r / 2), r })));
+  const spots = [[0, 0], [10, 3], [11, 3]].map(([q, r]) => ({ hex: { q, r }, elevation: 1, rotation: 0 }));
+  const map = {
+    formatVersion: 1,
+    id: "test-cpu-duel",
+    name: "CPU duel",
+    description: "",
+    pieces: hexes.map((origin, i) => ({ id: `p${i}`, shape: "single", terrain: "grass", origin, rotation: 0, layer: 0 })),
+    scenery: [],
+    startZones: spots.map((s, seat) => ({ seat, hexes: [s.hex] })),
+    layouts: { 3: [0, 1, 2] },
+  };
+  const ids = ["p1", "p2", "p3"];
+  const cpu = { difficulty: "normal", army: "melee", style: "aggressive" };
+  return {
+    formatVersion: 1,
+    setup: {
+      mapId: map.id,
+      seed: 3,
+      roundLimit: 5,
+      facing: true,
+      players: [
+        { id: "p1", name: "Ann", color: "#1e88e5" },
+        { id: "p2", name: "Red CPU", color: "#e53935", cpu },
+        { id: "p3", name: "Green CPU", color: "#43a047", cpu },
+      ],
+      armies: Object.fromEntries(ids.map((p) => [p, ["kenzo"]])),
+    },
+    map,
+    commands: [
+      ...ids.map((player, i) => ({ type: "deployUnit", player, unitId: `${player}:0`, placements: [{ figureId: `${player}:0#1`, ...spots[i] }] })),
+      ...ids.map((player) => ({ type: "placeTokens", player, tokens: Object.fromEntries(["1", "2", "3", "X"].map((t) => [t, `${player}:0`])) })),
+    ],
+  };
+}
 
 /** Place the player's tokens, one on each unit. */
 async function placeTokens() {
@@ -155,7 +202,7 @@ try {
   // ---- The camera's two choices, and its attacks on the player ----------------
   // Its pace can be changed under Display: fast, so the armies meet sooner.
   await page.getByRole("button", { name: "Display", exact: true }).click();
-  await page.getByRole("radiogroup", { name: "CPU turns" }).getByRole("radio", { name: "Fast" }).click();
+  await page.getByRole("radiogroup", { name: "CPU turn speed" }).getByRole("radio", { name: "Fast" }).click();
   await page.getByRole("checkbox", { name: "Camera follows each CPU figure" }).uncheck();
   await page.getByRole("checkbox", { name: "Camera shows attacks and specials between CPUs" }).uncheck();
   await page.getByRole("combobox", { name: "Dice rolls" }).selectOption({ label: "Full scene" });
@@ -189,11 +236,10 @@ try {
   if (!intro.framed) fail("The camera did not come to the CPU's attack on the player");
   if (intro.covers) fail("The CPU's attack covers the board");
 
-  // The fight stays on the board, clear of the dice below it, until they have been read; then the wounds show.
+  // The player is in this fight, so its dice fill the screen.
   await page.locator('.attack-show[data-done="true"]').waitFor(LONG);
-  const fight = await page.evaluate(() => ({ ...window.__aohUi.fight, top: document.querySelector(".attack-show .scene-canvas").getBoundingClientRect().top / window.innerHeight }));
-  if (fight.part !== "dice" || !fight.shown) fail("The attack left the board before its dice were read");
-  if (fight.top < 0.5) fail("The dice cover the middle of the board");
+  const mine = await diceNow(page);
+  if (!mine.wide || mine.below || mine.top > 0.4) fail(`The dice of an attack on the player do not fill the screen: ${JSON.stringify(mine)}`);
   if (shots) await page.screenshot({ path: `${shots}/cpu-attack-dice.png` });
   await page.waitForFunction(() => window.__aohUi.fight === null, null, LONG);
 
@@ -205,8 +251,29 @@ try {
   if ((await page.locator(".round-label").innerText()) !== round) fail("The game against the CPU came back at another turn");
   await untilCpu((c) => c.next !== null, "anything after a reload");
 
+  // ---- One CPU attacks another: the small dice board, under the fight -------------
+  const other = await context.newPage();
+  other.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  other.on("pageerror", (e) => errors.push(e.stack ?? e.message));
+  await page.goto("about:blank");
+  // The full dice scene, for this page (the first one turned it on in the Display panel).
+  await other.addInitScript(() => localStorage.setItem("aoh.display", JSON.stringify({ dice: "scene", cpuPace: "slow" })));
+  await other.goto(url);
+  await other.getByRole("button", { name: "Saved games" }).click();
+  await other.getByLabel("Save file").setInputFiles({ name: "cpus.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(cpuDuel())) });
+  await other.evaluate(() => {
+    // The person's turn, if it comes first, is ended (twice: nobody has acted).
+    window.setInterval(() => [...document.querySelectorAll("button")].find((b) => /^End turn/.test(b.textContent.trim()) && !b.disabled)?.click(), 200);
+  });
+  await other.locator('.attack-show[data-done="true"]').waitFor(LONG);
+  const theirs = await diceNow(other);
+  if (theirs.wide || !theirs.below || theirs.top < 0.5) fail(`The dice of a fight between CPUs are not in the small dice board: ${JSON.stringify(theirs)}`);
+  if (theirs.part !== "dice" || !theirs.shown || !theirs.framed) fail(`The fight between CPUs left the board before its dice were read: ${JSON.stringify(theirs)}`);
+  if (shots) await other.screenshot({ path: `${shots}/cpu-small-dice.png` });
+  await other.waitForFunction(() => window.__aohUi.fight === null, null, LONG);
+
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
-  console.log("CPU test passed: the CPU drafts, deploys and plays by itself, points out each move and attack before making it, waits behind dialogs and while paused, brings the camera to what matters, and goes on after a reload.");
+  console.log("CPU test passed: the CPU drafts, deploys and plays by itself, points out each move and attack before making it, waits behind dialogs and while paused, brings the camera to what matters, goes on after a reload, and fights another CPU above the small dice board.");
 } catch (err) {
   if (errors.length > 0) console.error(`Console errors:\n${errors.join("\n")}`);
   if (failureShots) await page.screenshot({ path: `${failureShots}/cpu-failure.png` }).catch(() => {});

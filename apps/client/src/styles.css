@@ -395,10 +395,6 @@ legend {
   fill: currentColor;
 }
 
-.display-panel .segmented small {
-  opacity: 0.75;
-}
-
 .initiative {
   display: flex;
   gap: 10px;
@@ -1441,13 +1437,20 @@ p.bad {
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr) minmax(0, 1fr);
-  /* A band at the bottom of the screen, under the fight on the board (`diceRoom` in ui/RollShow.tsx knows its height). */
-  align-items: end;
+  align-items: center;
   gap: 16px;
+  padding: 24px;
+  background: rgba(8, 11, 16, 0.72);
+  cursor: pointer;
+  animation: scene-in 0.35s ease-out;
+}
+
+/* The small dice board, for a fight nobody here is in: a band under the fight on the board (`diceRoom` in ui/RollShow.tsx knows its height). */
+.attack-show.full.below {
+  align-items: end;
   padding: 0 24px 10px;
   background: linear-gradient(to top, rgba(8, 11, 16, 0.92), rgba(8, 11, 16, 0.8) min(30vh, 320px), transparent calc(min(30vh, 320px) + 130px));
-  cursor: pointer;
-  animation: dice-in 0.35s ease-out;
+  animation-name: dice-in;
 }
 
 @keyframes dice-in {
@@ -1457,7 +1460,7 @@ p.bad {
   }
 }
 
-/* An attack's title comes up with a short zoom in. */
+/* The fight comes up from the board: a short zoom in. */
 @keyframes scene-in {
   from {
     opacity: 0;
@@ -1479,6 +1482,10 @@ p.bad {
 
 .scene-card {
   justify-self: center;
+  width: min(100%, 300px);
+}
+
+.attack-show.below .scene-card {
   width: min(100%, 300px, 36vh);
 }
 
@@ -1492,8 +1499,12 @@ p.bad {
 
 .attack-show.full .scene-stage .scene-canvas {
   width: 100% !important;
-  height: min(30vh, 320px) !important;
+  height: min(54vh, 480px) !important;
   border-radius: 12px;
+}
+
+.attack-show.full.below .scene-stage .scene-canvas {
+  height: min(30vh, 320px) !important;
 }
 
 .attack-show.dice-only .scene-canvas {
@@ -1508,8 +1519,8 @@ p.bad {
   text-align: center;
 }
 
-/* The full scene's title stays where the intro had it, at the top. */
-.attack-show.full .scene-title {
+/* The small dice board's title stays where the intro had it, at the top. */
+.attack-show.below .scene-title {
   position: absolute;
   top: 64px;
   left: 50%;
@@ -1607,6 +1618,9 @@ p.bad {
   .attack-show.full {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto;
+    align-content: center;
+  }
+  .attack-show.full.below {
     align-content: end;
   }
   .attack-show.full .scene-stage {
@@ -1614,6 +1628,9 @@ p.bad {
     grid-row: 1;
   }
   .scene-card {
+    width: min(100%, 220px);
+  }
+  .attack-show.below .scene-card {
     width: min(100%, 220px, 24vh);
   }
 }

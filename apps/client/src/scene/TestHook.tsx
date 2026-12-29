@@ -72,8 +72,8 @@ declare global {
       introsSkipped: () => number;
       /** The figure the camera last went to. */
       followed: string | null;
-      /** The attack being shown: its part, whether the camera came to it, and whether the board still shows the fight. */
-      fight: { part: "intro" | "dice"; framed: boolean; shown: boolean } | null;
+      /** The attack being shown: its part, whether the camera came to it, whether a person here is in it, and whether the board still shows the fight. */
+      fight: { part: "intro" | "dice"; framed: boolean; wide: boolean; shown: boolean } | null;
       /** Which way a figure faces now, in degrees (null in games without facing). */
       facingOf: (id: string) => number | null;
       /** Where a figure stands now (null off the board). */
