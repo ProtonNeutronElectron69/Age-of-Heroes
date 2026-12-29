@@ -88,10 +88,9 @@ describe("movement options", () => {
   });
 
   it("prefers a path around lava when one exists", () => {
-    // Two rows: the direct row has lava, the row below is safe but the same length.
-    const map = rowMap(flat(4));
+    // Two rows: the direct row has lava, the row below is safe but a hex longer.
+    const map = rowMap([["grass", 1], ["lava", 1], ...flat(2)]);
     map.pieces.push(
-      { id: "lava", shape: "single", terrain: "lava", origin: hex(1, 0), rotation: 0, layer: 1 },
       { id: "s0", shape: "single", terrain: "grass", origin: hex(0, 1), rotation: 0, layer: 0 },
       { id: "s1", shape: "single", terrain: "grass", origin: hex(1, 1), rotation: 0, layer: 0 },
     );

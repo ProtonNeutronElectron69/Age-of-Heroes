@@ -18,6 +18,7 @@ export const TERRAIN: readonly TerrainRules[] = [
     name: "Water",
     category: "special",
     color: "#3d80c8",
+    liquid: true,
     stopGroup: "wet",
     moveCost: 2,
   },
@@ -26,6 +27,7 @@ export const TERRAIN: readonly TerrainRules[] = [
     name: "Swamp",
     category: "special",
     color: "#6b6b3a",
+    liquid: true,
     stopGroup: "wet",
     moveCost: 2,
     endTurnSelfAttack: { attackDice: 1, defenseDice: 0 },
@@ -36,6 +38,7 @@ export const TERRAIN: readonly TerrainRules[] = [
     name: "Lava",
     category: "special",
     color: "#e4561e",
+    liquid: true,
     entryDestroyOnOrBelow: 12,
   },
   {

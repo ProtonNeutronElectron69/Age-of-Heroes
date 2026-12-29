@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 72-unit roster in 9 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,263 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #156 (readable cards).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 72-unit roster in 9 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,273 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #162 (liquid held in by the ground).
 
 ## Next
 
@@ -40,6 +40,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- Liquid held in by the ground (#162): water, lava and swamp never stand higher than the ground beside them, on random battlefields, premade maps and in the map editor. Older saves keep their maps.
 - Wildlands Beasts (#160): a ninth faction, of wild animals from all seven continents, for 72 units: a polar bear, an elephant and a harpy eagle as heroes, and squads of tigers, crocodiles, boars, bison and penguins. All fight in melee. Eleven new abilities, card art, a saddle brown card with a paw emblem, and classic and detailed models.
 - An icon and a name for special attacks (#159): a special attack opens with a gold starburst in place of the sword and shield or the bow, with the ability's name over it in the loading screen's gold lettering. Specials that roll no attack dice (Hurl, Quake Stomp, Lantern Gaze, Bonecall and so on), which showed nothing, have the same intro, in gold when used on a friend.
 - Readable cards (#156): bigger cards in the draft, in a choice of three sizes, and a much bigger one at its side; the cards on the table show their real rules text; each glyph says whether it affects an army card (every figure on it) or fewer figures, and the 64 army cards use the same words; and pointing at a score or the point goal in the top bar explains it.

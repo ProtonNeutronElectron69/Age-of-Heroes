@@ -70,13 +70,13 @@ export function removeItems(
 }
 
 /** Problems that removing the piece (or scenery) fixes. Duplicate ids are left for the person to sort out. */
-const PIECE_PROBLEMS = new Set(["unsupported", "detached", "overlap", "unknownTerrain"]);
+const PIECE_PROBLEMS = new Set(["unsupported", "detached", "overlap", "unknownTerrain", "spill"]);
 const SCENERY_PROBLEMS = new Set(["unknownScenery", "sceneryOffBoard", "sceneryOverlap", "sceneryTooTall"]);
 const ZONE_PROBLEMS = new Set(["startZoneOffBoard", "startZoneScenery"]);
 
 export interface FixResult {
   readonly map: MapDefinition;
-  /** Pieces removed: not held up, detached, overlapping or of unknown terrain. */
+  /** Pieces removed: not held up, detached, overlapping, of unknown terrain or liquid that would flow away. */
   readonly pieces: number;
   readonly scenery: number;
   /** Start zone hexes dropped: off the board or under scenery. */
@@ -97,8 +97,8 @@ export function removeZoneHexes(map: MapDefinition, keys: ReadonlySet<string>): 
 
 /**
  * Fix what can be fixed without a person's choice: remove every piece that is
- * not held up, does not touch the rest of the map, overlaps another or has
- * unknown terrain; remove scenery with a problem; drop start zone hexes that
+ * not held up, does not touch the rest of the map, overlaps another, has
+ * unknown terrain or is liquid with lower ground beside it; remove scenery with a problem; drop start zone hexes that
  * cannot be used; and fill sealed empty spaces with the terrain under them.
  * Bridges, overhangs and caves that stand stay.
  */

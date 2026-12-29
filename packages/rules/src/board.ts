@@ -54,6 +54,7 @@ export type MapIssueCode =
   | "unsupported"
   | "detached"
   | "void"
+  | "spill"
   | "unknownTerrain"
   | "startZoneOffBoard"
   | "startZoneOverlap"
@@ -158,6 +159,7 @@ export class Board {
     issues.push(...board.detachedIssues(new Set(issues.filter((i) => i.pieceId).map((i) => i.pieceId!))));
     issues.push(...board.voidIssues());
     issues.push(...board.placeScenery(scenery));
+    if (terrain) issues.push(...board.spillIssues(terrain));
     issues.push(...board.startZoneIssues());
     issues.push(...board.layoutIssues());
     return { board, issues };
@@ -507,6 +509,29 @@ export class Board {
         message: `A sealed empty space (${size} ${size === 1 ? "hex" : "hexes"}) at ${hexKey(g.hex)} level ${g.layer + 1}; fill it or open it up`,
         hex: g.hex,
         layer: g.layer,
+      });
+    }
+    return issues;
+  }
+
+  /**
+   * Liquid (water, swamp, lava) above the table must be held in: every hex beside it needs something
+   * solid, or more liquid, at its own level. On the table itself it may run off the edge of the
+   * battlefield, as a river does. One issue per piece.
+   */
+  private spillIssues(terrain: TerrainTable): MapIssue[] {
+    const issues: MapIssue[] = [];
+    const reported = new Set<string>();
+    for (const cell of this.cells()) {
+      const kind = terrain.get(cell.terrain);
+      if (!kind?.liquid || cell.layer === 0 || reported.has(cell.pieceId)) continue;
+      if (hexNeighbors(cell.hex).every((n) => this.cellAt(n, cell.layer))) continue;
+      reported.add(cell.pieceId);
+      issues.push({
+        severity: "error",
+        code: "spill",
+        message: `${kind.name} piece "${cell.pieceId}" would flow away: the ground beside it must reach level ${cell.layer + 1}`,
+        pieceId: cell.pieceId,
       });
     }
     return issues;

@@ -894,3 +894,13 @@ The owner asked for a faction of wild animals, with a polar bear hero and an ani
 - [x] The CPU drafts and plays them, with run-ups for Stampede, Pounce and the flight back. It does not use Carry Off, as it does not use Wings of Refuge
 - [x] No older card, rule or map changed. The seven older units' hit shapes did, so a saved game with hit zones that has one of them may see its line of sight change and replay differently
 - [x] Tests: `abilities-wildlands.test.ts`, the content, model and hit shape tests, and `saves`, which plays Carry Off on screen from a save file it writes
+
+### Liquid held in by the ground (#162)
+The owner asked that water, lava and swamp never stand higher than the ground beside them, since they are liquid.
+- [x] A new map rule ("spill"): above the first level, water, swamp and lava need solid ground or more liquid at their own level on every side. Terrain says whether it is `liquid`; ice is solid and is left alone
+- [x] Random battlefields: more than a third of them (67 of 180 tried) had a pool standing proud of the ground beside it. Each pool now lies level and sinks to the lowest ground round it. A map number whose pools were already held in still makes the same map; the others change
+- [x] Premade maps: Riverbend's lava vent, and the lava, swamp and pond of the Proving Grounds, are sunk one level, flush with the ground
+- [x] The map editor lists such a pool as a problem, and "Fix problems" removes it. A player's own map that has one cannot be hosted online until it is fixed
+- [x] Saved games keep the map they were made with, and one with a raised pool can still be continued, online too
+- [x] The rules and content changed, so the game and the server must both be updated
+- [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
