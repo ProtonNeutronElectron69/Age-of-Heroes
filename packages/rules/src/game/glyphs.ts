@@ -1,4 +1,4 @@
-import { hexDistance, hexKey } from "../hex";
+import { hexDistance, hexKey, middleHex, type Hex } from "../hex";
 import { battlementsUnder } from "./castle";
 import { Rng } from "../rng";
 import { isSquad } from "../schema";
@@ -24,7 +24,8 @@ import {
 
 /**
  * Glyphs. When deployment ends, `config.glyphs` of them (one of each kind at most) are laid face
- * down on open standard terrain away from the start zones. A figure that ends a move on one picks
+ * down on open standard terrain outside the start zones; with `config.glyphPlacement`, well clear of
+ * them and nearer the middle of the battlefield. A figure that ends a move on one picks
  * it up. A trap acts on that figure at once: the pit wounds it, the curse kills it at the end of
  * its player's turn `curseTurns` turns later. Any other glyph is held by the player and used on
  * their own turn (`useGlyph`): a stat glyph boosts one of their units while it lives (one glyph per
@@ -50,25 +51,31 @@ export function scatterGlyphs(state: GameState, events: GameEvent[], ctx: RulesC
   }
   // Open standard terrain on top of each hex, out of every start zone, with no figure or scenery.
   // Every player's start zone, as grown to fit their army.
-  const zoned = new Set(state.players.flatMap((p) => state.zones?.[p.id] ?? ctx.board.startZone(p.zone ?? -1)).map(hexKey));
+  const zones = state.players.flatMap((p) => state.zones?.[p.id] ?? ctx.board.startZone(p.zone ?? -1));
+  const zoned = new Set(zones.map(hexKey));
+  const placement = state.config.glyphPlacement;
+  const { zoneGap, middlePull } = glyphTuning(ctx);
   const occ = occupancy(state, ctx);
   const open: Step[] = [];
   for (const h of ctx.board.hexes()) {
     const top = ctx.board.topSurface(h);
     if (!top || zoned.has(hexKey(h))) continue;
     if (ctx.terrain.get(top.terrain)?.category !== "standard") continue;
+    if (placement === "middle" && zones.some((z) => hexDistance(z, h) <= zoneGap)) continue;
     const step = { hex: h, elevation: top.elevation };
     // Not on scenery, nor up on a castle's battlements.
     if (ctx.board.sceneryAt(h, top.elevation) || battlementsUnder(ctx, step) || occ.has(stepKey(step))) continue;
     open.push(step);
   }
   open.sort((a, b) => hexKey(a.hex).localeCompare(hexKey(b.hex)));
-  // Spread them out: never within 2 hexes of another while there is room.
+  const weight = placement === "middle" ? leanToMiddle(open, ctx.board.hexes(), middlePull) : null;
+  // Spread them out: never within 2 hexes of another while there is room, then not beside one.
+  const gaps = placement === "middle" ? [2, 1] : [2];
   const chosen: Step[] = [];
   for (let n = 0; n < count && open.length > 0; n++) {
-    const apart = open.filter((s) => chosen.every((c) => hexDistance(c.hex, s.hex) > 2));
-    const from = apart.length > 0 ? apart : open;
-    const pick = from[rng.int(0, from.length - 1)]!;
+    const apart = gaps.map((gap) => open.filter((s) => chosen.every((c) => hexDistance(c.hex, s.hex) > gap)));
+    const from = apart.find((spots) => spots.length > 0) ?? open;
+    const pick = weight ? weightedPick(from, weight, rng) : from[rng.int(0, from.length - 1)]!;
     chosen.push(pick);
     open.splice(open.indexOf(pick), 1);
   }
@@ -76,6 +83,26 @@ export function scatterGlyphs(state: GameState, events: GameEvent[], ctx: RulesC
   const onBoard = chosen.map((s, i) => ({ id: `g${i + 1}`, kind: kinds[i]!, hex: s.hex, elevation: s.elevation }));
   state.glyphs = { onBoard, held: Object.fromEntries(state.players.map((p) => [p.id, []])), boosts: [], curses: [] };
   events.push({ type: "glyphsPlaced", glyphs: onBoard.map(({ id, hex, elevation }) => ({ id, hex, elevation })) });
+}
+
+/**
+ * How likely each open hex is to get a glyph, as whole numbers: most at the middle of the battlefield,
+ * least at the open hexes farthest from it.
+ */
+function leanToMiddle(open: readonly Step[], board: readonly Hex[], pull: number): (s: Step) => number {
+  const middle = middleHex(board);
+  const farthest = Math.max(0, ...open.map((s) => hexDistance(s.hex, middle)));
+  return (s) => (farthest + 1 - hexDistance(s.hex, middle)) ** pull;
+}
+
+/** One of some hexes, each as likely as its weight. */
+function weightedPick(from: readonly Step[], weight: (s: Step) => number, rng: Rng): Step {
+  let left = rng.int(1, from.reduce((n, s) => n + weight(s), 0));
+  for (const s of from) {
+    left -= weight(s);
+    if (left <= 0) return s;
+  }
+  return from[from.length - 1]!;
 }
 
 /** A figure has ended its move: it picks up any glyph under it. */

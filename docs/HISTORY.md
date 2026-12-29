@@ -918,6 +918,25 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
 
+### CPU shooters keep back (#166)
+After a game against three CPU players, the owner noticed that they tend to rush their ranged figures forward rather than keeping them back and on high ground. Measured in games between CPUs with four armies, more than half of the moves their shooters made (57%) ended where an enemy fighter could charge them next.
+- [x] The causes: a CPU counted little of a charge's danger when the enemy could as well strike another figure, it did not know that a shooter caught in a fight can no longer shoot past it, it measured the way to the enemy on foot even when it could already shoot, and it had no notion of standing behind its own fighters
+- [x] A shooter now stays out of reach of enemy fighters, and behind its own, unless a good hill or a good shot makes up for it; it makes more of high ground; and it stops coming closer once it can shoot. The longer a unit's Range, the more this counts (wholly from Range 6), and the behaviors and Easy still differ
+- [x] From round 6 to round 10 this fades out: at first, careful armies of shooters waited for each other, and a battle to the last army took about twice as many rounds. It now takes a little longer than before (a median of 20 rounds, from 16, between two Defensive CPUs)
+- [x] Played against the old CPU, both ways round, on maps not used to choose the numbers: with four armies, 40% of shooters' moves end within a charge (from 57%), 10% next to an enemy (from 16%) and they shoot from further off; it won 8 of 16. With two armies it won 17 of 28, and lost 32% of its shooters, from 50%
+- [x] The rules, cards and maps did not change, so saved games replay as before
+- [x] Tests: in `cpu.test.ts`, shooting from beyond a charge, staying out of one unless there is a hill, staying behind a fighter, and two armies of shooters that fight to the end
+
+### Glyphs nearer the middle (#167)
+After a game against three CPUs, the owner asked that glyphs cluster a bit towards the middle of the map, and never lie in a start zone or within 3 hexes of one.
+- [x] A new rule option, `glyphPlacement: "middle"`, that every new game takes. No glyph lies within 3 hexes of a start zone, as grown to fit the armies, and a hex is likelier to get one the nearer it is to the middle. Older saves leave it out and replay with their glyphs where they were
+- [x] Measured on every premade map with 500-point armies deployed: all 11 glyphs always fit. With the usual 4, a glyph lies about a third nearer the middle than before (6.3 hexes from it on the Proving Grounds with two players, down from 8.6)
+- [x] They still keep 3 hexes apart where there is room. Riverbend, and the Proving Grounds with six players, are too tight for that with all 11, so there some lie closer together
+- [x] Both numbers are tuning (`zoneGap` and `middlePull` in `TUNING.glyphs`)
+- [x] Fixed on the way: two careful CPUs could wait for each other for dozens of rounds, wherever the glyphs lay, because the last move's worth of ground to the enemy counted for nothing to them. After round 12 it counts more each round, and every CPU presses harder (`closing` and `pressing` in `packages/cpu/src/turn.ts`). Of 100 games between two Defensive CPUs on Twin Fords, 11 went past 30 rounds before the fix and none after. Nothing changes before round 13
+- [x] The rules and the protocol changed, so the game and the server must both be updated
+- [x] Tests: `glyphs.test.ts` (the gap, the lean, older games) and `glyphPlacement.test.ts`, which lays all 11 on every premade map with as many players as it hosts
+
 ### CPU turns easier to follow (#165)
 After a game against three CPUs the owner found it hard to keep track: everything happened faster than they could read it or find the units. They asked for a pause, a camera that follows the CPUs, attacks that stay in view while the dice roll, results that stay up longer, and what the CPU turns setting does.
 - [x] **Pause CPUs** in the round bar, or K: the CPUs do nothing while the player moves the camera and reads cards. What a CPU had pointed out stays up, and shows a second more once they go on. Online (chosen here, as the request did not say) any player may pause them for everyone and any may resume, so nobody who leaves can stall the game
