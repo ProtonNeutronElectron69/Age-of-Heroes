@@ -2,12 +2,14 @@
 export type SoundId =
   | "hop"
   | "water"
+  | "swamp"
   | "lava"
   | "melee"
   | "ranged"
   | "dice"
   | "wounds"
   | "destroyed"
+  | "healed"
   | "round"
   | "placed"
   | "hover"
@@ -50,10 +52,25 @@ const JC = { maker: "JC Sounds", licence: "CC-BY 4.0", source: `${OGA}jc-sounds-
 export const SOUNDS: Readonly<Record<SoundId, Sound>> = {
   hop: { name: "A figure hops", gain: 0.55, gapMs: 40, files: [{ file: "piece-set-down", title: "chip-lay-3", ...KENNEY_CASINO }] },
   water: {
-    name: "A figure lands in water or swamp",
+    name: "A figure lands in water",
     gain: 0.75,
     gapMs: 40,
     files: [{ file: "heavy-splash", title: "Water Splashes (splash1)", maker: "qubodup", licence: "CC-BY 3.0", source: `${OGA}water-splashes` }],
+  },
+  swamp: {
+    name: "A figure lands in swamp",
+    gain: 0.55,
+    gapMs: 40,
+    files: [
+      {
+        file: "splash-into-mud",
+        title: "splash_02 and mud_17",
+        maker: "rubberduck",
+        licence: "CC0",
+        source: `${OGA}25-cc0-mud-sfx`,
+        changes: "A splash (from 40 CC0 water, splash and slime SFX) laid over a squelch of mud",
+      },
+    ],
   },
   lava: { name: "A figure lands in lava", gain: 0.75, gapMs: 40, files: [{ file: "fireball-impact", title: "Fireball Impact 01", ...JC }] },
   melee: {
@@ -117,6 +134,12 @@ export const SOUNDS: Readonly<Record<SoundId, Sound>> = {
     gapMs: 100,
     files: [{ file: "clatter", title: "bfh1_falling_01", maker: "rubberduck", licence: "CC0", source: `${OGA}75-cc0-breaking-falling-hit-sfx` }],
   },
+  healed: {
+    name: "A figure heals or comes back from the dead",
+    gain: 0.5,
+    gapMs: 100,
+    files: [{ file: "warm-glow", title: "Healing Spell Impact 13", maker: "lentikula", licence: "CC0", source: "https://lentikula.itch.io/healing-spell-impacts" }],
+  },
   round: { name: "A round begins", gain: 0.7, gapMs: 500, files: [{ file: "gong", title: "gong_01", maker: "rubberduck", licence: "CC0", source: `${OGA}100-cc0-sfx` }] },
   placed: { name: "A unit is drafted or placed", gain: 0.7, gapMs: 100, files: [{ file: "card-placed", title: "card-place-1", ...KENNEY_CASINO }] },
   hover: { name: "Mouse over a menu button or unit card", gain: 0.35, gapMs: 60, files: [{ file: "tick", title: "tick_001", ...KENNEY_INTERFACE }] },
@@ -140,6 +163,6 @@ export function pickFile(count: number, last: number, random: () => number): num
 /** Which sound a figure makes landing on a hex of this terrain. */
 export function landingSound(terrain: string | undefined): SoundId {
   if (terrain === "lava") return "lava";
-  if (terrain === "water" || terrain === "swamp") return "water";
+  if (terrain === "water" || terrain === "swamp") return terrain;
   return "hop";
 }

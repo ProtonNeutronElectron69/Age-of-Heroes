@@ -894,3 +894,11 @@ The owner asked for a faction of wild animals, with a polar bear hero and an ani
 - [x] The CPU drafts and plays them, with run-ups for Stampede, Pounce and the flight back. It does not use Carry Off, as it does not use Wings of Refuge
 - [x] No older card, rule or map changed. The seven older units' hit shapes did, so a saved game with hit zones that has one of them may see its line of sight change and replay differently
 - [x] Tests: `abilities-wildlands.test.ts`, the content, model and hit shape tests, and `saves`, which plays Carry Off on screen from a save file it writes
+
+### Sounds for swamp and healing (#161)
+The owner asked for a splash on water and swamp, a burning sound on lava, a sound as a special ability's intro begins, and ideas for others, chosen from recordings in open libraries rather than made for the game. The options were offered on a page to listen to, beside the sounds in the game.
+- [x] Swamp has a sound of its own, a splash into mud; it shared water's splash before
+- [x] A figure that heals or comes back from the dead has one, a warm glow. It plays as the green motes rise, once the attack's or special's show has ended, and whatever the graphics quality
+- [x] Water keeps its heavy splash and lava its fireball: the owner preferred them to the other options
+- Not chosen yet: a sound as a special ability's intro begins, an attack that does no harm, a castle gate struck and broken, a slip on ice, a hard fall and a flyer taking off. The owner liked none of the first options for these
+- [x] Tests: `soundEffects.test.ts` checks each terrain's landing sound, and that every file is listed and credited

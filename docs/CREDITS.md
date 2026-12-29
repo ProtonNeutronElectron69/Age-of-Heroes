@@ -20,12 +20,13 @@ Every track was re-encoded as MP3 and set to the same loudness. Other changes ar
 
 ## Sound effects
 
-All from OpenGameArt, under CC0 or Creative Commons Attribution. Each was trimmed of silence and set to a similar level; other changes are noted. `apps/client/src/soundEffects.ts` holds the same list for the game.
+All from OpenGameArt and itch.io, under CC0 or Creative Commons Attribution. Each was trimmed of silence and set to a similar level; other changes are noted. `apps/client/src/soundEffects.ts` holds the same list for the game.
 
 | Plays | Sound | Maker | Licence | Changes |
 |---|---|---|---|---|
 | A figure hops | [chip-lay-3](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
-| Landing in water or swamp | [Water Splashes (splash1)](https://opengameart.org/content/water-splashes) | qubodup | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | |
+| Landing in water | [Water Splashes (splash1)](https://opengameart.org/content/water-splashes) | qubodup | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | |
+| Landing in swamp | [splash_02](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) and [mud_17](https://opengameart.org/content/25-cc0-mud-sfx) | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Laid over each other |
 | Landing in lava | [Fireball Impact 01](https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1) | JC Sounds | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | |
 | Melee attack | [sword_clash.6](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
 | Melee attack | [swish-4](https://opengameart.org/content/swishes-sound-pack) and [sword_clash.4](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | artisticdude and StarNinjas | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Joined |
@@ -36,6 +37,7 @@ All from OpenGameArt, under CC0 or Creative Commons Attribution. Each was trimme
 | Dice | [die-throw-2](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
 | Wounds land | [impact.7](https://opengameart.org/content/10-impactshield-blocks) | StarNinjas | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
 | A figure is destroyed | [bfh1_falling_01](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
+| A figure heals or comes back | [Healing Spell Impact 13](https://lentikula.itch.io/healing-spell-impacts) | lentikula | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
 | A round begins | [gong_01](https://opengameart.org/content/100-cc0-sfx) | rubberduck | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
 | Drafted or placed | [card-place-1](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |
 | Mouse over | [tick_001](https://opengameart.org/content/interface-sounds) | Kenney | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | |

@@ -68,6 +68,7 @@ export function useWounds(
   const release = (stamp: number, events: readonly GameEvent[]) => {
     const marks = woundMarksIn(events);
     if (marks.some((m) => (m.wounds ?? 0) > 0)) playSound("wounds");
+    if (events.some((e) => e.type === "figureHealed" || e.type === "figureRevived")) playSound("healed");
     if (marks.length > 0) setBatches((list) => [...list.filter((b) => b.stamp !== stamp), { stamp, marks, events }]);
     // A figure healed, or back from the dead, glows as green motes rise round it. A figure poisoned
     // (or bitten by its poison) gives off a small green cloud; one taken by mind control, purple motes.
