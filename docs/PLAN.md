@@ -41,7 +41,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
-- Quicker, clearer initiative (#163): every player's d20 is thrown at once, the players are then listed from the highest roll to the lowest, and the result stays up 1.5 seconds for each player.
+- Quicker, clearer initiative (#163): every player's d20 is thrown at once, turns go from the highest roll to the lowest (they went round by seat after the highest), the players are listed in that order, and the result stays up 1.5 seconds for each player.
 - CPU shooters keep back (#166): a CPU's ranged figures shoot from further off, stay out of reach of enemy fighters and behind their own, and make more of high ground, in place of rushing forward.
 - Liquid held in by the ground (#162): water, lava and swamp never stand higher than the ground beside them, on random battlefields, premade maps and in the map editor. Older saves keep their maps.
 - New sounds (#161), picked by the owner from recordings in open libraries: a splash into mud on swamp, a warm glow for healing and revivals, power gathering and striking as a special ability begins, a ringing shield when an attack does no harm, and timber for a castle gate, struck or broken. A struck gate now also shows its wounds, no longer "0".

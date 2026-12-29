@@ -137,6 +137,9 @@ export type DraftMode = "snake" | "open";
  */
 export type InitiativeMode = "auto" | "players";
 
+/** "rolls": a round's turns go from the highest initiative roll to the lowest, and every tie is rolled again. */
+export type TurnOrder = "rolls";
+
 /**
  * How activation tokens are placed. "stack": all four, and one unit may hold several (older
  * games). "onePerUnit": at most one token on each living unit, so a player with fewer than four
@@ -371,6 +374,11 @@ export interface GameConfig {
    */
   readonly zoneOfControl?: boolean;
   /**
+   * "rolls": turns go in the order of the initiative rolls. Left out by older games, where the
+   * highest roller goes first and play then passes to the left.
+   */
+  readonly turnOrder?: TurnOrder;
+  /**
    * "turnEnd": a glyph is picked up by a figure of the acting unit standing on it when the turn
    * ends, not as a move ends on it. Left out by older games, which pick up at the end of a move.
    */
@@ -520,6 +528,8 @@ export interface GameSetup {
   readonly wallJoins?: WallJoins;
   /** New games have zone of control; older ones leave it out. */
   readonly zoneOfControl?: boolean;
+  /** New games take turns in the order of the initiative rolls; older ones leave it out and go round by seat from the highest. */
+  readonly turnOrder?: TurnOrder;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */
   readonly glyphPickup?: GlyphPickup;
   /** New games give the strike from behind to melee units only; older ones leave it out. */

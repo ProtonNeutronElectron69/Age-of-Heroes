@@ -3,6 +3,7 @@ import {
   NEW_GAME_RULES,
   Rng,
   applyCommand,
+  compareRolls,
   createGame,
   deepClone,
   replayGame,
@@ -12,6 +13,7 @@ import {
   waitingOn,
   type Command,
   type GameEvent,
+  type GameSetup,
   type GameState,
 } from "../src";
 import { allOn, apply, ctx, deployAll, nextDeploy, setup } from "./fixtures";
@@ -137,6 +139,42 @@ describe("initiative", () => {
         }
       }
     }
+  });
+
+  it("follows the rolls in new games: every tie is rolled again, and never drops a player below one they beat", () => {
+    const state = ready(6);
+    let lowTies = 0;
+    for (let seed = 0; seed < 200; seed++) {
+      const { order, rolls } = rollOff(state, new Rng(seed), undefined, true);
+      expect([...order].sort()).toEqual(state.players.map((p) => p.id).sort());
+      const of = (id: string) => rolls.find((r) => r.player === id)!.values;
+      order.slice(1).forEach((id, i) => {
+        const [before, after] = [of(order[i]!), of(id)];
+        expect(before[0]!).toBeGreaterThanOrEqual(after[0]!);
+        // Where the first rolls are equal, the first later roll that differs decides.
+        const k = before.findIndex((v, n) => v !== after[n]);
+        expect(before[k]!).toBeGreaterThan(after[k]!);
+        if (before[0] === after[0] && before[0]! < of(order[0]!)[0]!) lowTies++;
+      });
+      // Only players who tied roll again.
+      for (const r of rolls) if (r.values.length > 1) expect(rolls.filter((x) => x.values[0] === r.values[0]).length).toBeGreaterThan(1);
+    }
+    expect(lowTies).toBeGreaterThan(0);
+  });
+
+  it("plays the round in the order of the rolls with turnOrder, and by seat without it", () => {
+    let differ = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const place = (over: Partial<GameSetup>) => placeAll(ready(4, { seed, ...over }), (p) => allOn(`${p}:0`));
+      const { state, events } = place({ turnOrder: "rolls" });
+      const rolled = events.find((e) => e.type === "initiativeRolled")!;
+      expect(state.initiative).toEqual([...rolled.rolls].sort(compareRolls).map((r) => r.player));
+      const old = place({}).state.initiative!;
+      const seats = state.players.map((p) => p.id);
+      expect(old).toEqual(seats.map((_, i) => seats[(seats.indexOf(old[0]!) + i) % 4]));
+      if (state.initiative!.join() !== old.join()) differ++;
+    }
+    expect(differ).toBeGreaterThan(0);
   });
 
   it("rerolls ties for the highest roll", () => {

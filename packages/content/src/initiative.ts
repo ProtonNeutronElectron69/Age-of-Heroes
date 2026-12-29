@@ -1,4 +1,4 @@
-import type { GameEvent, RollOff } from "@aoh/rules";
+import { compareRolls, type GameEvent, type RollOff } from "@aoh/rules";
 
 /** The initiative result stays up this long for each player who rolled, so there is time to read every line. */
 const LINGER_PER_PLAYER_MS = 1500;
@@ -16,16 +16,7 @@ export function initiativeTime(event: Extract<GameEvent, { type: "initiativeRoll
   return throws * THROW_MS + initiativeLinger(event.rolls.length);
 }
 
-/**
- * The rolls from highest to lowest, bonuses counted. Players who tied for the highest rolled again, so they
- * stay above everyone else, in the order of their later rolls. Equal rolls below them keep the order given (seats).
- */
+/** The rolls from highest to lowest (`compareRolls`). Equal rolls keep the order given (seats); older games did not roll those off. */
 export function highestFirst(rolls: readonly RollOff[]): RollOff[] {
-  return [...rolls].sort((a, b) => {
-    for (let i = 0; i < Math.min(a.values.length, b.values.length); i++) {
-      const by = b.values[i]! + (b.bonus ?? 0) - (a.values[i]! + (a.bonus ?? 0));
-      if (by !== 0) return by;
-    }
-    return 0;
-  });
+  return [...rolls].sort(compareRolls);
 }
