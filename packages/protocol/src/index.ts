@@ -204,6 +204,8 @@ const setupSchema = z
     wallJoins: z.enum(["solid"]).optional(),
     /** New games: zone of control. Older files leave it out. */
     zoneOfControl: z.boolean().optional(),
+    /** New games: turns go in the order of the initiative rolls. Older files leave it out (by seat from the highest). */
+    turnOrder: z.enum(["rolls"]).optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */
     glyphPickup: z.enum(["turnEnd"]).optional(),
     /** New games: glyphs lie clear of the start zones, nearer the middle. Older files leave it out (anywhere outside the zones). */

@@ -130,7 +130,7 @@ Castle walls, gates and ladders are scenery that figures use, not just go round.
 - **Holding on:** a figure on a rung **cannot attack or use its abilities**: no normal or special attack, blast, power or attack on a gate, no passing strike at a figure walking away, and no strike from Lurk or Last Stand. Its passive abilities (defense bonuses, auras) still count. At the foot of a ladder or at its top a figure acts as usual.
 
 ### Start zones
-Each map has up to 6 start zones. The map says which zones are used for each player count, so that, for example, two players start in opposite corners. Turn order still goes round the table in seat order. Players set up their figures only in their own zone. Start zones may not hold scenery, and a zone that grows at deployment never grows onto scenery. A map can be played by any number of players it has a separate start zone for.
+Each map has up to 6 start zones. The map says which zones are used for each player count, so that, for example, two players start in opposite corners. Start zones do not affect the turn order. Players set up their figures only in their own zone. Start zones may not hold scenery, and a zone that grows at deployment never grows onto scenery. A map can be played by any number of players it has a separate start zone for.
 
 ### Glyphs
 Glyphs are small hex tiles scattered face down on the battlefield after every unit has been deployed. The game options say how many: none, or 1 to 11 (all of them); new games start at 4, and games saved before glyphs existed have none. There is one of each kind. Each lies on a random open hex of standard terrain, never under a figure or on scenery (a castle's battlements included), and at least 3 hexes from any other glyph where the board allows. None lies in a start zone or within 3 hexes (3) of one, counting the zones as they stand once every army is deployed, and glyphs lean towards the middle of the battlefield: the nearer a hex is to it, the likelier it gets one. On a very small map with no hex far enough from the start zones, fewer glyphs are laid. (Games saved before this rule lay them evenly, anywhere outside the start zones.)
@@ -161,7 +161,7 @@ In the table, **army card** means every figure on that card; a glyph that reache
 ## 4. Setting up a game
 
 Game options:
-- **Players**: 2 to 6, each in a seat (default 2). Seat order is also the "to the left" order.
+- **Players**: 2 to 6, each in a seat (default 2). Seat order is the "to the left" order: it decides the draft and deployment order after the roll-off, but not the turns (section 5.2).
 - **Map** (default Proving Grounds): a premade map, one of the player's own, or a **random battlefield** (below).
 - **Army points**: a points budget per player (default 1000; the menu offers 500, 750, 1000 and 1500), any whole number from 50 to 9999, or **no limit**. With no limit, players draft until they choose to stop or their start zone is full.
 - **Faction-pure mode** (optional): every unit in an army must share the faction of that player's first pick. There is no extra reward; it is a theme restriction. **Assumption.**
@@ -231,7 +231,7 @@ The tokens stand on the cards on the table, so everyone can see which cards hold
 Older saves keep their rules: a player with fewer units than tokens chooses freely which to leave off; before that, three numbered tokens and X; and in the oldest, all four placed with stacking allowed.
 
 ### 5.2 Roll initiative
-Every player rolls a d20; a player whose unit holds the Glyph of the Herald (played in an earlier round) adds its bonus to each roll of this roll-off, rerolls too, and the glyph is then spent. If several players tie for the highest roll, only they roll again, until one is highest. That player goes first, and play passes to the left (increasing seat order, wrapping around) for the rest of the round. Online, the round waits until every player has rolled before any roll is made or shown (see Playing online).
+Every player rolls a d20; a player whose unit holds the Glyph of the Herald (played in an earlier round) adds its bonus to each roll of this roll-off, rerolls too, and the glyph is then spent. Turns then go from the highest roll to the lowest for the whole round. Players who tie, for any place, roll again until the tie is broken; a tie-breaker only decides which of them goes before the other, and never moves anyone above or below another player. Older saves keep their rule (`turnOrder` left out): only a tie for the highest is rolled again, and after the highest roller play passes to the left (increasing seat order, wrapping around). Online, the round waits until every player has rolled before any roll is made or shown (see Playing online).
 
 ### 5.3 Take turns
 1. In initiative order, each player reveals their **1** token and takes a turn with the unit holding it.

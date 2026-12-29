@@ -1,4 +1,4 @@
-import { CPU_LOOK_MS, CPU_RESUME_MS, CPU_RETRIES, CPU_TURN_LIMIT, actingFigure, cpuPass, cpuPause, hopTime, isCpuSeat, opensShow, showLimit } from "@aoh/content";
+import { CPU_LOOK_MS, CPU_RESUME_MS, CPU_RETRIES, CPU_TURN_LIMIT, actingFigure, cpuPass, cpuPause, hopTime, initiativeTime, isCpuSeat, opensShow, showLimit } from "@aoh/content";
 import type { ServerMessage } from "@aoh/protocol";
 import { applyCommand, seedFromString, turnKey, viewFor, waitingOn, type Command, type CommandResult, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
 import type { Connection } from "./rooms";
@@ -7,8 +7,6 @@ import type { Connection } from "./rooms";
 const THINK_LIMIT_MS = 45_000;
 /** After an attack's show, its wounds float up on every screen. */
 const WOUNDS_MS = 1800;
-/** The initiative dice tumble, and their result stays up a moment. */
-const INITIATIVE_MS = 7000;
 /** How long an action is pointed out until a browser has said what its player's setting is. */
 const PACE_MS = 2000;
 
@@ -75,8 +73,8 @@ export class CpuSeats {
   happened(events: readonly GameEvent[], now: number): void {
     // A fall rolls dice too, but opens no show.
     const attack = opensShow(events) || events.some((e) => e.type === "attackRolled");
-    const initiative = events.some((e) => e.type === "initiativeRolled");
-    this.calmAt = now + Math.max(hopTime(events), attack ? WOUNDS_MS : 0, initiative ? INITIATIVE_MS : 0);
+    const initiative = events.find((e) => e.type === "initiativeRolled");
+    this.calmAt = now + Math.max(hopTime(events), attack ? WOUNDS_MS : 0, initiative ? initiativeTime(initiative) : 0);
     this.watchedSince = attack ? now : null;
     this.watchFor = showLimit(events);
   }

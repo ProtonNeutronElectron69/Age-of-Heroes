@@ -302,7 +302,7 @@ async function setDiceRolls(value) {
 /**
  * The initiative d20s. On one device nobody clicks to roll: the dice are thrown by themselves. The first
  * time, the log must keep the result back while the dice roll, show the values the dice landed on once
- * the show is over, and the show must close by itself. Later shows are skipped and closed.
+ * the show is over, list the players from highest to lowest, and close by itself. Later shows are skipped and closed.
  */
 /** The second press, if the turn was ended with figures that had not acted. */
 async function endAnyway() {
@@ -325,6 +325,9 @@ async function handleInitiative() {
     await page.keyboard.press(" ");
     await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 15000 });
     const values = await dialog.locator(".initiative-value").allInnerTexts();
+    // Highest first. Tied players show their first roll; the unit tests check that later rolls order them.
+    const first = values.map((v) => parseInt(v, 10));
+    if (first.some((v, i) => !(v > 0) || v > first[i - 1])) fail(`The initiative rolls should be listed from highest to lowest, not ${values.join(", ")}`);
     if ((await logged()) !== before) fail("The log gave the initiative result away before the show ended");
     await shot("4b-initiative");
     // The result stays up a moment, then the show closes by itself.

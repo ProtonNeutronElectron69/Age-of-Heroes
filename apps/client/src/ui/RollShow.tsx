@@ -1,5 +1,6 @@
+import { highestFirst, initiativeLinger } from "@aoh/content";
 import { Canvas } from "@react-three/fiber";
-import { LEVEL_HEIGHT, findFigure, unitCard, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
+import { LEVEL_HEIGHT, findFigure, unitCard, type GameEvent, type GameState, type PlayerId, type RollOff, type RulesContext } from "@aoh/rules";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Names } from "../describe";
 import type { AttackRoll } from "../fight";
@@ -36,8 +37,8 @@ export const FIGHT_TITLE_ROOM = 104;
 /** How much of the bottom of a window this tall an attack's dice take, in pixels, as styles.css lays them out: the fight on the board is shown above it. */
 export const diceRoom = (mode: Exclude<DiceShow, "none">, height: number): number => (mode === "scene" ? Math.min(height * 0.3, 320) + 110 : 340);
 
-/** How long the initiative result stays up once every die has landed, before the show closes by itself. */
-const INITIATIVE_LINGER_MS = 2600;
+/** The moment the empty initiative tray is seen before the dice are thrown on one device. */
+const INITIATIVE_START_MS = 700;
 
 /** How much of the board's size a figure is drawn at by the tray: tall enough to see, whatever its Height. */
 function figureScale(height: number, footprint: string): number {
@@ -237,14 +238,16 @@ interface D20Toss {
 }
 
 /**
- * Initiative: a d20 for each player. On one device the dice are thrown by themselves, one by one;
- * online each player clicks to roll their own (`onRoll`). The dice are thrown into the same tray
- * as an attack's, each in its player's colour, from the left and the right in turn by seat, and
- * land on the values the rules rolled; a tie throws the tied dice again.
+ * Initiative: a d20 for each player, all thrown at once. On one device they are thrown by
+ * themselves; online each player clicks to roll their own (`onRoll`). The dice are thrown into the
+ * same tray as an attack's, each in its player's colour, from the left and the right in turn by
+ * seat, and land on the values the rules rolled. Then the players are listed from first to last,
+ * left to right, by their first rolls (a tie-breaker only orders the players who tied), and the
+ * result stays up longer the more of them there are.
  *
- * One throw is in the tray at a time: a die rolled while others are still tumbling waits for them
- * to settle, then is thrown in among the dice already lying there, which it can knock about
- * without turning any onto another number. A skip throws every die again at once, shown already landed.
+ * A tie throws the tied dice again once the tray is still, in among the dice lying there, which
+ * they can knock about without turning any onto another number. A skip throws every die again at
+ * once, shown already landed.
  *
  * Where players roll for themselves (online games, `onRoll`), the rules make no
  * roll until every player has clicked: until then `event` is null and the dice
@@ -258,7 +261,7 @@ export function InitiativeShow({
   onRoll,
   busy = false,
   names,
-  mayRoll,
+  mayRoll = () => false,
   onClose,
 }: {
   event: InitiativeRoll | null;
@@ -271,14 +274,13 @@ export function InitiativeShow({
   /** A roll is on its way to the server. */
   busy?: boolean;
   names: Names;
-  /** Whether the player clicks to roll here (online: this device's own player); everyone else's die is thrown by itself. */
-  mayRoll: (player: PlayerId) => boolean;
+  /** With `onRoll`: whether this device rolls for the player (online: its own player). */
+  mayRoll?: (player: PlayerId) => boolean;
   onClose: () => void;
 }) {
   const reduced = useReducedMotion();
   const together = onRoll !== undefined;
-  const rolls: readonly { player: PlayerId; values: readonly number[]; bonus?: number }[] =
-    event?.rolls ?? players.map((player) => ({ player, values: [] as number[] }));
+  const rolls: readonly RollOff[] = event?.rolls ?? players.map((player) => ({ player, values: [] }));
   const tray = useMemo(() => trayFor(rolls.length * 2), [rolls.length]);
   /** For each player, which of their values their die is to show (-1 before it is rolled), and which has landed. */
   const [stage, setStage] = useState<number[]>(() => rolls.map(() => -1));
@@ -286,7 +288,6 @@ export function InitiativeShow({
   const [tosses, setTosses] = useState<D20Toss[]>([]);
   /** Skipped: every die shows its last value at once. */
   const [skipped, setSkipped] = useState(false);
-  const roll = (i: number) => setStage((s) => (s[i] !== -1 ? s : s.map((x, j) => (j === i ? 0 : x))));
   const landed = (i: number) => stage[i]! >= 0 && landedStage[i]! >= stage[i]!;
   const finished = (i: number) => stage[i] === rolls[i]!.values.length - 1 && landed(i);
   const allDone = event !== null && rolls.every((_, i) => finished(i));
@@ -320,11 +321,12 @@ export function InitiativeShow({
     };
   };
 
-  // Hot-seat: the rules have rolled already, and the dice are thrown by themselves, in seat order.
+  // On one device the rules have rolled already, and every die is thrown at once by itself.
   useEffect(() => {
     if (together) return;
-    const timers = rolls.flatMap((r, i) => (mayRoll(r.player) ? [] : [window.setTimeout(() => roll(i), 700 + i * 400)]));
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    // A skip may have come first: its dice show their last rolls.
+    const timer = window.setTimeout(() => setStage((s) => s.map((x) => Math.max(x, 0))), INITIATIVE_START_MS);
+    return () => window.clearTimeout(timer);
   }, []);
   // Everyone has rolled and the result is in: every die is thrown at once.
   useEffect(() => {
@@ -344,11 +346,12 @@ export function InitiativeShow({
     if (due.length) setTosses((t) => [...t, toss(t, due, due.map((i) => stage[i]!), false)]);
   }, [stage, flying, skipped, event]);
   // Once every die has landed the result stays up a moment, then the show closes by itself.
+  const linger = initiativeLinger(rolls.length);
   const closeLatest = useRef(onClose);
   closeLatest.current = onClose;
   useEffect(() => {
     if (!allDone) return;
-    const timer = window.setTimeout(() => closeLatest.current(), INITIATIVE_LINGER_MS);
+    const timer = window.setTimeout(() => closeLatest.current(), linger);
     return () => window.clearTimeout(timer);
   }, [allDone]);
   // A tie throws the tied dice again a moment after the tray comes to rest.
@@ -403,30 +406,31 @@ export function InitiativeShow({
           </Canvas>
         </div>
         <div className="initiative-players">
-          {rolls.map((r, i) => {
+          {/* In seat order while the dice roll, so the list gives nothing away, then the highest first. */}
+          {(allDone ? highestFirst(rolls) : rolls).map((r) => {
+            const i = rolls.indexOf(r);
             const s = stage[i]!;
-            const value = landed(i) ? r.values[s] : null;
+            // The first roll: a tie-breaker only decides which of the tied players stands before the other.
+            const value = s > 0 || landed(i) ? r.values[0]! : null;
             return (
               <div key={r.player} className="initiative-player" data-player={r.player}>
-                <span className="swatch" style={{ background: names.playerColor(r.player) }} /> {names.player(r.player)}
+                <span className="initiative-name" title={names.player(r.player)}>
+                  <span className="swatch" style={{ background: names.playerColor(r.player) }} /> {names.player(r.player)}
+                </span>
                 {together && !event ? (
                   mayRoll(r.player) && !ready.includes(r.player) ? (
-                    <button type="button" className="primary" disabled={busy} onClick={() => onRoll(r.player)}>
-                      Roll for {names.player(r.player)}
+                    <button type="button" className="primary" aria-label={`Roll for ${names.player(r.player)}`} disabled={busy} onClick={() => onRoll(r.player)}>
+                      Roll
                     </button>
                   ) : (
                     <span className="initiative-value" data-ready={ready.includes(r.player) ? "true" : undefined}>
                       {ready.includes(r.player) ? "ready" : "waiting to roll"}
                     </span>
                   )
-                ) : s < 0 && mayRoll(r.player) && !together ? (
-                  <button type="button" className="primary" onClick={() => roll(i)}>
-                    Roll for {names.player(r.player)}
-                  </button>
                 ) : (
                   <span className="initiative-value" data-value={value ?? undefined}>
                     {value == null ? "rolling..." : r.bonus ? `${value} + ${r.bonus} = ${value + r.bonus}` : value}
-                    {value !== null && s < r.values.length - 1 ? ", tied: rolling again" : ""}
+                    {value !== null && !finished(i) ? ", tied: rolling again" : ""}
                   </span>
                 )}
               </div>
@@ -437,12 +441,8 @@ export function InitiativeShow({
           <p className="muted small">The dice roll once every player has rolled.</p>
         ) : allDone ? (
           <>
-            <p className="roll-result">
-              <strong>{names.player(event!.order[0]!)}</strong> goes first
-              {event!.order.length > 2 ? `, then ${event!.order.slice(1).map((p) => names.player(p)).join(", then ")}` : ""}.
-            </p>
             <div className="initiative-linger" aria-hidden="true">
-              <span style={{ "--linger": `${INITIATIVE_LINGER_MS}ms` } as CSSProperties} />
+              <span style={{ "--linger": `${linger}ms` } as CSSProperties} />
             </div>
             <button type="button" className="primary" onClick={onClose}>
               Continue
