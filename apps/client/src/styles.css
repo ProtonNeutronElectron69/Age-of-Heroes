@@ -726,10 +726,6 @@ legend {
   margin-right: 0;
 }
 
-.d20.d20-reroll {
-  opacity: 0.45;
-}
-
 .roll {
   display: grid;
   gap: 4px;
@@ -1573,11 +1569,6 @@ p.bad {
 .initiative-value {
   font-weight: 700;
   min-width: 2ch;
-}
-
-.initiative-tied {
-  font-weight: 400;
-  opacity: 0.7;
 }
 
 @media (max-width: 900px) {

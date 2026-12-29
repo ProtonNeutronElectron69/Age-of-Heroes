@@ -232,8 +232,9 @@ interface D20Toss {
  * Initiative: a d20 for each player, all thrown at once. On one device they are thrown by
  * themselves; online each player clicks to roll their own (`onRoll`). The dice are thrown into the
  * same tray as an attack's, each in its player's colour, from the left and the right in turn by
- * seat, and land on the values the rules rolled. Then the players are listed from the highest roll
- * to the lowest, and the result stays up longer the more of them there are.
+ * seat, and land on the values the rules rolled. Then the players are listed from first to last,
+ * left to right, by their first rolls (a tie-breaker only orders the players who tied), and the
+ * result stays up longer the more of them there are.
  *
  * A tie throws the tied dice again once the tray is still, in among the dice lying there, which
  * they can knock about without turning any onto another number. A skip throws every die again at
@@ -400,7 +401,8 @@ export function InitiativeShow({
           {(allDone ? highestFirst(rolls) : rolls).map((r) => {
             const i = rolls.indexOf(r);
             const s = stage[i]!;
-            const value = landed(i) ? r.values[s] : null;
+            // The first roll: a tie-breaker only decides which of the tied players stands before the other.
+            const value = s > 0 || landed(i) ? r.values[0]! : null;
             return (
               <div key={r.player} className="initiative-player" data-player={r.player}>
                 <span className="initiative-name" title={names.player(r.player)}>
@@ -418,10 +420,8 @@ export function InitiativeShow({
                   )
                 ) : (
                   <span className="initiative-value" data-value={value ?? undefined}>
-                    {/* The rolls that tied come first ("18 then 9"), or the order would look wrong. */}
-                    {value !== null && s > 0 && <span className="initiative-tied">{r.values.slice(0, s).map((v) => `${v + (r.bonus ?? 0)} then `)}</span>}
                     {value == null ? "rolling..." : r.bonus ? `${value} + ${r.bonus} = ${value + r.bonus}` : value}
-                    {value !== null && s < r.values.length - 1 ? ", tied: rolling again" : ""}
+                    {value !== null && !finished(i) ? ", tied: rolling again" : ""}
                   </span>
                 )}
               </div>
@@ -432,10 +432,6 @@ export function InitiativeShow({
           <p className="muted small">The dice roll once every player has rolled.</p>
         ) : allDone ? (
           <>
-            <p className="roll-result">
-              <strong>{names.player(event!.order[0]!)}</strong> goes first
-              {event!.order.length > 2 ? `, then ${event!.order.slice(1).map((p) => names.player(p)).join(", then ")}` : ""}.
-            </p>
             <div className="initiative-linger" aria-hidden="true">
               <span style={{ "--linger": `${linger}ms` } as CSSProperties} />
             </div>

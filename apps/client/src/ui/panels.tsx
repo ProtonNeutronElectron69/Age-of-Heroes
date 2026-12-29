@@ -345,17 +345,9 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
                   <span key={r.player} className="initiative-entry">
                     <span className="swatch" style={{ background: names.playerColor(r.player) }} />
                     {names.player(r.player)}
-                    {r.values.map((v, j) => (
-                      <span key={j} className={`d20 ${j < r.values.length - 1 ? "d20-reroll" : ""}`} title={j < r.values.length - 1 ? "Tied: rolled again" : undefined}>
-                        {v}
-                      </span>
-                    ))}
+                    <span className="d20" title={r.bonus ? `${r.values[0]} + ${r.bonus}` : undefined}>{r.values[0]! + (r.bonus ?? 0)}</span>
                   </span>
                 ))}
-              </div>
-              <div className="roll-result">
-                <strong>{names.player(e.order[0]!)}</strong> goes first
-                {e.order.length > 2 ? `, then ${e.order.slice(1).map((p) => names.player(p)).join(", then ")}` : ""}.
               </div>
             </div>
           );

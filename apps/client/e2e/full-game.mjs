@@ -325,7 +325,7 @@ async function handleInitiative() {
     await page.keyboard.press(" ");
     await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 15000 });
     const values = await dialog.locator(".initiative-value").allInnerTexts();
-    // Highest first; a tie for the highest ("18 then 9") is ordered by its later rolls, which the unit tests check.
+    // Highest first. Tied players show their first roll; the unit tests check that later rolls order them.
     const first = values.map((v) => parseInt(v, 10));
     if (first.some((v, i) => !(v > 0) || v > first[i - 1])) fail(`The initiative rolls should be listed from highest to lowest, not ${values.join(", ")}`);
     if ((await logged()) !== before) fail("The log gave the initiative result away before the show ended");
