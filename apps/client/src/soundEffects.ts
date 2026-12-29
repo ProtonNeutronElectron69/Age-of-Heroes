@@ -7,7 +7,11 @@ export type SoundId =
   | "melee"
   | "ranged"
   | "dice"
+  | "special"
   | "wounds"
+  | "blocked"
+  | "gateStruck"
+  | "gateBroken"
   | "destroyed"
   | "healed"
   | "round"
@@ -16,15 +20,21 @@ export type SoundId =
   | "click"
   | "ping";
 
-/** One recording in `public/sfx`, with what its licence asks us to say. */
-export interface SoundFile {
-  /** The file in `public/sfx`, without ".mp3". */
-  readonly file: string;
+/** A recording, with what its licence asks us to say. */
+export interface Recording {
   readonly title: string;
   readonly maker: string;
-  readonly licence: "CC0" | "CC-BY 3.0" | "CC-BY 4.0";
+  readonly licence: "CC0" | "CC-BY 3.0" | "CC-BY 4.0" | "public domain";
   /** Where it was published under that licence. */
   readonly source: string;
+}
+
+/** One file in `public/sfx`, and the recording it was made from. */
+export interface SoundFile extends Recording {
+  /** The file in `public/sfx`, without ".mp3". */
+  readonly file: string;
+  /** Other recordings laid into it, each with its own credit. */
+  readonly with?: readonly Recording[];
   /** What we changed beyond trimming silence and setting the level. */
   readonly changes?: string;
 }
@@ -48,6 +58,8 @@ const KENNEY_CASINO = { maker: "Kenney", licence: "CC0", source: `${OGA}54-casin
 const KENNEY_INTERFACE = { maker: "Kenney", licence: "CC0", source: `${OGA}interface-sounds` } as const;
 const SWORDS = { maker: "StarNinjas", licence: "CC0", source: `${OGA}20-sword-sound-effects-attacks-and-clashes` } as const;
 const JC = { maker: "JC Sounds", licence: "CC-BY 4.0", source: `${OGA}jc-sounds-fantasy-sfx-pack-vol-1` } as const;
+const LAYERED = "Laid over each other, with a little echo";
+const RUBBERDUCK = { maker: "rubberduck", licence: "CC0", source: `${OGA}100-cc0-sfx` } as const;
 
 export const SOUNDS: Readonly<Record<SoundId, Sound>> = {
   hop: { name: "A figure hops", gain: 0.55, gapMs: 40, files: [{ file: "piece-set-down", title: "chip-lay-3", ...KENNEY_CASINO }] },
@@ -122,11 +134,79 @@ export const SOUNDS: Readonly<Record<SoundId, Sound>> = {
       { file: "die-single", title: "die-throw-2", ...KENNEY_CASINO },
     ],
   },
+  special: {
+    name: "A special ability begins",
+    gain: 0.6,
+    gapMs: 100,
+    files: [
+      {
+        file: "power-gathers-then-strikes",
+        title: "Mana Drain Start and Electric Spell Hit 01",
+        ...JC,
+        with: [{ title: "thunder", maker: "timgormly", licence: "CC0", source: "https://freesound.org/people/timgormly/sounds/159769/" }],
+        changes: LAYERED,
+      },
+    ],
+  },
   wounds: {
     name: "Wounds land",
     gain: 0.8,
     gapMs: 100,
     files: [{ file: "heavy-blow", title: "impact.7", maker: "StarNinjas", licence: "CC0", source: `${OGA}10-impactshield-blocks` }],
+  },
+  blocked: {
+    name: "An attack does no harm",
+    gain: 0.5,
+    gapMs: 100,
+    files: [
+      {
+        file: "shield-rings",
+        title: "impact.2",
+        maker: "StarNinjas",
+        licence: "CC0",
+        source: `${OGA}10-impactshield-blocks`,
+        with: [
+          { title: "sword_clash.6", ...SWORDS },
+          { title: "mace-hit", maker: "Jeff Leary", licence: "public domain", source: "http://www.brickfilms.com/sounds.php" },
+        ],
+        changes: LAYERED,
+      },
+    ],
+  },
+  gateStruck: {
+    name: "A castle gate is struck",
+    gain: 0.6,
+    gapMs: 100,
+    files: [
+      {
+        file: "gate-struck",
+        title: "Laser Lab 1 (BODY0009)",
+        maker: "Johan Brodd",
+        licence: "CC-BY 3.0",
+        source: `${OGA}laser-lab-1-sneak-peak`,
+        with: [
+          { title: "slam_03", ...RUBBERDUCK },
+          { title: "25 spooky sound effects (creaking)", maker: "Bart Kelsey (opengameart.org)", licence: "CC-BY 3.0", source: `${OGA}25-spooky-sound-effects` },
+        ],
+        changes: LAYERED,
+      },
+    ],
+  },
+  gateBroken: {
+    name: "A castle gate breaks",
+    gain: 0.6,
+    gapMs: 100,
+    files: [
+      {
+        file: "gate-breaks",
+        title: "crack06 and impactwood05",
+        maker: "qubodup",
+        licence: "CC0",
+        source: `${OGA}35-wooden-crackshitsdestructions`,
+        with: [{ title: "explosion (distant)", maker: "pauliuw", licence: "CC0", source: "https://opengameart.org/users/pauliuw" }],
+        changes: LAYERED,
+      },
+    ],
   },
   destroyed: {
     name: "A figure is destroyed",
@@ -140,7 +220,7 @@ export const SOUNDS: Readonly<Record<SoundId, Sound>> = {
     gapMs: 100,
     files: [{ file: "warm-glow", title: "Healing Spell Impact 13", maker: "lentikula", licence: "CC0", source: "https://lentikula.itch.io/healing-spell-impacts" }],
   },
-  round: { name: "A round begins", gain: 0.7, gapMs: 500, files: [{ file: "gong", title: "gong_01", maker: "rubberduck", licence: "CC0", source: `${OGA}100-cc0-sfx` }] },
+  round: { name: "A round begins", gain: 0.7, gapMs: 500, files: [{ file: "gong", title: "gong_01", ...RUBBERDUCK }] },
   placed: { name: "A unit is drafted or placed", gain: 0.7, gapMs: 100, files: [{ file: "card-placed", title: "card-place-1", ...KENNEY_CASINO }] },
   hover: { name: "Mouse over a menu button or unit card", gain: 0.35, gapMs: 60, files: [{ file: "tick", title: "tick_001", ...KENNEY_INTERFACE }] },
   click: { name: "A button is clicked", gain: 0.5, gapMs: 40, files: [{ file: "mouse-click", title: "mouseclick1", ...KENNEY_UI }] },

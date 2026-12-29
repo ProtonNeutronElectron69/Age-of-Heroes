@@ -42,8 +42,10 @@ describe("the sound list", () => {
       expect(s.gain).toBeGreaterThan(0);
       expect(s.gain).toBeLessThanOrEqual(1);
       for (const f of s.files) {
-        expect(f.title && f.maker).toBeTruthy();
-        expect(f.source).toMatch(/^https:\/\//);
+        for (const r of [f, ...(f.with ?? [])]) {
+          expect(r.title && r.maker).toBeTruthy();
+          expect(r.source).toMatch(/^https?:\/\//);
+        }
       }
     }
   });

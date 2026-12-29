@@ -7,7 +7,7 @@ import type { FigureAnchor } from "../../scene/FightFx";
 import { INTRO_SECONDS } from "../../scene/shots";
 import { canControl, dispatch, type Session } from "../../session";
 import type { DiceShow } from "../../settings";
-import { playSound } from "../../sfx";
+import { cutSound, playSound } from "../../sfx";
 import { initiativeIn } from "../../ui/RollShow";
 import type { Beat, Follow } from "./types";
 import type { BeatState } from "./useBeat";
@@ -16,6 +16,8 @@ import type { Wounds } from "./useWounds";
 
 /** How long the attack intro (auras, arrow, icon) plays before the dice roll. */
 const INTRO_MS = INTRO_SECONDS * 1000;
+/** With a special ability's sound, the sword or bow waits this long (seconds), until the starburst has appeared. */
+const STRIKE_DELAY = 0.5;
 /**
  * Online, the player whose turn it is waits for everyone to finish watching an attack; but no
  * longer than this after their own show has ended, so a player who has gone quiet cannot stall the game.
@@ -157,10 +159,11 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     const fight = opensShow(events) ? fightIn(events, seen.current.before, ctx) : null;
     if (fight) {
       // Every attack and special action opens with its intro, whatever Dice rolls says, and the camera frames the fight.
-      const next: Beat = { stamp, events, part: "intro", skipped: false };
+      const next: Beat = { stamp, events, part: "intro", skipped: false, special: fight.ability !== undefined };
       const pair = fight.pairs[0];
       const struck = attackRollsIn(events).length > 0;
-      if (struck) playSound(pair?.ranged ? "ranged" : "melee");
+      if (fight.ability) playSound("special");
+      if (struck) playSound(pair?.ranged ? "ranged" : "melee", fight.ability ? { delay: STRIKE_DELAY } : {});
       // At high quality the attacker lunges at its target (or kicks back as it shoots) as the arrow flies.
       const from = pair ? anchors.current(pair.attackerId) : null;
       const to = pair ? anchors.current(pair.targetId) : null;
@@ -176,8 +179,17 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
   }, [session.lastEvents]);
   useEffect(() => {
     if (beat?.part !== "intro") return;
-    const t = window.setTimeout(beatPlayed, INTRO_MS);
-    return () => window.clearTimeout(t);
+    const { special } = beat;
+    let played = false;
+    const t = window.setTimeout(() => {
+      played = true;
+      beatPlayed();
+    }, INTRO_MS);
+    return () => {
+      window.clearTimeout(t);
+      // A special's sound builds up to its strike, so a skipped intro does not leave it to strike over the dice.
+      if (special && !played) for (const id of ["special", "melee", "ranged"] as const) cutSound(id);
+    };
   }, [beat?.stamp, beat?.part]);
   useEffect(() => {
     if (dice !== "none") return;
