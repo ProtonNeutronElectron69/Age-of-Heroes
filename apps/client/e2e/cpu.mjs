@@ -262,6 +262,7 @@ try {
   await other.goto(url);
   await other.getByRole("button", { name: "Saved games" }).click();
   await other.getByLabel("Save file").setInputFiles({ name: "cpus.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(cpuDuel())) });
+  await other.getByRole("button", { name: "Load anyway" }).click(); // The first page's game is still unfinished.
   await other.evaluate(() => {
     // The person's turn, if it comes first, is ended (twice: nobody has acted).
     window.setInterval(() => [...document.querySelectorAll("button")].find((b) => /^End turn/.test(b.textContent.trim()) && !b.disabled)?.click(), 200);
@@ -277,7 +278,7 @@ try {
   console.log("CPU test passed: the CPU drafts, deploys and plays by itself, points out each move and attack before making it, waits behind dialogs and while paused, brings the camera to what matters, goes on after a reload, and fights another CPU above the small dice board.");
 } catch (err) {
   if (errors.length > 0) console.error(`Console errors:\n${errors.join("\n")}`);
-  if (failureShots) await page.screenshot({ path: `${failureShots}/cpu-failure.png` }).catch(() => {});
+  if (failureShots) await context.pages().at(-1).screenshot({ path: `${failureShots}/cpu-failure.png` }).catch(() => {});
   throw err;
 } finally {
   await browser.close();
