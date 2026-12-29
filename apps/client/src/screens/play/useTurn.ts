@@ -62,7 +62,7 @@ export function useTurn({ session, state, ctx, busy, selected, setSelected, eyeV
   const canMoveOn = (id: string): boolean => {
     if (!active || !active.moved.includes(id) || active.attacked.includes(id)) return false;
     try {
-      return moveOptions(state, id, ctx).size > 0;
+      return [...moveOptions(state, id, ctx).values()].some((o) => !o.spin);
     } catch {
       return false;
     }
@@ -78,8 +78,8 @@ export function useTurn({ session, state, ctx, busy, selected, setSelected, eyeV
         return false;
       }
     }
-    // With facing, a figure that may still turn can face any target in range and sight.
-    const sight = state.config.facing && canTurn(id) ? { ...state, config: { ...state.config, facing: false } } : state;
+    // With facing, a figure that may still turn (a big one can always change ends) can face any target in range and sight.
+    const sight = state.config.facing && (canTurn(id) || (state.config.bigMoves && activeCard.footprint !== "1")) ? { ...state, config: { ...state.config, facing: false } } : state;
     const modes = [undefined, ...specialActions(activeCard).map((sp) => sp.id)];
     try {
       return modes.some((mode) => attackTargets(sight, id, ctx, mode).length > 0) || gateTargets(sight, id, ctx).length > 0;
@@ -154,8 +154,8 @@ export function useTurnSelection(
     // A figure that may still move after attacking (Smoke Step) keeps the selection for that move.
     if (actor.attacked && (active.bonusMoves[actor.id] ?? 0) > 0 && mayAct(actor.id)) return setSelected(actor.id);
     // A move may be made in pieces: a figure with movement left keeps the selection for the next piece,
-    // and so does one with something to attack (turning first if it must).
-    if (!actor.attacked && mayAct(actor.id) && (canMoveOn(actor.id) || canAttack(actor.id))) return setSelected(actor.id);
+    // and so does one with something to attack (turning first if it must), or a big one that only turned round.
+    if (!actor.attacked && mayAct(actor.id) && (!active.moved.includes(actor.id) || canMoveOn(actor.id) || canAttack(actor.id))) return setSelected(actor.id);
     const living = activeUnit.figures.filter((f) => !f.destroyed && f.position).map((f) => f.id);
     const start = living.indexOf(actor.id);
     const after = [...living.slice(start + 1), ...living.slice(0, Math.max(start, 0))];

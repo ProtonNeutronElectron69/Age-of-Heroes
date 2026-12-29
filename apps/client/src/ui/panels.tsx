@@ -567,7 +567,7 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["Wheel", "Zoom"],
     ["Middle click", "Terrain of a hex"],
     ["1 to 4", "Pick a squad figure"],
-    ["R", "Turn a figure; a big one while pointing at it (then click) or at a move"],
+    ["R", "Turn a figure; for a big one, point at it (then click) or at a move"],
     ["E", "Eye view (arrows look)"],
     ["H", "Find the chosen figure"],
     ["Space", "End the turn"],

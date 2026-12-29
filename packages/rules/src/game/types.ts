@@ -244,6 +244,10 @@ export interface MoveRecord {
   besideUsed?: boolean;
   /** Zone of control: enemies it rode through this turn (Trample), which make no passing strikes on it. */
   ridden?: string[];
+  /** Games with `bigMoves`: where the hex that leads a figure on several hexes this turn is now. */
+  lead?: Hex;
+  /** Games with `bigMoves`: how many levels above its leading hex the figure has lifted its base this turn (paid for once). */
+  lifted?: number;
 }
 
 export interface TurnPointer {
@@ -371,6 +375,12 @@ export interface GameConfig {
    */
   readonly zoneOfControl?: boolean;
   /**
+   * "anyHex": any hex of a figure on several hexes may lead its move, and the rest of its base
+   * settles round that hex; turning round on the same hexes is free. See `bigWalk.ts`. Left out by
+   * older games, where the front hex leads and the whole base steps with it.
+   */
+  readonly bigMoves?: BigMoves;
+  /**
    * "turnEnd": a glyph is picked up by a figure of the acting unit standing on it when the turn
    * ends, not as a move ends on it. Left out by older games, which pick up at the end of a move.
    */
@@ -406,6 +416,7 @@ export type IceSlip = "stop";
 export type TreeShapes = "canopy";
 export type WallHeights = "low";
 export type WallJoins = "solid";
+export type BigMoves = "anyHex";
 export type GlyphPickup = "turnEnd";
 export type StrikeFromBehind = "meleeOnly";
 
@@ -520,6 +531,8 @@ export interface GameSetup {
   readonly wallJoins?: WallJoins;
   /** New games have zone of control; older ones leave it out. */
   readonly zoneOfControl?: boolean;
+  /** New games let any hex of a big figure lead its move; older ones leave it out, and its front hex leads. */
+  readonly bigMoves?: BigMoves;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */
   readonly glyphPickup?: GlyphPickup;
   /** New games give the strike from behind to melee units only; older ones leave it out. */
@@ -679,7 +692,8 @@ export type GameEvent =
   | { readonly type: "tokenRevealed"; readonly player: PlayerId; readonly token: TokenId; readonly unitId: string }
   | { readonly type: "turnLost"; readonly player: PlayerId; readonly token: NumberedToken; readonly unitId: string }
   | { readonly type: "turnStarted"; readonly player: PlayerId; readonly token: NumberedToken; readonly unitId: string }
-  | { readonly type: "figureMoved"; readonly figureId: string; readonly from: PathStep; readonly path: PathStep[] }
+  /** `hexes`: how many hexes a figure on several hexes went (games with `bigMoves`), as its path also shows its base swinging round. */
+  | { readonly type: "figureMoved"; readonly figureId: string; readonly from: PathStep; readonly path: PathStep[]; readonly hexes?: number }
   | {
       readonly type: "terrainRoll";
       readonly figureId: string;

@@ -22,6 +22,7 @@ import {
   mindControlOf,
   moveOptions,
   neverSlips,
+  pathRisks,
   powerOf,
   powerProblem,
   pullOf,
@@ -46,7 +47,7 @@ import {
 import { withFigureAt, type Battle, type Fighter } from "./battle";
 import { distances, groundFor, isFlying, terrainAt, type Ground } from "./ground";
 import type { Weights } from "./styles";
-import { hitWorth, killChance, standing, standingFor, worthOf } from "./value";
+import { hitWorth, killChance, rangeOf, standing, standingFor, worthOf } from "./value";
 
 /** How many of a figure's places are looked at closely, and how many of those have their actions tried out. */
 const CLOSE_LOOKS = 9;
@@ -59,6 +60,15 @@ const ACTIONS = 7;
 const DECENT = 0.35;
 /** What a sixth of a turn away from the nearest enemy costs a figure on several hexes, as a share of its points. */
 const FRONT = 0.03;
+/** The Range from which a unit is wholly a shooter; one with less is partly a fighter. */
+const FAR_RANGE = 6;
+/** How much of a fighter's threat counts for a shooter, even if the fighter could as well strike another figure (see `Weights.share`): its wounds, and that it could no longer shoot past that enemy. */
+const CHARGED = 2;
+/** How much more high ground counts for a shooter, for the shots still to come from it. */
+const PERCH = 3;
+/** What each hex nearer the enemy than this player's own fighters costs a shooter, as a share of its points, and the most hexes that count. */
+const AHEAD = 0.025;
+const MOST_AHEAD = 6;
 
 /** Where a figure could stand: where it is, or the end of a move. */
 interface Place {
@@ -91,6 +101,10 @@ interface Acting {
   readonly unit: UnitState;
   readonly card: UnitCard;
   readonly worth: number;
+  /** How much it keeps back as a shooter does, from 0 (it fights up close) to 1 (`FAR_RANGE` or more, early in the battle). */
+  readonly shooter: number;
+  /** How near the enemy this player's nearest fighter is, for a shooter to stay behind. Infinity without any. */
+  readonly line: number;
   /** How far the enemy is from every spot (walkers only). */
   readonly way: { ground: Ground; far: Float64Array } | null;
   /** How far the nearest glyph is from every spot (walkers only). */
@@ -122,6 +136,7 @@ export function planTurn(battle: Battle, weights: Weights, rng: Rng): Command[] 
   const flying = isFlying(card);
   const glyphs = state.glyphs?.onBoard ?? [];
   const ground = groundFor(state, card, ctx);
+  const shooter = patience(state) * Math.min(1, (rangeOf(state, unit, card, ctx) - 1) / (FAR_RANGE - 1));
   const acting: Acting = {
     battle,
     weights,
@@ -129,6 +144,8 @@ export function planTurn(battle: Battle, weights: Weights, rng: Rng): Command[] 
     unit,
     card,
     worth: worthOf(unit, ctx),
+    shooter,
+    line: shooter > 0 ? Math.min(...battle.fighters.filter((f) => f.unit.owner === me && f.range <= 1).map((f) => nearest(battle, f.spots))) : Infinity,
     way: flying ? null : battle.approach(card),
     toGlyph: flying || glyphs.length === 0 ? null : distances(ground, glyphs.map((g) => ({ at: g, cost: 0 })), true),
     glyphs: new Set(glyphs.map(stepKey)),
@@ -167,7 +184,7 @@ function planFigure(acting: Acting, figure: FigureState): Plan[] {
   const looked = places.map((place) => {
     const strikes = canAttack ? strikesFrom(acting, figure, place) : [];
     const strike = strikes[0];
-    const stand = ground(acting, place) - base - walkRisk(acting, place);
+    const stand = ground(acting, place) - base - walkRisk(acting, figure, place);
     const danger = dangerAt(acting, figure, place, strike, false);
     return { place, strikes, stand, score: (strike ? weights.attack * strike.value : 0) + stand - weights.caution * danger };
   });
@@ -204,26 +221,34 @@ function planFigure(acting: Acting, figure: FigureState): Plan[] {
   return plans;
 }
 
+/** The spots the figure would walk on from: any it covers, or its front one in older games. */
+const leads = (acting: Acting, place: Place): readonly Step[] => (acting.battle.state.config.bigMoves === "anyHex" ? place.spots : [place.at]);
+
 /** What a place is worth to the acting unit for its own sake: nearer the enemy, higher, on a glyph, off the swamp. */
 function ground(acting: Acting, place: Place): number {
-  const { battle, card, worth, weights, way, toGlyph, glyphs, unit } = acting;
+  const { battle, card, worth, weights, way, toGlyph, glyphs, unit, shooter, line } = acting;
   const { ctx, state } = battle;
-  const range = card.range;
+  const range = rangeOf(state, unit, card, ctx);
+  const off = nearest(battle, place.spots);
   let far: number;
   if (way) {
-    far = way.far[way.ground.index.get(stepKey(place.at)) ?? -1] ?? Infinity;
-    if (!Number.isFinite(far)) far = 40 + nearest(battle, place.spots);
-  } else far = nearest(battle, place.spots);
+    far = Math.min(...leads(acting, place).map((s) => way.far[way.ground.index.get(stepKey(s)) ?? -1] ?? Infinity));
+    if (!Number.isFinite(far)) far = 40 + off;
+  } else far = off;
   // Being in range is enough for a unit that shoots; one that fights up close wants to be beside its enemy.
-  const gap = Math.max(0, far - (range > 1 ? range - 1 : 1));
+  // The way there may be longer than the shot, so a shooter that sees an enemy in range has come far enough.
+  const shoots = shooter > 0 && battle.foes.some((f) => spotDistance(place.spots, f.spots) + battle.detour(f) <= range && battle.anySight(place.spots, card.height, f.spots, f.card.height));
+  const gap = shoots ? 0 : Math.max(0, far - (range > 1 ? range - 1 : 1));
   // Within a move of that, it can strike next turn from here: coming closer yet matters less than where it stands.
   const steps = Math.max(0, gap - card.move) + weights.close * Math.min(gap, card.move);
   let value = -weights.press * pressing(state) * worth * 0.05 * steps;
-  value += weights.height * worth * 0.007 * Math.max(...place.spots.map((s) => s.elevation));
+  value += weights.height * worth * 0.007 * (1 + PERCH * shooter) * Math.max(...place.spots.map((s) => s.elevation));
+  // Shooters stay behind the fighters, who keep the enemy off them.
+  if (Number.isFinite(line)) value -= weights.caution * shooter * worth * AHEAD * Math.min(MOST_AHEAD, Math.max(0, line + 1 - off));
 
   if (place.spots.some((s) => glyphs.has(stepKey(s)))) value += weights.glyph;
   else if (toGlyph) {
-    const d = toGlyph[way!.ground.index.get(stepKey(place.at)) ?? -1] ?? Infinity;
+    const d = Math.min(...leads(acting, place).map((s) => toGlyph[way!.ground.index.get(stepKey(s)) ?? -1] ?? Infinity));
     if (d <= card.move * 1.5) value += (weights.glyph * 0.35 * (card.move * 1.5 - d)) / (card.move * 1.5);
   }
   // A figure on several hexes keeps its front to the enemy: it turns no other way than by moving.
@@ -254,16 +279,23 @@ function pressing(state: GameState): number {
   return 1 + Math.max(0, state.round - 4) * 0.12;
 }
 
+/** How much shooters still keep back, from 1 to 0: two armies of them would otherwise wait for each other for ever. */
+function patience(state: GameState): number {
+  return Math.max(0, Math.min(1, 1 - (state.round - 5) / 5));
+}
+
 const nearest = (battle: Battle, spots: readonly Step[]) => Math.min(40, ...battle.foes.map((f) => spotDistance(spots, f.spots) + battle.detour(f)));
 
 /** What walking there may cost: lava, ice, falls and passing strikes on the way. */
-function walkRisk(acting: Acting, place: Place): number {
+function walkRisk(acting: Acting, figure: FigureState, place: Place): number {
   const { option } = place;
   if (!option || option.hazards === 0) return 0;
   const { battle, card, worth } = acting;
   let risk = 0;
   let known = 0;
-  for (const step of option.path) {
+  // A big figure touches more than the hexes its path names.
+  const met = place.spots.length > 1 ? pathRisks(battle.state, figure.id, option, battle.ctx).filter((r) => r.kind === "lava" || r.kind === "ice").map((r) => r.at) : option.path;
+  for (const step of met) {
     const terrain = terrainAt(step, battle.ctx);
     if (terrain?.entryDestroyOnOrBelow !== undefined && !lavaProof(card)) {
       risk += (terrain.entryDestroyOnOrBelow / 20) * worth;
@@ -310,7 +342,9 @@ function dangerAt(acting: Acting, figure: FigureState, place: Place, strike: Str
     // An enemy strikes one figure a turn: with a friend it would rather strike, standing here costs little more.
     const here = hurt * chance;
     const elsewhere = acting.instead(foe, figure);
-    total += (Math.max(0, here - elsewhere) + acting.weights.share * Math.min(here, elsewhere)) * foe.ready * alive;
+    const { share } = acting.weights;
+    const counts = foe.range > 1 ? share : share + acting.shooter * (CHARGED - share);
+    total += (Math.max(0, here - elsewhere) * Math.max(1, counts) + counts * Math.min(here, elsewhere)) * foe.ready * alive;
   }
   return Math.min(total, worth * 1.2);
 }

@@ -918,11 +918,23 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
 
-### Big figures turn round on the spot (#164)
-In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. The rules worked as written: he sees only what is in front of him, a big figure turned only by swinging its base 60 degrees at a time round its front hex, and the wall and the edge left no room to swing or step.
-- [x] A figure on several hexes may turn right about: its front and back change places on the hexes it covers. It covers no new ground, so walls, edges and enemies cannot stop it; only uneven ground can (the new front may stand no more than 1 level from the other hexes)
-- [x] It costs 1 Move and counts as a step for zone of control, so the first beside an enemy each turn draws no strike. Made free, it let a big figure go a hex further than its Move by swinging round one end and then the other
-- [x] On the play screen a big figure's own model took the pointer, so it could not be turned where it stood even with room. Now R with the pointer on the figure steps through the ways it can turn, shown as its see-through copy, and a click on it makes the turn. The turn sheet says so
-- [x] CPU players use it too. Suggested paths turn a big figure on the spot rather than swinging its base all the way round
-- [x] It only adds moves, so no rule option was needed: saved games replay as before, and one with a stuck figure can go on. The game and the server must both be updated
-- [x] Tests: turning in a passage, its cost, zone of control and reach in `multihex.test.ts`, a CPU in the same spot in `cpu.test.ts`, and the key and the click in the `saves` browser test
+### CPU shooters keep back (#166)
+After a game against three CPU players, the owner noticed that they tend to rush their ranged figures forward rather than keeping them back and on high ground. Measured in games between CPUs with four armies, more than half of the moves their shooters made (57%) ended where an enemy fighter could charge them next.
+- [x] The causes: a CPU counted little of a charge's danger when the enemy could as well strike another figure, it did not know that a shooter caught in a fight can no longer shoot past it, it measured the way to the enemy on foot even when it could already shoot, and it had no notion of standing behind its own fighters
+- [x] A shooter now stays out of reach of enemy fighters, and behind its own, unless a good hill or a good shot makes up for it; it makes more of high ground; and it stops coming closer once it can shoot. The longer a unit's Range, the more this counts (wholly from Range 6), and the behaviors and Easy still differ
+- [x] From round 6 to round 10 this fades out: at first, careful armies of shooters waited for each other, and a battle to the last army took about twice as many rounds. It now takes a little longer than before (a median of 20 rounds, from 16, between two Defensive CPUs)
+- [x] Played against the old CPU, both ways round, on maps not used to choose the numbers: with four armies, 40% of shooters' moves end within a charge (from 57%), 10% next to an enemy (from 16%) and they shoot from further off; it won 8 of 16. With two armies it won 17 of 28, and lost 32% of its shooters, from 50%
+- [x] The rules, cards and maps did not change, so saved games replay as before
+- [x] Tests: in `cpu.test.ts`, shooting from beyond a charge, staying out of one unless there is a hill, staying behind a fighter, and two armies of shooters that fight to the end
+
+### Big figures move by any hex of their base (#164)
+In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. A first version let a big figure turn right about for 1 Move; the owner then asked for more: turning on the same hexes must be free, a big figure should move by carrying any part of its base towards free hexes that hold it, and figures of more than 2 hexes felt clunky.
+- [x] Any hex of the base may lead a move: it walks as a single-hex figure does, and the rest swings and slides round it for free. The same hex leads all turn; with free turns, changing ends would otherwise be free walking (`game/bigWalk.ts`)
+- [x] Turning round on the hexes it covers is free and not a move, at any time until it attacks. No big figure can be stuck with nothing to do
+- [x] Higher ground under the base is paid for once a turn, by its height above the leading hex. The base never passes over enemies or scenery, but for a low wall
+- [x] The owner's terrain rules: water and swamp stop a big figure, and ice is rolled for, only when its whole base is on them; any hex on lava means a roll, one for each step
+- [x] Measured at random places on the nine premade maps, next to an enemy: figures on 2 by 2 hexes cover about 50% more ground in a move (Tembara 62 hexes, from 41), Marrowcoil 41% more and figures on 2 hexes 10 to 20% more, and none was stuck (Tembara was, twice in 36). It works out no slower than before
+- [x] On the play screen a click picks any hex for the figure to cover, and R which way it faces. R with the pointer on the figure turns it where it stands, then a click makes the turn. The path is drawn along the leading hex's way, and the figure hops as its base goes
+- [x] CPU players use it all; the Big figures lesson, How to play and the keys list explain it
+- [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
+- [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test

@@ -22,6 +22,7 @@ export * from "./game/rounds";
 export * from "./game/draft";
 export * from "./game/deploy";
 export * from "./game/movement";
+export { canStep, stopsMovement } from "./game/mover";
 export * from "./game/strike";
 export * from "./game/sight";
 export * from "./game/reach";

@@ -48,6 +48,7 @@ import { PingInput, Pings, useOnlinePings } from "../scene/Pings";
 import { clearError, dispatch, endSession, isCpu, onlyViewer, type Session } from "../session";
 import { TutorialBoard, boardSpots } from "../tutorial/TutorialBoard";
 import { hexOf } from "../tutorial/maps";
+import { drawnPath } from "../movePath";
 import { pointLevel } from "../tutorial/scenes";
 import { hintFor, publishScreen, sceneOf, useTutorial } from "../tutorial/tutorial";
 import { DisplayMenu } from "../ui/DisplayMenu";
@@ -270,7 +271,7 @@ export function PlayScreen({ session }: { session: Session }) {
   /** The pointer is on the chosen figure itself: R then turns a big one where it stands. */
   const pointingAtIt = !!selected && pointedFigure === selected && !hoverStep && !drag;
   const moves = useMoves({ state, ctx, turn, selected, resurrecting: !!resurrecting, attackMode, throwing, dropping: dropping !== null, aiming, endRotation, hoverStep, pointingAtIt });
-  const { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, turns, turnOption, hoverOption } = moves;
+  const { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, turns, turnOption, hoverOption, reach } = moves;
 
   /** Where a big figure being placed would stand if the hovered hex were clicked. */
   const landing = !hoverStep
@@ -534,20 +535,9 @@ export function PlayScreen({ session }: { session: Session }) {
 
   /** Is a spot on a terrain tile (not the battlements of a castle wall or a ladder's rung)? */
   const onTile = (at: Step) => !!board.surfaceAt(at.hex, at.elevation) && !board.castleCell(at.hex, at.elevation - 1);
-  // Where the chosen figure may move: an outline round the area (`MoveLines`), orange inside each spot that is risky to move to.
-  const reach = useMemo(() => {
-    // A big figure may end on a hex facing several ways: it is risky if every one of them is.
-    const spots = new Map<string, { step: Step; risky: boolean }>();
-    for (const o of options.values()) {
-      const key = stepKey(o.to);
-      const was = spots.get(key);
-      if (!was || (was.risky && !risky.has(o))) spots.set(key, { step: o.to, risky: risky.has(o) });
-    }
-    const all = [...spots.values()];
-    return { spots: all.map((r) => r.step), danger: all.filter((r) => r.risky).map((r) => r.step) };
-  }, [options, risky]);
+  // An outline goes round where the chosen figure may move (`MoveLines`), orange inside each spot that is risky to move to.
   const movePath = useMemo(
-    () => (cpuNext?.path ? cpuNext.path : shownOption && moverAt ? { start: moverAt, steps: shownOption.path } : null),
+    () => (cpuNext?.path ? drawnPath(cpuNext.path.start, cpuNext.path.steps) : shownOption && moverAt ? drawnPath(moverAt, shownOption.path) : null),
     [cpuNext, shownOption, moverAt],
   );
   const markers: Marker[] = [];

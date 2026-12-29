@@ -109,6 +109,7 @@ function smallGame({ name, seed, hexes, armies, zones, spots }) {
       seed,
       roundLimit: 5,
       facing: true,
+      bigMoves: "anyHex",
       players: [
         { id: "p1", name: "Ann", color: "#c0392b" },
         { id: "p2", name: "Bo", color: "#2980b9" },

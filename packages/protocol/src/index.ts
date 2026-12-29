@@ -204,6 +204,8 @@ const setupSchema = z
     wallJoins: z.enum(["solid"]).optional(),
     /** New games: zone of control. Older files leave it out. */
     zoneOfControl: z.boolean().optional(),
+    /** New games: any hex of a big figure's base may lead its move. Older files leave it out (its front hex leads). */
+    bigMoves: z.enum(["anyHex"]).optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */
     glyphPickup: z.enum(["turnEnd"]).optional(),
     /** New games: only melee units strike from behind. Older files leave it out. */

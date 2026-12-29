@@ -1,5 +1,5 @@
 import { GLYPHS, glyphEffect } from "@aoh/content";
-import { findFigure, gateById, turnsAbout, unitCard, type GameConfig, type GameEvent, type GameState, type PlayerId, type RulesContext, type Step, type TerrainRules, type UnitCard } from "@aoh/rules";
+import { findFigure, gateById, unitCard, type GameConfig, type GameEvent, type GameState, type PlayerId, type RulesContext, type Step, type TerrainRules, type UnitCard } from "@aoh/rules";
 
 /** Human-readable names for players, units and figures. */
 export class Names {
@@ -115,11 +115,11 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     case "figureMoved": {
       let hexes = 0;
       let prev = e.from;
-      const footprint = names.cardOfFigure(e.figureId)?.footprint ?? "1";
       for (const s of e.path) {
-        if ((s.hex.q !== prev.hex.q || s.hex.r !== prev.hex.r) && !turnsAbout(footprint, prev, s)) hexes++;
+        if (s.hex.q !== prev.hex.q || s.hex.r !== prev.hex.r) hexes++;
         prev = s;
       }
+      hexes = e.hexes ?? hexes;
       return hexes === 0 ? `${names.figure(e.figureId)} turns.` : `${names.figure(e.figureId)} moves ${plural(hexes, "hex")}.`;
     }
     case "terrainRoll": {

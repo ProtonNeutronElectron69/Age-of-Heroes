@@ -1,6 +1,6 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useFrame, useThree } from "@react-three/fiber";
-import { HEX_SIZE, HIT_BAND_FROM, LEVEL_HEIGHT, TOKEN_RADIUS, centreOf, hex, hexKey, hexToWorld, shapeFrame, turnsAbout, type Footprint, type HitShape, type PathStep, type Step } from "@aoh/rules";
+import { HEX_SIZE, HIT_BAND_FROM, LEVEL_HEIGHT, TOKEN_RADIUS, centreOf, footprintCells, hex, hexKey, hexToWorld, shapeFrame, type Footprint, type HitShape, type PathStep, type Step } from "@aoh/rules";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector3, type Group, type Mesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -247,9 +247,9 @@ function middleOf(spots: readonly Step[], out: Vector3): Vector3 {
   return out.set(x, Math.max(...spots.map((s) => s.elevation)) * LEVEL_HEIGHT, z);
 }
 
-/** A spot in world units. */
-function worldOf(step: Step, out: Vector3): Vector3 {
-  const { x, z } = hexToWorld(step.hex, HEX_SIZE);
+/** Where a figure stands in world units: the middle of its base, as it lies there. */
+function worldOf(footprint: Footprint, step: PathStep, out: Vector3): Vector3 {
+  const { x, z } = centreOf(footprintCells(footprint, step.hex, step.rotation ?? 0));
   return out.set(x, step.elevation * LEVEL_HEIGHT, z);
 }
 
@@ -271,7 +271,6 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
   const live = useRef({
     offset: new Vector3(),
     anchor: null as Vector3 | null,
-    middle: null as Vector3 | null,
     // Moves and jumps already made when the figure is first drawn are not played again.
     seenMotions: anim?.motions?.key,
     seenJump: anim?.jump?.key,
@@ -313,39 +312,35 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
     const st = live.current;
     const delta = Math.min(frameDelta, 0.1);
     // Stay where it was drawn when its place changes, then catch up.
-    const anchor = worldOf(f.spots[0]!, scratch);
-    const middle = middleOf(f.spots, scratch2);
-    if (!st.anchor || !st.middle) {
-      st.anchor = anchor.clone();
-      st.middle = middle.clone();
-    } else if (!st.anchor.equals(anchor)) {
-      // A big figure that turned right about has a new front, but stands where it did.
-      if (st.middle.distanceToSquared(middle) > 1e-6) st.offset.add(st.anchor).sub(anchor);
+    const anchor = middleOf(f.spots, scratch);
+    if (!st.anchor) st.anchor = anchor.clone();
+    else if (st.anchor.distanceToSquared(anchor) > 1e-6) {
+      st.offset.add(st.anchor).sub(anchor);
       st.anchor.copy(anchor);
     }
-    st.middle.copy(middle);
     const m = anim.motions;
     if (m && m.key !== st.seenMotions) {
       st.seenMotions = m.key;
       const mine = m.moves.find((x) => x.figureId === f.id);
       if (mine && mine.path.length > 0) {
-        const end = worldOf(mine.path[mine.path.length - 1]!, new Vector3());
+        const end = worldOf(f.footprint, mine.path[mine.path.length - 1]!, new Vector3());
         const points: Vector3[] = [];
         const steps: Step[] = [];
+        // A big figure is drawn facing as it ends, so its base swinging round on the way is part of the hop before or after, not one of its own.
         let was = mine.from;
+        let swung = false;
         for (const step of [mine.from, ...mine.path]) {
-          const p = worldOf(step, new Vector3()).sub(end);
-          if (points.length > 0 && turnsAbout(f.footprint, was, step)) {
-            // Turning right about swaps its front and back on the same hexes: no hop, and the hops before it are drawn the new way round too.
-            const swap = p.clone().sub(points[points.length - 1]!);
-            for (const q of points) q.add(swap);
-            steps[steps.length - 1] = step;
-          }
+          const p = worldOf(f.footprint, step, new Vector3()).sub(end);
+          const swings = (step.rotation ?? 0) !== (was.rotation ?? 0);
           was = step;
-          if (points.length === 0 || !points[points.length - 1]!.equals(p)) {
-            points.push(p);
-            steps.push(step);
+          if (points.length > 0 && points[points.length - 1]!.distanceToSquared(p) < 1e-6) continue;
+          if (points.length > 1 && (swings || swung)) {
+            points.pop();
+            steps.pop();
           }
+          swung = swings && points.length === 1;
+          points.push(p);
+          steps.push(step);
         }
         st.hop = points.length > 1 ? { points, steps, landed: 0, t: 0 } : null;
       }
@@ -374,7 +369,7 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
       const carry = anim.carry?.id === f.id ? anim.carry : null;
       const target = scratch2.set(0, 0, 0);
       if (carry) {
-        if (carry.to) worldOf(carry.to, target).sub(worldOf(carry.from, scratch));
+        if (carry.to) worldOf(f.footprint, carry.to, target).sub(worldOf(f.footprint, carry.from, scratch));
         if (carry.held) target.y += CARRY_LIFT;
       }
       if (st.offset.distanceToSquared(target) < 1e-6) st.offset.copy(target);

@@ -44,6 +44,8 @@ function swampUnder(state: GameState, figureId: string, spots: readonly Step[], 
 /** Everything a move risks, in the order it happens: passing strikes, falls, lava, ice, water and swamp, and Lurk. */
 export function moveRisks(state: GameState, figureId: string, option: MoveOption, ctx: RulesContext): MoveRisk[] {
   ctx = withGates(state, ctx);
+  // Turning round where it stands is not a move: it meets nothing.
+  if (option.spin) return [];
   const risks = pathRisks(state, figureId, option, ctx);
   const at = { hex: option.to.hex, elevation: option.to.elevation };
   for (const id of lurkersAt(state, figureId, option, ctx)) risks.push({ kind: "lurk", at, figureId: id });
@@ -57,6 +59,7 @@ export function riskyMoves(state: GameState, figureId: string, options: Iterable
   ctx = withGates(state, ctx);
   const risky = new Set<MoveOption>();
   for (const o of options) {
+    if (o.spin) continue;
     if (o.hazards > 0 || o.stops || swampUnder(state, figureId, o.spots, ctx) || lurkersAt(state, figureId, o, ctx).length > 0) risky.add(o);
   }
   return risky;

@@ -48,19 +48,20 @@ export function terrainAt(step: Step, ctx: RulesContext): TerrainRules | undefin
 
 export const isFlying = (card: UnitCard): boolean => hasAbility(card, "flying");
 
-/** The ground for a card's figures. Large bases use the spots they fit on, and are walked by their front hex. */
+/** The ground for a card's figures. Large bases use the spots they fit on, and are walked by the hex that leads: any of the base, or in older games its front. */
 export function groundFor(state: GameState, card: UnitCard, ctx: RulesContext): Ground {
   const climbs = hasAbility(card, "mag-lock-boots");
   const open = gatesOf(ctx).filter((g) => gateBroken(state, g)).map((g) => g.placement.id);
-  const key = [card.height, card.footprint, climbs, ...open].join("|");
+  const anyHex = card.footprint !== "1" && state.config.bigMoves === "anyHex";
+  const key = [card.height, card.footprint, climbs, anyHex, ...open].join("|");
   let made = grounds.get(ctx.board);
   if (!made) grounds.set(ctx.board, (made = new Map()));
   let ground = made.get(key);
-  if (!ground) made.set(key, (ground = build(card, climbs, ctx)));
+  if (!ground) made.set(key, (ground = build(card, climbs, anyHex, ctx)));
   return ground;
 }
 
-function build(card: UnitCard, climbs: boolean, ctx: RulesContext): Ground {
+function build(card: UnitCard, climbs: boolean, anyHex: boolean, ctx: RulesContext): Ground {
   const single = card.footprint === "1";
   const spots: Step[] = [];
   const index = new Map<string, number>();
@@ -89,6 +90,12 @@ function build(card: UnitCard, climbs: boolean, ctx: RulesContext): Ground {
           seen.push(next);
         }
       }
+    }
+  }
+  // Wherever its front fits, so does the rest of the base: those hexes may lead too.
+  if (anyHex) {
+    for (const front of [...spots]) {
+      for (let rotation = 0; rotation < 6; rotation++) for (const s of placementSpots(card.footprint, card.height, { ...front, rotation }, ctx, true) ?? []) add(s);
     }
   }
   const out: Edge[][] = spots.map(() => []);

@@ -14,7 +14,7 @@ export function useEndTurn(turn: Turn, state: GameState, ctx: RulesContext, sele
   useEffect(() => setReminder(0), [state, selected]);
   const canMove = (id: string): boolean => {
     try {
-      return moveOptions(state, id, ctx).size > 0;
+      return [...moveOptions(state, id, ctx).values()].some((o) => !o.spin);
     } catch {
       return false;
     }

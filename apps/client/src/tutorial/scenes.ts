@@ -3,8 +3,11 @@ import {
   NEW_GAME_RULES,
   applyCommand,
   attackTargets,
+  cardOf,
   createGame,
   currentDeployment,
+  findFigure,
+  footprintCells,
   gatesOf,
   hexEquals,
   moveOptions,
@@ -12,11 +15,13 @@ import {
   waitingOn,
   type Command,
   type CommandResult,
+  type Footprint,
   type GameEvent,
   type GameSetup,
   type GameState,
   type GlyphKind,
   type MapDefinition,
+  type MoveOption,
   type PathStep,
   type PlayerId,
   type RulesContext,
@@ -51,12 +56,18 @@ export type Action =
 /** Is this the ground of a hex, rather than a rung of a ladder in it? */
 const isTop = (at: PathStep, cell: Cell, ctx: RulesContext): boolean => hexEquals(at.hex, hexOf(cell)) && at.elevation === ctx.board.topSurface(hexOf(cell))?.elevation;
 
+const footprintOf = (state: GameState, id: string, ctx: RulesContext): Footprint => cardOf(findFigure(state, id)!.unit, ctx).footprint;
+
+/** Does a figure put down here stand on the ground of a hex? */
+const covers = (footprint: Footprint, at: PathStep, cell: Cell, ctx: RulesContext): boolean =>
+  footprint === "1" ? isTop(at, cell, ctx) : footprintCells(footprint, at.hex, at.rotation ?? 0).some((h) => hexEquals(h, hexOf(cell)));
+
 /** Is this command the thing a step asks for? */
-export function isAction(action: Action, command: Command, ctx: RulesContext): boolean {
+export function isAction(action: Action, command: Command, state: GameState, ctx: RulesContext): boolean {
   switch (action.type) {
     case "move": {
       const end = command.type === "move" ? command.path.at(-1) : undefined;
-      return command.type === "move" && command.figureId === action.figure && !!end && isTop(end, action.to, ctx);
+      return command.type === "move" && command.figureId === action.figure && !!end && covers(footprintOf(state, action.figure, ctx), end, action.to, ctx);
     }
     case "moveAnywhere":
       return command.type === "move" && command.figureId === action.figure;
@@ -80,13 +91,24 @@ export function isAction(action: Action, command: Command, ctx: RulesContext): b
   }
 }
 
+/** Does this command only turn a big figure round on the hexes it covers? */
+export function turnsRound(command: Command, state: GameState, ctx: RulesContext): boolean {
+  if (command.type !== "move" || command.path.length !== 1 || command.ability) return false;
+  const to = JSON.stringify(command.path[0]);
+  return [...moveOptions(state, command.figureId, ctx).values()].some((o) => o.spin && JSON.stringify(o.to) === to);
+}
+
 /** The command that does an action: how the enemy's steps are played (and, in the tests, the player's). Null if it cannot be done. */
 export function commandFor(action: Action, player: PlayerId, state: GameState, ctx: RulesContext): Command | null {
   switch (action.type) {
     case "move":
     case "moveAnywhere": {
       const options = [...moveOptions(state, action.figure, ctx).values()];
-      const option = action.type === "move" ? options.find((o) => isTop(o.to, action.to, ctx)) : options[0];
+      const walks = options.filter((o) => !o.spin);
+      const now = findFigure(state, action.figure)?.figure.position?.rotation;
+      const turned = (o: MoveOption) => o.to.rotation !== undefined && o.to.rotation !== now;
+      // The shortest way there, facing on, as the play screen offers it.
+      const option = action.type === "move" ? walks.filter((o) => o.spots.some((s) => isTop(s, action.to, ctx))).sort((a, b) => a.cost - b.cost || Number(turned(a)) - Number(turned(b)))[0] : walks[0];
       return option ? { type: "move", player, figureId: action.figure, path: option.path } : null;
     }
     case "face":
