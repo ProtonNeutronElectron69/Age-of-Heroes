@@ -140,11 +140,11 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     const [a, b] = [centreOf(moverSpots.map((s) => s.hex)), centreOf(o.spots.map((s) => s.hex))];
     return Math.hypot(a.x - b.x, a.z - b.z);
   };
-  /** Of some moves that end facing the same way, the one to offer: the safest, then the shortest, then the one that carries the figure least far. */
+  /** Of some moves that end facing the same way, the one to offer: the safest, then a walk before a leap, then the shortest, then the one that carries the figure least far. */
   const simplest = (some: readonly MoveOption[]): MoveOption[] => {
     const best = new Map<number, { o: MoveOption; key: number[] }>();
     for (const o of some) {
-      const key = [risky.has(o) ? 1 : 0, o.hazards, o.cost, Math.round(carried(o) * 100)];
+      const key = [risky.has(o) ? 1 : 0, o.hazards, o.ability ? 1 : 0, o.cost, Math.round(carried(o) * 100)];
       const was = best.get(o.to.rotation ?? 0);
       const i = was ? key.findIndex((v, j) => v !== was.key[j]) : 0;
       if (!was || (i >= 0 && key[i]! < was.key[i]!)) best.set(o.to.rotation ?? 0, { o, key });
