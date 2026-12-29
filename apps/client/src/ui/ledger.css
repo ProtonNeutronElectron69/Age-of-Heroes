@@ -81,6 +81,22 @@
   font-weight: 700;
 }
 
+.screen.play .round-bar .cpu-pause {
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 11px;
+  color: #3a2608;
+  background: linear-gradient(180deg, #e2d3ae, #b9a57c 55%, #86724f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.3);
+  font-family: var(--ledger-body);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.screen.play .round-bar .cpu-pause.paused {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo));
+}
+
 .screen.play .hud-left button.primary,
 .screen.play .hud-left .segmented button.on,
 .screen.play .display-panel .segmented button.on {

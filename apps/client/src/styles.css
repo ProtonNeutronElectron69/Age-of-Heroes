@@ -379,6 +379,22 @@ legend {
   white-space: nowrap;
 }
 
+.cpu-pause {
+  /* In a narrow window the bar scrolls sideways; the button stays in sight. */
+  position: sticky;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cpu-pause svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
 .initiative {
   display: flex;
   gap: 10px;
@@ -1429,6 +1445,21 @@ p.bad {
   animation: scene-in 0.35s ease-out;
 }
 
+/* The small dice board, for a fight nobody here is in: a band under the fight on the board (`diceRoom` in ui/RollShow.tsx knows its height). */
+.attack-show.full.below {
+  align-items: end;
+  padding: 0 24px 10px;
+  background: linear-gradient(to top, rgba(8, 11, 16, 0.92), rgba(8, 11, 16, 0.8) min(30vh, 320px), transparent calc(min(30vh, 320px) + 130px));
+  animation-name: dice-in;
+}
+
+@keyframes dice-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
 /* The fight comes up from the board: a short zoom in. */
 @keyframes scene-in {
   from {
@@ -1454,6 +1485,10 @@ p.bad {
   width: min(100%, 300px);
 }
 
+.attack-show.below .scene-card {
+  width: min(100%, 300px, 36vh);
+}
+
 .scene-stage {
   display: flex;
   flex-direction: column;
@@ -1468,6 +1503,10 @@ p.bad {
   border-radius: 12px;
 }
 
+.attack-show.full.below .scene-stage .scene-canvas {
+  height: min(30vh, 320px) !important;
+}
+
 .attack-show.dice-only .scene-canvas {
   width: 100% !important;
   height: 220px !important;
@@ -1478,6 +1517,19 @@ p.bad {
   font-weight: 700;
   font-size: 18px;
   text-align: center;
+}
+
+/* The small dice board's title stays where the intro had it, at the top. */
+.attack-show.below .scene-title {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #e53935;
+  background: rgba(8, 11, 16, 0.78);
 }
 
 .attack-show.dice-only .scene-title {
@@ -1568,12 +1620,18 @@ p.bad {
     grid-template-rows: auto auto;
     align-content: center;
   }
+  .attack-show.full.below {
+    align-content: end;
+  }
   .attack-show.full .scene-stage {
     grid-column: 1 / -1;
     grid-row: 1;
   }
   .scene-card {
     width: min(100%, 220px);
+  }
+  .attack-show.below .scene-card {
+    width: min(100%, 220px, 24vh);
   }
 }
 
@@ -1698,6 +1756,10 @@ p.bad {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.display-panel * + h2 {
+  margin-top: 16px;
 }
 
 .display-panel .checks {

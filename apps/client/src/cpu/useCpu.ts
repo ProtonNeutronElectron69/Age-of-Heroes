@@ -1,4 +1,4 @@
-import { CPU_RETRIES, CPU_TURN_LIMIT, cpuPass, cpuPause, hopTime } from "@aoh/content";
+import { CPU_LOOK_MS, CPU_RESUME_MS, CPU_RETRIES, CPU_TURN_LIMIT, actingFigure, cpuPass, cpuPause, hopTime } from "@aoh/content";
 import { applyCommand, findFigure, gateById, gateSpots, seedFromString, viewFor, waitingOn, type Command, type GameState, type PathStep, type Step } from "@aoh/rules";
 import { useEffect, useRef, useState } from "react";
 import { Names } from "../describe";
@@ -26,7 +26,7 @@ export interface CpuIntent {
   readonly text: string;
 }
 
-/** How often a waiting CPU looks whether an open dialog has closed. */
+/** How often a waiting CPU looks whether an open dialog has closed or a pause has ended. */
 const DIALOG_MS = 300;
 
 /** A dialog, or the screen that hides one player's tokens from the next, is open: the CPU waits for it. */
@@ -89,17 +89,23 @@ function intentOf(command: Command, facing: number | null, session: Session): Cp
  * Plays the CPU's seats in a game on this device. When the game waits on one, it thinks (in a
  * worker), points out what it is about to do (the returned intent), waits for as long as the CPU
  * pace says and does it, one command at a time. `ready` is false while the screen still shows the
- * last command (an attack, dice, wounds floating up): the CPU waits for it.
+ * last command (an attack, dice, wounds floating up): the CPU waits for it. While `paused` it
+ * points out and does nothing new; what it had pointed out stays up, and shows a moment longer
+ * once the pause ends.
  *
  * Online the server plays them, at its own pace, and says what comes next: that is only pointed out here.
  */
-export function useCpu(session: Session, ready: boolean): CpuIntent | null {
+export function useCpu(session: Session, ready: boolean, paused = false): CpuIntent | null {
   const { state, ctx } = session;
-  const { cpuPace } = useDisplay();
+  const { cpuPace, cpuFollow } = useDisplay();
   const pace = CPU_PACES.find((p) => p.id === cpuPace)!.seconds * 1000;
   // A change of pace counts from the next command.
   const paceNow = useRef(pace);
   paceNow.current = pace;
+  const pausedNow = useRef(paused);
+  pausedNow.current = paused;
+  /** The last figure pointed out, and the turn it acted in: a new one gets a moment more while the camera goes to it. */
+  const lookedAt = useRef("");
   const [intent, setIntent] = useState<CpuIntent | null>(null);
   /** The rest of its plan, good only while the game is where the plan left it. */
   const plan = useRef<{ at: number; commands: readonly Command[] } | null>(null);
@@ -139,9 +145,18 @@ export function useCpu(session: Session, ready: boolean): CpuIntent | null {
       const commands = await decide();
       const command = commands[0];
       if (!live || !command) return;
+      while (live && pausedNow.current) await wait(DIALOG_MS);
+      if (!live) return;
       setIntent(intentOf(command, facingNext(command, commands[1]), session));
-      await wait(cpuPause(command, state) * paceNow.current);
-      while (live && dialogOpen()) await wait(DIALOG_MS);
+      const figure = actingFigure(command);
+      const isNew = state.phase === "turns" && figure !== null && lookedAt.current !== `${turn}:${figure}`;
+      if (isNew) lookedAt.current = `${turn}:${figure}`;
+      await wait(cpuPause(command, state) * paceNow.current + (isNew && cpuFollow ? CPU_LOOK_MS : 0));
+      while (live && (dialogOpen() || pausedNow.current)) {
+        const waited = pausedNow.current;
+        await wait(DIALOG_MS);
+        if (live && waited && !pausedNow.current) await wait(CPU_RESUME_MS);
+      }
       if (!live) return;
       plan.current = { at: at + 1, commands: commands.slice(1) };
       count.current.commands++;

@@ -4,7 +4,7 @@ A browser-based, turn-based 3D tactics game for 2 to 6 players. This page is the
 
 ## Status
 
-The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 72-unit roster in 9 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,293 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #167 (glyphs nearer the middle).
+The core game is complete and playable, online too: the game server runs on Render and the published site uses it ([HOSTING.md](HOSTING.md)). It has one full set of rules, a 72-unit roster in 9 factions, nine premade maps, random battlefields and a map editor, hot-seat and online play, CPU players on one device and online, saved games, and battle scoring with three ways to end a game (the last army standing, a round limit, a point goal). 1,297 unit and simulation tests and 12 browser tests run in CI, each pull request running only the ones its changes affect ([TESTING.md](TESTING.md)): with every browser test, CI runs them side by side in about 5 minutes (most of it `full-game`), and a local `pnpm check:affected` runs them one after another in about 20. Every merge to `main` publishes the game to GitHub Pages. A new player can learn it in an interactive tutorial. The latest pull request is #165 (CPU turns easier to follow).
 
 ## Next
 
@@ -41,6 +41,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- CPU turns easier to follow (#165), from a game against three CPUs: **Pause CPUs** (K) holds them while the player looks round, online too; the camera goes to each figure a CPU acts with, which waits a second more, and to attacks between CPUs, each with its own box under Display, and always to an attack on a person's figures; an attack stays on the board until the wounds show; the full dice scene fills the screen only for a person in the fight, and is a small dice board under the fight for everyone else; attack results stay up 3 seconds longer; and **CPU turn speed** says what it does.
 - Glyphs nearer the middle (#167): glyphs lean towards the middle of the battlefield, and none lies in a start zone or within 3 hexes of one. Older saves keep theirs where they were (`glyphPlacement`). Two careful CPUs no longer wait for each other for dozens of rounds.
 - CPU shooters keep back (#166): a CPU's ranged figures shoot from further off, stay out of reach of enemy fighters and behind their own, and make more of high ground, in place of rushing forward.
 - Liquid held in by the ground (#162): water, lava and swamp never stand higher than the ground beside them, on random battlefields, premade maps and in the map editor. Older saves keep their maps.

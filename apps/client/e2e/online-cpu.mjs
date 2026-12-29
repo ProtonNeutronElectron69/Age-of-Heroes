@@ -206,6 +206,14 @@ try {
   // A page held up in drawing shows the move late, so the longer of the two counts.
   if (Math.max(...moved.map((m) => m.movedAt - m.shownAt)) < 1500) fail("The CPU moved at once, before anyone could follow it");
 
+  // ---- Either person may pause the CPU for both, and either may let it go on --------
+  phase("a pause");
+  await eve.page.getByRole("button", { name: "Pause CPUs" }).click(LONG);
+  const resume = dana.page.getByRole("button", { name: "Resume CPUs" });
+  await resume.waitFor(LONG);
+  await resume.click(LONG);
+  await eve.page.getByRole("button", { name: "Pause CPUs" }).waitFor(LONG);
+
   // ---- The host leaves: the guest's browser thinks for it from then on ----------
   phase("the host leaves");
   await dana.page.getByRole("button", { name: "Leave game" }).click(LONG);
