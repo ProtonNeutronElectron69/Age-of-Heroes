@@ -217,7 +217,7 @@ function ground(acting: Acting, place: Place): number {
   // Being in range is enough for a unit that shoots; one that fights up close wants to be beside its enemy.
   const gap = Math.max(0, far - (range > 1 ? range - 1 : 1));
   // Within a move of that, it can strike next turn from here: coming closer yet matters less than where it stands.
-  const steps = Math.max(0, gap - card.move) + weights.close * Math.min(gap, card.move);
+  const steps = Math.max(0, gap - card.move) + Math.max(weights.close, closing(state)) * Math.min(gap, card.move);
   let value = -weights.press * pressing(state) * worth * 0.05 * steps;
   value += weights.height * worth * 0.007 * Math.max(...place.spots.map((s) => s.elevation));
 
@@ -249,9 +249,20 @@ function ground(acting: Acting, place: Place): number {
   return value;
 }
 
-/** Battles must end: the longer one lasts, the harder every CPU presses. */
+/** Rounds after which even a careful CPU stops waiting for the enemy to come to it. */
+const PATIENCE = 12;
+
+/** Battles must end: the longer one lasts, the harder every CPU presses, and ever faster once its patience is gone. */
 function pressing(state: GameState): number {
-  return 1 + Math.max(0, state.round - 4) * 0.12;
+  return 1 + Math.max(0, state.round - 4) * 0.12 + Math.max(0, state.round - PATIENCE) ** 2 * 0.05;
+}
+
+/**
+ * How much the last move's worth of ground to the enemy counts, whatever the behavior: nothing at first,
+ * all of it some rounds after its patience is gone. Without it two careful armies could wait a move apart for ever.
+ */
+function closing(state: GameState): number {
+  return Math.min(1, Math.max(0, state.round - PATIENCE) * 0.1);
 }
 
 const nearest = (battle: Battle, spots: readonly Step[]) => Math.min(40, ...battle.foes.map((f) => spotDistance(spots, f.spots) + battle.detour(f)));

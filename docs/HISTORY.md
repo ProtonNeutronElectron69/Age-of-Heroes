@@ -917,3 +917,13 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] Saved games keep the map they were made with, and one with a raised pool can still be continued, online too
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
+
+### Glyphs nearer the middle (#167)
+After a game against three CPUs, the owner asked that glyphs cluster a bit towards the middle of the map, and never lie in a start zone or within 3 hexes of one.
+- [x] A new rule option, `glyphPlacement: "middle"`, that every new game takes. No glyph lies within 3 hexes of a start zone, as grown to fit the armies, and a hex is likelier to get one the nearer it is to the middle. Older saves leave it out and replay with their glyphs where they were
+- [x] Measured on every premade map with 500-point armies deployed: all 11 glyphs always fit. With the usual 4, a glyph lies about a third nearer the middle than before (6.3 hexes from it on the Proving Grounds with two players, down from 8.6)
+- [x] They still keep 3 hexes apart where there is room. Riverbend, and the Proving Grounds with six players, are too tight for that with all 11, so there some lie closer together
+- [x] Both numbers are tuning (`zoneGap` and `middlePull` in `TUNING.glyphs`)
+- [x] Fixed on the way: two careful CPUs could wait for each other for dozens of rounds, wherever the glyphs lay, because the last move's worth of ground to the enemy counted for nothing to them. After round 12 it counts more each round, and every CPU presses harder (`closing` and `pressing` in `packages/cpu/src/turn.ts`). Of 100 games between two Defensive CPUs on Twin Fords, 11 went past 30 rounds before the fix and none after. Nothing changes before round 13
+- [x] The rules and the protocol changed, so the game and the server must both be updated
+- [x] Tests: `glyphs.test.ts` (the gap, the lean, older games) and `glyphPlacement.test.ts`, which lays all 11 on every premade map with as many players as it hosts

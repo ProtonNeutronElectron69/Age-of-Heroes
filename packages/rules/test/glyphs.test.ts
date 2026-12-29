@@ -12,6 +12,8 @@ import {
   rollOff,
   viewFor,
   type GameState,
+  type Hex,
+  scatterGlyphs,
   type GlyphKind,
   type GlyphState,
   summonPlacements,
@@ -21,7 +23,7 @@ import {
   maybeStartTurns,
   type GameEvent,
 } from "../src";
-import { apply, ctx, deployAll, setup, turnState } from "./fixtures";
+import { apply, ctx, deployAll, makeCtx, setup, turnState } from "./fixtures";
 
 const base = deployAll(createGame(setup(2), ctx).state).state;
 
@@ -66,6 +68,62 @@ describe("scattering glyphs", () => {
     expect(once.glyphs!.onBoard).toHaveLength(11);
     expect(replayGame(s, [], ctx).state.glyphs).toBeUndefined();
     expect(base.glyphs).toBeUndefined();
+  });
+});
+
+describe("scattering glyphs with glyphPlacement", () => {
+  // A field 25 hexes across and 9 deep, with a start zone down each side.
+  const cols = Array.from({ length: 25 }, (_, q) => q);
+  const rows = Array.from({ length: 9 }, (_, r) => r);
+  const column = (q: number) => rows.map((r) => hex(q, r));
+  const wide = makeCtx({
+    formatVersion: 1,
+    id: "wide",
+    name: "Wide",
+    description: "",
+    pieces: cols.flatMap((q) => column(q).map((h) => ({ id: `c${hexKey(h)}`, shape: "single" as const, terrain: "grass", origin: h, rotation: 0, layer: 0 }))),
+    startZones: [
+      { seat: 0, hexes: column(0) },
+      { seat: 1, hexes: column(24) },
+    ],
+    layouts: {},
+    scenery: [],
+  });
+  const scatter = (seed: number, glyphs: number, placement?: "middle") => {
+    const s = createGame(setup(2, { mapId: "wide", glyphs, seed, ...(placement ? { glyphPlacement: placement } : {}) }), wide).state;
+    scatterGlyphs(s, [], wide);
+    return s.glyphs!.onBoard.map((g) => g.hex);
+  };
+  const fromZone = (h: Hex) => Math.min(...[...column(0), ...column(24)].map((z) => hexDistance(z, h)));
+  const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+  const fromMiddle = (hexes: Hex[]) => hexes.reduce((n, h) => n + hexDistance(h, hex(12, 4)), 0) / hexes.length;
+
+  it("keeps them more than 3 hexes from every start zone, and apart", () => {
+    for (const seed of seeds) {
+      const laid = scatter(seed, 11, "middle");
+      expect(laid).toHaveLength(11);
+      for (const h of laid) expect(fromZone(h)).toBeGreaterThan(3);
+      laid.forEach((a, i) => laid.slice(i + 1).forEach((b) => expect(hexDistance(a, b)).toBeGreaterThan(2)));
+    }
+  });
+
+  it("leans them towards the middle, without piling them all there", () => {
+    const middle = seeds.flatMap((s) => scatter(s, 4, "middle"));
+    // Laid evenly over the same ground, clear of the zones, they would lie this far off on average.
+    const even = fromMiddle(cols.flatMap(column).filter((h) => fromZone(h) > 3));
+    expect(fromMiddle(middle)).toBeLessThan(even * 0.85);
+    expect(middle.some((h) => hexDistance(h, hex(12, 4)) >= 6)).toBe(true);
+  });
+
+  it("leaves older games as they were: anywhere outside the start zones", () => {
+    expect(seeds.flatMap((s) => scatter(s, 4)).some((h) => fromZone(h) <= 3)).toBe(true);
+  });
+
+  it("lays none where no hex is far enough from a start zone", () => {
+    // Six start zones on a small field leave no hex more than 3 from one.
+    const s = createGame(setup(6, { glyphs: 4, glyphPlacement: "middle" }), ctx).state;
+    scatterGlyphs(s, [], ctx);
+    expect(s.glyphs!.onBoard).toEqual([]);
   });
 });
 

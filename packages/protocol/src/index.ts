@@ -206,6 +206,8 @@ const setupSchema = z
     zoneOfControl: z.boolean().optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */
     glyphPickup: z.enum(["turnEnd"]).optional(),
+    /** New games: glyphs lie clear of the start zones, nearer the middle. Older files leave it out (anywhere outside the zones). */
+    glyphPlacement: z.enum(["middle"]).optional(),
     /** New games: only melee units strike from behind. Older files leave it out. */
     strikeFromBehind: z.enum(["meleeOnly"]).optional(),
     /** New games: engaged figures may use special actions. Older files leave it out. */
