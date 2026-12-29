@@ -12,9 +12,9 @@ import type { DiceShow } from "../settings";
 import { HexCard } from "./HexCard";
 
 /**
- * The dice show: an attack zooms in on the fight with both units' cards, and
- * their models standing at the two ends of a dice tray into which the 3D dice
- * are thrown ("scene"), or just throws the dice into the tray ("dice");
+ * The dice show: under the fight on the board, both units' cards and their models
+ * standing at the two ends of a dice tray into which the 3D dice are thrown
+ * ("scene"), or just the dice and the tray ("dice");
  * initiative throws a d20 for each player into the same tray. The rules have already
  * rolled everything; this only shows it, and a click skips it (online, an attack's
  * skip waits for every player: the play screen decides). An attack's dice follow
@@ -29,7 +29,12 @@ export function initiativeIn(events: readonly GameEvent[]): InitiativeRoll | nul
 }
 
 /** How long a finished attack stays on screen before the show moves on or closes (a click closes it sooner). */
-const LINGER_MS = 3900;
+const LINGER_MS = 6900;
+/** The top of the screen an attack's title takes while its dice are shown, in pixels (`.scene-title`). */
+export const FIGHT_TITLE_ROOM = 104;
+/** How much of the bottom of a window this tall an attack's dice take, in pixels, as styles.css lays them out: the fight on the board is shown above it. */
+export const diceRoom = (mode: Exclude<DiceShow, "none">, height: number): number => (mode === "scene" ? Math.min(height * 0.3, 320) + 110 : 340);
+
 /** How long the initiative result stays up once every die has landed, before the show closes by itself. */
 const INITIATIVE_LINGER_MS = 2600;
 

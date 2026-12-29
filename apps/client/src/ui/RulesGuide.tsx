@@ -639,7 +639,7 @@ function Controls() {
     <>
       <p className="rg-lead">Left-click to choose and move, right-click to attack. The keys below do the rest; the Keys tab on the play screen lists them too.</p>
       <dl className="rg-keys">
-        {[...hotKeys(false), ["P", "Ping the spot under the pointer (online)"] as const].map(([key, does]) => (
+        {[...hotKeys(false, true), ["P", "Ping the spot under the pointer (online)"] as const].map(([key, does]) => (
           <div key={key}>
             <dt>
               <kbd>{key}</kbd>
@@ -648,7 +648,7 @@ function Controls() {
           </div>
         ))}
       </dl>
-      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, how long the CPU points out each action (CPU turns; online, the host's choice), music and sound. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
+      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, music and sound. Under CPU players it sets how long a CPU shows each action before making it (online, the host's choice) and whether the camera goes to its figures and fights. Pause CPUs, in the bar at the top, holds them while you look round. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
     </>
   );
 }

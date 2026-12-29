@@ -7,7 +7,7 @@ export interface Pending {
   readonly spots: Step[];
 }
 
-/** An attack being shown: its intro on the board, then (with Dice rolls on) the dice. */
+/** An attack being shown: its intro on the board, then (with Dice rolls on) the dice below it while it stays up. */
 export interface Beat {
   /** The event count once the attack happened; online, this names the show for every screen. */
   readonly stamp: number;
@@ -17,6 +17,8 @@ export interface Beat {
   readonly skipped: boolean;
   /** A special ability opened it, with a sound of its own. */
   readonly special: boolean;
+  /** The camera has come to it; if not, the view stays where the player has it. */
+  readonly framed: boolean;
 }
 
 /** A figure destroyed by a recent command, still drawn where it fell until it has shaken. */

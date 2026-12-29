@@ -51,7 +51,7 @@ import { hexOf } from "../tutorial/maps";
 import { pointLevel } from "../tutorial/scenes";
 import { hintFor, publishScreen, sceneOf, useTutorial } from "../tutorial/tutorial";
 import { DisplayMenu } from "../ui/DisplayMenu";
-import { cycleNameTags, toggleFigures, toggleTiles, useDisplay } from "../settings";
+import { cycleNameTags, toggleFigures, toggleTiles, useDisplay, useGraphics } from "../settings";
 import { GameMenu } from "../ui/GameMenu";
 import { HelpButton } from "../ui/RulesGuide";
 import { HexTip, useHexTip, zoneOwners } from "../ui/HexTip";
@@ -59,12 +59,13 @@ import { OnlineBar } from "../ui/OnlineBar";
 import { BattleSummary } from "../ui/BattleSummary";
 import { DiceOverlay, EventLog, GameOver, HotKeys, PassScreen, RoundBar, TokenPanel, TurnClock } from "../ui/panels";
 import { Drawer, FactionSeal, Hint, Pills, Ribbon } from "../ui/Ledger";
-import { AttackShow, InitiativeShow } from "../ui/RollShow";
+import { AttackShow, FIGHT_TITLE_ROOM, InitiativeShow, diceRoom } from "../ui/RollShow";
 import { UnitCardView } from "../ui/UnitCardView";
 import { GlyphPanel } from "../ui/GlyphPanel";
 import { GlyphPickups, GlyphTiles } from "../scene/Glyphs";
 import { useClickThrough } from "../cpu/useClickThrough";
 import { progressOf, useCpu } from "../cpu/useCpu";
+import { useCpuPause } from "../cpu/usePause";
 import { boardFigures, placedFigure } from "./play/boardFigures";
 import { CARD_KEY, readFlag, writeFlag } from "./play/prefs";
 import { turnedRotation } from "./play/placing";
@@ -120,15 +121,12 @@ export function PlayScreen({ session }: { session: Session }) {
   const [hoveredFigure, hoverFigure] = useDelayedHover();
   /** The figure under the pointer now, for name tags shown on hover (the card waits for `hoveredFigure`). */
   const [pointedFigure, setPointedFigure] = useState<string | null>(null);
-  /** On a CPU's turn the camera follows its figures only until the player moves it by hand; from then on it is theirs. */
   const cpuTurn = isCpu(state, state.active?.player);
-  const cameraTaken = useRef(false);
-  if (!cpuTurn) cameraTaken.current = false;
   const [follow, setFollowNow] = useState<Follow | null>(null);
   // In a guided lesson the camera stays put, with the whole small board in view, so what a tip points at is never out of sight.
   const guided = !!tutorial && !sceneOf(tutorial).free;
   const setFollow = (next: (f: Follow | null) => Follow | null) => {
-    if (!cameraTaken.current && !guided) setFollowNow(next);
+    if (!guided) setFollowNow(next);
   };
   const followFigure = (id: string | null | undefined) => {
     if (id) setFollow((f) => ({ id, key: (f?.key ?? 0) + 1 }));
@@ -176,6 +174,7 @@ export function PlayScreen({ session }: { session: Session }) {
   const leftColumn = useRef<HTMLElement>(null);
   const rightColumn = useRef<HTMLElement>(null);
   const display = useDisplay();
+  const graphics = useGraphics();
   /** The figure the pointer is dragging to a new hex; `dropped` once it has been let go there. */
   const [drag, setDrag] = useState<Drag | null>(null);
   /** The figures jumping on the spot so they can be found (the H key). */
@@ -233,6 +232,11 @@ export function PlayScreen({ session }: { session: Session }) {
     pendingFollow,
     followFigure,
     setFollow,
+    // A fight a person's figures are in is always shown; one between CPUs as the player chose under Display.
+    mayFrame: (ids) => !guided && (display.cpuFights || ids.some((id) => {
+      const owner = findFigure(seen.current.before, id)?.unit.owner;
+      return owner !== undefined && !isCpu(state, owner);
+    })),
   });
   // While the last command's show plays, what it did is kept back: the log, Life, scores, unit cards and
   // the game over panel show the game as it was before it (`shown`), so nothing gives the result away.
@@ -243,17 +247,24 @@ export function PlayScreen({ session }: { session: Session }) {
 
   // ---- The CPU's turns: what it is about to do, pointed out before it does it (`useCpu`) ----
   const quiet = !busy && !held && !show && !initiativeOpen && batches.length === 0;
-  const cpu = useCpu(session, quiet);
+  // (Not in a guided lesson, whose enemy only acts when its step comes.)
+  const cpuPause = useCpuPause(session);
+  const pause = guided ? null : cpuPause;
+  const cpu = useCpu(session, quiet, pause?.paused);
   /** The path and the targets show until it has moved or attacked; the acting figure stays marked. */
   const cpuNext = cpu?.at === progressOf(session) ? cpu : null;
   const cpuFigure = cpu?.figure ?? null;
   /** The figure under the arrow: this player's own, or the one a CPU or another player has chosen. */
   const marked = selected ?? cpuFigure ?? theirFigure;
-  useEffect(() => followFigure(cpuFigure), [cpuFigure, cpu?.turn]);
+  // The camera goes to each figure a CPU acts with, if the player has asked for that; it pulls the view back even from
+  // where they moved it, so they never have to look for what is happening.
+  useEffect(() => {
+    if (display.cpuFollow) followFigure(cpuFigure);
+  }, [cpuFigure, cpu?.turn]);
   // Its attacks leave the pointer to the board, so the player can go on moving the camera.
   useClickThrough(cpuTurn && beat !== null, skipBeat);
-  /** The dice of a CPU's attack: the full scene would cover the view of a player who is flying about, so they get the dice alone. */
-  const beatDice = useMemo(() => (display.dice === "scene" && cpuTurn && cameraTaken.current ? "dice" : display.dice), [display.dice, beat?.stamp, beat?.part]);
+  /** The dice of the attack being shown take a band at the bottom of the screen: the fight moves up, clear of it. */
+  const diceBelow = beat?.framed && display.dice !== "none" && attackRollsIn(beat.events).length > 0 ? display.dice : null;
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
   // (Once it has attacked, a figure is back to normal attacks: some make one after pulling an enemy in with Grapple Line.)
@@ -282,7 +293,7 @@ export function PlayScreen({ session }: { session: Session }) {
         : undefined;
 
   // Keys: R turns a figure that has just moved (games with facing) or a big figure being placed, 1-4 pick a squad figure, E toggles eye view, C the unit card,
-  // T models or tokens, N steps the name tags (all, on hover, off), H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
+  // K pauses the CPU players, T models or tokens, N steps the name tags (all, on hover, off), H makes the chosen figure jump, Space ends the turn. WASD pans the map (in BoardScene).
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e: KeyboardEvent) => {
     const t = e.target;
@@ -310,6 +321,8 @@ export function PlayScreen({ session }: { session: Session }) {
       toggleTiles();
     } else if (key === "n") {
       cycleNameTags();
+    } else if (key === "k" && !e.repeat) {
+      pause?.toggle?.();
     } else if (key === "r" && active && turning()) {
       // Turn the chosen figure (or the last to move) an eighth (Shift+R the other way).
       if (busy) return;
@@ -437,11 +450,13 @@ export function PlayScreen({ session }: { session: Session }) {
       preview: hoverOption ? { to: hoverOption.to, facing: facingAfter(hoverOption), path: hoverOption.path } : null,
       reach: enemyReach && reachOf ? { id: reachOf, moves: enemyReach.moves.length, strikes: enemyReach.strikes.length } : null,
       introsSkipped: () => introsSkipped.current,
+      followed: follow?.id ?? null,
+      fight: beat && { part: beat.part, framed: beat.framed, shown: intro !== null },
       cpu: cpu && { player: cpu.player, figure: cpu.figure, next: cpuNext ? { path: cpuNext.path?.steps ?? null, targets: cpuNext.targets } : null, text: cpu.text },
       facingOf: (id: string) => findFigure(state, id)?.figure.facing ?? null,
       placeOf: (id: string) => findFigure(state, id)?.figure.position ?? null,
     };
-  }, [state, ctx, selected, marked, options, risky, asked, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext]);
+  }, [state, ctx, selected, marked, options, risky, asked, targets, active, drag, hoverOption, aiming, aimSpots, blastHexes, turner, enemyReach, cpu, cpuNext, beat, follow]);
 
   // ---- Figure's-eye view -------------------------------------------------
   const eye = useMemo(() => {
@@ -826,7 +841,8 @@ export function PlayScreen({ session }: { session: Session }) {
   // ---- Camera: glide to the figure being followed, read when the request is made (`useCameraFocus`), ----
   // ---- and centre the picture between the side columns (`useViewInset`) ----
   const focusRequest = useCameraFocus(follow, onBoard, ctx, fallen, display);
-  const viewInset = useViewInset(leftColumn, rightColumn, showCard);
+  const columns = useViewInset(leftColumn, rightColumn, showCard);
+  const viewInset = useMemo(() => columns && (diceBelow ? { ...columns, top: FIGHT_TITLE_ROOM, bottom: diceRoom(diceBelow, window.innerHeight) } : columns), [columns, diceBelow]);
   const [hexTip, setHexTip] = useHexTip();
 
   // ---- What the fight effects need: where each figure stands ----
@@ -874,9 +890,6 @@ export function PlayScreen({ session }: { session: Session }) {
           backdrop={tableRoom(display.table)}
           dragging={!!drag && !drag.dropped}
           onInspect={setHexTip}
-          onCameraTaken={() => {
-            if (cpuTurn) cameraTaken.current = true;
-          }}
           inset={viewInset}
         >
           {(reach.spots.length > 0 || movePath) && <MoveLines reach={reach.spots} danger={reach.danger} path={movePath} />}
@@ -891,7 +904,7 @@ export function PlayScreen({ session }: { session: Session }) {
           <Pings pings={pings} center={center} />
           {state.glyphs && <GlyphTiles glyphs={state.glyphs.onBoard} />}
           <GlyphPickups pickups={pickups} onDone={(key) => setPickups((list) => list.filter((p) => p.key !== key))} />
-          {intro && <FightIntro key={beat!.stamp} special={intro.special} friendly={intro.friendly} pairs={intro.pairs} attackers={intro.attackers} targets={intro.targets} center={center} effect={introEffect} />}
+          {intro && <FightIntro key={beat!.stamp} still={beat!.part === "dice" && graphics === "low"} special={intro.special} friendly={intro.friendly} pairs={intro.pairs} attackers={intro.attackers} targets={intro.targets} center={center} effect={introEffect} />}
           {batches.map((b) => (
             <WoundNumbers
               key={b.stamp}
@@ -957,7 +970,7 @@ export function PlayScreen({ session }: { session: Session }) {
       )}
       <HexTip tip={hexTip} board={board} terrain={ctx.terrain} zones={zones} glyphs={state.glyphs?.onBoard} gates={state.gates} config={state.config} onClose={() => setHexTip(null)} />
 
-      {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} presence={presence} />}
+      {shown.phase !== "deploy" && shown.round > 0 && <RoundBar state={shown} ctx={ctx} names={names} presence={presence} pause={pause} />}
       <OnlineBar session={session} />
 
       <aside className="hud-left" ref={leftColumn}>
@@ -1183,7 +1196,9 @@ export function PlayScreen({ session }: { session: Session }) {
             <Hint>
               {reminder > 0
                 ? `${reminder === 1 ? "1 figure has" : `${reminder} figures have`} not acted yet. Press again to end the turn anyway.`
-                : (cpu?.text ?? turnHint())}
+                : pause?.paused && cpuTurn
+                  ? `${cpu?.text ?? ""} Paused${pause.by ? ` by ${names.player(pause.by)}` : ""}: look round, and press Resume to go on.`.trim()
+                  : (cpu?.text ?? turnHint())}
             </Hint>
             {myTurn && (
               <div className="actions">
@@ -1309,7 +1324,7 @@ export function PlayScreen({ session }: { session: Session }) {
                   },
                 ]
               : []),
-            { id: "keys", label: "Keys", content: <HotKeys online={isOnline} /> },
+            { id: "keys", label: "Keys", content: <HotKeys online={isOnline} cpus={pause !== null} /> },
           ]}
         />
       </aside>
@@ -1368,11 +1383,11 @@ export function PlayScreen({ session }: { session: Session }) {
           <div className="fight-hint">{skipHint}</div>
         </div>
       )}
-      {beat?.part === "dice" && beatDice !== "none" && (
+      {beat?.part === "dice" && display.dice !== "none" && (
         <AttackShow
           key={beat.stamp}
           rolls={attackRollsIn(beat.events)}
-          mode={beatDice}
+          mode={display.dice}
           through={cpuTurn}
           // The cards and figures as they stood before the attack: its wounds are dealt once the dice have landed.
           state={shown}

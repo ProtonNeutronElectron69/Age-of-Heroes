@@ -917,3 +917,14 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] Saved games keep the map they were made with, and one with a raised pool can still be continued, online too
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
+
+### CPU turns easier to follow (#164)
+After a game against three CPUs the owner found it hard to keep track: everything happened faster than they could read it or find the units. They asked for a pause, a camera that follows the CPUs, attacks that stay in view while the dice roll, results that stay up longer, and what the CPU turns setting does.
+- [x] **Pause CPUs** in the round bar, or K: the CPUs do nothing while the player moves the camera and reads cards. What a CPU had pointed out stays up, and shows a second more once they go on. Online (chosen here, as the request did not say) any player may pause them for everyone and any may resume, so nobody who leaves can stall the game
+- [x] **Camera follows each CPU figure** under Display, on by default: the camera goes to each figure a CPU acts with, with the pan, rotate and zoom the player has ticked, and the CPU waits a second more before that figure's first action. This replaces the older rule that a camera moved by hand was left alone for the rest of the CPU's turn; with the box unticked the camera never moves for a CPU's figures
+- [x] **Camera shows attacks and specials between CPUs** under Display, on by default. An attack or special that a person's figures make or take always brings the camera
+- [x] An attack's auras, arrow and icon stay on the board until the wounds float up. The full dice scene covered the whole board, so its dice, cards and models now take a band at the bottom, and the picture slides up so the fight stands clear above it; the same with dice only
+- [x] An attack's result stays up 6.9 seconds, 3 more than before; a click still skips it. The server gives people longer to watch before a CPU goes on
+- [x] The pace is under a **CPU players** heading as **Time to see each action**, with its seconds on the buttons and a line saying what it does
+- [x] The protocol changed (`pauseCpus`, `cpusPausedBy`, `follow`), so the game and the server must both be updated. No rule changed: saved games replay as they did
+- [x] Tests: the server's pause and the longer wait in `apps/server/test/cpu.test.ts`; the pause, both camera boxes and the fight in sight above the dice in the `cpu` browser test

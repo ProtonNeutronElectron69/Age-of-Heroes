@@ -379,6 +379,26 @@ legend {
   white-space: nowrap;
 }
 
+.cpu-pause {
+  /* In a narrow window the bar scrolls sideways; the button stays in sight. */
+  position: sticky;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cpu-pause svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.display-panel .segmented small {
+  opacity: 0.75;
+}
+
 .initiative {
   display: flex;
   gap: 10px;
@@ -1421,15 +1441,23 @@ p.bad {
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr) minmax(0, 1fr);
-  align-items: center;
+  /* A band at the bottom of the screen, under the fight on the board (`diceRoom` in ui/RollShow.tsx knows its height). */
+  align-items: end;
   gap: 16px;
-  padding: 24px;
-  background: rgba(8, 11, 16, 0.72);
+  padding: 0 24px 10px;
+  background: linear-gradient(to top, rgba(8, 11, 16, 0.92), rgba(8, 11, 16, 0.8) min(30vh, 320px), transparent calc(min(30vh, 320px) + 130px));
   cursor: pointer;
-  animation: scene-in 0.35s ease-out;
+  animation: dice-in 0.35s ease-out;
 }
 
-/* The fight comes up from the board: a short zoom in. */
+@keyframes dice-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* An attack's title comes up with a short zoom in. */
 @keyframes scene-in {
   from {
     opacity: 0;
@@ -1451,7 +1479,7 @@ p.bad {
 
 .scene-card {
   justify-self: center;
-  width: min(100%, 300px);
+  width: min(100%, 300px, 36vh);
 }
 
 .scene-stage {
@@ -1464,7 +1492,7 @@ p.bad {
 
 .attack-show.full .scene-stage .scene-canvas {
   width: 100% !important;
-  height: min(54vh, 480px) !important;
+  height: min(30vh, 320px) !important;
   border-radius: 12px;
 }
 
@@ -1478,6 +1506,19 @@ p.bad {
   font-weight: 700;
   font-size: 18px;
   text-align: center;
+}
+
+/* The full scene's title stays where the intro had it, at the top. */
+.attack-show.full .scene-title {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #e53935;
+  background: rgba(8, 11, 16, 0.78);
 }
 
 .attack-show.dice-only .scene-title {
@@ -1566,14 +1607,14 @@ p.bad {
   .attack-show.full {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto;
-    align-content: center;
+    align-content: end;
   }
   .attack-show.full .scene-stage {
     grid-column: 1 / -1;
     grid-row: 1;
   }
   .scene-card {
-    width: min(100%, 220px);
+    width: min(100%, 220px, 24vh);
   }
 }
 
@@ -1698,6 +1739,10 @@ p.bad {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.display-panel * + h2 {
+  margin-top: 16px;
 }
 
 .display-panel .checks {

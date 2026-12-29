@@ -70,6 +70,10 @@ declare global {
       reach: { id: string; moves: number; strikes: number } | null;
       /** How many attack intros a click has skipped so far. */
       introsSkipped: () => number;
+      /** The figure the camera last went to. */
+      followed: string | null;
+      /** The attack being shown: its part, whether the camera came to it, and whether the board still shows the fight. */
+      fight: { part: "intro" | "dice"; framed: boolean; shown: boolean } | null;
       /** Which way a figure faces now, in degrees (null in games without facing). */
       facingOf: (id: string) => number | null;
       /** Where a figure stands now (null off the board). */

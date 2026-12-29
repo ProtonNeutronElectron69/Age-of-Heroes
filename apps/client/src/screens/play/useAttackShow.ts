@@ -38,15 +38,17 @@ interface ShowInputs {
   readonly pendingFollow: MutableRefObject<string | null>;
   readonly followFigure: (id: string | null | undefined) => void;
   readonly setFollow: (f: (old: Follow | null) => Follow | null) => void;
+  /** Whether the camera comes to a fight between these figures. */
+  readonly mayFrame: (figures: readonly string[]) => boolean;
 }
 
 /**
  * The attack intro and the dice show, and the initiative d20s (presentation only). Every attack
- * opens with its intro while the camera frames the fight; with Dice rolls on, the dice follow;
- * then the wounds float up. Online, the show ends for everyone once every player has watched or
+ * opens with its intro while the camera frames the fight; with Dice rolls on, the dice follow
+ * under it; then the wounds float up. Online, the show ends for everyone once every player has watched or
  * skipped it (or HOLD_LIMIT_MS after this player's own show ends).
  */
-export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, effects, anchors, pendingFollow, followFigure, setFollow }: ShowInputs) {
+export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, effects, anchors, pendingFollow, followFigure, setFollow, mayFrame }: ShowInputs) {
   const isOnline = session.kind === "online";
   const { beat, setBeat, beatRef, watching, othersWatching, setHoldLapsed, busy } = beats;
   const { release, seen, followAfter } = wounds;
@@ -159,7 +161,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     const fight = opensShow(events) ? fightIn(events, seen.current.before, ctx) : null;
     if (fight) {
       // Every attack and special action opens with its intro, whatever Dice rolls says, and the camera frames the fight.
-      const next: Beat = { stamp, events, part: "intro", skipped: false, special: fight.ability !== undefined };
+      const next: Beat = { stamp, events, part: "intro", skipped: false, special: fight.ability !== undefined, framed: mayFrame([...fight.attackers, ...fight.targets]) };
       const pair = fight.pairs[0];
       const struck = attackRollsIn(events).length > 0;
       if (fight.ability) playSound("special");
@@ -171,7 +173,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
       beatRef.current = next;
       setBeat(next);
       // The camera frames the two; a special with nobody to point at is brought into view where it is used.
-      setFollow((f) => ({ id: fight.attackers[0]!, ...(pair ? { with: pair.targetId } : { look: true }), key: (f?.key ?? 0) + 1 }));
+      if (next.framed) setFollow((f) => ({ id: fight.attackers[0]!, ...(pair ? { with: pair.targetId } : { look: true }), key: (f?.key ?? 0) + 1 }));
       return;
     }
     // Wounds without an attack (a fall, lava, an ability) float up straight away.

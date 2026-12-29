@@ -39,3 +39,9 @@ export function specialIn(events: readonly GameEvent[]): SpecialUse | null {
 
 /** Does this command open a show on every screen? */
 export const opensShow = (events: readonly GameEvent[]): boolean => events.some(isAttack) || specialIn(events) !== null;
+
+/**
+ * How long (ms) people may take over a show before a CPU goes on without them: the intro, then the
+ * throw and the result of each roll at the client's pace (`ui/RollShow.tsx`), with room for a slow machine.
+ */
+export const showLimit = (events: readonly GameEvent[]): number => 8_000 + 14_000 * events.filter(isAttack).length;

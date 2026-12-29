@@ -25,6 +25,10 @@ export interface DisplaySettings {
   readonly dice: DiceShow;
   /** How long a CPU player shows what it is about to do before it does it. */
   readonly cpuPace: CpuPace;
+  /** The play screen's camera follows each figure a CPU acts with (its pan, turn and zoom as `autoPan` and so on say), and the CPU gives a moment more to find it. */
+  readonly cpuFollow: boolean;
+  /** The camera frames every attack and special action a CPU makes; those that involve a person's figures are always framed. */
+  readonly cpuFights: boolean;
   /** Graphics quality: high turns every effect on (shadows, warmer light); low is the plainest and quickest. */
   readonly graphics: GraphicsQuality;
   /**
@@ -134,6 +138,8 @@ const DEFAULTS: DisplaySettings = {
   outlines: "bold",
   dice: "scene",
   cpuPace: "normal",
+  cpuFollow: true,
+  cpuFights: true,
   graphics: "high",
   tableLight: 1,
   flow: true,
@@ -161,6 +167,8 @@ function load(): DisplaySettings {
       outlines: saved.outlines === "soft" ? "soft" : "bold",
       dice: DICE_SHOWS.some((d) => d.id === saved.dice) ? saved.dice! : DEFAULTS.dice,
       cpuPace: CPU_PACES.some((c) => c.id === saved.cpuPace) ? saved.cpuPace! : DEFAULTS.cpuPace,
+      cpuFollow: saved.cpuFollow !== false,
+      cpuFights: saved.cpuFights !== false,
       graphics: saved.graphics === "low" ? "low" : "high",
       tableLight:
         typeof saved.tableLight === "number" && saved.tableLight >= TABLE_LIGHT.min && saved.tableLight <= TABLE_LIGHT.max ? saved.tableLight : DEFAULTS.tableLight,

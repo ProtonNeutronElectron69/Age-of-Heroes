@@ -172,17 +172,7 @@ export function DisplayMenu() {
               ))}
             </select>
           </label>
-          <p className="muted small">The full scene zooms in on each attack; a click skips it.</p>
-          <div className="field" title="How long a CPU player points out each move and attack before making it. Online, the host's choice counts for everyone">
-            <span>CPU turns</span>
-            <div className="segmented" role="radiogroup" aria-label="CPU turns">
-              {CPU_PACES.map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={display.cpuPace === c.id} className={display.cpuPace === c.id ? "on" : ""} onClick={() => setDisplay({ cpuPace: c.id })}>
-                  {c.name}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="muted small">The full scene shows both units' cards beside the dice, under the fight; a click skips it.</p>
           <fieldset className="checks">
             <legend>Camera follows the acting unit</legend>
             {(
@@ -198,7 +188,31 @@ export function DisplayMenu() {
               </label>
             ))}
           </fieldset>
-          <p className="muted small">The camera waits for a figure to finish moving. Attacks in the full scene always frame the fight.</p>
+          <p className="muted small">The camera waits for a figure to finish moving. It always comes to an attack that a person's figures make or take, whatever is ticked here.</p>
+          <h2>CPU players</h2>
+          <div className="field">
+            <span>Time to see each action</span>
+            <div className="segmented" role="radiogroup" aria-label="CPU turns">
+              {CPU_PACES.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={display.cpuPace === c.id} className={display.cpuPace === c.id ? "on" : ""} onClick={() => setDisplay({ cpuPace: c.id })}>
+                  {c.name} <small>{c.seconds} s</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="muted small">
+            Before each move and attack, a CPU shows what it is about to do (the arrow over its figure, then its path or its target) for this long. It plays just as well at any speed. Online, the host's choice counts for
+            everyone.
+          </p>
+          <label className="check">
+            <input type="checkbox" checked={display.cpuFollow} onChange={(e) => setDisplay({ cpuFollow: e.target.checked })} />
+            Camera follows each CPU figure
+          </label>
+          <p className="muted small">With the pan, rotate and zoom ticked above, and a second more to find the figure before it acts.</p>
+          <label className="check">
+            <input type="checkbox" checked={display.cpuFights} onChange={(e) => setDisplay({ cpuFights: e.target.checked })} />
+            Camera shows attacks and specials between CPUs
+          </label>
           <h2>Sound</h2>
           <SoundControls />
         </section>

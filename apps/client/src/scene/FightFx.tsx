@@ -20,7 +20,7 @@ import type { FigureView } from "./Figures";
 import type { Bursts } from "./Particles";
 import { ShotFx } from "./ShotFx";
 import { ATTACK_RED, FRIENDLY_GOLD, canvasTexture, meleeTexture, nameTexture, rangedTexture, specialTexture } from "./fightIcons";
-import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, SHOT_START, attackArc, shotPoint, type FightEffect } from "./shots";
+import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, INTRO_SECONDS, SHOT_START, attackArc, shotPoint, type FightEffect } from "./shots";
 import { useWake } from "./wake";
 
 /**
@@ -184,7 +184,7 @@ const TUBE_SIDES = 8;
 /**
  * An arrow (red, or gold to a friend) arcing from the attacker's chest to the target's, drawn out along its path. With
  * battle effects, `fadeAt` (seconds into the intro) is when the shot sets off along it: the arrow
- * then fades to a faint line the shot follows.
+ * then fades to a faint line the shot follows, and is back as the dice are thrown.
  */
 function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color: string; from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
   const camera = useThree((s) => s.camera);
@@ -220,11 +220,12 @@ function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color
       h.position.copy(at);
       h.quaternion.setFromUnitVectors(UP, tangent);
       // Once it lands the head beats, like a pulse.
-      const beat = u >= 1 && !reduced && fadeAt === undefined ? 1 + 0.18 * Math.max(0, Math.sin((t - ARROW_START - ARROW_FLIGHT) * 9)) : 1;
+      const beat = u >= 1 && !reduced && (fadeAt === undefined || t > INTRO_SECONDS) ? 1 + 0.18 * Math.max(0, Math.sin((t - ARROW_START - ARROW_FLIGHT) * 9)) : 1;
       h.scale.setScalar(beat);
     }
     if (fadeAt !== undefined) {
-      const opacity = t < fadeAt ? 1 : Math.max(ARC_FAINT, 1 - ((t - fadeAt) / ARC_FADE) * (1 - ARC_FAINT));
+      const faint = Math.max(ARC_FAINT, 1 - ((t - fadeAt) / ARC_FADE) * (1 - ARC_FAINT));
+      const opacity = t < fadeAt ? 1 : Math.min(1, faint + Math.max(0, (t - INTRO_SECONDS) / ARC_FADE));
       for (const m of [paint.current, headPaint.current]) if (m) m.opacity = opacity;
     }
   });
@@ -317,6 +318,8 @@ export interface FightIntroProps {
   readonly pairs: readonly { readonly from: FigureAnchor; readonly to: FigureAnchor; readonly ranged: boolean}[];
   /** The name of the special attack or action used, if any. */
   readonly special?: string | undefined;
+  /** Hold still: at Low, once the dice are thrown under it, so nothing slows them. */
+  readonly still?: boolean;
   /** Used on a friend: gold in place of red and blue. */
   readonly friendly?: boolean;
   readonly attackers: readonly FigureAnchor[];
@@ -330,8 +333,8 @@ export interface FightIntroProps {
   readonly effect?: { readonly effect: FightEffect; readonly others: readonly FigureAnchor[]; readonly bursts: Bursts } | null;
 }
 
-/** The attack intro. It plays for as long as it is drawn; the play screen times it. */
-export function FightIntro({ pairs, special, friendly = false, attackers, targets, center, effect = null }: FightIntroProps) {
+/** The attack intro. It plays for as long as it is drawn, through the dice until the wounds float up; the play screen times it. */
+export function FightIntro({ pairs, special, friendly = false, attackers, targets, center, effect = null, still = false }: FightIntroProps) {
   const reduced = useReducedMotion();
   const invalidate = useThree((s) => s.invalidate);
   const wake = useWake();
@@ -347,8 +350,9 @@ export function FightIntro({ pairs, special, friendly = false, attackers, target
     for (let i = 0; i <= 20; i++) top = Math.max(top, shotPoint(effect.effect.look.kind, arc, i / 20).y);
     return top;
   }, [effect, first]);
-  // Animated throughout (the rings climb and the icon bobs); it is on screen for only two seconds.
+  // Animated throughout (the rings climb and the icon bobs), until the dice below it have been read.
   useFrame(() => {
+    if (still) return;
     if (!reduced || performance.now() - born < 100) invalidate();
   });
   return (

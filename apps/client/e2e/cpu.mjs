@@ -1,8 +1,8 @@
 // Plays against the CPU: a game against one CPU from the menu, through the draft (the CPU drafts by itself, and Undo
 // pick takes back the player's pick with the CPU's after it), deployment and tokens with no pass screen, to the CPU's
 // turns: each move is pointed out (its figure, its path, a line in the turn panel) and waits before it happens, the
-// player can move the camera meanwhile and the CPU does not take it back. A dialog pauses the CPU. Reloaded, the
-// game goes on.
+// camera goes to each figure (unless Display says not to) and to every attack on the player. A dialog, and Pause CPUs,
+// hold the CPU. An attack stays on the board, over its dice, until its wounds show. Reloaded, the game goes on.
 // Usage: node e2e/cpu.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -38,6 +38,8 @@ page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")));
 const cpuNow = () => page.evaluate(() => window.__aohUi?.cpu ?? null);
 const LONG = { timeout: 60_000 };
+/** Longer than the slow pace and the moment a new figure gets: there is no state to wait for when nothing should happen. */
+const HELD_MS = 5000;
 
 /** Place the player's tokens, one on each unit. */
 async function placeTokens() {
@@ -123,28 +125,52 @@ try {
   await page.waitForFunction((from) => JSON.stringify(window.__aohUi.placeOf(from.id)) !== from.at, { id: intent.figure, at: JSON.stringify(start) }, LONG);
   if (Date.now() - shownAt < 2000) fail("The CPU moved less than two seconds after pointing it out");
 
+  // The camera has gone to the figure it moved, as Display has it by default.
+  const follows = (id) => page.waitForFunction((f) => window.__aohUi.followed === f, id, { timeout: 5000 });
+  await untilCpu((c) => c.next?.path?.length > 0, "its next move");
+  await follows((await cpuNow()).figure);
+
+  // Pause CPUs holds what it has pointed out, and the board and the cards stay free; Resume (here the K key) lets it go on.
+  const heldAt = await untilCpu((c) => c.next?.path?.length > 0, "a move to pause");
+  await page.getByRole("button", { name: "Pause CPUs" }).click();
+  const heldCommands = (await saved()).commands.length;
+  if (!(await page.getByRole("region", { name: "Current turn" }).innerText()).includes("Paused")) fail("The turn panel does not say the CPU is paused");
+  await page.waitForTimeout(HELD_MS);
+  if ((await saved()).commands.length !== heldCommands) fail("The CPU played on while it was paused");
+  if ((await cpuNow()).text !== heldAt.text) fail("The pause took down what the CPU was about to do");
+  if (shots) await page.screenshot({ path: `${shots}/cpu-paused.png` });
+  await page.keyboard.press("k");
+  await page.getByRole("button", { name: "Pause CPUs" }).waitFor();
+  await page.waitForFunction((n) => JSON.parse(localStorage.getItem("age-of-heroes:save:v2")).commands.length > n, heldCommands, LONG);
+
   // A dialog pauses it: open for longer than its pace, and nothing has been played.
   await untilCpu((c) => c.next !== null, "its next choice");
   await page.getByRole("button", { name: "Save game" }).click();
   await page.getByRole("dialog", { name: "Save game" }).waitFor();
   const played = (await saved()).commands.length;
-  await page.waitForTimeout(3500); // Longer than its pace: there is no state to wait for when nothing should happen.
+  await page.waitForTimeout(HELD_MS);
   if ((await saved()).commands.length !== played) fail("The CPU played on behind an open dialog");
   await page.getByRole("dialog", { name: "Save game" }).getByRole("button", { name: "Cancel" }).click();
 
-  // ---- Its attacks leave the camera and the pointer to the player ----------
+  // ---- The camera's two choices, and its attacks on the player ----------------
   // Its pace can be changed under Display: fast, so the armies meet sooner.
   await page.getByRole("button", { name: "Display", exact: true }).click();
   await page.getByRole("radiogroup", { name: "CPU turns" }).getByRole("radio", { name: "Fast" }).click();
+  await page.getByRole("checkbox", { name: "Camera follows each CPU figure" }).uncheck();
+  await page.getByRole("checkbox", { name: "Camera shows attacks and specials between CPUs" }).uncheck();
+  await page.getByRole("combobox", { name: "Dice rolls" }).selectOption({ label: "Full scene" });
   await page.getByRole("button", { name: "Display", exact: true }).click();
-  // The intro stays about 2 seconds, and on a slow machine the drag alone can take longer: an attack whose intro
-  // has gone by then says nothing, so try with the next one.
+  // The camera stays where it is as the CPU picks its figures now.
+  const alone = await untilCpu((c) => c.next?.path?.length > 0 && c.figure !== null, "a move with the camera left alone");
+  if ((await page.evaluate(() => window.__aohUi.followed)) === alone.figure) fail("The camera followed a CPU's figure with that switched off");
+  // An attack on the player's own figures is always shown, even from where the player has just moved the camera; the
+  // pointer stays free. The intro stays about 2 seconds, and on a slow machine the drag alone can take longer: an
+  // attack whose show has gone by then says nothing, so try with the next one.
   let intro = null;
   for (let tries = 0; !intro; tries++) {
     if (tries === 6) fail("None of six CPU attacks showed its intro after the camera was dragged");
     await untilCpu((c) => c.next?.targets.length > 0, "whom it would attack");
     if (shots) await page.screenshot({ path: `${shots}/cpu-attack.png` });
-    // The camera, dragged now, stays where the player put it: no glide to the fight.
     await page.mouse.move(640, 420);
     await page.mouse.down();
     await page.mouse.move(700, 440, { steps: 3 });
@@ -153,15 +179,23 @@ try {
     const seen = await page
       .waitForFunction(() => {
         const el = document.querySelector('[role="dialog"][aria-label="Attack begins"]');
-        return el && { covers: getComputedStyle(el).pointerEvents !== "none", glides: window.__aoh.cameraBusy() };
+        return el && { covers: getComputedStyle(el).pointerEvents !== "none", framed: window.__aohUi.fight?.framed };
       }, null, { timeout: 6000 })
       .catch((e) => {
         if (e.name !== "TimeoutError") throw e;
       });
     intro = (await seen?.jsonValue()) ?? null;
   }
-  if (intro.glides) fail("The camera glided to the CPU's attack after the player had moved it");
+  if (!intro.framed) fail("The camera did not come to the CPU's attack on the player");
   if (intro.covers) fail("The CPU's attack covers the board");
+
+  // The fight stays on the board, clear of the dice below it, until they have been read; then the wounds show.
+  await page.locator('.attack-show[data-done="true"]').waitFor(LONG);
+  const fight = await page.evaluate(() => ({ ...window.__aohUi.fight, top: document.querySelector(".attack-show .scene-canvas").getBoundingClientRect().top / window.innerHeight }));
+  if (fight.part !== "dice" || !fight.shown) fail("The attack left the board before its dice were read");
+  if (fight.top < 0.5) fail("The dice cover the middle of the board");
+  if (shots) await page.screenshot({ path: `${shots}/cpu-attack-dice.png` });
+  await page.waitForFunction(() => window.__aohUi.fight === null, null, LONG);
 
   // Reloaded, the game is at the same turn, and the CPU plays on.
   const round = await page.locator(".round-label").innerText();
@@ -172,7 +206,7 @@ try {
   await untilCpu((c) => c.next !== null, "anything after a reload");
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
-  console.log("CPU test passed: the CPU drafts, deploys and plays by itself, points out each move and attack before making it, waits behind dialogs, leaves the camera to the player, and goes on after a reload.");
+  console.log("CPU test passed: the CPU drafts, deploys and plays by itself, points out each move and attack before making it, waits behind dialogs and while paused, brings the camera to what matters, and goes on after a reload.");
 } catch (err) {
   if (errors.length > 0) console.error(`Console errors:\n${errors.join("\n")}`);
   if (failureShots) await page.screenshot({ path: `${failureShots}/cpu-failure.png` }).catch(() => {});
