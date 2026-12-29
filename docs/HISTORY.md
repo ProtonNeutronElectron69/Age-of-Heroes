@@ -928,3 +928,12 @@ From the owner's notes after a game against three CPUs: roll everyone's initiati
 - [x] Online, a CPU waits until the longer result has gone before it acts (`initiativeTime`)
 - [x] No rule changed and older saves replay as before. The shared content did change, so the game and the server must both be updated
 - [x] Tests: the order and the times in `initiative.test.ts`, and the order on screen in `full-game`
+
+### CPU shooters keep back (#166)
+After a game against three CPU players, the owner noticed that they tend to rush their ranged figures forward rather than keeping them back and on high ground. Measured in games between CPUs with four armies, more than half of the moves their shooters made (57%) ended where an enemy fighter could charge them next.
+- [x] The causes: a CPU counted little of a charge's danger when the enemy could as well strike another figure, it did not know that a shooter caught in a fight can no longer shoot past it, it measured the way to the enemy on foot even when it could already shoot, and it had no notion of standing behind its own fighters
+- [x] A shooter now stays out of reach of enemy fighters, and behind its own, unless a good hill or a good shot makes up for it; it makes more of high ground; and it stops coming closer once it can shoot. The longer a unit's Range, the more this counts (wholly from Range 6), and the behaviors and Easy still differ
+- [x] From round 6 to round 10 this fades out: at first, careful armies of shooters waited for each other, and a battle to the last army took about twice as many rounds. It now takes a little longer than before (a median of 20 rounds, from 16, between two Defensive CPUs)
+- [x] Played against the old CPU, both ways round, on maps not used to choose the numbers: with four armies, 40% of shooters' moves end within a charge (from 57%), 10% next to an enemy (from 16%) and they shoot from further off; it won 8 of 16. With two armies it won 17 of 28, and lost 32% of its shooters, from 50%
+- [x] The rules, cards and maps did not change, so saved games replay as before
+- [x] Tests: in `cpu.test.ts`, shooting from beyond a charge, staying out of one unless there is a hill, staying behind a fighter, and two armies of shooters that fight to the end
