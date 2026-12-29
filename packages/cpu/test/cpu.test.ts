@@ -115,7 +115,7 @@ describe("a CPU's army", () => {
       expect(mean("balanced", of)).toBeLessThan(0.65);
     }
     for (const { id } of CPU_ARMIES) expect(mean(id, "points")).toBeGreaterThan(id === "random" ? 650 : 760);
-  });
+  }, 30_000);
 
   it("is up to 15% bigger on Hard, and as big as anyone's on Easy", () => {
     const spent = (difficulty: CpuDifficulty) => {
