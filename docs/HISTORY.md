@@ -918,7 +918,7 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
 
-### CPU turns easier to follow (#164)
+### CPU turns easier to follow (#165)
 After a game against three CPUs the owner found it hard to keep track: everything happened faster than they could read it or find the units. They asked for a pause, a camera that follows the CPUs, attacks that stay in view while the dice roll, results that stay up longer, and what the CPU turns setting does.
 - [x] **Pause CPUs** in the round bar, or K: the CPUs do nothing while the player moves the camera and reads cards. What a CPU had pointed out stays up, and shows a second more once they go on. Online (chosen here, as the request did not say) any player may pause them for everyone and any may resume, so nobody who leaves can stall the game
 - [x] **Camera follows each CPU figure** under Display, on by default: the camera goes to each figure a CPU acts with, with the pan, rotate and zoom the player has ticked, and the CPU waits a second more before that figure's first action. This replaces the older rule that a camera moved by hand was left alone for the rest of the CPU's turn; with the box unticked the camera never moves for a CPU's figures
