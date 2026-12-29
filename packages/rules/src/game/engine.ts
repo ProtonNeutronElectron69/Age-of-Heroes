@@ -76,6 +76,8 @@ export const NEW_GAME_RULES = {
   glyphPickup: "turnEnd",
   strikeFromBehind: "meleeOnly",
   engagedSpecials: true,
+  // Glyphs lie clear of the start zones and lean towards the middle of the battlefield.
+  glyphPlacement: "middle",
   // Line of sight sees each figure's body and gear, made from its model.
   hitZones: "models",
   // Players score points won for enemy figures destroyed, less points lost for their own.
@@ -156,6 +158,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.zoneOfControl ? { zoneOfControl: true } : {}),
       ...(setup.turnOrder ? { turnOrder: setup.turnOrder } : {}),
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
+      ...(setup.glyphPlacement ? { glyphPlacement: setup.glyphPlacement } : {}),
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),
       ...(setup.engagedSpecials ? { engagedSpecials: true } : {}),
       ...(setup.hitZones ? { hitZones: setup.hitZones } : {}),

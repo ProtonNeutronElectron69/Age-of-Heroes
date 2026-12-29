@@ -939,3 +939,13 @@ After a game against three CPU players, the owner noticed that they tend to rush
 - [x] Played against the old CPU, both ways round, on maps not used to choose the numbers: with four armies, 40% of shooters' moves end within a charge (from 57%), 10% next to an enemy (from 16%) and they shoot from further off; it won 8 of 16. With two armies it won 17 of 28, and lost 32% of its shooters, from 50%
 - [x] The rules, cards and maps did not change, so saved games replay as before
 - [x] Tests: in `cpu.test.ts`, shooting from beyond a charge, staying out of one unless there is a hill, staying behind a fighter, and two armies of shooters that fight to the end
+
+### Glyphs nearer the middle (#167)
+After a game against three CPUs, the owner asked that glyphs cluster a bit towards the middle of the map, and never lie in a start zone or within 3 hexes of one.
+- [x] A new rule option, `glyphPlacement: "middle"`, that every new game takes. No glyph lies within 3 hexes of a start zone, as grown to fit the armies, and a hex is likelier to get one the nearer it is to the middle. Older saves leave it out and replay with their glyphs where they were
+- [x] Measured on every premade map with 500-point armies deployed: all 11 glyphs always fit. With the usual 4, a glyph lies about a third nearer the middle than before (6.3 hexes from it on the Proving Grounds with two players, down from 8.6)
+- [x] They still keep 3 hexes apart where there is room. Riverbend, and the Proving Grounds with six players, are too tight for that with all 11, so there some lie closer together
+- [x] Both numbers are tuning (`zoneGap` and `middlePull` in `TUNING.glyphs`)
+- [x] Fixed on the way: two careful CPUs could wait for each other for dozens of rounds, wherever the glyphs lay, because the last move's worth of ground to the enemy counted for nothing to them. After round 12 it counts more each round, and every CPU presses harder (`closing` and `pressing` in `packages/cpu/src/turn.ts`). Of 100 games between two Defensive CPUs on Twin Fords, 11 went past 30 rounds before the fix and none after. Nothing changes before round 13
+- [x] The rules and the protocol changed, so the game and the server must both be updated
+- [x] Tests: `glyphs.test.ts` (the gap, the lean, older games) and `glyphPlacement.test.ts`, which lays all 11 on every premade map with as many players as it hosts

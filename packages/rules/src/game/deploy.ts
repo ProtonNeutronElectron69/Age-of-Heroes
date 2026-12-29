@@ -1,4 +1,4 @@
-import { hexDistance, hexKey, hexNeighbors, type Hex } from "../hex";
+import { hexDistance, hexKey, hexNeighbors, middleHex, type Hex } from "../hex";
 import type { UnitCard } from "../schema";
 import { fail } from "./errors";
 import { faceTowardsMiddle } from "./facing";
@@ -96,21 +96,14 @@ function claimed(state: GameState, ctx: RulesContext): Set<string> {
   return keys;
 }
 
-function centre(hexes: readonly Hex[]): Hex {
-  if (hexes.length === 0) return { q: 0, r: 0 };
-  const q = hexes.reduce((n, h) => n + h.q, 0) / hexes.length;
-  const r = hexes.reduce((n, h) => n + h.r, 0) / hexes.length;
-  return { q: Math.round(q), r: Math.round(r) };
-}
-
 /**
  * The next hex a growing zone takes: next to the zone, standable, unclaimed,
  * nearest the zone's own centre, then farthest from the other players' zones.
  */
 function nextZoneHex(state: GameState, player: PlayerId, taken: Set<string>, ctx: RulesContext): Hex | null {
   const zone = playerZone(state, player, ctx);
-  const own = centre(zone);
-  const others = state.players.filter((p) => p.id !== player).map((p) => centre(playerZone(state, p.id, ctx)));
+  const own = middleHex(zone);
+  const others = state.players.filter((p) => p.id !== player).map((p) => middleHex(playerZone(state, p.id, ctx)));
   const onBoard = new Set(ctx.board.hexes().map(hexKey));
   let best: { h: Hex; near: number; far: number; key: string } | null = null;
   for (const z of zone) {

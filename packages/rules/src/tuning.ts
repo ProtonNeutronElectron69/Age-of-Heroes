@@ -50,9 +50,16 @@ export interface GlyphTuning {
   readonly curseTurns: number;
   /** How far from another of the player's figures a summoned unit may be placed, in hexes. */
   readonly summonRange: number;
+  /** Games with `glyphPlacement`: no glyph lies within this many hexes of a start zone. */
+  readonly zoneGap: number;
+  /**
+   * Games with `glyphPlacement`: how strongly glyphs lean towards the middle of the battlefield. 0 is
+   * not at all, 1 makes a hex's chance fall evenly to its edge, 2 and up draw them in more. A whole number.
+   */
+  readonly middlePull: number;
 }
 
-export const DEFAULT_GLYPHS: GlyphTuning = { attack: 1, defense: 1, initiative: 8, range: 3, move: 2, pitWounds: 1, curseTurns: 2, summonRange: 3 };
+export const DEFAULT_GLYPHS: GlyphTuning = { attack: 1, defense: 1, initiative: 8, range: 3, move: 2, pitWounds: 1, curseTurns: 2, summonRange: 3, zoneGap: 3, middlePull: 2 };
 
 export const DEFAULT_TUNING: Tuning = {
   falling: { minorDice: 2, majorDice: 4 },

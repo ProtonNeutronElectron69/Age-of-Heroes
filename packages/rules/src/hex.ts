@@ -50,6 +50,14 @@ export function hexKey(h: Hex): string {
   return `${h.q},${h.r}`;
 }
 
+/** The hex at the middle of some hexes. */
+export function middleHex(hexes: readonly Hex[]): Hex {
+  if (hexes.length === 0) return hex(0, 0);
+  const q = hexes.reduce((n, h) => n + h.q, 0) / hexes.length;
+  const r = hexes.reduce((n, h) => n + h.r, 0) / hexes.length;
+  return hex(Math.round(q), Math.round(r));
+}
+
 export function parseHexKey(key: string): Hex {
   const [q, r] = key.split(",").map(Number);
   if (q === undefined || r === undefined || Number.isNaN(q) || Number.isNaN(r)) {

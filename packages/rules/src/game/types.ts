@@ -384,6 +384,11 @@ export interface GameConfig {
    */
   readonly glyphPickup?: GlyphPickup;
   /**
+   * "middle": glyphs are scattered well clear of the start zones (`zoneGap`) and lean towards the
+   * middle of the battlefield (`middlePull`). Left out by older games, which lay them anywhere outside the start zones.
+   */
+  readonly glyphPlacement?: GlyphPlacement;
+  /**
    * "meleeOnly": only units whose card has a Range of 1 get the strike from behind; a unit with a
    * longer Range never does, even next to its target. Left out by older games.
    */
@@ -415,6 +420,7 @@ export type TreeShapes = "canopy";
 export type WallHeights = "low";
 export type WallJoins = "solid";
 export type GlyphPickup = "turnEnd";
+export type GlyphPlacement = "middle";
 export type StrikeFromBehind = "meleeOnly";
 
 export interface GameState {
@@ -532,6 +538,8 @@ export interface GameSetup {
   readonly turnOrder?: TurnOrder;
   /** New games pick glyphs up when a turn ends; older ones leave it out and pick up as a move ends. */
   readonly glyphPickup?: GlyphPickup;
+  /** New games keep glyphs well clear of the start zones and nearer the middle; older ones leave it out. */
+  readonly glyphPlacement?: GlyphPlacement;
   /** New games give the strike from behind to melee units only; older ones leave it out. */
   readonly strikeFromBehind?: StrikeFromBehind;
   /** New games let engaged figures use special actions; older ones leave it out. */

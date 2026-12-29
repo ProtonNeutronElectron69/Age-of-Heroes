@@ -570,7 +570,7 @@ function Battlefield() {
       </ul>
       <h3>Glyphs</h3>
       <ul>
-        <li>Glyphs lie face down on the battlefield. A figure picks one up by ending its turn on it; only its player learns what it is.</li>
+        <li>Glyphs lie face down on the battlefield, mostly towards its middle and never within {TUNING.glyphs?.zoneGap} hexes of a start zone. A figure picks one up by ending its turn on it; only its player learns what it is.</li>
         <li>Use a held glyph at any time during your turn, from the Glyphs tab. Each is used once. “Army card” means every figure on that card; a glyph that affects fewer says “figure”.</li>
       </ul>
       <dl className="rg-glyphs">
