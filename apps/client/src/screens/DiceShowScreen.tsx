@@ -1,5 +1,5 @@
 import { CARDS, MAPS, contextFor } from "@aoh/content";
-import { applyCommand, createGame, type DieFace, type GameState, type PlayerId } from "@aoh/rules";
+import { applyCommand, compareRolls, createGame, type DieFace, type GameState, type PlayerId, type RollOff } from "@aoh/rules";
 import { useMemo, useState } from "react";
 import { Names } from "../describe";
 import type { AttackRoll } from "../fight";
@@ -46,23 +46,15 @@ const SEATS = [
   { id: "p6", name: "White", color: "#e8e4dc" },
 ];
 
-/** A roll-off as the rules make it: everyone rolls a d20, and those tied for the highest roll again. */
+/** An initiative roll as the rules make it: everyone rolls a d20, and any players who tie roll again. */
 function rollOff(players: readonly PlayerId[]): InitiativeRoll {
-  const values = new Map(players.map((p) => [p, [] as number[]]));
-  let rolling = [...players];
-  while (rolling.length > 1) {
-    for (const p of rolling) values.get(p)!.push(1 + Math.floor(Math.random() * 20));
-    const last = (p: PlayerId) => values.get(p)!.at(-1)!;
-    const best = Math.max(...rolling.map(last));
-    rolling = rolling.filter((p) => last(p) === best);
+  const rolls: RollOff[] = players.map((player) => ({ player, values: [] }));
+  let rolling = rolls;
+  while (rolling.length > 0) {
+    for (const r of rolling) r.values.push(1 + Math.floor(Math.random() * 20));
+    rolling = rolls.filter((r) => rolls.some((other) => other !== r && compareRolls(r, other) === 0));
   }
-  // The winner goes first, then play passes to the left.
-  const seat = players.indexOf(rolling[0]!);
-  return {
-    type: "initiativeRolled",
-    rolls: players.map((player) => ({ player, values: values.get(player)! })),
-    order: players.map((_, i) => players[(seat + i) % players.length]!),
-  };
+  return { type: "initiativeRolled", rolls, order: [...rolls].sort(compareRolls).map((r) => r.player) };
 }
 
 export function DiceShowScreen() {
@@ -189,7 +181,6 @@ export function DiceShowScreen() {
             event={initiative.event}
             players={initiative.event.rolls.map((r) => r.player)}
             names={seatNames}
-            mayRoll={() => true}
             onClose={() => setInitiative(null)}
           />
         )}

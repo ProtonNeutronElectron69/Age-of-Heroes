@@ -1,3 +1,4 @@
+import { highestFirst, initiativeLinger } from "@aoh/content";
 import type { CpuPause } from "../cpu/usePause";
 import {
   BLUFF_TOKEN,
@@ -330,7 +331,7 @@ export function Die({ face, kind }: { face: DieFace; kind: "attack" | "defense" 
   );
 }
 
-/** How long the initiative result stays up before it goes by itself; its fade (styles.css) ends then too. */
+/** The initiative result stays up at least this long before it goes by itself, longer with more players; its fade (styles.css) ends then too. */
 const INITIATIVE_STRIP_MS = 5000;
 
 /**
@@ -344,15 +345,16 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
   );
   const [dismissed, setDismissed] = useState<number | null>(null);
   const passing = rolls.length > 0 && rolls.every((e) => e.type === "initiativeRolled");
+  const stay = Math.max(INITIATIVE_STRIP_MS, ...rolls.map((e) => (e.type === "initiativeRolled" ? initiativeLinger(e.rolls.length) : 0)));
   useEffect(() => {
     if (!passing) return;
-    const timer = window.setTimeout(() => setDismissed(stamp), INITIATIVE_STRIP_MS);
+    const timer = window.setTimeout(() => setDismissed(stamp), stay);
     return () => window.clearTimeout(timer);
-  }, [passing, stamp]);
+  }, [passing, stamp, stay]);
   if (rolls.length === 0 || dismissed === stamp) return null;
 
   return (
-    <div className={`panel sheet dice-overlay${passing ? " passing" : ""}`} role="status" aria-label="Dice">
+    <div className={`panel sheet dice-overlay${passing ? " passing" : ""}`} role="status" aria-label="Dice" style={passing ? ({ "--stay": `${stay}ms` } as CSSProperties) : undefined}>
       <button type="button" className="dice-close" aria-label="Close dice" onClick={() => setDismissed(stamp)}>
         ×
       </button>
@@ -362,21 +364,13 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
             <div key={i} className="roll initiative-roll">
               <div className="roll-title">Initiative</div>
               <div className="initiative-dice">
-                {e.rolls.map((r) => (
+                {highestFirst(e.rolls).map((r) => (
                   <span key={r.player} className="initiative-entry">
                     <span className="swatch" style={{ background: names.playerColor(r.player) }} />
                     {names.player(r.player)}
-                    {r.values.map((v, j) => (
-                      <span key={j} className={`d20 ${j < r.values.length - 1 ? "d20-reroll" : ""}`} title={j < r.values.length - 1 ? "Tied: rolled again" : undefined}>
-                        {v}
-                      </span>
-                    ))}
+                    <span className="d20" title={r.bonus ? `${r.values[0]} + ${r.bonus}` : undefined}>{r.values[0]! + (r.bonus ?? 0)}</span>
                   </span>
                 ))}
-              </div>
-              <div className="roll-result">
-                <strong>{names.player(e.order[0]!)}</strong> goes first
-                {e.order.length > 2 ? `, then ${e.order.slice(1).map((p) => names.player(p)).join(", then ")}` : ""}.
               </div>
             </div>
           );

@@ -72,6 +72,8 @@ export const NEW_GAME_RULES = {
   wallHeights: "low",
   // A shot cannot slip through the join between two solid hexes.
   wallJoins: "solid",
+  // Turns go from the highest initiative roll to the lowest.
+  turnOrder: "rolls",
   // Glyphs are picked up as a turn ends, only melee units strike from behind, and engaged figures may use special actions.
   glyphPickup: "turnEnd",
   strikeFromBehind: "meleeOnly",
@@ -157,6 +159,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.wallJoins ? { wallJoins: setup.wallJoins } : {}),
       ...(setup.bigMoves ? { bigMoves: setup.bigMoves } : {}),
       ...(setup.zoneOfControl ? { zoneOfControl: true } : {}),
+      ...(setup.turnOrder ? { turnOrder: setup.turnOrder } : {}),
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
       ...(setup.glyphPlacement ? { glyphPlacement: setup.glyphPlacement } : {}),
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),

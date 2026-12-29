@@ -316,7 +316,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
           </ol>
         )}
         {where === "local" && (
-        <ol className="mp-names" aria-label="Player names, in turn order">
+        <ol className="mp-names" aria-label="Player names, in seat order">
           {Array.from({ length: players }, (_, i) => (
             <li key={i}>
               <span className="swatch" style={{ background: SEAT_COLORS[i] }} />

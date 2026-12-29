@@ -16,18 +16,39 @@ import {
 } from "./types";
 
 /**
+ * Sorts rolls from highest to lowest, bonuses counted. A reroll only orders the players who tied: it is
+ * compared after the rolls before it, so it never drops anyone below a player they had beaten.
+ */
+export function compareRolls(a: RollOff, b: RollOff): number {
+  for (let i = 0; i < Math.min(a.values.length, b.values.length); i++) {
+    const by = b.values[i]! + (b.bonus ?? 0) - (a.values[i]! + (a.bonus ?? 0));
+    if (by !== 0) return by;
+  }
+  return 0;
+}
+
+/**
  * Every active player rolls a d20. Players tied for the highest roll reroll
  * until one is highest. That player goes first; play then passes to the left
  * (increasing seat order, wrapping around). Used for initiative and for
- * choosing the first drafter.
+ * choosing the first drafter. With `byRolls` (initiative in games with
+ * `turnOrder: "rolls"`), every tie is rerolled, and the order is that of the
+ * rolls, highest to lowest.
  */
-export function rollOff(state: GameState, rng: Rng, ctx?: RulesContext): { order: PlayerId[]; rolls: RollOff[] } {
+export function rollOff(state: GameState, rng: Rng, ctx?: RulesContext, byRolls = false): { order: PlayerId[]; rolls: RollOff[] } {
   const seated = state.players.filter((p) => !p.eliminated).sort((a, b) => a.seat - b.seat);
   // A glyph of initiative adds to every roll its player makes.
   const rolls: RollOff[] = seated.map((p) => {
     const bonus = initiativeBonus(state, p.id, ctx);
     return bonus ? { player: p.id, values: [rng.d20()], bonus } : { player: p.id, values: [rng.d20()] };
   });
+  if (byRolls) {
+    for (;;) {
+      const tied = rolls.filter((r) => rolls.some((other) => other !== r && compareRolls(r, other) === 0));
+      if (tied.length === 0) return { order: [...rolls].sort(compareRolls).map((r) => r.player), rolls };
+      for (const r of tied) r.values.push(rng.d20());
+    }
+  }
   const total = (r: RollOff) => r.values[r.values.length - 1]! + (r.bonus ?? 0);
   let contenders = rolls;
   for (;;) {
@@ -87,7 +108,7 @@ export function maybeStartTurns(state: GameState, events: GameEvent[], ctx: Rule
     delete state.initiativeReady;
   }
   const rng = new Rng(state.rng);
-  const { order, rolls } = rollOff(state, rng, ctx);
+  const { order, rolls } = rollOff(state, rng, ctx, state.config.turnOrder === "rolls");
   state.rng = rng.state;
   state.initiative = order;
   events.push({ type: "initiativeRolled", rolls, order });

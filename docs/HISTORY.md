@@ -918,6 +918,19 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
 
+### Quicker, clearer initiative (#163)
+From the owner's notes after a game against three CPUs: roll everyone's initiative dice together, keep the result up longer with more players, and list the players from highest to lowest. On seeing it, the owner chose that turns follow the rolls too.
+- [x] **Turns go from the highest initiative roll to the lowest** (`turnOrder: "rolls"`, in every new game). Before, only the highest roll counted, and play then passed to the left by seat. Every tie is now rolled off, not only one for the highest. The draft's roll-off is as it was
+- [x] On one device every player's d20 is thrown at once, people's and CPUs' alike; they were thrown one by one. Online they already were, once everyone had rolled. A tie still throws only the tied dice again
+- [x] The result stays up 1.5 seconds for each player (3 seconds for two, 6 for four, 9 for six); it was 2.6 seconds for any number. **Continue** still closes it sooner
+- [x] Once the dice are down the players are listed in one row, highest first from left to right, each with their roll underneath, in the show and the result strip; the log lists them in the same order. The owner preferred the row to a list, which made the window too tall
+- [x] A tie-breaker only decides which of the tied players stands before the other: both keep their first roll in the row, and the log has every roll ("18 then 9"). While the dice roll the row stays in seat order, so it gives nothing away
+- [x] The line under the dice that said who goes first, second and so on is gone, as the owner asked
+- [x] With Dice rolls off, the result strip stays 5 seconds, or 1.5 seconds a player if that is longer
+- [x] Online, a CPU waits until the longer result has gone before it acts (`initiativeTime`)
+- [x] Older saves leave the option out, keep the order by seat and replay as before. The rules and content changed, so the game and the server must both be updated
+- [x] Tests: the turn order, new and old, in `engine.test.ts`; the list and the times in `initiative.test.ts`, and the order on screen in `full-game`
+
 ### CPU shooters keep back (#166)
 After a game against three CPU players, the owner noticed that they tend to rush their ranged figures forward rather than keeping them back and on high ground. Measured in games between CPUs with four armies, more than half of the moves their shooters made (57%) ended where an enemy fighter could charge them next.
 - [x] The causes: a CPU counted little of a charge's danger when the enemy could as well strike another figure, it did not know that a shooter caught in a fight can no longer shoot past it, it measured the way to the enemy on foot even when it could already shoot, and it had no notion of standing behind its own fighters

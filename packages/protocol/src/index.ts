@@ -206,6 +206,8 @@ const setupSchema = z
     zoneOfControl: z.boolean().optional(),
     /** New games: any hex of a big figure's base may lead its move. Older files leave it out (its front hex leads). */
     bigMoves: z.enum(["anyHex"]).optional(),
+    /** New games: turns go in the order of the initiative rolls. Older files leave it out (by seat from the highest). */
+    turnOrder: z.enum(["rolls"]).optional(),
     /** New games: glyphs are picked up when a turn ends. Older files leave it out (as a move ends). */
     glyphPickup: z.enum(["turnEnd"]).optional(),
     /** New games: glyphs lie clear of the start zones, nearer the middle. Older files leave it out (anywhere outside the zones). */

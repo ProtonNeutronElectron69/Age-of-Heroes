@@ -1,4 +1,4 @@
-import { GLYPHS, glyphEffect } from "@aoh/content";
+import { GLYPHS, glyphEffect, highestFirst } from "@aoh/content";
 import { findFigure, gateById, unitCard, type GameConfig, type GameEvent, type GameState, type PlayerId, type RulesContext, type Step, type TerrainRules, type UnitCard } from "@aoh/rules";
 
 /** Human-readable names for players, units and figures. */
@@ -99,7 +99,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     case "tokensPlaced":
       return `${names.player(e.player)} has placed their tokens.`;
     case "initiativeRolled": {
-      const rolls = e.rolls
+      const rolls = highestFirst(e.rolls)
         .map((r) => `${names.player(r.player)} ${r.values.map((v) => (r.bonus ? `${v}+${r.bonus}` : `${v}`)).join(" then ")}`)
         .join(", ");
       return `Initiative: ${rolls}. ${names.player(e.order[0]!)} goes first.`;

@@ -301,7 +301,7 @@ function Setup() {
       <h3>Game options</h3>
       <ul>
         <li>
-          <b>Players:</b> 2 to 6. The order of the seats is the order of play.
+          <b>Players:</b> 2 to 6. The order of the seats is the order round the table, for the draft and placing armies; each round, initiative decides who plays first.
         </li>
         <li>
           <b>Army points:</b> each player's budget for the draft (500, 750, 1000 or 1500, any other number, or no limit).
@@ -374,7 +374,7 @@ function Round() {
       </ul>
       <h3>2. Roll initiative</h3>
       <ul>
-        <li>Everyone rolls a d20. The highest goes first (ties roll again), and play passes to the left, in seat order, for the rest of the round.</li>
+        <li>Everyone rolls a d20. Turns go from the highest roll to the lowest for the whole round. Players who tie roll again, only to decide which of them goes before the other.</li>
       </ul>
       <h3>3. Take turns</h3>
       <Steps>
