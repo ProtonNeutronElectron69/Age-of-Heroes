@@ -60,8 +60,52 @@
       "layer": 0
     },
     {
-      "id": "p6",
-      "shape": "slab24",
+      "id": "p45",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 5,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p46",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 8,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p47",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 7
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p48",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 7
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p49",
+      "shape": "single",
       "terrain": "grass",
       "origin": {
         "q": 4,
@@ -71,12 +115,122 @@
       "layer": 0
     },
     {
-      "id": "p7",
-      "shape": "slab24",
+      "id": "p50",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 7,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p51",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 6
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p52",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 6,
+        "r": 6
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p53",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p54",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 14,
+        "r": 5
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p55",
+      "shape": "line3",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 7
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p56",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 7
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p57",
+      "shape": "single",
       "terrain": "grass",
       "origin": {
         "q": 10,
         "r": 4
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p58",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 13,
+        "r": 4
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p59",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 9,
+        "r": 6
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p60",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 12,
+        "r": 6
       },
       "rotation": 0,
       "layer": 0
@@ -115,12 +269,67 @@
       "layer": 0
     },
     {
-      "id": "p11",
-      "shape": "slab24",
+      "id": "p61",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 10,
+        "r": 9
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p62",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 12,
+        "r": 8
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p63",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 7,
+        "r": 10
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p64",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 11,
+        "r": 10
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p65",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 9,
+        "r": 11
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p66",
+      "shape": "single",
       "terrain": "grass",
       "origin": {
         "q": 8,
-        "r": 8
+        "r": 9
       },
       "rotation": 0,
       "layer": 0
@@ -148,8 +357,41 @@
       "layer": 0
     },
     {
-      "id": "p14",
-      "shape": "slab24",
+      "id": "p67",
+      "shape": "flower7",
+      "terrain": "grass",
+      "origin": {
+        "q": 0,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p68",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 4,
+        "r": 12
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p69",
+      "shape": "rhombus4",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p70",
+      "shape": "line3",
       "terrain": "grass",
       "origin": {
         "q": 0,
@@ -159,8 +401,63 @@
       "layer": 0
     },
     {
-      "id": "p15",
-      "shape": "slab24",
+      "id": "p71",
+      "shape": "double",
+      "terrain": "grass",
+      "origin": {
+        "q": 1,
+        "r": 15
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p72",
+      "shape": "single",
+      "terrain": "grass",
+      "origin": {
+        "q": 3,
+        "r": 12
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p73",
+      "shape": "flower7",
+      "terrain": "sand",
+      "origin": {
+        "q": 7,
+        "r": 13
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p74",
+      "shape": "rhombus4",
+      "terrain": "sand",
+      "origin": {
+        "q": 8,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p75",
+      "shape": "line3",
+      "terrain": "sand",
+      "origin": {
+        "q": 5,
+        "r": 15
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p76",
+      "shape": "single",
       "terrain": "sand",
       "origin": {
         "q": 6,
@@ -170,12 +467,133 @@
       "layer": 0
     },
     {
-      "id": "p16",
-      "shape": "slab24",
+      "id": "p77",
+      "shape": "single",
       "terrain": "sand",
       "origin": {
-        "q": 12,
+        "q": 9,
         "r": 12
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p78",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 9,
+        "r": 13
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p79",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 5,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p80",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 10,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p81",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 10,
+        "r": 15
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p82",
+      "shape": "flower7",
+      "terrain": "sand",
+      "origin": {
+        "q": 13,
+        "r": 13
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p83",
+      "shape": "flower7",
+      "terrain": "sand",
+      "origin": {
+        "q": 16,
+        "r": 13
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p84",
+      "shape": "line3",
+      "terrain": "sand",
+      "origin": {
+        "q": 11,
+        "r": 15
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p85",
+      "shape": "line3",
+      "terrain": "sand",
+      "origin": {
+        "q": 14,
+        "r": 15
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p86",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 15,
+        "r": 12
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p87",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 11,
+        "r": 14
+      },
+      "rotation": 0,
+      "layer": 0
+    },
+    {
+      "id": "p88",
+      "shape": "single",
+      "terrain": "sand",
+      "origin": {
+        "q": 14,
+        "r": 14
       },
       "rotation": 0,
       "layer": 0
@@ -255,7 +673,7 @@
         "r": 7
       },
       "rotation": 0,
-      "layer": 1
+      "layer": 0
     },
     {
       "id": "p24",
@@ -365,7 +783,7 @@
         "r": 13
       },
       "rotation": 0,
-      "layer": 1
+      "layer": 0
     },
     {
       "id": "p34",
@@ -376,7 +794,7 @@
         "r": 12
       },
       "rotation": 0,
-      "layer": 1
+      "layer": 0
     },
     {
       "id": "p35",

@@ -94,7 +94,7 @@ The setup screen's **Random battlefield** and the editor's **Generate** tool mak
 A map can also be laid out in code, as Riverbend, Shattered Crown and Stonecrag Keep were: a throwaway script decides each hex's terrain and height, writes the pieces (`layer` 0 upward), adds scenery and start zones, checks the result with `buildBoard` in a throwaway Vitest file in `packages/content/test` (no `issues`, and every start zone reachable on foot), and writes the JSON into `src/maps/`. Riverbend writes one `single` piece per level; for a large map, merge solid stacks into 2, 3, 4 and 7-hex pieces to keep the file small, as Shattered Crown does. Give each start zone at least 16 hexes, and keep zones far enough apart that ranged units cannot reach one from another on the first turn (Riverbend's two are 12 hexes apart, Shattered Crown's six at least 10). Castle pieces go in the scenery list like any other: walls one per hex at the elevation of the ground under them, the gate with the `rotation` that makes it face out (rotation 3 for a gate in a row that faces the larger row numbers), and each ladder with the `rotation` of the direction from its hex to the wall or cliff it stands against (Stonecrag Keep does this). For random touches, such as Stonecrag Keep's scattered hill pieces, use a small seeded generator in the script, so running it again makes the same map. Delete the scripts once the map is saved, then follow steps 3 to 5.
 
 The tests check that every bundled map:
-- builds without problems (every piece held up and joined to the rest, no sealed spaces, no scenery in start zones);
+- builds without problems (every piece held up and joined to the rest, no sealed spaces, no liquid that would flow away, no scenery in start zones);
 - hosts at least 2 players;
 - keeps two players' zones at least 12 hexes apart;
 - has room in every start zone for a full army.
@@ -110,6 +110,6 @@ Scenery kinds are data in `packages/content/src/scenery.ts`: a name, a Height an
 Rule numbers that may change with playtesting live in data, not engine code:
 - `packages/content/src/tuning.ts`: falling dice, passing strike dice, height bonuses, the strike from behind (`behindBonus`), straddle, how big a growing start zone may get (`grownZoneSize`), the share of a target's body an attack must see (`sightShare`), the glyphs' numbers (`glyphs`: each stat glyph's bonus, the pit's wounds, the curse's turns and how far a summoned unit may be placed) and battle scoring (`battleScore`: what a kill wins and a loss costs, and the point goals offered at setup, which the menu and How to play read).
 - `packages/content/src/glyphs.ts`: each glyph's name, colour and mark, and the words that explain it (`glyphEffect`, which reads the tuned numbers). Glyph names are original, like unit names.
-- `packages/content/src/terrain.ts`: move costs, lava and ice rolls, swamp damage.
+- `packages/content/src/terrain.ts`: move costs, lava and ice rolls, swamp damage, and which terrain is `liquid` (held in by the ground round it on every map).
 - A new terrain gets its detailed look in `apps/client/src/scene/tileArt.ts`: a painter for its top in `TOPS`, one for its sides in `SIDES`, and its finish in `TILE_FINISH`. Without them it is drawn in its flat colour.
 - Ability `params` on each card.

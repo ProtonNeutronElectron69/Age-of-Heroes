@@ -1,9 +1,10 @@
-import { applyCommand, createGame, currentDeployment, deploymentPlacements, hexDistance, type MapDefinition, type Step } from "@aoh/rules";
+import { applyCommand, createGame, currentDeployment, deploymentPlacements, hexDistance, hexKey, hexNeighbors, type MapDefinition, type Step } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
 import {
   MAP_COVERS,
   MAP_SIZES,
   RANDOM_MAP_PREFIX,
+  TERRAIN_TABLE,
   buildBoard,
   contextFor,
   generateMap,
@@ -136,6 +137,29 @@ describe("random maps", () => {
     }
     expect(checked).toBeGreaterThan(1000);
   });
+
+  it("hold water, swamp and lava in: each lies level, no higher than any ground beside it", () => {
+    let raised = 0;
+    for (const relief of RELIEFS) {
+      for (let seed = 1; seed <= 25; seed++) {
+        const { board } = buildBoard(generateMap({ size: "small", relief, cover: "low", players: 2, seed }));
+        for (const h of board.hexes()) {
+          const pool = board.surfaces(h)[0]!;
+          if (!TERRAIN_TABLE.get(pool.terrain)!.liquid) continue;
+          if (pool.elevation > 1) raised++;
+          for (const n of hexNeighbors(h)) {
+            const beside = board.surfaces(n)[0];
+            const what = `${relief} ${seed}: ${pool.terrain} at ${hexKey(h)}`;
+            if (!beside) expect(pool.elevation, what).toBe(1);
+            else if (TERRAIN_TABLE.get(beside.terrain)!.liquid) expect(beside.elevation, what).toBe(pool.elevation);
+            else expect(beside.elevation, what).toBeGreaterThanOrEqual(pool.elevation);
+          }
+        }
+      }
+    }
+    // Pools still lie up in the hills, where the ground holds them.
+    expect(raised).toBeGreaterThan(0);
+  }, 30_000);
 
   it("build bridges that stand over the water, with room under them", () => {
     const bridged = made.map((m) => m.map).find((map) => map.pieces.some((p) => p.terrain === "road" && p.layer === 2));

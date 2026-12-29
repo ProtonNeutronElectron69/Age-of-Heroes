@@ -588,6 +588,29 @@ describe("saving and resuming an online game", () => {
     for (const c of [ana, watcher]) await c.close();
   });
 
+  it("refuses a new game on a map whose liquid would flow away, but resumes a save made on one", async () => {
+    const c = await Client.connect();
+    const pool = { id: "pool", shape: "single" as const, terrain: "water", origin: { q: 5, r: 1 }, rotation: 0, layer: 1 };
+    const raised = { ...map, pieces: [...map.pieces, pool] };
+    const refused = c.next("error");
+    c.send({ t: "create", name: "Ana", settings: { ...settings(), map: raised } });
+    expect((await refused).message).toMatch(/has problems/);
+    const setup = {
+      seed: 5,
+      mapId: map.id,
+      roundLimit: 3,
+      budget: 140,
+      players: [
+        { id: "p1", name: "Ana", color: "#e53935" },
+        { id: "p2", name: "Bo", color: "#1e88e5" },
+      ],
+    };
+    const welcome = c.next("welcome");
+    c.send({ t: "resume", record: { formatVersion: 1, setup, map: raised, commands: [] }, playerId: "p1" });
+    expect((await welcome).room.code).toBeTruthy();
+    await c.close();
+  });
+
   it("refuses saves it cannot continue", async () => {
     const c = await Client.connect();
     const setup = {

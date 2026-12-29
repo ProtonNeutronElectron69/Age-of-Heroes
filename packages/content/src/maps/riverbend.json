@@ -1941,17 +1941,6 @@
       "layer": 3
     },
     {
-      "id": "p177",
-      "shape": "single",
-      "terrain": "lava",
-      "origin": {
-        "q": 3,
-        "r": -2
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
       "id": "p178",
       "shape": "single",
       "terrain": "lava",
@@ -1960,7 +1949,7 @@
         "r": -2
       },
       "rotation": 0,
-      "layer": 1
+      "layer": 0
     },
     {
       "id": "p179",
@@ -2238,34 +2227,12 @@
       "layer": 4
     },
     {
-      "id": "p204",
-      "shape": "single",
-      "terrain": "lava",
-      "origin": {
-        "q": 4,
-        "r": -3
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
       "id": "p205",
       "shape": "single",
       "terrain": "lava",
       "origin": {
         "q": 4,
         "r": -3
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p206",
-      "shape": "single",
-      "terrain": "lava",
-      "origin": {
-        "q": 4,
-        "r": -2
       },
       "rotation": 0,
       "layer": 0
@@ -2279,7 +2246,7 @@
         "r": -2
       },
       "rotation": 0,
-      "layer": 1
+      "layer": 0
     },
     {
       "id": "p208",
@@ -2513,34 +2480,12 @@
       "layer": 2
     },
     {
-      "id": "p229",
-      "shape": "single",
-      "terrain": "lava",
-      "origin": {
-        "q": 5,
-        "r": -3
-      },
-      "rotation": 0,
-      "layer": 0
-    },
-    {
       "id": "p230",
       "shape": "single",
       "terrain": "lava",
       "origin": {
         "q": 5,
         "r": -3
-      },
-      "rotation": 0,
-      "layer": 1
-    },
-    {
-      "id": "p231",
-      "shape": "single",
-      "terrain": "lava",
-      "origin": {
-        "q": 5,
-        "r": -2
       },
       "rotation": 0,
       "layer": 0
@@ -2554,7 +2499,7 @@
         "r": -2
       },
       "rotation": 0,
-      "layer": 1
+      "layer": 0
     },
     {
       "id": "p233",

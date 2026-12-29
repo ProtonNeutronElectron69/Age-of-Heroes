@@ -310,7 +310,8 @@ export class RoomManager {
     this.mustBeFree(conn);
     if (this.rooms.size >= this.maxRooms) throw new Error("The server is full; try again later");
     const { ctx, issues } = contextFor(record.map);
-    if (issues.some((i) => i.severity === "error")) throw new Error("The map in that save has problems");
+    // Saves from before liquid had to be held in may have a raised pool; they play on as they were.
+    if (issues.some((i) => i.severity === "error" && i.code !== "spill")) throw new Error("The map in that save has problems");
     let replayed: { state: GameState; events: GameEvent[] };
     try {
       replayed = replayGame(record.setup, record.commands, ctx);

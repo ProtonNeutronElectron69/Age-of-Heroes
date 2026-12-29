@@ -29,7 +29,7 @@ Dependencies only point downwards: `client` also uses `cpu`, which uses `content
 |---|---|
 | `hex.ts` | Axial hex coordinates (pointy-top): distance, neighbours, rotation, lines, rings, world positions |
 | `support.ts` | The balance check that decides whether a piece is held up (centre of mass over its contact points) |
-| `shapes.ts`, `board.ts`, `world.ts` | Map pieces (1, 2, 3-line, 3-triangle, 2x2, 7, 24 hexes), the stacked board with bridges, overhangs, scenery and start zones (including which pieces are held up, detached pieces, sealed spaces, start zone hexes that cannot be used, and which pieces form one bridge span), and board-to-world conversion |
+| `shapes.ts`, `board.ts`, `world.ts` | Map pieces (1, 2, 3-line, 3-triangle, 2x2, 7, 24 hexes), the stacked board with bridges, overhangs, scenery and start zones (including which pieces are held up, detached pieces, sealed spaces, liquid not held in, start zone hexes that cannot be used, and which pieces form one bridge span), and board-to-world conversion |
 | `schema.ts` | Zod schemas for maps and unit cards, and engine-wide limits |
 | `terrain.ts`, `tuning.ts` | The shape of terrain rules and tunable numbers (the values live in `content`) |
 | `dice.ts`, `rng.ts` | Attack and defense dice, and the seeded RNG (mulberry32) |
