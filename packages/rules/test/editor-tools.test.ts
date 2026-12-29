@@ -154,6 +154,22 @@ describe("fixing problems", () => {
     expect(issues(result.map)).toEqual([]);
   });
 
+  it("removes liquid that lower ground beside it would let flow away, and leaves a pool with banks", () => {
+    const ring = [hex(1, 0), hex(1, -1), hex(0, -1), hex(-1, 0), hex(-1, 1), hex(0, 1)];
+    const pool = (kind: string, banks: number) => build([at(0, 0, "flower7"), at(0, 1, "single", kind), ...ring.slice(0, banks).map((h) => ({ ...at(0, 1), origin: h }))]);
+    for (const kind of ["water", "swamp", "lava"]) {
+      expect(issues(pool(kind, 6)), kind).toEqual([]);
+      const open = pool(kind, 5);
+      expect(issues(open), kind).toMatchObject([{ severity: "error", code: "spill", pieceId: "p2" }]);
+      const fixed = removeProblems(open, terrain, scenery);
+      expect(fixed).toMatchObject({ pieces: 1 });
+      expect(issues(fixed.map)).toEqual([]);
+    }
+    // Ice is solid, and liquid on the table may run off the edge of the battlefield.
+    expect(issues(pool("ice", 0))).toEqual([]);
+    expect(issues(build([at(0, 0, "flower7", "water")]))).toEqual([]);
+  });
+
   it("removes scenery that does not fit", () => {
     let m = build([...pillars(), at(1, 2, "line3")]);
     m = addScenery(m, "tree", hex(2, 0), 1);

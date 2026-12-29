@@ -146,6 +146,7 @@ const CLIMATES: Readonly<Record<Climate, ClimateLook>> = {
 /** Terrain no scenery stands on, and no start zone is near. */
 const WET = new Set(["water", "swamp"]);
 const HAZARD = new Set(["water", "swamp", "lava", "ice"]);
+const isLiquid = (c: Cell) => TERRAIN_TABLE.get(c.terrain)?.liquid === true;
 
 /** What the player called each choice, for the map's description. */
 export function describeRandomMap(o: Omit<RandomMapOptions, "seed">): string {
@@ -358,7 +359,10 @@ function attemptMap(o: RandomMapOptions, rng: Rng, gentle: number): MapDefinitio
   openPasses(grid, zones, middle, relief.step);
   if (rng.float() < (o.relief === "mountainous" ? 0.5 : 0.65)) buildRoads(grid, zones, middle, relief.step);
   addPonds(grid, look, nearZone, rng);
+  settleLiquid(grid, relief.step);
   paint(grid, look, relief, nearZone, rng);
+  // Painting a marsh lays swamp over uneven ground, so liquid is settled again.
+  settleLiquid(grid, relief.step);
 
   // Before scenery: every start zone must reach the middle and back, about as quickly as the others.
   if (!fairAndOpen(grid, zones, middle, relief.reach)) return null;
@@ -701,6 +705,41 @@ function addPonds(grid: Grid, look: ClimateLook, nearZone: readonly number[], rn
   const area = grid.cells.length / 100;
   pool(Math.round(area * look.ponds * (0.5 + rng.float())), look.pond, true);
   if (look.lava > 0 && grid.cells.some((c) => c.elev >= 3)) pool(Math.round(area * look.lava * rng.float()), "lava", false);
+}
+
+/**
+ * Liquid lies level and is held in by the ground round it: each stretch of water, swamp or lava
+ * sinks to the lowest ground beside it, or to the bottom level where it meets the edge of the
+ * board. Ground left standing too high over it is then lowered as `smooth` does, which may open the
+ * side of another pool, so this goes on until every pool is held in.
+ */
+function settleLiquid(grid: Grid, step: number): void {
+  for (let sank = true; sank; ) {
+    sank = false;
+    const seen = new Set<number>();
+    for (const start of grid.cells) {
+      if (!isLiquid(start) || seen.has(start.i)) continue;
+      const pool = [start];
+      seen.add(start.i);
+      let level = start.elev;
+      for (const c of pool) {
+        if (c.next.some((n) => n < 0)) level = 1;
+        for (const n of grid.neighbours(c)) {
+          level = Math.min(level, n.elev);
+          if (!isLiquid(n) || seen.has(n.i)) continue;
+          seen.add(n.i);
+          pool.push(n);
+        }
+      }
+      for (const c of pool) {
+        c.pinned = true;
+        if (c.elev === level) continue;
+        c.elev = level;
+        sank = true;
+      }
+    }
+    if (sank) smooth(grid, step);
+  }
 }
 
 /**

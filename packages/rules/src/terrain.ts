@@ -13,6 +13,8 @@ export interface TerrainRules {
   readonly category: TerrainCategory;
   /** Flat display colour used until real art exists. */
   readonly color: string;
+  /** It flows, so on a map it needs solid ground (or more liquid) all round it (see "spill" in board.ts). */
+  readonly liquid?: boolean;
   /** Movement points to move into a hex of this terrain (default 1). */
   readonly moveCost?: number;
   /**
