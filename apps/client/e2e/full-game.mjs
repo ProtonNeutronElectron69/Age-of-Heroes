@@ -746,7 +746,7 @@ try {
       if ((await page.evaluate(() => JSON.stringify(window.__aoh.project(0, 0, 0)))) === before) fail("Clicking a line of the log did not move the camera");
       await page.getByRole("radiogroup", { name: "Show in the log" }).getByRole("radio", { name: "Moves" }).click();
       const shown = await page.locator(".log-lines li:not(.log-round)").allInnerTexts();
-      const stray = shown.filter((t) => !/deploys|moves|takes back|slides|rolls/.test(t));
+      const stray = shown.filter((t) => !/deploys|moves|turns|takes back|slides|rolls/.test(t));
       if (shown.length === 0 || stray.length > 0) fail(`The Moves filter shows: ${JSON.stringify(stray.length ? stray : shown)}`);
       await page.getByRole("radiogroup", { name: "Show in the log" }).getByRole("radio", { name: "All" }).click();
       const drawer = page.locator(".ledger-drawer");

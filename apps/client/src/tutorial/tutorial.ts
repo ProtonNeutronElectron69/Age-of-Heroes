@@ -1,9 +1,10 @@
 import { hopTime } from "@aoh/content";
+import { applyCommand } from "@aoh/rules";
 import { useSyncExternalStore } from "react";
 import { currentSession, endSession, onSession, startPractice, type Practice } from "../session";
 import { ADVANCED } from "./advanced";
 import { LESSONS } from "./lessons";
-import { BLUE, commandFor, isAction, openScene, playArranged, type Lesson, type Point, type Scene, type ScreenFacts, type Step } from "./scenes";
+import { BLUE, commandFor, isAction, openScene, playArranged, turnsRound, type Lesson, type Point, type Scene, type ScreenFacts, type Step } from "./scenes";
 
 /**
  * The interactive tutorial: which lesson is being played, how far it has come, and what it lets the
@@ -109,7 +110,9 @@ function practice(key: string): Practice {
       if (!t || t.over) return null;
       const step = stepOf(t);
       const theirs = command.player === BLUE;
-      if (!sceneOf(t).free && !theirs && !(step.action && !t.acted && isAction(step.action, command, session.ctx))) {
+      // A big figure left looking the wrong way may turn round before the attack a tip asks for.
+      if (step.action?.type === "attack" && !t.acted && !theirs && turnsRound(command, session.state, session.ctx)) return applyCommand(session.state, command, session.ctx);
+      if (!sceneOf(t).free && !theirs && !(step.action && !t.acted && isAction(step.action, command, session.state, session.ctx))) {
         set({ ...t, refused: t.refused + 1 });
         return null;
       }

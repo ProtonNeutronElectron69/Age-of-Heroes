@@ -28,7 +28,9 @@ interface SheetInputs {
 /** The turn sheet: each figure's state, the chosen figure's pills and one line of help. */
 export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, prey, dropping, hoveredFigure, asking, engagedCount }: SheetInputs) {
   const { active, activeUnit, myTurn, extraAttacks, canMoveOn, canAct, turner } = turn;
-  const { options, targets, modeKind, blastHexes, breaths, blast, moveBig, hoverOption } = moves;
+  const { options, targets, modeKind, blastHexes, breaths, blast, moveBig, hoverOption, turns, turnOption } = moves;
+  /** Moves that take the chosen figure somewhere: turning a big one round where it stands is no move. */
+  const walks = [...options.values()].some((o) => !o.spin);
   const figureState = (id: string): string => {
     if (!active) return "";
     if (active.attacked.includes(id)) return extraAttacks(id) > 0 ? "may attack again" : (active.bonusMoves[id] ?? 0) > 0 ? "may still move" : "done";
@@ -39,7 +41,7 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     if (!active) return [];
     const pills: Pill[] = [];
     const attacked = active.attacked.includes(id);
-    if (options.size > 0) pills.push({ text: active.moved.includes(id) ? "Can move on" : "Can move", tone: "good" });
+    if (walks) pills.push({ text: active.moved.includes(id) ? "Can move on" : "Can move", tone: "good" });
     else if (attacked && extraAttacks(id) > 0) pills.push({ text: "May attack again", tone: "good" });
     else if (attacked) pills.push({ text: "Has attacked" });
     else if (active.moved.includes(id)) pills.push({ text: "Has moved" });
@@ -80,15 +82,17 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     if (modeKind === "stomp") return "Press the button below to stamp: every figure beside it, friend or foe, may be wounded.";
     if (modeKind === "raise") return "Choose a squad below to call back one of its fallen.";
     if (modeKind === "sweep") return targets.size > 0 ? "Right-click any enemy beside the figure: it strikes every one of them." : "No enemy beside it.";
-    if (asking) return "Click the hex again to make this move, or pick another. Esc cancels.";
-    const canMove = options.size > 0;
+    if (asking) return `Click the ${turnOption ? "figure" : "hex"} again to make this move, or pick another. Esc cancels.`;
+    const canMove = walks;
     const hits = targets.size > 0;
     let first: string;
     if (modeKind === "swap") first = hits ? "Right-click a ringed friend to swap places with it." : "No friend in range to swap with.";
     else if (blastHexes.length > 0) first = hits ? "Right-click a red ring or a red hex to aim the blast." : "Right-click a red hex to aim the blast.";
+    else if (turnOption) first = "Click the figure to turn it this way.";
     else if (canMove && hits) first = "Click a hex in the green outline to move, or right-click a red ring to attack.";
     else if (canMove) first = "Click a hex in the green outline to move there, or drag the figure.";
     else if (hits) first = blast ? "Right-click a red ring to attack; on a big figure, then pick the hex to aim at." : "Right-click a red ring to attack.";
+    else if (turns.size > 0) first = "It can only turn where it stands.";
     else if (activeUnit?.figures.some((f) => f.id !== selected && canAct(f.id))) first = "This figure is done: pick another, or end the turn.";
     else first = "Nothing left to do: end the turn.";
     const more: string[] = [];
@@ -98,7 +102,7 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
       const pct = Math.round(shareSeen * 100);
       more.push(`${pct}% of ${names.figure(hoveredFigure)} in sight${shareSeen < need - 1e-9 ? `; it needs ${Math.round(need * 100)}%` : ""}.`);
     }
-    if (moveBig && canMove) more.push("R picks the way it faces.");
+    if (moveBig && (canMove || turns.size > 0)) more.push(hoverOption || turns.size === 0 ? "R picks the way it faces." : "Point at it and press R to turn it on the spot.");
     else if (turner) more.push(`R turns ${names.figure(turner)}.`);
     return [first, ...more].join(" ");
   };

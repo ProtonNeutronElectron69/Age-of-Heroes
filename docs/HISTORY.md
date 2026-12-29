@@ -961,3 +961,15 @@ After a game against three CPUs the owner found it hard to keep track: everythin
 - [x] The pace is **CPU turn speed** under a **CPU players** heading, still Slow, Normal and Fast (the owner's choice over a new name), with a line saying what each does
 - [x] The protocol changed (`pauseCpus`, `cpusPausedBy`, `follow`), so the game and the server must both be updated. No rule changed: saved games replay as they did
 - [x] Tests: the server's pause and the longer wait in `apps/server/test/cpu.test.ts`; the pause, both camera boxes and the fight in sight above the dice in the `cpu` browser test
+
+### Big figures move by any hex of their base (#164)
+In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. A first version let a big figure turn right about for 1 Move; the owner then asked for more: turning on the same hexes must be free, a big figure should move by carrying any part of its base towards free hexes that hold it, and figures of more than 2 hexes felt clunky.
+- [x] Any hex of the base may lead a move: it walks as a single-hex figure does, and the rest swings and slides round it for free. The same hex leads all turn; with free turns, changing ends would otherwise be free walking (`game/bigWalk.ts`)
+- [x] Turning round on the hexes it covers is free and not a move, at any time until it attacks. No big figure can be stuck with nothing to do
+- [x] Higher ground under the base is paid for once a turn, by its height above the leading hex. The base never passes over enemies or scenery, but for a low wall
+- [x] The owner's terrain rules: water and swamp stop a big figure, and ice is rolled for, only when its whole base is on them; any hex on lava means a roll, one for each step
+- [x] Measured at random places on the nine premade maps, next to an enemy: figures on 2 by 2 hexes cover about 50% more ground in a move (Tembara 62 hexes, from 41), Marrowcoil 41% more and figures on 2 hexes 10 to 20% more, and none was stuck (Tembara was, twice in 36). It works out no slower than before
+- [x] On the play screen a click picks any hex for the figure to cover, and R which way it faces. R with the pointer on the figure turns it where it stands, then a click makes the turn. The path is drawn along the leading hex's way, and the figure hops as its base goes
+- [x] CPU players use it all; the Big figures lesson, How to play and the keys list explain it
+- [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
+- [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test

@@ -22,6 +22,7 @@ import {
   mindControlOf,
   moveOptions,
   neverSlips,
+  pathRisks,
   powerOf,
   powerProblem,
   pullOf,
@@ -183,7 +184,7 @@ function planFigure(acting: Acting, figure: FigureState): Plan[] {
   const looked = places.map((place) => {
     const strikes = canAttack ? strikesFrom(acting, figure, place) : [];
     const strike = strikes[0];
-    const stand = ground(acting, place) - base - walkRisk(acting, place);
+    const stand = ground(acting, place) - base - walkRisk(acting, figure, place);
     const danger = dangerAt(acting, figure, place, strike, false);
     return { place, strikes, stand, score: (strike ? weights.attack * strike.value : 0) + stand - weights.caution * danger };
   });
@@ -220,6 +221,9 @@ function planFigure(acting: Acting, figure: FigureState): Plan[] {
   return plans;
 }
 
+/** The spots the figure would walk on from: any it covers, or its front one in older games. */
+const leads = (acting: Acting, place: Place): readonly Step[] => (acting.battle.state.config.bigMoves === "anyHex" ? place.spots : [place.at]);
+
 /** What a place is worth to the acting unit for its own sake: nearer the enemy, higher, on a glyph, off the swamp. */
 function ground(acting: Acting, place: Place): number {
   const { battle, card, worth, weights, way, toGlyph, glyphs, unit, shooter, line } = acting;
@@ -228,7 +232,7 @@ function ground(acting: Acting, place: Place): number {
   const off = nearest(battle, place.spots);
   let far: number;
   if (way) {
-    far = way.far[way.ground.index.get(stepKey(place.at)) ?? -1] ?? Infinity;
+    far = Math.min(...leads(acting, place).map((s) => way.far[way.ground.index.get(stepKey(s)) ?? -1] ?? Infinity));
     if (!Number.isFinite(far)) far = 40 + off;
   } else far = off;
   // Being in range is enough for a unit that shoots; one that fights up close wants to be beside its enemy.
@@ -244,7 +248,7 @@ function ground(acting: Acting, place: Place): number {
 
   if (place.spots.some((s) => glyphs.has(stepKey(s)))) value += weights.glyph;
   else if (toGlyph) {
-    const d = toGlyph[way!.ground.index.get(stepKey(place.at)) ?? -1] ?? Infinity;
+    const d = Math.min(...leads(acting, place).map((s) => toGlyph[way!.ground.index.get(stepKey(s)) ?? -1] ?? Infinity));
     if (d <= card.move * 1.5) value += (weights.glyph * 0.35 * (card.move * 1.5 - d)) / (card.move * 1.5);
   }
   // A figure on several hexes keeps its front to the enemy: it turns no other way than by moving.
@@ -294,13 +298,15 @@ function patience(state: GameState): number {
 const nearest = (battle: Battle, spots: readonly Step[]) => Math.min(40, ...battle.foes.map((f) => spotDistance(spots, f.spots) + battle.detour(f)));
 
 /** What walking there may cost: lava, ice, falls and passing strikes on the way. */
-function walkRisk(acting: Acting, place: Place): number {
+function walkRisk(acting: Acting, figure: FigureState, place: Place): number {
   const { option } = place;
   if (!option || option.hazards === 0) return 0;
   const { battle, card, worth } = acting;
   let risk = 0;
   let known = 0;
-  for (const step of option.path) {
+  // A big figure touches more than the hexes its path names.
+  const met = place.spots.length > 1 ? pathRisks(battle.state, figure.id, option, battle.ctx).filter((r) => r.kind === "lava" || r.kind === "ice").map((r) => r.at) : option.path;
+  for (const step of met) {
     const terrain = terrainAt(step, battle.ctx);
     if (terrain?.entryDestroyOnOrBelow !== undefined && !lavaProof(card)) {
       risk += (terrain.entryDestroyOnOrBelow / 20) * worth;

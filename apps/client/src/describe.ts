@@ -119,6 +119,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
         if (s.hex.q !== prev.hex.q || s.hex.r !== prev.hex.r) hexes++;
         prev = s;
       }
+      hexes = e.hexes ?? hexes;
       return hexes === 0 ? `${names.figure(e.figureId)} turns.` : `${names.figure(e.figureId)} moves ${plural(hexes, "hex")}.`;
     }
     case "terrainRoll": {

@@ -453,12 +453,19 @@ function Moving() {
       <ul>
         <li>A figure sees and attacks only the half of the battlefield in front of it, its front cone.</li>
         <li>After a move it faces along its last step. Before it attacks, it may turn any way for free (R).</li>
-        <li>Big figures face along their base and turn by turning their base as they move.</li>
+        <li>Big figures face along their base. Turning round on the hexes they cover is free too, even beside enemies: point at the figure, press R, then click it.</li>
+      </ul>
+      <h3>Big figures</h3>
+      <ul>
+        <li>Click any hex you want a figure on 2 or more hexes to cover. The see-through copy shows where it would stand; R turns it.</li>
+        <li>One hex of its base leads, whichever makes the shortest way, and the rest follows round it. That hex counts the Move, and leads for the rest of the turn.</li>
+        <li>Its base cannot pass over enemies or scenery, but for low walls. Over ground higher than the leading hex it can, for 1 Move a level of the highest of it, paid once a turn.</li>
+        <li>Water and swamp stop it, and ice can make it slip, only when all of its base is on them. Lava is rolled for as soon as any hex of it touches some.</li>
       </ul>
       <h3>Flying</h3>
       <ul>
         <li>A flying figure counts its move in hexes straight to where it lands. Terrain, height and figures on the way do not matter, and it never takes falling damage.</li>
-        <li>A big flying figure counts from its front hex and may land facing any way it fits.</li>
+        <li>A big flying figure counts from its nearest hex to the nearest it lands on, and may land facing any way it fits.</li>
         <li>It still draws passing strikes when it takes off from beside an enemy.</li>
       </ul>
     </>

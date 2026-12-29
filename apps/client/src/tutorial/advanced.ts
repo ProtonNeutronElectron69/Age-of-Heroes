@@ -402,7 +402,7 @@ const plain: Scene = {
   steps: [
     {
       title: "Big figures",
-      text: "The **Brass Hussars** ride tall horses, and each covers **2 hexes**. Some figures cover 3 or 4. You always steer the **front** hex, and the rest follows.",
+      text: "The **Brass Hussars** ride tall horses, and each covers **2 hexes**. Some figures cover 3 or 4. Any hex of the base can lead the way, and the rest follows.",
       point: CARD,
     },
     {
@@ -419,7 +419,7 @@ const plain: Scene = {
     },
     {
       title: "Which way round",
-      text: "Point at any hex in the green outline and press [R] a few times. The copy turns, so you can choose which way the Hussar will stand. **Click** when you like it.",
+      text: "Point at any hex in the green outline and press [R] a few times. The copy turns, so you can choose which way the Hussar will stand. **Click** when you like it. Pointing at the Hussar itself, [R] and a click turn it where it stands, for free.",
       point: { figure: WING },
       action: { type: "moveAnywhere", figure: WING },
     },
@@ -572,7 +572,7 @@ export const ADVANCED: readonly Lesson[] = [
     id: "big",
     title: "Big figures",
     about: "Cavalry and giants, then a stampede",
-    learned: ["Steer the front hex, and press R to choose which way it will stand", "Some big figures ride through smaller enemies", "Tall figures see over walls, but are hard to hide"],
+    learned: ["Click any hex a big figure should cover, and press R to choose which way it will stand", "Some big figures ride through smaller enemies", "Tall figures see over walls, but are hard to hide"],
     scenes: [plain, giant, stampede],
   },
 ];

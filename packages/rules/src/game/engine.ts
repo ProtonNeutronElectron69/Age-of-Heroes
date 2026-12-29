@@ -62,6 +62,8 @@ export const NEW_GAME_RULES = {
   // Swamp rolls a d20, and figures beside an enemy get one free step.
   swampRoll: "d20",
   zoneOfControl: true,
+  // Any hex of a big figure's base may lead its move, and turning round on the same hexes is free.
+  bigMoves: "anyHex",
   // A slip on ice stops the figure where it is for the rest of its turn.
   iceSlip: "stop",
   // Trees block sight as they are drawn: a trunk and a cone of leaves.
@@ -155,6 +157,7 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.treeShapes ? { treeShapes: setup.treeShapes } : {}),
       ...(setup.wallHeights ? { wallHeights: setup.wallHeights } : {}),
       ...(setup.wallJoins ? { wallJoins: setup.wallJoins } : {}),
+      ...(setup.bigMoves ? { bigMoves: setup.bigMoves } : {}),
       ...(setup.zoneOfControl ? { zoneOfControl: true } : {}),
       ...(setup.turnOrder ? { turnOrder: setup.turnOrder } : {}),
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
@@ -239,9 +242,8 @@ export function applyCommand(state: GameState, command: Command, ctx: RulesConte
         placeTokens(next, command.player, command.tokens, events, ctx);
         break;
       case "move":
-        moveFigure(next, command.player, command.figureId, command.path, events, ctx, command.ability, command.carry);
         // Lurk: an enemy in water or swamp strikes at a figure that ends its move beside it.
-        if (next.phase === "turns") lurkAttacks(next, command.figureId, events, ctx);
+        if (moveFigure(next, command.player, command.figureId, command.path, events, ctx, command.ability, command.carry) && next.phase === "turns") lurkAttacks(next, command.figureId, events, ctx);
         noteUndoPoint(state, next, command.figureId, events);
         break;
       case "attackGate":

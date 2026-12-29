@@ -44,7 +44,7 @@ describe("the tutorial's lessons", () => {
           }
           const command = commandFor(action, player, state, ctx);
           expect(command, `${at}: ${action.type}`).not.toBeNull();
-          expect(isAction(action, command!, ctx), at).toBe(true);
+          expect(isAction(action, command!, state, ctx), at).toBe(true);
           const result = playArranged(state, command!, ctx, step.want);
           if (!result.ok) throw new Error(`${at}: ${result.error}`);
           // The dice can be arranged as the tip then tells them.

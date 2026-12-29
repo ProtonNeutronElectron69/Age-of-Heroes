@@ -16,6 +16,7 @@ import {
   riskyMoves,
   sameStep,
   specialActions,
+  stepKey,
   type GameState,
   type MoveOption,
   type RulesContext,
@@ -43,13 +44,15 @@ interface MoveInputs {
   /** The way a big figure should face at the end of its move, picked with R (its rotation), or null for the natural one. */
   readonly endRotation: number | null;
   readonly hoverStep: Step | null;
+  /** The pointer is on the chosen figure itself: R turns a big one where it stands. */
+  readonly pointingAtIt: boolean;
 }
 
 /**
  * What the chosen figure may do: its moves (and the one the pointer is over), its targets, the
  * castle gates in its reach, and for powers the hexes to throw onto, breathe through or blast.
  */
-export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode, throwing, dropping, aiming, endRotation, hoverStep }: MoveInputs) {
+export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode, throwing, dropping, aiming, endRotation, hoverStep, pointingAtIt }: MoveInputs) {
   const { active, activeCard } = turn;
   // Call to Arms is not used instead of attacking: it has a control of its own.
   const allSpecials = activeCard ? specialActions(activeCard) : [];
@@ -129,9 +132,31 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
   }, [state, ctx, selected]);
   /** The way the chosen figure would face after a move. */
   const facingAfter = (o: MoveOption): number => (moverAt && activeCard ? endFacing(activeCard.footprint, moverAt.hex, o.path) : null) ?? 0;
-  /** Every way a big figure may end a move with its front on this hex, in turning order (R steps through them). */
-  const optionsAt = (step: Step | null): MoveOption[] =>
-    step && moveBig ? [...options.values()].filter((o) => sameStep(o.to, step)).sort((a, b) => facingAfter(a) - facingAfter(b)) : [];
+  /** Games where any hex of a big figure may lead: a hex is picked for the figure to cover, not for its front to go to. */
+  const anyHex = moveBig && state.config.bigMoves === "anyHex";
+  /** How far apart the middles of the chosen figure's base are, now and after a move. */
+  const carried = (o: MoveOption): number => {
+    if (moverSpots.length === 0) return 0;
+    const [a, b] = [centreOf(moverSpots.map((s) => s.hex)), centreOf(o.spots.map((s) => s.hex))];
+    return Math.hypot(a.x - b.x, a.z - b.z);
+  };
+  /** Of some moves that end facing the same way, the one to offer: the safest, then a walk before a leap, then the shortest, then the one that carries the figure least far. */
+  const simplest = (some: readonly MoveOption[]): MoveOption[] => {
+    const best = new Map<number, { o: MoveOption; key: number[] }>();
+    for (const o of some) {
+      const key = [risky.has(o) ? 1 : 0, o.hazards, o.ability ? 1 : 0, o.cost, Math.round(carried(o) * 100)];
+      const was = best.get(o.to.rotation ?? 0);
+      const i = was ? key.findIndex((v, j) => v !== was.key[j]) : 0;
+      if (!was || (i >= 0 && key[i]! < was.key[i]!)) best.set(o.to.rotation ?? 0, { o, key });
+    }
+    return [...best.values()].map((b) => b.o);
+  };
+  /** Every way a big figure may face as it ends a move on this hex (covering it, or with its front there in older games), in turning order (R steps through them). */
+  const optionsAt = (step: Step | null): MoveOption[] => {
+    if (!step || !moveBig) return [];
+    const here = [...options.values()].filter((o) => !o.spin && (anyHex ? o.spots.some((s) => sameStep(s, step)) : sameStep(o.to, step)));
+    return simplest(here).sort((a, b) => facingAfter(a) - facingAfter(b));
+  };
   /**
    * The move option for a hex. A big figure may end its move facing several ways: the one picked
    * with R if it can, else the safest, then the one facing most nearly the way it travels (from
@@ -158,8 +183,32 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     });
     return ranked[0]!.o;
   };
-  const hoverOption = optionAt(hoverStep);
-  return { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption };
+  /** The ways the chosen big figure may turn without taking a step, by rotation (R with the pointer on the figure steps through them). */
+  const turns = useMemo(() => {
+    const ways = new Map<number, MoveOption>();
+    if (!moveBig || !moverAt) return ways;
+    const free = [...options.values()].filter((o) => o.spin || (o.cost === 0 && !o.ability && (anyHex || sameStep(o.to, moverAt))));
+    for (const o of simplest(free)) if (o.to.rotation !== moverAt.rotation) ways.set(o.to.rotation ?? 0, o);
+    return ways;
+  }, [options, moveBig, anyHex, moverAt]);
+  /** Where the chosen figure may move: each hex it could cover (its front's in older games), and whether every way there is risky. */
+  const reach = useMemo(() => {
+    const spots = new Map<string, { step: Step; risky: boolean }>();
+    for (const o of options.values()) {
+      if (o.spin) continue;
+      for (const step of anyHex ? o.spots : [o.to]) {
+        const key = stepKey(step);
+        const was = spots.get(key);
+        if (!was || (was.risky && !risky.has(o))) spots.set(key, { step, risky: risky.has(o) });
+      }
+    }
+    const all = [...spots.values()];
+    return { spots: all.map((r) => r.step), danger: all.filter((r) => r.risky).map((r) => r.step) };
+  }, [options, risky, anyHex]);
+  const turnOption = pointingAtIt && !hoverStep && endRotation !== null ? turns.get(endRotation) : undefined;
+  /** The move a click would make now: to the hex under the pointer, or a turn in place picked with R on the figure itself. */
+  const hoverOption = optionAt(hoverStep) ?? turnOption;
+  return { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, turns, turnOption, hoverOption, reach };
 }
 
 export type Moves = ReturnType<typeof useMoves>;

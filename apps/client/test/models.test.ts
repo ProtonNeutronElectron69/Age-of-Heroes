@@ -335,13 +335,18 @@ describe("the ground on a base, at high quality", () => {
         for (const part of groundParts(card.faction, card.footprint, seedOf(card.id) + seed)) {
           expect(part.high).toBe(true);
           expect(part.role).toBe("base");
+          // The furthest corners of the whole part, checked once: an `expect` for each corner took seconds.
+          let [out, near, low, high] = [-Infinity, Infinity, Infinity, -Infinity];
           for (let i = 0; i < part.tris.length; i += 3) {
             const [x, y, z] = [part.tris[i]!, part.tris[i + 1]!, part.tris[i + 2]!];
-            expect(outside(x, z, centres), card.id).toBeLessThan(-BASE_BEVEL * 0.4);
-            expect(Math.min(...centres.map((c) => Math.hypot(x - c.x, z - c.z))), card.id).toBeGreaterThan(0.2);
-            expect(y).toBeGreaterThan(BASE_HEIGHT - 0.05);
-            expect(y).toBeLessThan(BASE_HEIGHT + 0.2);
+            out = Math.max(out, outside(x, z, centres));
+            near = Math.min(near, ...centres.map((c) => Math.hypot(x - c.x, z - c.z)));
+            [low, high] = [Math.min(low, y), Math.max(high, y)];
           }
+          expect(out, card.id).toBeLessThan(-BASE_BEVEL * 0.4);
+          expect(near, card.id).toBeGreaterThan(0.2);
+          expect(low, card.id).toBeGreaterThan(BASE_HEIGHT - 0.05);
+          expect(high, card.id).toBeLessThan(BASE_HEIGHT + 0.2);
         }
       }
     }

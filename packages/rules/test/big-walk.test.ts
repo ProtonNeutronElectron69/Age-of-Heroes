@@ -1,0 +1,272 @@
+import { describe, expect, it } from "vitest";
+import {
+  Board,
+  applyCommand,
+  attackProblem,
+  baseFacing,
+  createGame,
+  hex,
+  hexKey,
+  moveOptions,
+  moveRisks,
+  sceneryTable,
+  type GameState,
+  type MapDefinition,
+  type MoveOption,
+  type PathStep,
+  type RulesContext,
+  type SceneryRules,
+} from "../src";
+import { CARDS, apply, fieldMap, makeCtx, rowMap, setup, testCard, turnState } from "./fixtures";
+
+const UNITS = [
+  ...CARDS.map((c) => (c.id === "big" ? { ...c, move: 4 } : c)),
+  testCard("line", { size: "huge", height: 6, footprint: "3x1", move: 4 }),
+  testCard("block", { size: "huge", height: 6, footprint: "2x2", move: 7 }),
+  testCard("rider", { size: "large", height: 6, footprint: "2x1", move: 5, abilities: [{ id: "trample", name: "Trample", text: "", params: { defenseDice: 1 } }] }),
+];
+
+type At = { q: number; r: number; elevation: number; rotation?: number };
+
+/** A game where a big figure of p1's is to move, with p2's heroes about, under the new games' rules for big figures. */
+function game(card: string, positions: Record<string, At>, map: MapDefinition = fieldMap()): { ctx: RulesContext; state: GameState } {
+  const ctx = makeCtx(map, UNITS);
+  const base = createGame(setup(2, { mapId: map.id, armies: { p1: [card], p2: ["hero", "hero"] }, bigMoves: "anyHex", zoneOfControl: true, facing: true, iceSlip: "stop", swampRoll: "d20", glyphPickup: "turnEnd" }), ctx).state;
+  const state = turnState(base, "p1:0", positions);
+  for (const [id, { rotation }] of Object.entries(positions)) {
+    const figure = state.units.flatMap((u) => u.figures).find((f) => f.id === id)!;
+    // Some of these are too big for the test map's start zones.
+    figure.destroyed = false;
+    if (rotation === undefined) continue;
+    figure.position = { ...figure.position!, rotation };
+    figure.facing = baseFacing("2x1", figure.position.hex, rotation);
+  }
+  return { ctx, state };
+}
+
+const ME = "p1:0#1";
+const options = (g: { ctx: RulesContext; state: GameState }) => [...moveOptions(g.state, ME, g.ctx).values()];
+const covers = (o: MoveOption) => o.spots.map((s) => hexKey(s.hex)).sort().join(" ");
+/** The cheapest way to cover just these hexes. */
+const to = (all: readonly MoveOption[], ...hexes: string[]) => all.filter((o) => covers(o) === [...hexes].sort().join(" ")).sort((a, b) => a.cost - b.cost)[0];
+const go = (g: { ctx: RulesContext; state: GameState }, path: readonly PathStep[], state = g.state) => apply(state, { type: "move", player: "p1", figureId: ME, path }, g.ctx);
+
+/** Ground two rows deep: heights (and terrains) of row r = 0, then of row r = 1. */
+function strip(...rows: (number | [string, number])[][]): MapDefinition {
+  const base = rowMap([]);
+  const pieces = rows.flatMap((row, r) =>
+    row.flatMap((cell, q) => {
+      const [terrain, height] = typeof cell === "number" ? (["grass", cell] as const) : cell;
+      return Array.from({ length: height }, (_, layer) => ({
+        id: `r${r}q${q}l${layer}`, shape: "single" as const, terrain: layer === height - 1 ? terrain : "grass", origin: hex(q, r - 5), rotation: 0, layer,
+      }));
+    }),
+  );
+  return { ...base, id: "test-field", pieces: [...base.pieces, ...pieces] };
+}
+/** A hex of a strip, whose first row is at r = -5. */
+const k = (q: number, r = 0) => `${q},${r - 5}`;
+const at = (q: number, r: number, elevation: number, rotation = 0): At => ({ q, r: r - 5, elevation, rotation });
+
+describe("a big figure turning round where it stands", () => {
+  const passage = () => game("big", { [ME]: at(0, 0, 1), "p2:0#1": at(2, 0, 1) }, strip([1, 1, 1, 1, 1, 1]));
+
+  it("is free, even with an enemy at its back and no room to go anywhere, and leaves its whole move", () => {
+    const g = passage();
+    expect(attackProblem(g.state, ME, "p2:0#1", g.ctx)).not.toBeNull();
+    const all = options(g);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ to: { hex: hex(1, -5), rotation: 3 }, cost: 0, hazards: 0, spin: true });
+    expect(moveRisks(g.state, ME, all[0]!, g.ctx)).toEqual([]);
+    const turned = go(g, all[0]!.path);
+    expect(turned.events.map((e) => e.type)).toEqual(["figureMoved"]);
+    expect(turned.state.active).toMatchObject({ moved: [] });
+    expect(turned.state.active!.moves).toBeUndefined();
+    expect(attackProblem(turned.state, ME, "p2:0#1", g.ctx)).toBeNull();
+    // And back again, as often as it likes.
+    const back = options({ ...g, state: turned.state })[0]!;
+    expect(go(g, back.path, turned.state).state.units[0]!.figures[0]!.position).toEqual(g.state.units[0]!.figures[0]!.position);
+  });
+
+  it("can be done until it attacks", () => {
+    const g = passage();
+    const spin = options(g)[0]!.path;
+    const struck = { ...g.state, active: { ...g.state.active!, attacked: [ME] } };
+    expect(applyCommand(struck, { type: "move", player: "p1", figureId: ME, path: spin }, g.ctx)).toMatchObject({ ok: false, error: expect.stringMatching(/attacked/) });
+    const ended = { ...g.state, active: { ...g.state.active!, moved: [ME], moves: { [ME]: { spent: 4, ended: true, offBonus: false } } } };
+    expect(options({ ...g, state: ended }).map((o) => o.spin)).toEqual([true]);
+    expect(go(g, spin, ended).state.units[0]!.figures[0]!.position!.rotation).toBe(3);
+  });
+
+  it("changes ends on a block of four hexes too", () => {
+    const g = game("block", { [ME]: at(1, 0, 1) }, strip([1, 1, 1, 1], [1, 1, 1, 1]));
+    const spins = options(g).filter((o) => o.spin);
+    expect(spins.length).toBeGreaterThan(0);
+    expect(new Set(spins.map(covers))).toEqual(new Set([[k(1), k(2), k(1, 1), k(2, 1)].sort().join(" ")]));
+  });
+});
+
+describe("a big figure led by any hex of its base", () => {
+  it("goes as far as its Move from whichever hex is nearest, and settles round it", () => {
+    const g = game("line", { [ME]: { q: 4, r: 1, elevation: 1 } });
+    const all = options(g);
+    // It covers q 4 to 6; its far end leads east.
+    expect(to(all, "7,1", "8,1", "9,1")).toMatchObject({ cost: 1 });
+    expect(to(all, "10,1", "9,1", "8,1")).toMatchObject({ cost: 2 });
+    // Leading with one hex and settling round it, the base covers more.
+    for (const o of all.filter((x) => !x.spin)) expect(o.path[0]!.rotation).toBeUndefined();
+  });
+
+  it("keeps the same leading hex all turn, so changing ends never carries it on for free", () => {
+    const g = game("big", { [ME]: { q: 5, r: 1, elevation: 1 } });
+    const swing = to(options(g), "5,1", "4,1")!;
+    expect(swing.cost).toBe(0);
+    const swung = go(g, swing.path).state;
+    expect(swung.active!.moves![ME]).toMatchObject({ spent: 0, lead: hex(5, 1) });
+    // Round its leading hex again for nothing; led on by it, a hex for each Move.
+    expect(to(options({ ...g, state: swung }), "3,1", "4,1")!.cost).toBe(1);
+    const other: PathStep[] = [{ hex: hex(4, 1), elevation: 1 }, { hex: hex(3, 1), elevation: 1, rotation: 0 }];
+    expect(applyCommand(swung, { type: "move", player: "p1", figureId: ME, path: other }, g.ctx)).toMatchObject({ ok: false, error: expect.stringMatching(/leads/) });
+  });
+
+  it("refuses a path that is not led by its own hexes, or does not end on the one that leads", () => {
+    const g = game("big", { [ME]: { q: 5, r: 1, elevation: 1 } });
+    const tryPath = (path: PathStep[]) => applyCommand(g.state, { type: "move", player: "p1", figureId: ME, path }, g.ctx);
+    expect(tryPath([{ hex: hex(4, 1), elevation: 1 }, { hex: hex(3, 1), elevation: 1, rotation: 0 }]).ok).toBe(false);
+    expect(tryPath([{ hex: hex(5, 1), elevation: 1 }, { hex: hex(2, 1), elevation: 1, rotation: 0 }]).ok).toBe(false);
+    expect(tryPath([{ hex: hex(2, 1), elevation: 1, rotation: 0 }]).ok).toBe(false);
+    expect(tryPath([{ hex: hex(5, 1), elevation: 1 }, { hex: hex(4, 1), elevation: 1 }, { hex: hex(4, 1), elevation: 1, rotation: 0 }]).ok).toBe(true);
+  });
+
+  it("does not pass over enemies", () => {
+    // Two rows, a hero in each: no way by, though its base could lie past them.
+    const g = game("big", { [ME]: at(0, 0, 1), "p2:0#1": at(3, 0, 1), "p2:1#1": at(3, 1, 1) }, strip([1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1]));
+    expect(options(g).every((o) => o.spots.every((s) => s.hex.q <= 3))).toBe(true);
+    // Without the second there is a way.
+    const open = game("big", { [ME]: at(0, 0, 1), "p2:0#1": at(3, 0, 1) }, strip([1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1]));
+    expect(options(open).some((o) => o.spots.some((s) => s.hex.q > 3))).toBe(true);
+  });
+
+  it("draws a passing strike from an enemy it leaves, and none from the first step beside one", () => {
+    const g = game("big", { [ME]: { q: 5, r: 1, elevation: 1 }, "p2:0#1": { q: 7, r: 1, elevation: 1 } });
+    const all = options(g);
+    const away = to(all, "2,1", "3,1")!;
+    expect(away.hazards).toBe(1);
+    expect(moveRisks(g.state, ME, away, g.ctx)).toEqual([expect.objectContaining({ kind: "strike", figureId: "p2:0#1", why: "leaves" })]);
+    expect(go(g, away.path).events.filter((e) => e.type === "attackRolled")).toHaveLength(1);
+    expect(all.filter((o) => o.hazards === 0 && !o.spin).length).toBeGreaterThan(0);
+  });
+});
+
+/** The cheapest of some moves. */
+const least = (all: readonly MoveOption[]) => all.reduce<MoveOption | undefined>((best, o) => (best && best.cost <= o.cost ? best : o), undefined);
+
+describe("a big figure on uneven ground", () => {
+  /** Four hexes wide on two rows, with a bank in the second it cannot help lying over on its way along. */
+  const bank = (height: number) => game("block", { [ME]: at(0, 0, 1) }, strip([1, 1, 1, 1, 1, 1, 1], [1, 1, height, height, 1, 1, 1]));
+  const past = (g: ReturnType<typeof game>) => least(options(g).filter((o) => o.spots.every((s) => s.hex.q >= 4)));
+
+  it("pays for the highest ground its base must clear, once", () => {
+    const flat = past(bank(1))!.cost;
+    expect(past(bank(3))!.cost).toBe(flat + 2);
+    // Higher than the figure, there is no way by.
+    expect(past(bank(8))).toBeUndefined();
+  });
+
+  it("pays once a turn, however many pieces the move is made in", () => {
+    const g = bank(3);
+    const whole = past(g)!;
+    expect(go(g, whole.path).state.active!.moves![ME]).toMatchObject({ spent: whole.cost, lifted: 2 });
+    // A piece of the move before this one has paid for the lift.
+    const paid = { ...g.state, active: { ...g.state.active!, moved: [ME], moves: { [ME]: { spent: 2, ended: false, offBonus: false, lead: whole.path[0]!.hex, lifted: 2 } } } };
+    expect(past({ ...g, state: paid })!.cost).toBe(whole.cost - 2);
+  });
+});
+
+describe("a big figure on water, lava and ice", () => {
+  const row = (...cells: (number | [string, number])[]) => game("big", { [ME]: at(0, 0, 1) }, strip(cells));
+  const water: [string, number] = ["water", 1];
+
+  it("walks on through a single hex of water, and stops where its whole base is in it", () => {
+    const one = row(1, 1, water, 1, 1, 1);
+    expect(options(one).filter((o) => o.stops)).toEqual([]);
+    expect(to(options(one), k(3), k(4))).toMatchObject({ cost: 3 });
+    const two = row(1, 1, water, water, 1, 1);
+    const all = options(two);
+    expect(to(all, k(1), k(2))!.stops).toBeUndefined();
+    const sunk = to(all, k(2), k(3))!;
+    expect(sunk.stops).toBe(true);
+    expect(moveRisks(two.state, ME, sunk, two.ctx)).toEqual([expect.objectContaining({ kind: "stop", terrain: "water" })]);
+    const state = go(two, sunk.path).state;
+    expect(state.active!.moves![ME]!.ended).toBe(true);
+    expect(options({ ...two, state }).every((o) => o.spin)).toBe(true);
+  });
+
+  it("rolls once for lava wherever any of its base touches it", () => {
+    const g = row(1, 1, ["lava", 1], ["lava", 1], 1, 1);
+    const all = options(g);
+    const edge = to(all, k(1), k(2))!;
+    expect(edge.hazards).toBe(1);
+    expect(moveRisks(g.state, ME, edge, g.ctx).map((r) => r.kind)).toEqual(["lava"]);
+    expect(go(g, edge.path).events.filter((e) => e.type === "terrainRoll")).toHaveLength(1);
+    // Right in, one step touches all of it; going on through it is a roll for each step.
+    expect(to(all, k(2), k(3))!.hazards).toBe(1);
+    expect(to(all, k(4), k(5))!.hazards).toBe(2);
+  });
+
+  it("rolls for ice only where its whole base is on it, and a slip ends its turn there", () => {
+    const g = row(1, 1, ["ice", 1], ["ice", 1], 1, 1);
+    const all = options(g);
+    expect(to(all, k(1), k(2))!.hazards).toBe(0);
+    const on = to(all, k(2), k(3))!;
+    expect(on.hazards).toBe(1);
+    expect(moveRisks(g.state, ME, on, g.ctx)).toEqual([expect.objectContaining({ kind: "ice", terrain: "ice" })]);
+    let slips = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const { state, events } = go(g, on.path, { ...g.state, rng: seed });
+      const roll = events.find((e) => e.type === "terrainRoll")!;
+      const slipped = roll.type === "terrainRoll" && roll.outcome === "slipped";
+      expect(state.active!.slipped?.includes(ME) ?? false).toBe(slipped);
+      if (slipped) {
+        slips += 1;
+        expect(options({ ...g, state })).toEqual([]);
+      }
+    }
+    expect(slips).toBeGreaterThan(0);
+    expect(slips).toBeLessThan(12);
+  });
+});
+
+describe("a big figure and scenery", () => {
+  const TREE: SceneryRules = { id: "tree", name: "Tree", height: 4, shape: "cylinder", color: "#050" };
+  const LOW: SceneryRules = { id: "low", name: "Low wall", height: 3, shape: "prism", color: "#888", climb: 1 };
+  /** Two rows, with scenery on both at q = 3. */
+  const barred = (kind: SceneryRules, both = true) => {
+    const map = strip([1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1]);
+    const scenery = [0, 1].slice(both ? 0 : 1).map((r) => ({ id: `s${r}`, kind: kind.id, hex: hex(3, r - 5), elevation: 1 }));
+    const g = game("block", { [ME]: at(0, 0, 1) }, map);
+    const { board } = Board.fromMap({ ...map, scenery }, g.ctx.terrain, sceneryTable([kind]));
+    return { ...g, ctx: { ...g.ctx, board } };
+  };
+  const beyond = (g: ReturnType<typeof game>) => least(options(g).filter((o) => o.spots.every((s) => s.hex.q >= 4)));
+
+  it("never climbs over it, whatever its height, but for a low wall", () => {
+    expect(beyond(barred(TREE))).toBeUndefined();
+    // One tree in the way of its base bars it too: there is no room for four hexes beside it.
+    expect(beyond(barred(TREE, false))).toBeUndefined();
+    const flat = game("block", { [ME]: at(0, 0, 1) }, strip([1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1]));
+    expect(beyond(barred(LOW))!.cost).toBeGreaterThan(beyond(flat)!.cost);
+    expect(options(barred(LOW)).every((o) => o.spots.every((s) => s.hex.q !== 3))).toBe(true);
+  });
+});
+
+describe("a big figure that tramples", () => {
+  it("rides down small enemies its base passes over, which cannot strike at it", () => {
+    const g = game("rider", { [ME]: at(0, 0, 1), "p2:0#1": at(2, 0, 1), "p2:1#1": at(3, 0, 1) }, strip([1, 1, 1, 1, 1, 1, 1]));
+    const over = to(options(g), k(4), k(5))!;
+    expect(over).toMatchObject({ hazards: 0 });
+    const { events } = go(g, over.path);
+    expect(events.filter((e) => e.type === "abilityUsed" && e.ability === "trample").map((e) => (e.type === "abilityUsed" ? e.targetId : null))).toEqual(["p2:0#1", "p2:1#1"]);
+    expect(events.some((e) => e.type === "attackRolled")).toBe(false);
+  });
+});

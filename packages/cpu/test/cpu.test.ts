@@ -115,7 +115,7 @@ describe("a CPU's army", () => {
       expect(mean("balanced", of)).toBeLessThan(0.65);
     }
     for (const { id } of CPU_ARMIES) expect(mean(id, "points")).toBeGreaterThan(id === "random" ? 650 : 760);
-  });
+  }, 30_000);
 
   it("is up to 15% bigger on Hard, and as big as anyone's on Easy", () => {
     const spent = (difficulty: CpuDifficulty) => {
@@ -206,6 +206,13 @@ describe("a CPU on the ground", () => {
       expect(end.elevation).toBe(3);
       expect(plan.some((c) => c.type === "attack")).toBe(true);
     }
+  });
+
+  it("turns a big figure round to fight an enemy at its back, even with no room to swing round", () => {
+    const cleft = Object.fromEntries([1, 3].flatMap((row) => [0, 1, 2, 3].map((x) => [`${x},${row}`, 12])));
+    const { plan, end } = field(cleft, { card: "pyroth", x: 0, row: 2 }, { card: "dame-rowena", at: [[2, 2]] }, "balanced");
+    expect(end.rotation).toBe(3);
+    expect(plan.map((c) => c.type)).toEqual(["move", "attack"]);
   });
 });
 

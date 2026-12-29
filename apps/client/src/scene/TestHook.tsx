@@ -62,6 +62,8 @@ declare global {
       dropping: { id: string | null; spots: UiStep[] } | null;
       /** Empty hexes the chosen blast may be aimed at. */
       blastHexes: UiStep[];
+      /** Where a big figure may turn without taking a step (R with the pointer on it). */
+      turnsInPlace: UiStep[];
       /** The figure R turns (games with facing), and its facing in degrees. */
       turning: { id: string; facing: number } | null;
       /** The hovered move: where the chosen figure would end, its facing then (degrees) and the path. */

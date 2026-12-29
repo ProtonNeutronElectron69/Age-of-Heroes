@@ -1,6 +1,7 @@
 // Saves a hot-seat game mid-battle and brings it back three ways: from the
 // saved games list, from the game kept after a reload, and from a save file.
-// Then plays Carry Off from a save file written here: a landing, then a hex to set the enemy down on.
+// Then plays Carry Off from a save file written here: a landing, then a hex to set the enemy down on;
+// and turns a big figure round where it stands, with an enemy at its back and no room to swing round.
 // Usage: node e2e/saves.mjs   (serves the build in apps/client/dist)
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -59,11 +60,14 @@ async function expectSameGame(before, how) {
 }
 
 /** Clicks the top of a hex on the board, once the camera is still. */
-async function clickHex({ q, r }) {
-  const at = () => page.evaluate(([q, r]) => (window.__aoh?.canvas.isConnected && !window.__aoh.cameraBusy() && !window.__aoh.boardBehind() ? window.__aoh.project(q, r, 1) : null), [q, r]);
+const clickHex = (hex) => pointAt(hex, 1, true);
+
+/** Moves the pointer to a height above a hex, once the camera is still, and clicks there if asked. */
+async function pointAt({ q, r }, elevation, click = false) {
+  const at = () => page.evaluate(([q, r, e]) => (window.__aoh?.canvas.isConnected && !window.__aoh.cameraBusy() && !window.__aoh.boardBehind() ? window.__aoh.project(q, r, e) : null), [q, r, elevation]);
   for (let last = null; ; ) {
     const now = await at();
-    if (now && last && now.x === last.x && now.y === last.y) return page.mouse.click(now.x, now.y);
+    if (now && last && now.x === last.x && now.y === last.y) return click ? page.mouse.click(now.x, now.y) : page.mouse.move(now.x, now.y);
     last = now;
     await page.waitForTimeout(100);
   }
@@ -71,20 +75,29 @@ async function clickHex({ q, r }) {
 
 /** A save as its first turn begins: Quillara (p1) beside three Thornwood Boars (p2) on a small field of grass. */
 function carryOffGame() {
-  const rows = [0, 1, 2, 3, 4];
-  const hexes = rows.flatMap((r) => Array.from({ length: 8 }, (_, c) => ({ q: c - Math.floor(r / 2), r })));
+  const hexes = [0, 1, 2, 3, 4].flatMap((r) => Array.from({ length: 8 }, (_, c) => ({ q: c - Math.floor(r / 2), r })));
   const spots = [[1, 2], [0, 2], [0, 3], [1, 3]].map(([q, r]) => ({ hex: { q, r }, elevation: 1, rotation: 0 }));
+  // The roll to grab the Boar succeeds with this seed.
+  return smallGame({ name: "Carry Off", seed: 1, hexes, armies: { p1: ["quillara"], p2: ["thornwood-boars"] }, zones: [[spots[0].hex], spots.slice(1).map((s) => s.hex)], spots: [spots.slice(0, 1), spots.slice(1)] });
+}
+
+/** A save as its first turn begins: Pyroth (p1) at the end of a passage one hex wide, his back to Dame Rowena (p2) and the field beyond. */
+function hemmedInGame() {
+  const hexes = [{ q: 0, r: 0 }, { q: 1, r: 0 }, ...[-1, 0, 1].flatMap((r) => [3, 4, 5].map((q) => ({ q, r }))), { q: 2, r: 0 }];
+  const at = (q) => ({ hex: { q, r: 0 }, elevation: 1, rotation: 0 });
+  return smallGame({ name: "Hemmed in", seed: 1, hexes, armies: { p1: ["pyroth"], p2: ["dame-rowena"] }, zones: [[at(0).hex, at(1).hex], [at(2).hex]], spots: [[at(0)], [at(2)]] });
+}
+
+/** A save as its first turn begins: one unit each for two players, on flat grass. */
+function smallGame({ name, seed, hexes, armies, zones, spots }) {
   const map = {
     formatVersion: 1,
-    id: "test-carry-off",
-    name: "Carry Off",
+    id: `test-${name.toLowerCase().replace(/ /g, "-")}`,
+    name,
     description: "",
     pieces: hexes.map((origin, i) => ({ id: `p${i}`, shape: "single", terrain: "grass", origin, rotation: 0, layer: 0 })),
     scenery: [],
-    startZones: [
-      { seat: 0, hexes: [spots[0].hex] },
-      { seat: 1, hexes: spots.slice(1).map((s) => s.hex) },
-    ],
+    startZones: zones.map((hexes, seat) => ({ seat, hexes })),
     layouts: { 2: [0, 1] },
   };
   const deploy = (player, at) => ({ type: "deployUnit", player, unitId: `${player}:0`, placements: at.map((s, i) => ({ figureId: `${player}:0#${i + 1}`, ...s })) });
@@ -93,20 +106,20 @@ function carryOffGame() {
     formatVersion: 1,
     setup: {
       mapId: map.id,
-      // The roll to grab the Boar succeeds with this seed.
-      seed: 1,
+      seed,
       roundLimit: 5,
       facing: true,
+      bigMoves: "anyHex",
       players: [
         { id: "p1", name: "Ann", color: "#c0392b" },
         { id: "p2", name: "Bo", color: "#2980b9" },
       ],
-      armies: { p1: ["quillara"], p2: ["thornwood-boars"] },
+      armies,
     },
     map,
     commands: [
-      deploy("p1", spots.slice(0, 1)),
-      deploy("p2", spots.slice(1)),
+      deploy("p1", spots[0]),
+      deploy("p2", spots[1]),
       tokens("p1"),
       tokens("p2"),
     ],
@@ -284,6 +297,24 @@ try {
   if (shotsDir) await page.waitForTimeout(1500);
   await shot("7-carried-off");
   if ((await page.evaluate(() => window.__aohUi.targets.length)) > 0) fail("Carry Off left Quillara an attack");
+  await page.getByRole("button", { name: "Quit" }).click();
+  await confirmIn("Quit game");
+
+  // ---- A big figure turned round where it stands, from a save file written here ------------------------------
+  await page.getByLabel("Save file").setInputFiles({ name: "hemmed-in.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(hemmedInGame())) });
+  await page.waitForFunction(() => window.__aohUi?.turnsInPlace.length === 1 && window.__aoh?.canvas.isConnected);
+  if (await page.evaluate(() => window.__aohUi.targets.length)) fail("Pyroth can attack behind his back");
+  // Pointing at him and pressing R shows him the other way round, and a click turns him.
+  await pointAt({ q: 0, r: 0 }, 3);
+  await page.waitForFunction(() => /press R to turn it on the spot|only turn where it stands/.test(document.body.innerText));
+  await page.keyboard.press("r");
+  await page.waitForFunction(() => window.__aohUi.preview?.to.rotation === 3);
+  await shot("8-turn-round");
+  await pointAt({ q: 0, r: 0 }, 3, true);
+  await page.waitForFunction(() => window.__aohUi.selectedAt?.rotation === 3 && window.__aohUi.selectedAt.hex.q === 1);
+  await page.waitForFunction(() => window.__aohUi.targets.length === 1);
+  if (!/Pyroth[^\n]* turns\./.test(await page.locator(".log-lines").innerText())) fail(`The log does not say that he turned: ${await page.locator(".log-lines").innerText()}`);
+  await shot("9-turned-round");
 
   if (errors.length > 0) fail(`Console errors:\n${errors.join("\n")}`);
   console.log(`Saves test passed: saved at ${before.round}, loaded from the list, after a reload and from a file.`);
