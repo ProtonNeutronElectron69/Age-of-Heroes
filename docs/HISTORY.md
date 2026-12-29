@@ -918,7 +918,7 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
 
-### Big figures turn round on the spot (#163)
+### Big figures turn round on the spot (#164)
 In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. The rules worked as written: he sees only what is in front of him, a big figure turned only by swinging its base 60 degrees at a time round its front hex, and the wall and the edge left no room to swing or step.
 - [x] A figure on several hexes may turn right about: its front and back change places on the hexes it covers. It covers no new ground, so walls, edges and enemies cannot stop it; only uneven ground can (the new front may stand no more than 1 level from the other hexes)
 - [x] It costs 1 Move and counts as a step for zone of control, so the first beside an enemy each turn draws no strike. Made free, it let a big figure go a hex further than its Move by swinging round one end and then the other
