@@ -171,6 +171,8 @@ Game options:
 - **Turn timer**: off (the default), or 5, 10 or 15 minutes for each turn. It does not run on a CPU player's turns. A turn's time starts when the turn begins; when it runs out, the turn ends at once, as if its player had ended it, and the log says so. Taking back a move does not start the time again. Hot-seat, the screen keeps the time; online, the game server does. A game loaded from a save starts the current turn's time again. Games saved before the timer existed have none.
 
 ### Playing against the CPU
+The players can pause the CPU players at any time (**Pause CPUs**, or K); online, any player may pause them for everyone and any player may let them go on. A pause does not stop a person's turn or its timer.
+
 On one device or online, up to four armies may be led by any mix of people and CPU players, with at least one person. Online, the host adds the CPU players in the lobby; in the draft, where everyone picks at once, a CPU makes no more picks than the person who has made the most, until the people have finished. Every rule is the same for a CPU player: it drafts, deploys, places its tokens and takes its turns with the actions a person has.
 - **What it knows**: only what a player in its seat could see. It does not know where a rival's tokens lie or their numbers, which glyphs a rival holds, what a face-down glyph is, or how any dice will fall.
 - **Army**: each CPU drafts the kind of army it is given: balanced, melee heavy, ranged heavy, squad heavy, hero heavy or totally random.

@@ -1,7 +1,7 @@
 import { MAPS, contextFor } from "@aoh/content";
 import { createGame, hex, type GameEvent, type GameState } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
-import { fallenSpots, fightIn, resultSoundsIn, woundMarksIn } from "../src/fight";
+import { fallenSpots, fightIn, playersIn, resultSoundsIn, woundMarksIn } from "../src/fight";
 
 /**
  * The attack intro, the wound numbers and the figures left standing where they fell
@@ -151,6 +151,22 @@ describe("the sound of an attack's result", () => {
 
   it("is a warm glow for a figure healed, after what the attack did", () => {
     expect(resultSoundsIn([roll("a", "b", 1), wounded("b"), { type: "figureHealed", figureId: "a", amount: 1, total: 0 }])).toEqual(["wounds", "healed"]);
+  });
+});
+
+describe("the players in a fight", () => {
+  const state = game();
+  const [marisol, kenzo, asagiri] = ["marisol-vance", "kenzo", "lady-asagiri"].map((id) => figureOf(state, id).id) as [string, string, string];
+  const playersOf = (events: readonly GameEvent[]) => [...playersIn(fightIn(events, state, ctx)!, events, state)].sort();
+
+  it("are those attacking and attacked, and those striking a figure that passes", () => {
+    expect(playersOf([roll(marisol, asagiri, 1)])).toEqual(["p1", "p2"]);
+    expect(playersOf([roll(marisol, kenzo, 0)])).toEqual(["p1"]);
+    expect(playersOf([roll(marisol, kenzo, 0, { source: "passingStrike" }), roll(asagiri, kenzo, 0, { source: "passingStrike" })])).toEqual(["p1", "p2"]);
+  });
+
+  it("leave out one that only strikes back, which would tell the result", () => {
+    expect(playersOf([roll(marisol, kenzo, 1), roll(asagiri, marisol, 0)])).toEqual(["p1"]);
   });
 });
 

@@ -75,6 +75,8 @@ interface Room {
   /** Before the game starts: the CPU players the host has added, seated after the people. */
   cpus: readonly RoomCpu[];
   cpuDifficulty: CpuDifficulty;
+  /** The player who has paused the CPU players, if one has. */
+  cpusPausedBy: string | null;
   /** Plays the CPU's seats, once a game that has any is under way. */
   cpuSeats: CpuSeats | null;
   hostId: string;
@@ -244,7 +246,9 @@ export class RoomManager {
       case "cpus":
         return this.setCpus(conn, msg.seats, msg.difficulty);
       case "thought":
-        return this.seatOf(conn).room.cpuSeats?.answer(conn, msg.id, msg.commands, msg.pace);
+        return this.seatOf(conn).room.cpuSeats?.answer(conn, msg.id, msg.commands, msg.pace, msg.follow);
+      case "pauseCpus":
+        return this.pauseCpus(conn, msg.on);
       case "command":
         return this.command(conn, msg.command as Command);
       case "leave":
@@ -281,6 +285,7 @@ export class RoomManager {
       members: [],
       cpus: [],
       cpuDifficulty: "normal",
+      cpusPausedBy: null,
       cpuSeats: null,
       hostId: "",
       spectators: new Set(),
@@ -339,6 +344,7 @@ export class RoomManager {
       members: [],
       cpus: [],
       cpuDifficulty: "normal",
+      cpusPausedBy: null,
       cpuSeats: null,
       hostId: playerId,
       spectators: new Set(),
@@ -470,6 +476,17 @@ export class RoomManager {
     this.broadcastRoom(room);
   }
 
+  /** Any player may pause the CPU players, and any player may let them go on, so nobody who leaves can stall the game. */
+  private pauseCpus(conn: Connection, on: boolean): void {
+    const { room, playerId } = this.seatOf(conn);
+    if (!playerId) throw new Error("Spectators cannot pause the CPU players");
+    if (!room.cpuSeats) throw new Error("There are no CPU players to pause");
+    if (on === (room.cpusPausedBy !== null)) return;
+    room.cpusPausedBy = on ? playerId : null;
+    room.lastActive = this.now();
+    this.broadcastRoom(room);
+  }
+
   private start(conn: Connection): void {
     const { room, playerId } = this.seatOf(conn);
     if (playerId !== room.hostId) throw new Error("Only the host can start the game");
@@ -545,6 +562,7 @@ export class RoomManager {
         const here = room.members.filter((m) => m.conn);
         return [...here.filter((m) => m.playerId === room.hostId), ...here.filter((m) => m.playerId !== room.hostId)].map((m) => m.conn!);
       },
+      paused: () => room.cpusPausedBy !== null,
       watching: () => (room.show?.waiting.size ?? 0) > 0,
       play: (command, result) => this.made(room, command, result),
       tellAll: (message) => {
@@ -844,6 +862,7 @@ export class RoomManager {
       }),
       cpus: room.cpus,
       cpuDifficulty: room.cpuDifficulty,
+      cpusPausedBy: room.cpusPausedBy,
       spectators: room.spectators.size,
       started: room.state !== null,
       playerCounts: room.playerCounts,

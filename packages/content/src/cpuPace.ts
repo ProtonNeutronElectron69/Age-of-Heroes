@@ -42,6 +42,17 @@ export function cpuPause(command: Command, state: GameState): number {
   }
 }
 
+/**
+ * Where the camera follows a CPU's figures, the first action of each figure waits this much longer
+ * (ms), whatever the pace: the camera's glide, then a second to find one's bearings.
+ */
+export const CPU_LOOK_MS = 1300;
+/** After a pause, what a CPU had pointed out shows this long again (ms) before it is made. */
+export const CPU_RESUME_MS = 1000;
+
+/** The figure a command acts with, if any. */
+export const actingFigure = (command: Command): string | null => ("figureId" in command ? command.figureId : null);
+
 /** How long (ms) the figures these events moved take to land. */
 export function hopTime(events: readonly GameEvent[]): number {
   let hexes = 0;

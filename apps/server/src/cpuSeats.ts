@@ -1,12 +1,10 @@
-import { CPU_RETRIES, CPU_TURN_LIMIT, cpuPass, cpuPause, hopTime, initiativeTime, isCpuSeat, opensShow } from "@aoh/content";
+import { CPU_LOOK_MS, CPU_RESUME_MS, CPU_RETRIES, CPU_TURN_LIMIT, actingFigure, cpuPass, cpuPause, hopTime, initiativeTime, isCpuSeat, opensShow, showLimit } from "@aoh/content";
 import type { ServerMessage } from "@aoh/protocol";
 import { applyCommand, seedFromString, turnKey, viewFor, waitingOn, type Command, type CommandResult, type GameEvent, type GameState, type PlayerId, type RulesContext } from "@aoh/rules";
 import type { Connection } from "./rooms";
 
 /** A browser asked to think has this long before another is asked (or the same one again). */
 const THINK_LIMIT_MS = 45_000;
-/** A CPU waits no longer than this for people to finish watching an attack. */
-const SHOW_LIMIT_MS = 20_000;
 /** After an attack's show, its wounds float up on every screen. */
 const WOUNDS_MS = 1800;
 /** How long an action is pointed out until a browser has said what its player's setting is. */
@@ -22,6 +20,8 @@ export interface CpuTable {
   counts(): { commands: number; events: number };
   /** The browsers that may be asked to think, best first. */
   thinkers(): readonly Connection[];
+  /** A player has paused the CPUs. */
+  paused(): boolean;
   /** People are still watching the last attack. */
   watching(): boolean;
   /** Make a command the rules have already accepted (`result`), and tell everyone. */
@@ -57,9 +57,15 @@ export class CpuSeats {
   private readonly slow = new WeakSet<Connection>();
   private turn = { key: "", commands: 0 };
   private pace = PACE_MS;
+  /** The thinking browser's camera follows the CPU's figures: each one's first action waits a little longer. */
+  private follow = true;
+  /** The last figure pointed out, and the turn it acted in. */
+  private lookedAt = "";
   /** Nothing is pointed out before this: figures are still landing, dice still rolling. */
   private calmAt = 0;
   private watchedSince: number | null = null;
+  /** How long people have to watch the last show. */
+  private watchFor = 0;
 
   constructor(private readonly table: CpuTable) {}
 
@@ -70,6 +76,7 @@ export class CpuSeats {
     const initiative = events.find((e) => e.type === "initiativeRolled");
     this.calmAt = now + Math.max(hopTime(events), attack ? WOUNDS_MS : 0, initiative ? initiativeTime(initiative) : 0);
     this.watchedSince = attack ? now : null;
+    this.watchFor = showLimit(events);
   }
 
   /** Take the CPUs' game one step on, if it is time. */
@@ -98,20 +105,26 @@ export class CpuSeats {
       this.kept = null;
     }
     if (!this.ready) return this.decide(state, player, now);
+    // Paused: nothing new is pointed out, and what has been waits, then shows a moment longer once they go on.
+    if (this.table.paused()) {
+      if (this.ready.at !== null) this.ready.at = Math.max(this.ready.at, now + CPU_RESUME_MS);
+      return;
+    }
     if (this.ready.at === null) {
       if (!this.calm(now)) return;
-      this.ready.at = now + cpuPause(this.ready.command, state) * this.pace;
+      this.ready.at = now + cpuPause(this.ready.command, state) * this.pace + this.lookTime(this.ready.command, state);
       this.pointOut(this.ready);
     }
     if (now >= this.ready.at) this.make(this.ready);
   }
 
   /** A browser's answer. Late answers, and ones nobody asked it for, are ignored. */
-  answer(conn: Connection, id: number, commands: readonly Command[], pace: number): void {
+  answer(conn: Connection, id: number, commands: readonly Command[], pace: number, follow: boolean): void {
     const { asked } = this;
     if (!asked || asked.id !== id || asked.conn !== conn) return;
     this.asked = null;
     this.pace = pace;
+    this.follow = follow;
     // The game went on without it (an army conceded): whoever acts now is asked afresh.
     if (this.toAct(this.table.state()) !== asked.player) return;
     // Whoever's browser it is may only do what the CPU itself could.
@@ -172,11 +185,20 @@ export class CpuSeats {
   /** The screens have shown everything there is to show. */
   private calm(now: number): boolean {
     if (this.watchedSince !== null) {
-      if (this.table.watching() && now - this.watchedSince < SHOW_LIMIT_MS) return false;
+      if (this.table.watching() && now - this.watchedSince < this.watchFor) return false;
       this.watchedSince = null;
       this.calmAt = Math.max(this.calmAt, now + WOUNDS_MS);
     }
     return now >= this.calmAt;
+  }
+
+  /** The time to find a figure that has not acted yet this turn, as the camera glides to it. */
+  private lookTime(command: Command, state: GameState): number {
+    const figure = actingFigure(command);
+    const key = `${turnKey(state)}:${figure}`;
+    if (state.phase !== "turns" || figure === null || key === this.lookedAt) return 0;
+    this.lookedAt = key;
+    return this.follow ? CPU_LOOK_MS : 0;
   }
 
   /** Show every screen what is about to happen, but for what the others may not know (its tokens). */

@@ -1,4 +1,5 @@
 import { highestFirst, initiativeLinger } from "@aoh/content";
+import type { CpuPause } from "../cpu/usePause";
 import {
   BLUFF_TOKEN,
   DEFAULT_BATTLE_SCORE,
@@ -225,12 +226,15 @@ export function RoundBar({
   ctx,
   names,
   presence,
+  pause,
 }: {
   state: GameState;
   ctx: RulesContext;
   names: Names;
   /** Online: whether each player is connected ("on") or has gone ("away"); left out on one device. */
   presence?: (playerId: string) => "on" | "away" | undefined;
+  /** With CPU players in the game: the button that pauses them. */
+  pause?: CpuPause | null;
 }) {
   const view = viewFor(state, null);
   const order = state.initiative ?? state.players.filter((p) => !p.eliminated).map((p) => p.id);
@@ -284,6 +288,25 @@ export function RoundBar({
           );
         })}
       </ol>
+      {pause && (pause.toggle || pause.paused) && (
+        <button
+          type="button"
+          className={`cpu-pause${pause.paused ? " paused" : ""}`}
+          aria-pressed={pause.paused}
+          disabled={!pause.toggle}
+          title={pause.paused ? "Let the CPU players go on (K)" : "Hold the CPU players while you look round the board and read cards (K)"}
+          // Let go of the focus, or the next press of Space would take it as a click.
+          onClick={(e) => {
+            e.currentTarget.blur();
+            pause.toggle?.();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {pause.paused ? <path d="M7 4l13 8-13 8Z" /> : <path d="M6 4h4v16H6ZM14 4h4v16h-4Z" />}
+          </svg>
+          {pause.paused ? "Resume CPUs" : "Pause CPUs"}
+        </button>
+      )}
     </div>
   );
 }
@@ -551,7 +574,7 @@ export function TurnClock({ endsAt, onTimeUp }: { endsAt: number; onTimeUp?: () 
 // Hot keys
 
 /** The play screen's keys and mouse controls, as [what to press, what it does]. */
-export function hotKeys(online: boolean): readonly (readonly [string, string])[] {
+export function hotKeys(online: boolean, cpus = false): readonly (readonly [string, string])[] {
   return [
     ["Left click", "Choose, move (twice for a risky move), or see an enemy's reach"],
     ["Right click", "Attack"],
@@ -571,15 +594,16 @@ export function hotKeys(online: boolean): readonly (readonly [string, string])[]
     ["N", "Name tags: all, on hover or off"],
     ["B", "Detailed or classic look"],
     ["Esc", "Cancel a risky move, stop aiming a blast, or hide an enemy's reach"],
+    ...(cpus ? ([["K", "Pause the CPU players, or let them go on"]] as const) : []),
     ...(online ? ([["P", "Ping the spot under the pointer"]] as const) : []),
   ];
 }
 
 /** The hot keys as a short two-column list (the Keys tab of the play screen's drawer). */
-export function HotKeys({ online }: { online: boolean }) {
+export function HotKeys({ online, cpus }: { online: boolean; cpus: boolean }) {
   return (
     <dl className="keys-list" aria-label="Hot keys">
-      {hotKeys(online).map(([key, does]) => (
+      {hotKeys(online, cpus).map(([key, does]) => (
         <div key={key}>
           <dt>{key}</dt>
           <dd>{does}</dd>

@@ -13,9 +13,10 @@ import type { DiceShow } from "../settings";
 import { HexCard } from "./HexCard";
 
 /**
- * The dice show: an attack zooms in on the fight with both units' cards, and
- * their models standing at the two ends of a dice tray into which the 3D dice
- * are thrown ("scene"), or just throws the dice into the tray ("dice");
+ * The dice show: both units' cards and their models standing at the two ends of a
+ * dice tray into which the 3D dice are thrown ("scene"), filling the screen for a
+ * person whose figures are in the fight and in a band below it for anyone else, or
+ * just the dice and the tray ("dice");
  * initiative throws a d20 for each player into the same tray. The rules have already
  * rolled everything; this only shows it, and a click skips it (online, an attack's
  * skip waits for every player: the play screen decides). An attack's dice follow
@@ -30,7 +31,12 @@ export function initiativeIn(events: readonly GameEvent[]): InitiativeRoll | nul
 }
 
 /** How long a finished attack stays on screen before the show moves on or closes (a click closes it sooner). */
-const LINGER_MS = 3900;
+const LINGER_MS = 6900;
+/** The top of the screen an attack's title takes while its dice are shown, in pixels (`.scene-title`). */
+export const FIGHT_TITLE_ROOM = 104;
+/** How much of the bottom of a window this tall an attack's dice take, in pixels, as styles.css lays them out: the fight on the board is shown above it. */
+export const diceRoom = (mode: Exclude<DiceShow, "none">, height: number): number => (mode === "scene" ? Math.min(height * 0.3, 320) + 110 : 340);
+
 /** The moment the empty initiative tray is seen before the dice are thrown on one device. */
 const INITIATIVE_START_MS = 700;
 
@@ -111,6 +117,7 @@ export function AttackShow({
   onSkip,
   hint = "Click to skip",
   through = false,
+  below = false,
 }: {
   rolls: readonly AttackRoll[];
   mode: Exclude<DiceShow, "none">;
@@ -125,6 +132,8 @@ export function AttackShow({
   hint?: string;
   /** Let the pointer through to the board behind, so the camera stays free (a CPU's attack). */
   through?: boolean;
+  /** The full scene as the small dice board: a band at the bottom, with the fight on the board in sight above it. */
+  below?: boolean;
 }) {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -165,7 +174,7 @@ export function AttackShow({
   const tallest = Math.max(attacker?.height ?? 0, defender?.height ?? 0, 1);
   return (
     <div
-      className={`roll-show attack-show ${full ? "full" : "dice-only sheet"}${through ? " through" : ""}`}
+      className={`roll-show attack-show ${full ? `full${below ? " below" : ""}` : "dice-only sheet"}${through ? " through" : ""}`}
       role="dialog"
       aria-label="Attack"
       data-done={done ? "true" : undefined}

@@ -39,8 +39,9 @@ export function useFightScene({ ctx, names, me, beat, watching, seen, effects, a
   const { fx, bursts } = effects;
   // Read from the game as the attack began, so a figure it destroyed still has its place.
   const fight = useMemo(() => (beat ? fightIn(beat.events, seen.current.before, ctx) : null), [beat?.stamp]);
+  // It stays up while the dice are thrown, until the wounds float up.
   const intro =
-    beat?.part === "intro" && fight
+    beat && fight
       ? {
           pairs: fight.pairs.flatMap((p) => {
             const from = anchorFor(p.attackerId);

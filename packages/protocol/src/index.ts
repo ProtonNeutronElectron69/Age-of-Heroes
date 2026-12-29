@@ -303,7 +303,16 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
    * What a CPU player wants to do, answering the server's `think` (none if this browser could not
    * tell), and how long this player's "CPU turns" setting points an action out for (ms).
    */
-  z.object({ t: z.literal("thought"), id: z.number().int().min(0), commands: z.array(commandSchema).max(MAX_THOUGHT), pace: z.number().int().min(0).max(5000) }),
+  z.object({
+    t: z.literal("thought"),
+    id: z.number().int().min(0),
+    commands: z.array(commandSchema).max(MAX_THOUGHT),
+    pace: z.number().int().min(0).max(5000),
+    /** Its camera follows the CPU's figures: each figure's first action waits a little longer (`CPU_LOOK_MS`). */
+    follow: z.boolean(),
+  }),
+  /** Hold the CPU players' actions, or let them go on. Any player may do either; it is not part of the game. */
+  z.object({ t: z.literal("pauseCpus"), on: z.boolean() }),
   /** Still here (every HEARTBEAT_MS). The server answers with its own beat. Not part of the game. */
   z.object({ t: z.literal("beat") }),
 ]);
@@ -311,7 +320,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
 export type ClientMessage =
   | Exclude<z.infer<typeof clientMessageSchema>, { t: "command" } | { t: "resume" } | { t: "thought" }>
   | { readonly t: "command"; readonly command: Command }
-  | { readonly t: "thought"; readonly id: number; readonly commands: readonly Command[]; readonly pace: number }
+  | { readonly t: "thought"; readonly id: number; readonly commands: readonly Command[]; readonly pace: number; readonly follow: boolean }
   | { readonly t: "resume"; readonly record: Replay; readonly playerId: string; readonly code?: string; readonly build?: string };
 
 export interface RoomMember {
@@ -348,6 +357,8 @@ export interface RoomInfo {
   readonly cpus: readonly RoomCpu[];
   /** How hard those CPU players are to beat. */
   readonly cpuDifficulty: CpuDifficulty;
+  /** The player who has paused the CPU players, or null while they play on. */
+  readonly cpusPausedBy: string | null;
   readonly spectators: number;
   readonly started: boolean;
   /** Player counts the map can host. */
