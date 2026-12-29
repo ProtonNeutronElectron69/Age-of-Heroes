@@ -403,13 +403,13 @@ export function InitiativeShow({
             const value = landed(i) ? r.values[s] : null;
             return (
               <div key={r.player} className="initiative-player" data-player={r.player}>
-                <span className="initiative-name">
+                <span className="initiative-name" title={names.player(r.player)}>
                   <span className="swatch" style={{ background: names.playerColor(r.player) }} /> {names.player(r.player)}
                 </span>
                 {together && !event ? (
                   mayRoll(r.player) && !ready.includes(r.player) ? (
-                    <button type="button" className="primary" disabled={busy} onClick={() => onRoll(r.player)}>
-                      Roll for {names.player(r.player)}
+                    <button type="button" className="primary" aria-label={`Roll for ${names.player(r.player)}`} disabled={busy} onClick={() => onRoll(r.player)}>
+                      Roll
                     </button>
                   ) : (
                     <span className="initiative-value" data-ready={ready.includes(r.player) ? "true" : undefined}>

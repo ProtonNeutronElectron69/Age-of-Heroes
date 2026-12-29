@@ -1545,22 +1545,29 @@ p.bad {
   border-radius: 8px;
 }
 
-/* One player a line, highest roll first once the dice are down; names and rolls line up. */
+/* One row across the tray's width, each roll under its player's name; six players still fit. */
 .initiative-players {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  gap: 4px 22px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: min(600px, calc(100vw - 80px));
 }
 
 .initiative-player {
-  display: contents;
+  flex: 0 1 150px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
 }
 
 .initiative-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .initiative-value {
