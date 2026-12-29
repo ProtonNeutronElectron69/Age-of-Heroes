@@ -96,6 +96,9 @@ export function TestHook({ offset, page }: { offset: { x: number; z: number }; p
   useEffect(() => {
     const hook: NonNullable<Window["__aoh"]> = {
       project(q, r, elevation) {
+        // A test clicks where this says. What the page has just added is not in place for clicks until a frame is
+        // drawn, which can take a while in software, so put it there now.
+        scene.updateMatrixWorld();
         const { x, z } = hexToWorld({ q, r }, HEX_SIZE);
         const v = new Vector3(x - offset.x, elevation * LEVEL_HEIGHT, z - offset.z).project(camera);
         const rect = gl.domElement.getBoundingClientRect();
