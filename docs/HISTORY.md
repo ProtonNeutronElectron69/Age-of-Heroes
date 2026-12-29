@@ -918,7 +918,7 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
 
-### CPU shooters keep back (#164)
+### CPU shooters keep back (#166)
 After a game against three CPU players, the owner noticed that they tend to rush their ranged figures forward rather than keeping them back and on high ground. Measured in games between CPUs with four armies, more than half of the moves their shooters made (57%) ended where an enemy fighter could charge them next.
 - [x] The causes: a CPU counted little of a charge's danger when the enemy could as well strike another figure, it did not know that a shooter caught in a fight can no longer shoot past it, it measured the way to the enemy on foot even when it could already shoot, and it had no notion of standing behind its own fighters
 - [x] A shooter now stays out of reach of enemy fighters, and behind its own, unless a good hill or a good shot makes up for it; it makes more of high ground; and it stops coming closer once it can shoot. The longer a unit's Range, the more this counts (wholly from Range 6), and the behaviors and Easy still differ
