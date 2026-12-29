@@ -453,7 +453,7 @@ function Moving() {
       <ul>
         <li>A figure sees and attacks only the half of the battlefield in front of it, its front cone.</li>
         <li>After a move it faces along its last step. Before it attacks, it may turn any way for free (R).</li>
-        <li>Big figures face along their base and turn by turning their base as they move.</li>
+        <li>Big figures face along their base and turn by turning their base as they move. Point at the figure and press R to turn it where it stands, then click it: even one hemmed in by enemies or walls can turn right round, for 1 Move.</li>
       </ul>
       <h3>Flying</h3>
       <ul>

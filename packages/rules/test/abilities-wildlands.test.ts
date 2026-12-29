@@ -210,7 +210,10 @@ describe("swimmer", () => {
 
   it("works on a long base, and swamp never wounds it", () => {
     const g = game(flat(9, "swamp"), ["crocs"], ["tough"], { "p1:0#1": at(4) });
-    expect(Math.max(...reach(g.state, "p1:0#1", g.ctx))).toBe(7);
+    // From hexes 4 and 5, half a Move at a time, as far as 7 and 8 (the end of the row), either way round.
+    expect(Math.max(...reach(g.state, "p1:0#1", g.ctx))).toBe(8);
+    const about = moveOptions(g.state, "p1:0#1", g.ctx).get(placementKey({ hex: hex(5, 0), elevation: 1, rotation: 3 }))!;
+    expect(about).toMatchObject({ cost: 0.5, hazards: 0 });
     for (let rng = 1; rng < 15; rng++) expect(figure(apply({ ...g.state, rng }, { type: "endTurn", player: "p1" }, g.ctx).state, "p1:0#1").wounds).toBe(0);
   });
 });

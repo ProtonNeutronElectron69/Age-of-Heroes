@@ -1,6 +1,6 @@
 import type { ThreeEvent } from "@react-three/fiber";
 import { useFrame, useThree } from "@react-three/fiber";
-import { HEX_SIZE, HIT_BAND_FROM, LEVEL_HEIGHT, TOKEN_RADIUS, hex, hexKey, hexToWorld, shapeFrame, type Footprint, type HitShape, type Step } from "@aoh/rules";
+import { HEX_SIZE, HIT_BAND_FROM, LEVEL_HEIGHT, TOKEN_RADIUS, centreOf, hex, hexKey, hexToWorld, shapeFrame, turnsAbout, type Footprint, type HitShape, type PathStep, type Step } from "@aoh/rules";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector3, type Group, type Mesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -54,7 +54,7 @@ export interface FigureView {
 /** Figures that moved with the last command; a new `key` sets them hopping along their paths. */
 export interface FigureMotions {
   readonly key: number;
-  readonly moves: readonly { readonly figureId: string; readonly from: Step; readonly path: readonly Step[] }[];
+  readonly moves: readonly { readonly figureId: string; readonly from: PathStep; readonly path: readonly PathStep[] }[];
 }
 
 /** A figure picked up by the pointer: it hangs over `to`, or over its own hex. Once let go it settles there. */
@@ -241,6 +241,13 @@ interface Animation {
 
 const AnimationContext = createContext<Animation | null>(null);
 
+/** The middle of a figure's base in world units, at the height of its highest hex. */
+function middleOf(spots: readonly Step[], out: Vector3): Vector3 {
+  const { x, z } = centreOf(spots.map((s) => s.hex));
+  return out.set(x, Math.max(...spots.map((s) => s.elevation)) * LEVEL_HEIGHT, z);
+}
+
+/** A spot in world units. */
 function worldOf(step: Step, out: Vector3): Vector3 {
   const { x, z } = hexToWorld(step.hex, HEX_SIZE);
   return out.set(x, step.elevation * LEVEL_HEIGHT, z);
@@ -264,6 +271,7 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
   const live = useRef({
     offset: new Vector3(),
     anchor: null as Vector3 | null,
+    middle: null as Vector3 | null,
     // Moves and jumps already made when the figure is first drawn are not played again.
     seenMotions: anim?.motions?.key,
     seenJump: anim?.jump?.key,
@@ -306,11 +314,16 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
     const delta = Math.min(frameDelta, 0.1);
     // Stay where it was drawn when its place changes, then catch up.
     const anchor = worldOf(f.spots[0]!, scratch);
-    if (!st.anchor) st.anchor = anchor.clone();
-    else if (!st.anchor.equals(anchor)) {
-      st.offset.add(st.anchor).sub(anchor);
+    const middle = middleOf(f.spots, scratch2);
+    if (!st.anchor || !st.middle) {
+      st.anchor = anchor.clone();
+      st.middle = middle.clone();
+    } else if (!st.anchor.equals(anchor)) {
+      // A big figure that turned right about has a new front, but stands where it did.
+      if (st.middle.distanceToSquared(middle) > 1e-6) st.offset.add(st.anchor).sub(anchor);
       st.anchor.copy(anchor);
     }
+    st.middle.copy(middle);
     const m = anim.motions;
     if (m && m.key !== st.seenMotions) {
       st.seenMotions = m.key;
@@ -319,8 +332,16 @@ function useFigureAnimation(f: FigureView): RefObject<Group | null> {
         const end = worldOf(mine.path[mine.path.length - 1]!, new Vector3());
         const points: Vector3[] = [];
         const steps: Step[] = [];
+        let was = mine.from;
         for (const step of [mine.from, ...mine.path]) {
           const p = worldOf(step, new Vector3()).sub(end);
+          if (points.length > 0 && turnsAbout(f.footprint, was, step)) {
+            // Turning right about swaps its front and back on the same hexes: no hop, and the hops before it are drawn the new way round too.
+            const swap = p.clone().sub(points[points.length - 1]!);
+            for (const q of points) q.add(swap);
+            steps[steps.length - 1] = step;
+          }
+          was = step;
           if (points.length === 0 || !points[points.length - 1]!.equals(p)) {
             points.push(p);
             steps.push(step);

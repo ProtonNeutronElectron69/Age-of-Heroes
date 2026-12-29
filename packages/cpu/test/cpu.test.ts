@@ -205,6 +205,13 @@ describe("a CPU on the ground", () => {
       expect(plan.some((c) => c.type === "attack")).toBe(true);
     }
   });
+
+  it("turns a big figure round to fight an enemy at its back, even with no room to swing round", () => {
+    const cleft = Object.fromEntries([1, 3].flatMap((row) => [0, 1, 2, 3].map((x) => [`${x},${row}`, 12])));
+    const { plan, end } = field(cleft, { card: "pyroth", x: 0, row: 2 }, { card: "dame-rowena", at: [[2, 2]] }, "balanced");
+    expect(end.rotation).toBe(3);
+    expect(plan.map((c) => c.type)).toEqual(["move", "attack"]);
+  });
 });
 
 describe("a CPU on Easy", () => {

@@ -1,8 +1,8 @@
 import { ATTACK_DIE, countFaces, rollDice } from "../dice";
-import { DIRECTIONS, hexAdd, hexDistance, hexEquals, hexSub, isAdjacent } from "../hex";
+import { DIRECTIONS, hexAdd, hexDistance, hexEquals, hexSub, isAdjacent, type Hex } from "../hex";
 import { Rng } from "../rng";
 import { isUnique, type UnitCard } from "../schema";
-import type { Footprint } from "../shapes";
+import { footprintCells, type Footprint } from "../shapes";
 import { moveCostOf, type TerrainRules } from "../terrain";
 import { abilityOf, canTrample, combatant, hasAbility, isPinned, lavaProof, miasmaProblem, moveBonus, neverSlips, param, swimPace, targetingProblem, trampleRoll, wadesThrough } from "./abilities";
 import { spotsEngaged } from "./engagement";
@@ -11,7 +11,7 @@ import { baseFacing, faceAfterMove, shiftsForward } from "./facing";
 import { figureSpots, placementKey, placementSpots, standingElevation, tuningOf, type Placement } from "./placement";
 import { glyphBonus, pickUpGlyphs } from "./glyphs";
 import { blockingScenery, entersGate, insideGate, ladderNext, ladderStep, onRung, withGates } from "./castle";
-import { cardOf, findFigure, occupancy, statsOf, stepKey, unitCard, type EffectiveStats, type Occupant } from "./queries";
+import { cardOf, findFigure, occupancy, sameStep, statsOf, stepKey, unitCard, type EffectiveStats, type Occupant } from "./queries";
 import { checkGameOver, destroyFigure, woundFigure } from "./rounds";
 import { sightBlockers } from "./sight";
 import { hasLineOfSight } from "../los";
@@ -260,9 +260,30 @@ function hazardsOf(info: StepInfo, mover: Mover, ctx: RulesContext): number {
 }
 
 /**
+ * Where a multi-hex figure stands once it has turned about: its front and back swapped, on the very
+ * hexes it covers now. Null if it cannot stand that way round (its new front is too far above or
+ * below another of its hexes).
+ */
+function turnedAbout(from: Placement, fromSpots: readonly Step[], footprint: Footprint, height: number, ctx: RulesContext): Placement | null {
+  if (footprint === "1") return null;
+  const rotation = (from.rotation + 3) % 6;
+  for (const s of fromSpots) {
+    const to: Placement = { hex: s.hex, elevation: s.elevation, rotation };
+    const spots = placementSpots(footprint, height, to, ctx, true);
+    if (spots?.every((a) => fromSpots.some((b) => sameStep(a, b)))) return to;
+  }
+  return null;
+}
+
+/**
  * Work out one step from `from` to `to`: either a move of the front hex to an
  * adjacent hex (keeping the facing), or, for multi-hex figures, a turn of 60
- * degrees in place. Returns a reason string when the step is not allowed.
+ * degrees round its front hex, or a turn right about on the hexes it covers.
+ * Returns a reason string when the step is not allowed.
+ *
+ * Turning about covers no new ground, so nothing round the figure can stop it.
+ * It counts as a step, in Move and for zone of control: otherwise a figure
+ * could walk for free by swinging round one end and then the other.
  */
 function evaluateStep(
   mover: Mover,
@@ -276,14 +297,18 @@ function evaluateStep(
 ): StepInfo | string {
   const single = mover.footprint === "1";
   const turning = hexEquals(from.hex, to.hex) && from.elevation === to.elevation;
+  const about = !single && !turning && to.rotation === (from.rotation + 3) % 6;
   // Up or down a ladder: single-hex figures only, at half the cost of climbing, with no falls.
   const ladder = single && !turning ? ladderStep(ctx, from, to) : null;
-  const treeStep = !turning && !ladder && !isAdjacent(from.hex, to.hex) && isTreeStep(mover, from, to, ctx);
+  const treeStep = !turning && !about && !ladder && !isAdjacent(from.hex, to.hex) && isTreeStep(mover, from, to, ctx);
   if (ladder) {
     // Checked below: room for the figure where it goes.
   } else if (turning) {
     const diff = (((to.rotation - from.rotation) % 6) + 6) % 6;
     if (single || (diff !== 1 && diff !== 5)) return "The figure cannot move that way";
+  } else if (about) {
+    const back = turnedAbout(from, fromSpots, mover.footprint, mover.stats.height, ctx);
+    if (!back || placementKey(back) !== placementKey(to)) return "The figure cannot move that way";
   } else if ((!isAdjacent(from.hex, to.hex) && !treeStep) || to.rotation !== from.rotation) {
     return "The figure cannot move that way";
   }
@@ -291,7 +316,7 @@ function evaluateStep(
   // Passing over a low wall is allowed on the way; ending a move on one is not (see `endsOnScenery`).
   const spots = placementSpots(mover.footprint, height, to, ctx, true);
   if (!spots) return "The figure does not fit there";
-  if (!turning && !treeStep && !ladder) {
+  if (!turning && !about && !treeStep && !ladder) {
     for (let i = 0; i < spots.length; i++) {
       if (!canStep(fromSpots[i]!, spots[i]!, height, ctx, true, mover.climbs)) return "The figure cannot move that way";
     }
@@ -321,11 +346,13 @@ function evaluateStep(
   const wet = (s: Step) => mover.wades.has(terrainOf(s, ctx)?.id ?? "");
   const extra = Math.max(0, ...entered.filter((s) => !wet(s)).map((s) => moveCostOf(terrainOf(s, ctx)) - 1));
   // Mag-Lock Boots: climbing costs no extra Move.
-  const climb = mover.climbs ? 0 : Math.max(0, ...spots.map((s, i) => s.elevation - fromSpots[i]!.elevation));
+  // Nor does turning about, which leaves every hex of the base where it was.
+  const climb = mover.climbs || about ? 0 : Math.max(0, ...spots.map((s, i) => s.elevation - fromSpots[i]!.elevation));
   // Climbing onto a low wall costs extra.
   const overWall = Math.max(0, ...entered.map((s) => ctx.board.sceneryAt(s.hex, s.elevation)?.rules.climb ?? 0));
+  // Turning about costs what a step over the hexes it stands on would.
   // A Swimmer covers more than one hex of water or swamp for 1 Move.
-  const step = turning ? 0 : entered.every(wet) ? 1 / mover.pace : 1;
+  const step = turning ? 0 : (about ? spots : entered).every(wet) ? 1 / mover.pace : 1;
   const stops = spots.some((s, i) => entered.includes(s) && !wet(s) && stopsMovement(fromSpots[i]!, s, ctx));
   const before = engagedIds(enemies, fromSpots, height);
   const after = engagedIds(enemies, spots, height);
@@ -373,10 +400,10 @@ function isTreeStep(mover: Mover, from: Step, to: Step, ctx: RulesContext): bool
 }
 
 /**
- * Placements reachable in one step: shifts in all six directions, and turns for multi-hex figures.
+ * Placements reachable in one step: shifts in all six directions, and turns (60 degrees, or right about) for multi-hex figures.
  * A figure with Treewalk standing on forest may also step to any forest hex within its reach.
  */
-function nextPlacements(from: Placement, footprint: Footprint, ctx: RulesContext, treewalk: TreeWalk | null = null): Placement[] {
+function nextPlacements(from: Placement, fromSpots: readonly Step[], footprint: Footprint, height: number, ctx: RulesContext, treewalk: TreeWalk | null = null): Placement[] {
   const result: Placement[] = [];
   if (footprint === "1") {
     for (const s of ladderNext(ctx, from)) result.push({ ...s, rotation: 0 });
@@ -389,6 +416,8 @@ function nextPlacements(from: Placement, footprint: Footprint, ctx: RulesContext
   }
   if (footprint !== "1") {
     result.push({ ...from, rotation: (from.rotation + 1) % 6 }, { ...from, rotation: (from.rotation + 5) % 6 });
+    const about = turnedAbout(from, fromSpots, footprint, height, ctx);
+    if (about) result.push(about);
   }
   if (treewalk && isOn(from, treewalk.terrain, ctx)) {
     for (const hex of ctx.board.hexes()) {
@@ -430,6 +459,9 @@ interface Label {
   readonly prev: Label | null;
 }
 
+/** Turning right about on the spot, counted in turns: it looks better than three turns that swing the base all the way round. */
+const ABOUT_WEIGHT = 2;
+
 /** How awkward a sideways or backward step of a multi-hex figure looks, counted in turns. */
 const SIDEWAYS_WEIGHT = 2;
 
@@ -450,6 +482,7 @@ function better(a: Pick<Label, "hazards" | "sideways" | "turns">, b: Pick<Label,
 function stepShape(from: Placement, to: Placement, footprint: Footprint): { sideways: number; turns: number } {
   if (footprint === "1") return { sideways: 0, turns: 0 };
   if (hexEquals(from.hex, to.hex)) return { sideways: 0, turns: 1 };
+  if (from.rotation !== to.rotation) return { sideways: 0, turns: ABOUT_WEIGHT };
   return { sideways: shiftsForward(baseFacing(footprint, from.hex, from.rotation), from.hex, to.hex) ? 0 : 1, turns: 0 };
 }
 
@@ -486,7 +519,7 @@ function search(
       const from = placementKey(label.placement);
       let around = nexts.get(from);
       if (!around) {
-        around = nextPlacements(label.placement, mover.footprint, ctx, mover.treewalk).map((to) => ({ to, key: placementKey(to) }));
+        around = nextPlacements(label.placement, label.spots, mover.footprint, mover.stats.height, ctx, mover.treewalk).map((to) => ({ to, key: placementKey(to) }));
         nexts.set(from, around);
       }
       const walked = mover.zone ? walkKey(label.walk) : "";
@@ -623,6 +656,41 @@ export function moveOptions(state: GameState, figureId: string, ctx: RulesContex
     }
   }
   return options;
+}
+
+/** How many of these hexes are not among those. */
+const fresh = (now: readonly Hex[], before: readonly Hex[]) => now.filter((h) => !before.some((b) => hexEquals(b, h))).length;
+
+/** Whether a step of a figure's path only turns it right about: its front moves, but its base covers the same hexes. */
+export function turnsAbout(footprint: Footprint, from: PathStep, to: PathStep): boolean {
+  if (footprint === "1" || (from.rotation ?? 0) === (to.rotation ?? 0)) return false;
+  return fresh(footprintCells(footprint, to.hex, to.rotation ?? 0), footprintCells(footprint, from.hex, from.rotation ?? 0)) === 0;
+}
+
+/**
+ * The ways a multi-hex figure may turn without taking a step, from its move options: one for each
+ * way its base can end up lying, by rotation. Of several, the safest, then the one that covers the
+ * least new ground (turning about covers none), then the cheapest.
+ */
+export function turnsInPlace(options: Iterable<MoveOption>, footprint: Footprint, start: Placement): Map<number, MoveOption> {
+  const cells = (p: Placement) => footprintCells(footprint, p.hex, p.rotation);
+  const here = cells(start);
+  const turns = new Map<number, { readonly option: MoveOption; readonly rank: readonly number[] }>();
+  for (const option of options) {
+    let from = start;
+    const onlyTurns = option.path.every((raw) => {
+      const to = toPlacement(raw, from, footprint);
+      const turn = hexEquals(from.hex, to.hex) || turnsAbout(footprint, from, to);
+      from = to;
+      return turn;
+    });
+    if (!onlyTurns || from.rotation === start.rotation) continue;
+    const rank = [option.hazards, option.stops ? 1 : 0, fresh(cells(from), here), option.cost];
+    const best = turns.get(from.rotation);
+    const i = best ? rank.findIndex((v, n) => v !== best.rank[n]) : 0;
+    if (!best || (i >= 0 && rank[i]! < best.rank[i]!)) turns.set(from.rotation, { option, rank });
+  }
+  return new Map([...turns].sort(([a], [b]) => a - b).map(([rotation, { option }]) => [rotation, option]));
 }
 
 /** Something that may happen to a figure on a move, and the spot it happens at. */

@@ -917,3 +917,12 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] Saved games keep the map they were made with, and one with a raised pool can still be continued, online too
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
+
+### Big figures turn round on the spot (#163)
+In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. The rules worked as written: he sees only what is in front of him, a big figure turned only by swinging its base 60 degrees at a time round its front hex, and the wall and the edge left no room to swing or step.
+- [x] A figure on several hexes may turn right about: its front and back change places on the hexes it covers. It covers no new ground, so walls, edges and enemies cannot stop it; only uneven ground can (the new front may stand no more than 1 level from the other hexes)
+- [x] It costs 1 Move and counts as a step for zone of control, so the first beside an enemy each turn draws no strike. Made free, it let a big figure go a hex further than its Move by swinging round one end and then the other
+- [x] On the play screen a big figure's own model took the pointer, so it could not be turned where it stood even with room. Now R with the pointer on the figure steps through the ways it can turn, shown as its see-through copy, and a click on it makes the turn. The turn sheet says so
+- [x] CPU players use it too. Suggested paths turn a big figure on the spot rather than swinging its base all the way round
+- [x] It only adds moves, so no rule option was needed: saved games replay as before, and one with a stuck figure can go on. The game and the server must both be updated
+- [x] Tests: turning in a passage, its cost, zone of control and reach in `multihex.test.ts`, a CPU in the same spot in `cpu.test.ts`, and the key and the click in the `saves` browser test

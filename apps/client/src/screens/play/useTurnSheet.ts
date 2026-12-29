@@ -28,7 +28,7 @@ interface SheetInputs {
 /** The turn sheet: each figure's state, the chosen figure's pills and one line of help. */
 export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView, aiming, throwing, prey, dropping, hoveredFigure, asking, engagedCount }: SheetInputs) {
   const { active, activeUnit, myTurn, extraAttacks, canMoveOn, canAct, turner } = turn;
-  const { options, targets, modeKind, blastHexes, breaths, blast, moveBig, hoverOption } = moves;
+  const { options, targets, modeKind, blastHexes, breaths, blast, moveBig, hoverOption, turns, turnOption } = moves;
   const figureState = (id: string): string => {
     if (!active) return "";
     if (active.attacked.includes(id)) return extraAttacks(id) > 0 ? "may attack again" : (active.bonusMoves[id] ?? 0) > 0 ? "may still move" : "done";
@@ -86,6 +86,8 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
     let first: string;
     if (modeKind === "swap") first = hits ? "Right-click a ringed friend to swap places with it." : "No friend in range to swap with.";
     else if (blastHexes.length > 0) first = hits ? "Right-click a red ring or a red hex to aim the blast." : "Right-click a red hex to aim the blast.";
+    else if (canMove && turnOption) first = "Click the figure to turn it this way.";
+    else if (canMove && turns.size === options.size) first = `It can only turn where it stands${hits ? ", or right-click a red ring to attack" : ""}.`;
     else if (canMove && hits) first = "Click a hex in the green outline to move, or right-click a red ring to attack.";
     else if (canMove) first = "Click a hex in the green outline to move there, or drag the figure.";
     else if (hits) first = blast ? "Right-click a red ring to attack; on a big figure, then pick the hex to aim at." : "Right-click a red ring to attack.";
@@ -98,7 +100,7 @@ export function useTurnSheet({ state, ctx, names, turn, moves, selected, eyeView
       const pct = Math.round(shareSeen * 100);
       more.push(`${pct}% of ${names.figure(hoveredFigure)} in sight${shareSeen < need - 1e-9 ? `; it needs ${Math.round(need * 100)}%` : ""}.`);
     }
-    if (moveBig && canMove) more.push("R picks the way it faces.");
+    if (moveBig && canMove) more.push(hoverOption || turns.size === 0 ? "R picks the way it faces." : "Point at it and press R to turn it on the spot.");
     else if (turner) more.push(`R turns ${names.figure(turner)}.`);
     return [first, ...more].join(" ");
   };

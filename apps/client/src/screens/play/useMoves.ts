@@ -16,6 +16,7 @@ import {
   riskyMoves,
   sameStep,
   specialActions,
+  turnsInPlace,
   type GameState,
   type MoveOption,
   type RulesContext,
@@ -43,13 +44,15 @@ interface MoveInputs {
   /** The way a big figure should face at the end of its move, picked with R (its rotation), or null for the natural one. */
   readonly endRotation: number | null;
   readonly hoverStep: Step | null;
+  /** The pointer is on the chosen figure itself: R turns a big one where it stands. */
+  readonly pointingAtIt: boolean;
 }
 
 /**
  * What the chosen figure may do: its moves (and the one the pointer is over), its targets, the
  * castle gates in its reach, and for powers the hexes to throw onto, breathe through or blast.
  */
-export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode, throwing, dropping, aiming, endRotation, hoverStep }: MoveInputs) {
+export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode, throwing, dropping, aiming, endRotation, hoverStep, pointingAtIt }: MoveInputs) {
   const { active, activeCard } = turn;
   // Call to Arms is not used instead of attacking: it has a control of its own.
   const allSpecials = activeCard ? specialActions(activeCard) : [];
@@ -158,8 +161,15 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
     });
     return ranked[0]!.o;
   };
-  const hoverOption = optionAt(hoverStep);
-  return { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, hoverOption };
+  /** The ways the chosen big figure may turn without taking a step, by rotation (R with the pointer on the figure steps through them). */
+  const turns = useMemo(
+    () => (moveBig && activeCard && moverAt ? turnsInPlace(options.values(), activeCard.footprint, moverAt) : new Map<number, MoveOption>()),
+    [options, moveBig, activeCard, moverAt],
+  );
+  const turnOption = pointingAtIt && !hoverStep && endRotation !== null ? turns.get(endRotation) : undefined;
+  /** The move a click would make now: to the hex under the pointer, or a turn in place picked with R on the figure itself. */
+  const hoverOption = optionAt(hoverStep) ?? turnOption;
+  return { specials, orders, modeKind, blast, options, risky, targets, gatesInReach, throwSpots, breaths, moveBig, aimSpots, blastHexes, moverAt, facingAfter, optionsAt, optionAt, turns, turnOption, hoverOption };
 }
 
 export type Moves = ReturnType<typeof useMoves>;
