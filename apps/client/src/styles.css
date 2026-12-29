@@ -664,7 +664,7 @@ legend {
 
 /* The initiative result goes by itself (INITIATIVE_STRIP_MS in panels.tsx). */
 .dice-overlay.passing {
-  animation: dice-overlay-fade 0.6s ease 4.4s forwards;
+  animation: dice-overlay-fade 0.6s ease calc(var(--stay) - 0.6s) forwards;
 }
 
 @keyframes dice-overlay-fade {
@@ -1540,18 +1540,24 @@ p.bad {
 
 .initiative-stage .scene-canvas {
   width: 100% !important;
-  height: 300px !important;
+  /* Shorter in a low window, so six players and the button still fit. */
+  height: min(300px, 42vh) !important;
   border-radius: 8px;
 }
 
+/* One player a line, highest roll first once the dice are down; names and rolls line up. */
 .initiative-players {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 22px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 4px 22px;
 }
 
 .initiative-player {
+  display: contents;
+}
+
+.initiative-name {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1560,6 +1566,11 @@ p.bad {
 .initiative-value {
   font-weight: 700;
   min-width: 2ch;
+}
+
+.initiative-tied {
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 @media (max-width: 900px) {

@@ -189,7 +189,6 @@ export function DiceShowScreen() {
             event={initiative.event}
             players={initiative.event.rolls.map((r) => r.player)}
             names={seatNames}
-            mayRoll={() => true}
             onClose={() => setInitiative(null)}
           />
         )}

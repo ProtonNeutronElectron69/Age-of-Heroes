@@ -917,3 +917,14 @@ The owner asked that water, lava and swamp never stand higher than the ground be
 - [x] Saved games keep the map they were made with, and one with a raised pool can still be continued, online too
 - [x] The rules and content changed, so the game and the server must both be updated
 - [x] Tests: the rule and its fix in `editor-tools.test.ts`, pools on 75 random maps in `generate.test.ts`, the server's check for new games and saves, and a raised pond in the `editor` browser test
+
+### Quicker, clearer initiative (#163)
+From the owner's notes after a game against three CPUs: roll everyone's initiative dice together, keep the result up longer with more players, and list the players from highest to lowest.
+- [x] On one device every player's d20 is thrown at once, people's and CPUs' alike; they were thrown one by one. Online they already were, once everyone had rolled. A tie still throws only the tied dice again
+- [x] The result stays up 1.5 seconds for each player (3 seconds for two, 6 for four, 9 for six); it was 2.6 seconds for any number. **Continue** still closes it sooner
+- [x] Once the dice are down the players are listed one to a line, highest first, in the show, the result strip and the log. Players who tied for the highest come first, with both rolls ("18 then 9"). While the dice roll the list stays in seat order, so it gives nothing away
+- [x] The line under the list still gives the order of play, which passes to the left from the winner and so is not the order of the rolls
+- [x] With Dice rolls off, the result strip stays 5 seconds, or 1.5 seconds a player if that is longer
+- [x] Online, a CPU waits until the longer result has gone before it acts (`initiativeTime`)
+- [x] No rule changed and older saves replay as before. The shared content did change, so the game and the server must both be updated
+- [x] Tests: the order and the times in `initiative.test.ts`, and the order on screen in `full-game`
