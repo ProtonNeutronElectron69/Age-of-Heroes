@@ -58,6 +58,8 @@ export interface Mover {
   readonly treewalk: TreeWalk | null;
   /** On several hexes in a game with `bigMoves`: any hex of its base may lead (`bigWalk.ts`). */
   readonly anyHex: boolean;
+  /** Any hex leads, and a move costs at least as much as the furthest hex of the base goes (`bigMoves: "wholeBase"`). */
+  readonly wholeBase: boolean;
   /** Any hex leads: where the hex that has led since the figure first moved this turn is now, or null before then. */
   readonly lead: Hex | null;
   /** Any hex leads: how many levels above its leading hex the figure has paid to lift its base this turn. */
@@ -174,7 +176,8 @@ export function moverFor(state: GameState, figureId: string, ctx: RulesContext):
     phase: hasAbility(card, "phase-walk"),
     climbs: hasAbility(card, "mag-lock-boots"),
     treewalk: treeWalkOf(card),
-    anyHex: card.footprint !== "1" && state.config.bigMoves === "anyHex",
+    anyHex: card.footprint !== "1" && state.config.bigMoves !== undefined,
+    wholeBase: card.footprint !== "1" && state.config.bigMoves === "wholeBase",
     lead: used?.lead ?? null,
     lifted: used?.lifted ?? 0,
   };

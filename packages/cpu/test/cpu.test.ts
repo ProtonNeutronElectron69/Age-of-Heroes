@@ -136,7 +136,7 @@ describe("a CPU's army", () => {
 });
 
 /** Which way a CPU plays an open field, 14 hexes by 5, with columns of rock `heights` levels tall, and lava, by "x,row". */
-function field(heights: Readonly<Record<string, number>>, mine: { card: string; x: number; row: number }, theirs: { card: string; at: [number, number][] }, style: CpuStyle, { friend, theirFacing = 90, lava = [], round = 1 }: { friend?: { card: string; x: number; row: number }; theirFacing?: number; lava?: readonly string[]; round?: number } = {}) {
+function field(heights: Readonly<Record<string, number>>, mine: { card: string; x: number; row: number }, theirs: { card: string; at: [number, number][] }, style: CpuStyle, { friend, theirFacing = 90, lava = [], round = 1, seed = 3 }: { friend?: { card: string; x: number; row: number }; theirFacing?: number; lava?: readonly string[]; round?: number; seed?: number } = {}) {
   const at = (x: number, row: number) => hex(x - Math.floor(row / 2), row);
   const pieces: PlacedPiece[] = [];
   const zones: [ReturnType<typeof hex>[], ReturnType<typeof hex>[]] = [[], []];
@@ -181,7 +181,7 @@ function field(heights: Readonly<Record<string, number>>, mine: { card: string; 
   state.initiative = ["p2", "p1"];
   state.pointer = { token: "1", orderIndex: 0 };
   state.active = { player: "p2", unitId: unit!.id, token: "1", moved: [], attacked: [], attackLog: [], bonusMoves: {} };
-  const plan = decide(state, "p2", ctx, 3);
+  const plan = decide(state, "p2", ctx, seed);
   const move = plan.find((c) => c.type === "move");
   const end = move ? move.path.at(-1)! : unit!.figures[0]!.position!;
   const seen = foes!.figures.filter((f) => hasLineOfSight(ctx.board, tokens([f.position!], 5), tokens([end], ctx.cards.get(mine.card)!.height))).length;
@@ -391,18 +391,18 @@ describe("a CPU's turns", () => {
     expect(plan.map((c) => (c.type === "attack" ? c.ability : c.type))).toEqual(["move", "fae-step"]);
   });
 
-  it("carries friends with Wings of Refuge, and gambles on Constrict", () => {
-    const used = new Set<string>();
+  it("carries friends with Wings of Refuge", () => {
     const armies = { p1: ["solenne", "marrowcoil", "dame-rowena"], p2: ["crimson-lotus-guard", "harrow-riflemen", "barrow-legion"] };
-    for (const seed of [1, 2, 3]) {
-      const { commands } = play(setupOf("twin-fords", [{}, {}], { armies, seed, glyphs: 0, roundLimit: 9 }));
-      for (const c of commands) {
-        if (c.type === "move" && c.carry) used.add("wings-of-refuge");
-        if (c.type === "attack" && c.ability) used.add(c.ability);
-      }
-    }
-    expect([...used].sort()).toEqual(["constrict", "wings-of-refuge"]);
+    const games = [1, 2, 3].map((seed) => play(setupOf("twin-fords", [{}, {}], { armies, seed, glyphs: 0, roundLimit: 9 })).commands);
+    expect(games.some((commands) => commands.some((c) => c.type === "move" && c.carry))).toBe(true);
   }, 60_000);
+
+  it("gambles on Constrict now and then, not always", () => {
+    const tries = Array.from({ length: 16 }, (_, seed) => field({}, { card: "marrowcoil", x: 7, row: 2 }, { card: "nexus-breachers", at: [[6, 2], [5, 2], [6, 3]] }, "balanced", { seed: seed + 1 }).plan);
+    const gambles = tries.filter((plan) => plan.some((c) => c.type === "attack" && c.ability === "constrict")).length;
+    expect(gambles).toBeGreaterThan(0);
+    expect(gambles).toBeLessThan(16);
+  }, 30_000);
 
   it("uses its Move to come forward, even a defensive one", () => {
     const strides: number[] = [];

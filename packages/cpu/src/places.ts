@@ -127,7 +127,7 @@ export function actingFor(battle: Battle, weights: Weights, rng: Rng, unit: Unit
 }
 
 /** The spots the figure would walk on from: any it covers, or its front one in older games. */
-const leads = (acting: Acting, place: Place): readonly Step[] => (acting.battle.state.config.bigMoves === "anyHex" ? place.spots : [place.at]);
+const leads = (acting: Acting, place: Place): readonly Step[] => (acting.battle.state.config.bigMoves !== undefined ? place.spots : [place.at]);
 
 /** What a place is worth to the acting unit for its own sake: nearer the enemy, higher, on a glyph, off the swamp. */
 export function ground(acting: Acting, figure: FigureState, place: Place): number {

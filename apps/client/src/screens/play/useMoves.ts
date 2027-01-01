@@ -133,7 +133,7 @@ export function useMoves({ state, ctx, turn, selected, resurrecting, attackMode,
   /** The way the chosen figure would face after a move. */
   const facingAfter = (o: MoveOption): number => (moverAt && activeCard ? endFacing(activeCard.footprint, moverAt.hex, o.path) : null) ?? 0;
   /** Games where any hex of a big figure may lead: a hex is picked for the figure to cover, not for its front to go to. */
-  const anyHex = moveBig && state.config.bigMoves === "anyHex";
+  const anyHex = moveBig && state.config.bigMoves !== undefined;
   /** How far apart the middles of the chosen figure's base are, now and after a move. */
   const carried = (o: MoveOption): number => {
     if (moverSpots.length === 0) return 0;
