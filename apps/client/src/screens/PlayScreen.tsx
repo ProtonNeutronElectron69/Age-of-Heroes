@@ -1,4 +1,4 @@
-import { specialIn } from "@aoh/content";
+import { rollsShown, specialIn } from "@aoh/content";
 import {
   HIT_BAND_FROM,
   LEVEL_HEIGHT,
@@ -39,7 +39,6 @@ import { Particles } from "../scene/Particles";
 import { REACTION_SECONDS } from "../scene/reactions";
 import { FightIntro, WoundNumbers, anchorOf, type FigureAnchor } from "../scene/FightFx";
 import { ATTACK_RED, FRIENDLY_GOLD } from "../scene/fightIcons";
-import { attackRollsIn } from "../fight";
 import { GamingTable, TableCards, tableRoom } from "../scene/Table";
 import { tableFor, tableKey, tableUnits } from "../scene/tableData";
 import { TestHook } from "../scene/TestHook";
@@ -261,8 +260,10 @@ export function PlayScreen({ session }: { session: Session }) {
   }, [cpuFigure, cpu?.turn]);
   // Its attacks leave the pointer to the board, so the player can go on moving the camera.
   useClickThrough(cpuTurn && beat !== null, skipBeat);
+  /** The throws the dice show plays. Kept the same while it plays, or the dice would be thrown again. */
+  const throws = useMemo(() => (beat ? rollsShown(beat.events) : []), [beat?.events]);
   /** The small dice board takes the bottom of the screen, so the fight moves up, clear of it. The full scene of a person's own fight fills the screen. */
-  const diceBelow = beat?.framed && !(beat.wide && display.dice === "scene") && display.dice !== "none" && attackRollsIn(beat.events).length > 0 ? display.dice : null;
+  const diceBelow = beat?.framed && !(beat.wide && display.dice === "scene") && display.dice !== "none" && throws.length > 0 ? display.dice : null;
   const logEvents = held ? session.events.slice(0, session.events.length - session.lastEvents.length) : session.events;
   // A new choice of figure, a new turn or a new command clears what was being aimed, picked up or turned.
   // (Once it has attacked, a figure is back to normal attacks: some make one after pulling an enemy in with Grapple Line.)
@@ -1388,7 +1389,7 @@ export function PlayScreen({ session }: { session: Session }) {
       {beat?.part === "dice" && display.dice !== "none" && (
         <AttackShow
           key={beat.stamp}
-          rolls={attackRollsIn(beat.events)}
+          rolls={throws}
           mode={display.dice}
           below={!beat.wide}
           through={cpuTurn}

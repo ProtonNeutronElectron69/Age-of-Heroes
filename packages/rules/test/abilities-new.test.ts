@@ -226,6 +226,8 @@ describe("volatile core, war drums, corpse feast and piercing", () => {
     const r = withOutcome(g.state, attack("p1", "p1:0#1", "p2:0#1"), g.ctx, (e) => ofType(e, "figureDestroyed").length > 0);
     const bursts = ofType(r.events, "abilityUsed").filter((e) => e.ability === "volatile-core");
     expect(bursts.map((e) => e.targetId).sort()).toEqual(["p1:0#1", "p2:1#1"]);
+    // Each carries the die that was rolled, for the dice show.
+    expect(bursts.map((e) => [e.defense!.length, e.wounds])).toEqual(bursts.map((e) => [1, e.defense![0] === "shield" ? 0 : 1]));
   });
 
   it("War Drums give other Orcs near the drummer +2 move", () => {

@@ -777,6 +777,9 @@ export type GameEvent =
       readonly targetId?: string;
       /** The unit it acts on (Call to Arms). */
       readonly unitId?: string;
+      /** The defense dice its target rolled against it (Volatile Core, Quake Stomp, Searing Hide, Trample), and the wounds it took for them. */
+      readonly defense?: DieFace[];
+      readonly wounds?: number;
       readonly detail: string;
     }
   | {
