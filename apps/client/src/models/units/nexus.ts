@@ -1,4 +1,4 @@
-import { ball, block, both, box, gear, lathe, limb, mirror, place, skirt, spine, tube, wrap } from "../build";
+import { ball, block, both, box, gear, lathe, limb, mirror, place, plate, skirt, spine, tube, wrap } from "../build";
 import { band, belted, byLook, cut, dressed, fine, hero, looks, onForearm, paint, ring, stud, turns } from "../dress";
 import { flightStand } from "../gear";
 import { human, type Human, type HumanPose } from "../human";
@@ -396,44 +396,58 @@ const sentinelK7 = (): Part[] => {
 
 // ---------- Siege Walker Atlas ----------
 
-/** Siege Walker Atlas: a two-legged gun platform, its cannon tilted skyward, a triple gun on each flank. */
+/**
+ * One of Atlas's legs, bent like a spider's: up from the hull to a high knee, then down and out to a
+ * clawed foot. It is written pointing forwards, and turned to its side of the hull by `turn`.
+ * `reach` is how far out the foot stands.
+ */
+function spiderLeg(turn: number, reach: number): Part[] {
+  const hip: V3 = [0, 1.66, 0.45];
+  const knee: V3 = [0, 2.12, reach - 0.4];
+  const ankle: V3 = [0, 0.26, reach];
+  return place(
+    [
+      ...paint([limb(hip, knee, 0.25, 0.17, 6), limb([-0.24, knee[1], knee[2]], [0.24, knee[1], knee[2]], 0.24, 0.24, 9)], "alloy"),
+      // The shin: broad armour under the knee, tapering to the ankle.
+      ...paint([lathe(knee, ankle, [[0.06, 0.18], [0.2, 0.27], [0.42, 0.25], [1, 0.12]], 6)], "coat"),
+      // The foot: a hub with two claws ahead and two behind.
+      ...paint([lathe([0, 0, reach], [0, 0.34, reach], [[0, 0.24], [0.4, 0.23], [1, 0.12]], 7)], "alloy"),
+      ...[-35, 35, -130, 130].flatMap((a) =>
+        place(paint([plate([[0.1, 0], [0.5, 0], [0.47, 0.07], [0.27, 0.22], [0.1, 0.22]], 0.17)], "ironDark"), { at: [0, 0, reach], turn: [0, a, 0] }),
+      ),
+      ...fine([
+        ...paint([limb([0, 1.5, 0.45], [0, 1.74, reach - 0.36], 0.05, 0.05, 4)], "steel"),
+        ...paint([lathe(knee, ankle, [[0.25, 0.278], [0.31, 0.272]], 6)], "coatLight"),
+        ...paint([limb([-0.3, knee[1], knee[2]], [0.3, knee[1], knee[2]], 0.12, 0.12, 6)], "ironDark"),
+      ]),
+    ],
+    { turn: [0, turn, 0] },
+  );
+}
+
+/** Siege Walker Atlas: a four-legged gun platform, a foot on each hex of its base, its cannon tilted skyward, a triple gun on each flank. */
 const siegeWalkerAtlas = (): Part[] => {
-  const [hip, knee, ankle]: V3[] = [[0.74, 1.42, 0.1], [1.0, 0.98, -0.5], [1.0, 0.3, 0.06]] as V3[];
-  const leg = [
-    ...paint([ball(hip!, [0.2, 0.26, 0.26], 1), lathe(hip!, knee!, [[0, 0.2], [0.5, 0.215], [1, 0.17]], 8), ball(knee!, [0.25, 0.27, 0.27], 0)], "alloy"),
-    ...paint([lathe(knee!, ankle!, [[0.05, 0.2], [0.35, 0.27], [1, 0.22]], 8)], "coat"),
-    ...place(paint([block([[0.3, 0.19, 0.24, 0.02], [0.22, 0.26, 0.38, 0.12], [0.06, 0.33, 0.55, 0.2], [0, 0.33, 0.55, 0.2]], 0.35)], "alloy"), { at: [1.0, 0, 0] }),
-    ...fine([
-      ...paint([limb([0.92, 1.3, 0.32], [1.0, 0.62, 0.2], 0.04, 0.04, 6), limb([0.94, 1.12, 0.3], [0.99, 0.64, 0.21], 0.058, 0.058, 6)], "steel"),
-      ...paint([limb([1.18, 0.98, -0.5], [1.26, 0.98, -0.5], 0.12, 0.1, 8)], "ironDark"),
-      ...paint([lathe(knee!, ankle!, [[0.4, 0.276], [0.5, 0.272]], 8)], "coatLight"),
-      ...paint([0.82, 1.0, 1.18].map((x) => box([0.1, 0.05, 0.16], [x, 0.1, 0.72])), "ironDark"),
-    ]),
-  ];
   // A triple gun on its flank.
   const pod = [
     ...paint([place([block([[0.24, 0.16, 0.48], [0.17, 0.2, 0.56], [-0.17, 0.2, 0.56], [-0.24, 0.16, 0.48]], 0.3)], { at: [1.14, 2.08, 0.12] })[0]!], "alloy"),
-    ...paint([2.23, 2.08, 1.93].map((y) => lathe([1.16, y, 0.6], [1.16, y, 1.2], [[0, 0.062], [0.75, 0.052], [0.76, 0.066], [1, 0.066]], 7)), "ironDark"),
+    ...paint([2.23, 2.08, 1.93].map((y) => lathe([1.16, y, 0.6], [1.16, y, 1.2], [[0, 0.062], [0.7, 0.05], [1, 0.072]], 6)), "ironDark"),
     ...fine([...paint([place([block([[0.05, 0.206, 0.566], [-0.05, 0.206, 0.566]], 0.3)], { at: [1.14, 2.08, 0.12] })[0]!], "coatLight")]),
   ];
   const muzzle: [V3, V3] = [[0, 2.62, -0.34], [0, 3.3, 0.16]];
-  return [
-    ...leg,
-    ...mirror(leg),
+  const hull = [
     // The hull: widest across the middle, under a paler roof.
     ...paint([block([[2.56, 0.74, 0.78], [2.4, 0.86, 0.94], [1.92, 0.98, 1.12], [1.42, 0.7, 0.8], [1.34, 0.56, 0.64]], 0.35)], "coat"),
     ...paint([block([[2.72, 0.6, 0.62], [2.55, 0.8, 0.84], [2.51, 0.8, 0.84]], 0.35)], "coatLight"),
-    // The window across its brow, and its badge.
-    ...place([...paint([block([[0.17, 0.52, 0.03], [0.12, 0.58, 0.04], [-0.12, 0.54, 0.04], [-0.17, 0.48, 0.03]], 0.3)], "black"), ...paint([-0.31, 0, 0.31].map((x) => box([0.28, 0.17, 0.05], [x, 0.005, 0.025])), "glowPale")], { at: [0, 2.18, 1.04], turn: [-20, 0, 0] }),
-    ...place(paint([cut([[-0.13, 0.18], [0.13, 0.18], [0.13, -0.06], [0, -0.2], [-0.13, -0.06]], 0.05, "front")], "shard"), { at: [0, 1.67, 0.975], turn: [32, 0, 0] }),
-    ...both(pod),
+    // The window across its brow.
+    ...place([...paint([block([[0.17, 0.56, 0.04], [-0.17, 0.51, 0.04]], 0.3)], "black"), ...paint([-0.31, 0, 0.31].map((x) => box([0.28, 0.17, 0.05], [x, 0.005, 0.025])), "glowPale")], { at: [0, 2.18, 1.04], turn: [-20, 0, 0] }),
+    ...both(place(pod, { at: [-0.08, 0.18, 0] })),
     // The great cannon in its turning ring.
     ...paint([lathe([0, 2.68, -0.24], [0, 2.86, -0.24], [[0, 0.5], [0.6, 0.48], [1, 0.36]], 10)], "alloy"),
     ...paint([lathe(...muzzle, [[0, 0.24], [0.5, 0.25], [0.8, 0.24]], 10)], "alloy"),
     ...paint([lathe(...muzzle, [[0.74, 0.29], [0.96, 0.33], [1, 0.3]], 10)], "coatLight"),
     ...paint([lathe(...muzzle, [[0.9, 0.23], [1.012, 0.23]], 10)], "black"),
     // Exhausts, one of them smoking.
-    ...paint(both([lathe([0.44, 2.45, -0.72], [0.5, 3.0, -0.86], [[0, 0.1], [0.9, 0.09], [0.92, 0.11], [1, 0.11]], 7)]), "ironDark"),
+    ...paint(both([lathe([0.44, 2.45, -0.72], [0.5, 3.0, -0.86], [[0, 0.1], [0.85, 0.09], [1, 0.12]], 7)]), "ironDark"),
     ...fine(paint([ball([0.52, 3.12, -0.9], [0.18, 0.14, 0.17], 0), ball([0.64, 3.22, -0.96], 0.11, 0), ball([0.4, 3.22, -0.98], 0.1, 0)], "white")),
     // At high quality: panel seams, rivets, a hatch, lamps, warning stripes and an aerial.
     ...fine([
@@ -442,9 +456,19 @@ const siegeWalkerAtlas = (): Part[] => {
       ...paint([limb([-0.52, 2.64, 0.36], [-0.52, 2.7, 0.36], 0.17, 0.15, 9)], "coat"),
       ...paint(both([ball([0.6, 2.62, 0.72], [0.08, 0.07, 0.06], 0)]), "glowPale"),
       ...paint([limb([-0.62, 2.62, -0.5], [-0.68, 3.28, -0.6], 0.018, 0.008, 4)], "ironDark"),
-      ...paint([lathe(...muzzle, [[0.3, 0.256], [0.36, 0.256]], 10), lathe(...muzzle, [[0.5, 0.258], [0.56, 0.258]], 10)], "ironDark"),
+      ...paint([lathe(...muzzle, [[0.46, 0.258], [0.54, 0.258]], 10)], "ironDark"),
       ...paint([-0.36, 0, 0.36].map((x) => box([0.24, 0.26, 0.04], [x, 2.16, -1.03])), "ironDark"),
     ]),
+  ];
+  return [
+    ...spiderLeg(0, 2.12),
+    ...spiderLeg(180, 2.12),
+    ...both(spiderLeg(90, 1.6)),
+    // Its badge, on the armour of the front shin.
+    ...place(paint([cut([[-0.13, 0.18], [0.13, 0.18], [0.13, -0.06], [0, -0.2], [-0.13, -0.06]], 0.05, "front")], "shard"), { at: [0, 1.3, 2.155], turn: [-12, 0, 0] }),
+    // The turning ring the legs meet under.
+    ...paint([lathe([0, 1.46, 0], [0, 1.74, 0], [[0, 0.36], [0.3, 0.52], [1, 0.56]], 10)], "alloy"),
+    ...place(hull, { at: [0, 0.3, 0] }),
   ];
 };
 
