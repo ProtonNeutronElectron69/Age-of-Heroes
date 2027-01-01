@@ -370,7 +370,7 @@ function search(
  * place, which covers new ground just where it swings round (as a turn on foot does).
  */
 function landedOn(mover: Mover, spots: readonly Step[]): Step[] {
-  const turning = mover.anyHex ? flightOf(mover, spots).cost === 0 : mover.footprint !== "1" && hexEquals(spots[0]!.hex, mover.start.hex) && spots[0]!.elevation === mover.start.elevation;
+  const turning = mover.anyHex ? flightOf(mover, spots).near === 0 : mover.footprint !== "1" && hexEquals(spots[0]!.hex, mover.start.hex) && spots[0]!.elevation === mover.start.elevation;
   return turning ? spots.filter((s) => !mover.startSpots.some((f) => hexEquals(f.hex, s.hex))) : [...spots];
 }
 
@@ -383,19 +383,25 @@ function lavaAmong(mover: Mover, spots: readonly Step[], ctx: RulesContext): Ste
 
 /**
  * How far a flight to these spots (front first) counts, straight across, and the hex that leads: a
- * figure on several hexes, where any of them may lead, counts from its nearest hex to the nearest it lands on.
+ * figure on several hexes counts to the furthest hex it lands on, each from the nearest it took off
+ * from. Games with `bigMoves: "anyHex"` count to the nearest it lands on (`near`).
  */
-function flightOf(mover: Mover, spots: readonly Step[]): { cost: number; lead: Hex } {
-  let best = { cost: hexDistance(mover.start.hex, spots[0]!.hex), lead: spots[0]!.hex };
-  if (!mover.anyHex) return best;
-  best = { ...best, cost: Infinity };
+function flightOf(mover: Mover, spots: readonly Step[]): { cost: number; near: number; lead: Hex } {
+  const front = hexDistance(mover.start.hex, spots[0]!.hex);
+  if (!mover.anyHex) return { cost: front, near: front, lead: spots[0]!.hex };
+  let best = { near: Infinity, lead: spots[0]!.hex };
   for (const from of mover.lead ? [mover.lead] : mover.startSpots.map((s) => s.hex)) {
     for (const { hex } of spots) {
-      const cost = hexDistance(from, hex);
-      if (cost < best.cost) best = { cost, lead: hex };
+      const near = hexDistance(from, hex);
+      if (near < best.near) best = { near, lead: hex };
     }
   }
-  return best;
+  return { ...best, cost: mover.wholeBase ? furthest(mover, spots) : best.near };
+}
+
+/** Straight across, how far the furthest of these spots is from where the figure stands. */
+function furthest(mover: Mover, spots: readonly Step[]): number {
+  return Math.max(...spots.map((s) => Math.min(...mover.startSpots.map((f) => hexDistance(f.hex, s.hex)))));
 }
 
 /**
@@ -1054,14 +1060,17 @@ function leapOptions(state: GameState, mover: Mover, ctx: RulesContext): Map<str
   const eyes = mover.startSpots.map((s) => ({ ...s, height: mover.stats.height }));
   const rotations = mover.footprint === "1" ? [0] : [0, 1, 2, 3, 4, 5];
   for (const hex of ctx.board.hexes()) {
-    const cost = hexDistance(mover.start.hex, hex);
-    if (cost < 1 || cost > range) continue;
+    const front = hexDistance(mover.start.hex, hex);
+    if (!mover.wholeBase && (front < 1 || front > range)) continue;
     for (const s of ctx.board.surfaces(hex)) {
       if (Math.abs(s.elevation - mover.start.elevation) > levels) continue;
       for (const rotation of rotations) {
         const to: Placement = { hex, elevation: s.elevation, rotation };
         const spots = placementSpots(mover.footprint, mover.stats.height, to, ctx);
         if (!spots) continue;
+        // A figure on several hexes leaps as far as its furthest hex lands; in older games, as far as its front does.
+        const cost = mover.wholeBase ? furthest(mover, spots) : front;
+        if (cost < 1 || cost > range) continue;
         if (spots.some((at) => (occ.get(stepKey(at))?.figure.id ?? mover.figure.id) !== mover.figure.id)) continue;
         if (id === "blink" && !hasLineOfSight(ctx.board, eyes, [{ hex, elevation: s.elevation, height: 1 }], blockers)) continue;
         const lava = lavaAmong(mover, spots, ctx).length;

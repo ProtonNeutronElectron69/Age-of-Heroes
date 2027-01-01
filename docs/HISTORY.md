@@ -962,6 +962,14 @@ After a game against three CPUs the owner found it hard to keep track: everythin
 - [x] The protocol changed (`pauseCpus`, `cpusPausedBy`, `follow`), so the game and the server must both be updated. No rule changed: saved games replay as they did
 - [x] Tests: the server's pause and the longer wait in `apps/server/test/cpu.test.ts`; the pause, both camera boxes and the fight in sight above the dice in the `cpu` browser test
 
+### The Siege Walker Atlas on four legs (#169)
+The owner asked for the Atlas to be a four-legged walker: another leg in front and behind, and the legs bent the other way, so that it looks like a spider-like robot.
+- [x] Four legs, one on each hex of its base, each rising from under the hull to a high knee and then reaching down and out to a clawed foot. The two old legs bent backwards at the knee and stood on the side hexes only
+- [x] The hull sits higher to make room, with the flank guns a little higher on it; the badge moved from the hull, where the front leg would hide it, to the front shin
+- [x] The same Height, base and card. Some rounder parts (gun barrels, exhausts, the window's frame) have fewer faces, so the figure stays within 3,000 triangles at High
+- [x] The hit shapes were written again, so line of sight to the Atlas, and past it, changes a little in games with hit zones: there are legs in front and behind, and more open space under the hull. The content changed, so the game and the server must both be updated
+- [x] The card art is as it was, with two legs
+
 ### Big figures move by any hex of their base (#164)
 In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. A first version let a big figure turn right about for 1 Move; the owner then asked for more: turning on the same hexes must be free, a big figure should move by carrying any part of its base towards free hexes that hold it, and figures of more than 2 hexes felt clunky.
 - [x] Any hex of the base may lead a move: it walks as a single-hex figure does, and the rest swings and slides round it for free. The same hex leads all turn; with free turns, changing ends would otherwise be free walking (`game/bigWalk.ts`)
@@ -974,10 +982,11 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
 
-### The Siege Walker Atlas on four legs (#169)
-The owner asked for the Atlas to be a four-legged walker: another leg in front and behind, and the legs bent the other way, so that it looks like a spider-like robot.
-- [x] Four legs, one on each hex of its base, each rising from under the hull to a high knee and then reaching down and out to a clawed foot. The two old legs bent backwards at the knee and stood on the side hexes only
-- [x] The hull sits higher to make room, with the flank guns a little higher on it; the badge moved from the hull, where the front leg would hide it, to the front shin
-- [x] The same Height, base and card. Some rounder parts (gun barrels, exhausts, the window's frame) have fewer faces, so the figure stays within 3,000 triangles at High
-- [x] The hit shapes were written again, so line of sight to the Atlas, and past it, changes a little in games with hit zones: there are legs in front and behind, and more open space under the hull. The content changed, so the game and the server must both be updated
-- [x] The card art is as it was, with two legs
+### Big figures go as far as their Move (#170)
+In play the owner's Siege Walker Atlas, with Move 3, was offered hexes 5 away. Since #164 a move counted only the steps of the hex that leads, and the rest of the base swung out ahead of it for free. The owner asked that his base go as far as his Move and no further, with a free turn only changing which end gets there.
+- [x] No hex of the base ends further from where the base stood than the Move: a move costs 1 for each step of the hex that goes furthest, round whatever bars the way (`reach` in `game/bigWalk.ts`). Climbs, slow ground and lifting the base over high ground cost what they did, and are added to that
+- [x] Turning round on the same hexes is still free at any time, and everything else from #164 stands: any hex may lead, and the terrain rules are the same
+- [x] Flying big figures (Cinderjaw) and the Silentstripe Tigers' Pounce had the same fault, and count to the furthest hex they land on
+- [x] Measured at 72 places on the nine premade maps: Atlas covers 34 hexes in a move, from 53, and never one more than 3 away, from 5. Working it out takes about as long as before
+- [x] `bigMoves` has a new value, `"wholeBase"`, for new games. Saved games keep the movement they began with and replay as before. The game and the server must both be updated
+- [x] Tests: the reach of each kind of base, on foot, flying and leaping, turned round and in pieces in `big-walk.test.ts`; every big unit on every premade map in `big-moves.test.ts`

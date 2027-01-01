@@ -379,8 +379,10 @@ export interface GameConfig {
   readonly zoneOfControl?: boolean;
   /**
    * "anyHex": any hex of a figure on several hexes may lead its move, and the rest of its base
-   * settles round that hex; turning round on the same hexes is free. See `bigWalk.ts`. Left out by
-   * older games, where the front hex leads and the whole base steps with it.
+   * settles round that hex; turning round on the same hexes is free. See `bigWalk.ts`.
+   * "wholeBase": the same, but no hex of the base may end further off than the figure's Move, so
+   * swinging the base ahead of the hex that leads adds no distance (in games of "anyHex" it did).
+   * Left out by older games, where the front hex leads and the whole base steps with it.
    */
   readonly bigMoves?: BigMoves;
   /**
@@ -429,7 +431,7 @@ export type IceSlip = "stop";
 export type TreeShapes = "canopy";
 export type WallHeights = "low";
 export type WallJoins = "solid";
-export type BigMoves = "anyHex";
+export type BigMoves = "anyHex" | "wholeBase";
 export type GlyphPickup = "turnEnd";
 export type GlyphPlacement = "middle";
 export type StrikeFromBehind = "meleeOnly";

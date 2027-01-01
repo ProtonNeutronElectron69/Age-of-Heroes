@@ -222,7 +222,7 @@ function planFigure(acting: Acting, figure: FigureState): Plan[] {
 }
 
 /** The spots the figure would walk on from: any it covers, or its front one in older games. */
-const leads = (acting: Acting, place: Place): readonly Step[] => (acting.battle.state.config.bigMoves === "anyHex" ? place.spots : [place.at]);
+const leads = (acting: Acting, place: Place): readonly Step[] => (acting.battle.state.config.bigMoves !== undefined ? place.spots : [place.at]);
 
 /** What a place is worth to the acting unit for its own sake: nearer the enemy, higher, on a glyph, off the swamp. */
 function ground(acting: Acting, place: Place): number {
