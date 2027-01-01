@@ -929,6 +929,8 @@ function stomp(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, 
       ability: power.id,
       figureId: actor.figure.id,
       targetId: c.figure.id,
+      defense: roll,
+      wounds: safe ? 0 : power.wounds,
       detail: safe ? `${power.name}: ${c.card.name} keeps its feet` : `${power.name}: ${c.card.name} takes ${power.wounds} wound and cannot move on its next turn`,
     });
     if (safe) continue;
@@ -944,6 +946,8 @@ function stomp(state: GameState, ctx: RulesContext, rng: Rng, actor: Combatant, 
       ability: power.id,
       figureId: actor.figure.id,
       targetId: g.placement.id,
+      defense: roll,
+      wounds: safe ? 0 : power.wounds,
       detail: safe ? `${power.name}: the ${g.rules.name.toLowerCase()} holds` : `${power.name}: the ${g.rules.name.toLowerCase()} takes ${power.wounds} wound`,
     });
     if (safe) continue;

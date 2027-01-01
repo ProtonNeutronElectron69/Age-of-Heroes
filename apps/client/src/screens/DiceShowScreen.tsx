@@ -9,7 +9,7 @@ import { AttackShow, InitiativeShow, type InitiativeRoll } from "../ui/RollShow"
 
 /**
  * The dice show on its own, a design page opened with `?dice` in the address: pick the two
- * units, how many dice each side rolls and the show, then roll as often as you like; or roll
+ * units, how many dice each side rolls and the show, then roll as often as you like (dice beyond a card's own show as a bonus); or roll
  * initiative for 2 to 6 players. The faces are rolled here at random; nothing is played.
  */
 
@@ -62,7 +62,7 @@ export function DiceShowScreen() {
   const [defender, setDefender] = useState(CARDS[1]!.id);
   const [attackDice, setAttackDice] = useState(4);
   const [defenseDice, setDefenseDice] = useState(3);
-  const [mode, setMode] = useState<Exclude<DiceShow, "none">>("scene");
+  const [mode, setMode] = useState<Exclude<DiceShow, "none"> | "below">("scene");
   const [roll, setRoll] = useState<{ key: number; roll: AttackRoll } | null>(null);
   const [players, setPlayers] = useState(2);
   const [initiative, setInitiative] = useState<{ key: number; event: InitiativeRoll } | null>(null);
@@ -134,8 +134,9 @@ export function DiceShowScreen() {
           </label>
           <label>
             Show
-            <select id="dice-mode" value={mode} onChange={(e) => setMode(e.target.value as Exclude<DiceShow, "none">)}>
+            <select id="dice-mode" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
               <option value="scene">Full scene</option>
+              <option value="below">Small dice board</option>
               <option value="dice">Dice only</option>
             </select>
           </label>
@@ -166,7 +167,8 @@ export function DiceShowScreen() {
           <AttackShow
             key={roll.key}
             rolls={[roll.roll]}
-            mode={mode}
+            mode={mode === "below" ? "scene" : mode}
+            below={mode === "below"}
             state={game.state}
             ctx={game.ctx}
             names={names}
