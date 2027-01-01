@@ -973,3 +973,12 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] CPU players use it all; the Big figures lesson, How to play and the keys list explain it
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
+
+### The attack arrow and shots (#171)
+Two of the owner's feedback items: the curved red arrow of an attack cut into the models at both ends, and a shot that followed its curve was hard to see.
+- [x] The red arrow starts and ends a little above the models, whatever they hold up: a lance, a banner or a plume counts (`crown` in `scene/FightFx.tsx`, from the hit shapes). The tip of its head, not the middle, marks the end, and the gap grows with the line's width when the camera is far back
+- [x] Every shot flies straight from the attacker's body to the target's, under the arrow: arrows, bolts, bullets, lasers, magic, blades, spores and embers. The arrow still fades while the shot flies
+- [x] Mortar Barrage and Lobbed Grenade keep a curve, side by side with the arrow and below it: they reach figures behind a hill or a wall, and a straight shot would go through it
+- [x] The bow, the sword and shield or the starburst floats above the arrow, never on it
+- [x] A figure destroyed by an attack keeps its hit shape until it leaves the board, so the token view no longer changes it to a plain token
+- [x] Nothing in the rules changes. Tests: the arrow's height and each path in `shots.test.ts`

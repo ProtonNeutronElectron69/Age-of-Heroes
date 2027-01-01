@@ -22,15 +22,15 @@ import {
   SHOT_SECONDS,
   SHOT_START,
   STOMP_SECONDS,
-  attackArc,
+  shotPath,
   shotPoint,
   type FightEffect,
   type LobKind,
 } from "./shots";
 
 /**
- * The battle effects in an attack's intro (`shots.ts` says what and when): the shot that follows
- * the red arc to the target and arrives with a small neutral puff, a blast's flash and ring, Fire
+ * The battle effects in an attack's intro (`shots.ts` says what and when): the shot that flies
+ * under the red arc to the target and arrives with a small neutral puff, a blast's flash and ring, Fire
  * Breath's flames along its row and Quake Stomp's ring of dust. Drawn inside `FightIntro`, which
  * keeps the board drawing for the intro's two seconds. Only at high quality with Battle effects on.
  */
@@ -58,9 +58,9 @@ const hex = (c: Color) => `#${c.getHexString()}`;
 
 export function ShotFx({ effect, from, to, others, born, bursts, center }: ShotFxProps) {
   const camera = useThree((s) => s.camera);
-  const arc = useMemo(() => attackArc(from, to), [from, to]);
+  const path = useMemo(() => shotPath(from, to, effect.kind === "shot" && effect.over === true), [from, to, effect]);
   // Shots keep about the same size on screen however far back the camera is, as the red arc does.
-  const scale = useMemo(() => Math.min(2.5, screenScale(camera, new Vector3(arc.mid.x, arc.mid.y, arc.mid.z), center)), []);
+  const scale = useMemo(() => Math.min(2.5, screenScale(camera, new Vector3((from.x + to.x) / 2, Math.max(from.top, to.top), (from.z + to.z) / 2), center)), []);
   const body = useRef<Group>(null);
   const ring = useRef<Mesh>(null);
   const spent = useRef({ launched: false, arrived: false, blasted: false, reach: -1, stomped: false });
@@ -106,15 +106,15 @@ export function ShotFx({ effect, from, to, others, born, bursts, center }: ShotF
     if (!s.launched) {
       s.launched = true;
       if (kind === "gun") {
-        tmp.dir.set(arc.end.x - arc.start.x, arc.end.y - arc.start.y, arc.end.z - arc.start.z).normalize();
-        const muzzle = { x: arc.start.x + tmp.dir.x * 0.35, y: arc.start.y + tmp.dir.y * 0.35, z: arc.start.z + tmp.dir.z * 0.35 };
+        tmp.dir.set(path.end.x - path.start.x, path.end.y - path.start.y, path.end.z - path.start.z).normalize();
+        const muzzle = { x: path.start.x + tmp.dir.x * 0.35, y: path.start.y + tmp.dir.y * 0.35, z: path.start.z + tmp.dir.z * 0.35 };
         bursts.spawn("muzzle", muzzle, { toward: { x: tmp.dir.x, z: tmp.dir.z } });
         bursts.spawn("smoke", muzzle, { toward: { x: tmp.dir.x * 0.4, z: tmp.dir.z * 0.4 } });
       }
     }
     if (g && u < 1) {
-      const p = shotPoint(kind!, arc, u);
-      const ahead = shotPoint(kind!, arc, Math.min(1, u + 0.03));
+      const p = shotPoint(path, u);
+      const ahead = shotPoint(path, Math.min(1, u + 0.03));
       g.visible = kind !== "lightning";
       g.position.set(p.x, p.y, p.z);
       tmp.dir.set(ahead.x - p.x, ahead.y - p.y, ahead.z - p.z);
@@ -122,8 +122,8 @@ export function ShotFx({ effect, from, to, others, born, bursts, center }: ShotF
       if (kind === "blades") g.children.forEach((c) => (c.rotation.z = u * 26));
       if (kind === "beam") {
         // The beam reaches out from the attacker, holds, then fades.
-        g.position.set(arc.start.x, arc.start.y, arc.start.z);
-        tmp.dir.set(arc.end.x - arc.start.x, arc.end.y - arc.start.y, arc.end.z - arc.start.z);
+        g.position.set(path.start.x, path.start.y, path.start.z);
+        tmp.dir.set(path.end.x - path.start.x, path.end.y - path.start.y, path.end.z - path.start.z);
         const length = tmp.dir.length();
         g.quaternion.setFromUnitVectors(Z, tmp.dir.normalize());
         g.scale.set(1, 1, Math.max(0.001, length * Math.min(1, u / 0.3)));
@@ -139,9 +139,9 @@ export function ShotFx({ effect, from, to, others, born, bursts, center }: ShotF
         const grow = Math.min(1, Math.max(0, (u - delay) / 0.25));
         line.visible = u < 1 && grow > 0;
         if (!line.visible) return;
-        const a = i === 0 ? arc.start : arc.end;
+        const a = i === 0 ? path.start : path.end;
         const o = i === 0 ? to : others[i - 1]!;
-        const b = i === 0 ? arc.end : { x: o.x, y: o.base + (o.top - o.base) * 0.6, z: o.z };
+        const b = i === 0 ? path.end : { x: o.x, y: o.base + (o.top - o.base) * 0.6, z: o.z };
         const pos = line.geometry.getAttribute("position") as BufferAttribute;
         const n = 12;
         const jag = 0.14 * scale;
@@ -164,11 +164,11 @@ export function ShotFx({ effect, from, to, others, born, bursts, center }: ShotF
 
   /** The shot reaches the target: a neutral puff (and a lobbed shot's burst), but nothing that tells the result. */
   function arrive() {
-    const end = arc.end;
+    const end = path.end;
     if (kind === "lob") {
       // The burst sits on the thrower's side of the target, so the target's base never hides it.
-      const dx = arc.start.x - end.x;
-      const dz = arc.start.z - end.z;
+      const dx = path.start.x - end.x;
+      const dz = path.start.z - end.z;
       const d = Math.hypot(dx, dz) || 1;
       const at = { x: end.x + (dx / d) * 0.5, y: end.y, z: end.z + (dz / d) * 0.5 };
       bursts.spawn("blast", at, { colors: lob.glow, scale: shot?.blast ? 1.2 : 0.8 });
