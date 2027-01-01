@@ -1,4 +1,4 @@
-import { highestFirst, initiativeLinger } from "@aoh/content";
+import { highestFirst, initiativeLinger, rollTotals, rollsShown, type AbilityDice } from "@aoh/content";
 import type { CpuPause } from "../cpu/usePause";
 import {
   BLUFF_TOKEN,
@@ -336,13 +336,16 @@ const INITIATIVE_STRIP_MS = 5000;
 
 /**
  * Shows the dice from the latest command: attacks, swamp, lava and ice rolls,
- * ability rolls and the initiative roll. It stays up until it is closed or the
+ * ability rolls (d20s, and defense dice as for Quake Stomp) and the initiative roll. It stays up until it is closed or the
  * next command replaces it, but for the initiative roll, which fades by itself (the log keeps it).
  */
 export function DiceOverlay({ events, names, stamp }: { events: readonly GameEvent[]; names: Names; stamp: number }) {
-  const rolls = events.filter(
-    (e) => e.type === "attackRolled" || e.type === "terrainRoll" || e.type === "abilityRoll" || e.type === "initiativeRolled",
-  );
+  // Everyone who rolled for one use of an ability (Quake Stomp) is one entry, where the first of them rolled.
+  const abilityDice = rollsShown(events).filter((r): r is AbilityDice => r.type === "abilityDice");
+  const rolls = events.flatMap((e): (AbilityDice | Extract<GameEvent, { type: "attackRolled" | "terrainRoll" | "abilityRoll" | "initiativeRolled" }>)[] => {
+    if (e.type === "attackRolled" || e.type === "terrainRoll" || e.type === "abilityRoll" || e.type === "initiativeRolled") return [e];
+    return e.type === "abilityUsed" && e.defense ? abilityDice.filter((r) => r.targets[0]!.defense === e.defense) : [];
+  });
   const [dismissed, setDismissed] = useState<number | null>(null);
   const passing = rolls.length > 0 && rolls.every((e) => e.type === "initiativeRolled");
   const stay = Math.max(INITIATIVE_STRIP_MS, ...rolls.map((e) => (e.type === "initiativeRolled" ? initiativeLinger(e.rolls.length) : 0)));
@@ -368,7 +371,10 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
                   <span key={r.player} className="initiative-entry">
                     <span className="swatch" style={{ background: names.playerColor(r.player) }} />
                     {names.player(r.player)}
-                    <span className="d20" title={r.bonus ? `${r.values[0]} + ${r.bonus}` : undefined}>{r.values[0]! + (r.bonus ?? 0)}</span>
+                    {/* A player who tied has a die for each roll, the tie-breaker last. */}
+                    {rollTotals(r).map((total, n) => (
+                      <span key={n} className={`d20${n < r.values.length - 1 ? " roll-before" : ""}`} title={r.bonus ? `${r.values[n]} + ${r.bonus}` : undefined}>{total}</span>
+                    ))}
                   </span>
                 ))}
               </div>
@@ -384,6 +390,27 @@ export function DiceOverlay({ events, names, stamp }: { events: readonly GameEve
                 {e.targetId !== e.figureId ? ` on ${names.figure(e.targetId)}` : ""}, needs {e.needed}:{" "}
                 <strong>{e.success ? "success" : "no effect"}</strong>
               </span>
+            </div>
+          );
+        }
+        if (e.type === "abilityDice") {
+          return (
+            <div key={i} className="roll">
+              <div className="roll-title">
+                {names.figure(e.figureId)}: {names.ability(e.figureId, e.ability)}
+              </div>
+              <div className="ability-dice">
+                {e.targets.map((t) => (
+                  <span key={t.id}>
+                    {t.defense.map((f, j) => (
+                      <Die key={j} face={f} kind="defense" />
+                    ))}
+                    <span>
+                      {names.figure(t.id)}: <strong>{t.wounds > 0 ? `${t.wounds} wound${t.wounds === 1 ? "" : "s"}` : "no damage"}</strong>
+                    </span>
+                  </span>
+                ))}
+              </div>
             </div>
           );
         }

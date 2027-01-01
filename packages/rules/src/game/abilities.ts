@@ -614,6 +614,8 @@ export function afterAttack(
           ability: core.id,
           figureId: defender.figure.id,
           targetId: figure.id,
+          defense: dice,
+          wounds: safe ? 0 : param(core, "wounds", 1),
           detail: safe ? `${core.name}: ${card.name} shields itself` : `${core.name}: ${card.name} takes 1 wound`,
         });
         if (!safe) woundFigure(state, unit, figure, param(core, "wounds", 1), card.life, "ability", defender.unit.owner, events);
@@ -668,6 +670,8 @@ export function afterAttack(
       ability: searing.id,
       figureId: defender.figure.id,
       targetId: attacker.figure.id,
+      defense: dice,
+      wounds: safe ? 0 : param(searing, "wounds", 1),
       detail: safe ? `${searing.name}: ${attacker.card.name} shields itself` : `${searing.name}: ${attacker.card.name} takes ${param(searing, "wounds", 1)} wound`,
     });
     if (!safe) woundFigure(state, attacker.unit, attacker.figure, param(searing, "wounds", 1), attacker.card.life, "ability", defender.unit.owner, events);
@@ -1002,6 +1006,8 @@ export function trampleRoll(
     ability: ability.id,
     figureId: mover.figure.id,
     targetId: victim.figure.id,
+    defense: dice,
+    wounds: safe ? 0 : 1,
     detail: safe ? `${ability.name}: dodged` : `${ability.name}: trampled for 1 wound`,
   });
   if (!safe) woundFigure(state, victim.unit, victim.figure, 1, card.life, "ability", mover.unit.owner, events);

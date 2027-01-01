@@ -325,7 +325,7 @@ async function handleInitiative() {
     await page.keyboard.press(" ");
     await page.locator('.initiative-show[data-done="true"]').waitFor({ timeout: 15000 });
     const values = await dialog.locator(".initiative-value").allInnerTexts();
-    // Highest first. Tied players show their first roll; the unit tests check that later rolls order them.
+    // Highest first. Tied players show every roll ("18 then 9"), the first of them in order; the unit tests check that later rolls order them.
     const first = values.map((v) => parseInt(v, 10));
     if (first.some((v, i) => !(v > 0) || v > first[i - 1])) fail(`The initiative rolls should be listed from highest to lowest, not ${values.join(", ")}`);
     if ((await logged()) !== before) fail("The log gave the initiative result away before the show ended");
@@ -420,9 +420,15 @@ async function handleAttackShow() {
     await dialog.dispatchEvent("click", undefined, { timeout: 2000 }).catch(() => {});
     await dialog.waitFor({ state: "detached" });
   };
+  // Figures trampled in a move roll without an attack: the checks below want one with both sides' dice.
+  if (!/^Attack:/.test(await dialog.locator(".scene-faces").innerText())) {
+    await close();
+    return true;
+  }
   if (!sceneChecked) {
     if ((await dialog.locator(".scene-card").count()) !== 2) fail("The attack scene should show both units' cards");
     await page.locator('.attack-show[data-done="true"]').waitFor({ timeout: 15000 });
+    if (!(await dialog.locator(".show-linger").count())) fail("No bar runs down while the attack's result stays up");
     const result = (await dialog.locator(".scene-result").innerText()).trim();
     await shot("6-attack-scene");
     await close();

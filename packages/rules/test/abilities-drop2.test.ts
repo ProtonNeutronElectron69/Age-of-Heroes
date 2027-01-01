@@ -230,7 +230,9 @@ describe("powers", () => {
     const g = game(flat(8), { p1: ["walker"], p2: ["dummy", "dummy"] }, { "p1:0#1": at(2), "p2:0#1": at(1), "p2:1#1": at(3) });
     const r = withOutcome(g.state, power("p1:0#1", "quake-stomp"), g.ctx, (_, s) => figure(s, "p2:0#1").wounds === 1);
     expect(r.state.pinned).toContain("p2:0#1");
-    expect(ofType(r.events, "abilityUsed").filter((e) => e.targetId).map((e) => e.targetId).sort()).toEqual(["p2:0#1", "p2:1#1"]);
+    const stomped = ofType(r.events, "abilityUsed").filter((e) => e.targetId);
+    expect(stomped.map((e) => e.targetId).sort()).toEqual(["p2:0#1", "p2:1#1"]);
+    expect(stomped.find((e) => e.targetId === "p2:0#1")).toMatchObject({ defense: ["blank"], wounds: 1 });
   });
 
   it("Fire Breath: burns every figure along its row, and terrain above its head stops it", () => {

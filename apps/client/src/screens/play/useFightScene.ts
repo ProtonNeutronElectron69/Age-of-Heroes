@@ -1,8 +1,8 @@
-import { specialIn } from "@aoh/content";
+import { rollsShown, specialIn } from "@aoh/content";
 import { findFigure, unitCard, type RulesContext } from "@aoh/rules";
 import { useMemo } from "react";
 import type { Names } from "../../describe";
-import { attackRollsIn, fightIn, type Fight } from "../../fight";
+import { fightIn, type Fight } from "../../fight";
 import type { FigureAnchor } from "../../scene/FightFx";
 import { fightEffect } from "../../scene/shots";
 import { attackTitle } from "../../ui/RollShow";
@@ -55,7 +55,7 @@ export function useFightScene({ ctx, names, me, beat, watching, seen, effects, a
         }
       : null;
   // A special action's intro is about its user, whatever blows it draws.
-  const firstRoll = beat && !specialIn(beat.events) ? attackRollsIn(beat.events)[0] : undefined;
+  const firstRoll = beat && !specialIn(beat.events) ? rollsShown(beat.events)[0] : undefined;
   // Battle effects: what plays after the arc, the attacker's shot or its ability's own effect.
   const introEffect = useMemo(() => {
     const pair = fight?.pairs[0];
@@ -68,7 +68,7 @@ export function useFightScene({ ctx, names, me, beat, watching, seen, effects, a
   }, [beat?.stamp, fx]);
   // A blast names its first target "and 2 more".
   const more = fight && fight.targets.length > 1 ? ` and ${fight.targets.length - 1} more` : "";
-  const fightTitle = firstRoll ? `${attackTitle(firstRoll, names)}${more}` : fight?.ability ? specialTitle(fight, names, more) : "";
+  const fightTitle = firstRoll?.type === "attackRolled" ? `${attackTitle(firstRoll, names)}${more}` : fight?.ability ? specialTitle(fight, names, more) : "";
   /** What the bottom line of the intro and the dice says: how to skip, or who the skip waits for. */
   const skipHint =
     beat?.skipped && watching?.show === beat.stamp
