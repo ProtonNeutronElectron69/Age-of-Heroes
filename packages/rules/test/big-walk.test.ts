@@ -6,16 +6,19 @@ import {
   baseFacing,
   createGame,
   hex,
+  hexDistance,
   hexKey,
   moveOptions,
   moveRisks,
   sceneryTable,
+  type BigMoves,
   type GameState,
   type MapDefinition,
   type MoveOption,
   type PathStep,
   type RulesContext,
   type SceneryRules,
+  type Step,
 } from "../src";
 import { CARDS, apply, fieldMap, makeCtx, rowMap, setup, testCard, turnState } from "./fixtures";
 
@@ -23,15 +26,18 @@ const UNITS = [
   ...CARDS.map((c) => (c.id === "big" ? { ...c, move: 4 } : c)),
   testCard("line", { size: "huge", height: 6, footprint: "3x1", move: 4 }),
   testCard("block", { size: "huge", height: 6, footprint: "2x2", move: 7 }),
+  testCard("walker", { size: "huge", height: 10, footprint: "2x2", move: 3 }),
+  testCard("flier", { size: "huge", height: 6, footprint: "3x1", move: 3, abilities: [{ id: "flying", name: "Flying", text: "" }] }),
+  testCard("leaper", { size: "large", height: 4, footprint: "2x1", move: 1, abilities: [{ id: "pounce", name: "Pounce", text: "", params: { range: 4, levels: 4 } }] }),
   testCard("rider", { size: "large", height: 6, footprint: "2x1", move: 5, abilities: [{ id: "trample", name: "Trample", text: "", params: { defenseDice: 1 } }] }),
 ];
 
 type At = { q: number; r: number; elevation: number; rotation?: number };
 
 /** A game where a big figure of p1's is to move, with p2's heroes about, under the new games' rules for big figures. */
-function game(card: string, positions: Record<string, At>, map: MapDefinition = fieldMap()): { ctx: RulesContext; state: GameState } {
+function game(card: string, positions: Record<string, At>, map: MapDefinition = fieldMap(), bigMoves: BigMoves = "wholeBase"): { ctx: RulesContext; state: GameState } {
   const ctx = makeCtx(map, UNITS);
-  const base = createGame(setup(2, { mapId: map.id, armies: { p1: [card], p2: ["hero", "hero"] }, bigMoves: "anyHex", zoneOfControl: true, facing: true, iceSlip: "stop", swampRoll: "d20", glyphPickup: "turnEnd" }), ctx).state;
+  const base = createGame(setup(2, { mapId: map.id, armies: { p1: [card], p2: ["hero", "hero"] }, bigMoves, zoneOfControl: true, facing: true, iceSlip: "stop", swampRoll: "d20", glyphPickup: "turnEnd" }), ctx).state;
   const state = turnState(base, "p1:0", positions);
   for (const [id, { rotation }] of Object.entries(positions)) {
     const figure = state.units.flatMap((u) => u.figures).find((f) => f.id === id)!;
@@ -107,23 +113,72 @@ describe("a big figure turning round where it stands", () => {
 });
 
 describe("a big figure led by any hex of its base", () => {
-  it("goes as far as its Move from whichever hex is nearest, and settles round it", () => {
+  /** How far the furthest hex of a move ends from where the figure stood. */
+  const furthest = (stood: readonly Step[], o: MoveOption) => Math.max(...o.spots.map((s) => Math.min(...stood.map((f) => hexDistance(f.hex, s.hex)))));
+  const from = (g: ReturnType<typeof game>) => options(g).find((s) => s.spin)!.spots;
+
+  it("goes as far as its Move and no further, counted to the furthest hex of its base", () => {
     const g = game("line", { [ME]: { q: 4, r: 1, elevation: 1 } });
     const all = options(g);
-    // It covers q 4 to 6; its far end leads east.
-    expect(to(all, "7,1", "8,1", "9,1")).toMatchObject({ cost: 1 });
-    expect(to(all, "10,1", "9,1", "8,1")).toMatchObject({ cost: 2 });
-    // Leading with one hex and settling round it, the base covers more.
+    // It covers q 4 to 6.
+    expect(to(all, "7,1", "8,1", "9,1")).toMatchObject({ cost: 3 });
+    expect(to(all, "10,1", "9,1", "8,1")).toMatchObject({ cost: 4 });
+    expect(to(all, "9,1", "10,1", "11,1")).toBeUndefined();
+    const stood = from(g);
+    for (const o of all.filter((x) => !x.spin)) expect(furthest(stood, o)).toBe(o.cost);
     for (const o of all.filter((x) => !x.spin)) expect(o.path[0]!.rotation).toBeUndefined();
   });
 
-  it("keeps the same leading hex all turn, so changing ends never carries it on for free", () => {
+  it("reaches as many hexes ahead as its Move on a base of four, whichever end goes first", () => {
+    // The Siege Walker Atlas's base, which reached 5 hexes ahead with a Move of 3.
+    const g = game("walker", { [ME]: { q: 4, r: 1, elevation: 1 } });
+    const all = options(g).filter((o) => !o.spin);
+    expect(Math.max(...all.map((o) => furthest(from(g), o)))).toBe(3);
+    const stood = from(g);
+    for (const o of all) expect(furthest(stood, o)).toBe(o.cost);
+    // Turned round first, for nothing, it reaches the same hexes for the same Move.
+    const spin = options(g).find((o) => o.spin && o.to.rotation === 3)!;
+    const turned = options({ ...g, state: go(g, spin.path).state }).filter((o) => !o.spin);
+    const ends = (some: readonly MoveOption[]) => [...new Set(some.map((o) => `${covers(o)}: ${o.cost}`))].sort();
+    expect(ends(turned)).toEqual(ends(all));
+  });
+
+  it("goes no further in pieces than in one go", () => {
+    const g = game("line", { [ME]: { q: 2, r: 1, elevation: 1 } });
+    const once = new Set(options(g).map(covers));
+    for (const first of options(g).filter((o) => o.cost > 0 && o.cost < 4)) {
+      const then = options({ ...g, state: go(g, first.path).state }).filter((o) => !o.spin);
+      for (const o of then) if (covers(o) !== "2,1 3,1 4,1") expect(once, covers(o)).toContain(covers(o));
+    }
+  });
+
+  it("flies and leaps no further than that either", () => {
+    for (const [card, most] of [["flier", 3], ["leaper", 4]] as const) {
+      const reaches = (g: ReturnType<typeof game>) => {
+        const stood = from(g);
+        return options(g).filter((o) => !o.spin).map((o) => [furthest(stood, o), o.cost]);
+      };
+      const now = reaches(game(card, { [ME]: { q: 3, r: 1, elevation: 1, rotation: 3 } }));
+      expect(Math.max(...now.map(([far]) => far!)), card).toBe(most);
+      for (const [far, cost] of now) expect(far, card).toBe(cost);
+      const before = reaches(game(card, { [ME]: { q: 3, r: 1, elevation: 1, rotation: 3 } }, fieldMap(), "anyHex"));
+      expect(Math.max(...before.map(([far]) => far!)), card).toBeGreaterThan(most);
+    }
+  });
+
+  it("went on by the length of its base in games that count only the hex that leads", () => {
+    const g = game("line", { [ME]: { q: 4, r: 1, elevation: 1 } }, fieldMap(), "anyHex");
+    expect(to(options(g), "7,1", "8,1", "9,1")).toMatchObject({ cost: 1 });
+    expect(to(options(g), "10,1", "9,1", "8,1")).toMatchObject({ cost: 2 });
+  });
+
+  it("keeps the same leading hex all turn, and pays for a swing by how far its base goes", () => {
     const g = game("big", { [ME]: { q: 5, r: 1, elevation: 1 } });
     const swing = to(options(g), "5,1", "4,1")!;
-    expect(swing.cost).toBe(0);
-    const swung = go(g, swing.path).state;
-    expect(swung.active!.moves![ME]).toMatchObject({ spent: 0, lead: hex(5, 1) });
-    // Round its leading hex again for nothing; led on by it, a hex for each Move.
+    expect(swing.cost).toBe(1);
+    const swung = go(g, [{ hex: hex(5, 1), elevation: 1 }, { hex: hex(5, 1), elevation: 1, rotation: 3 }]).state;
+    expect(swung.active!.moves![ME]).toMatchObject({ spent: 1, lead: hex(5, 1) });
+    // Led on by it, a hex for each Move.
     expect(to(options({ ...g, state: swung }), "3,1", "4,1")!.cost).toBe(1);
     const other: PathStep[] = [{ hex: hex(4, 1), elevation: 1 }, { hex: hex(3, 1), elevation: 1, rotation: 0 }];
     expect(applyCommand(swung, { type: "move", player: "p1", figureId: ME, path: other }, g.ctx)).toMatchObject({ ok: false, error: expect.stringMatching(/leads/) });
@@ -190,7 +245,7 @@ describe("a big figure on water, lava and ice", () => {
   it("walks on through a single hex of water, and stops where its whole base is in it", () => {
     const one = row(1, 1, water, 1, 1, 1);
     expect(options(one).filter((o) => o.stops)).toEqual([]);
-    expect(to(options(one), k(3), k(4))).toMatchObject({ cost: 3 });
+    expect(to(options(one), k(3), k(4))).toMatchObject({ cost: 4 });
     const two = row(1, 1, water, water, 1, 1);
     const all = options(two);
     expect(to(all, k(1), k(2))!.stops).toBeUndefined();
