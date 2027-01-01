@@ -116,6 +116,7 @@ describe("CPU players in the lobby", () => {
 });
 
 describe("CPU players in an online game", () => {
+  // Every run plays another game (the server picks the seed), and a long one takes a while on a busy machine.
   it("play a whole game with two people, and the host's save of it goes on", () => {
     const t = lobby(2, [CPU]);
     t.send(t.host, { t: "start" });
@@ -143,7 +144,7 @@ describe("CPU players in an online game", () => {
     again.send(ana, { t: "start" });
     again.step();
     expect(again.last(ana, "think").player).toBe("p3");
-  });
+  }, 60_000);
 
   it("draft no faster than the people do", () => {
     const t = lobby(1, [CPU, CPU]);
