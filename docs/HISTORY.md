@@ -974,6 +974,15 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
 
+### Big figures go as far as their Move (#170)
+In play the owner's Siege Walker Atlas, with Move 3, was offered hexes 5 away. Since #164 a move counted only the steps of the hex that leads, and the rest of the base swung out ahead of it for free. The owner asked that his base go as far as his Move and no further, with a free turn only changing which end gets there.
+- [x] No hex of the base ends further from where the base stood than the Move: a move costs 1 for each step of the hex that goes furthest, round whatever bars the way (`reach` in `game/bigWalk.ts`). Climbs, slow ground and lifting the base over high ground cost what they did, and are added to that
+- [x] Turning round on the same hexes is still free at any time, and everything else from #164 stands: any hex may lead, and the terrain rules are the same
+- [x] Flying big figures (Cinderjaw) and the Silentstripe Tigers' Pounce had the same fault, and count to the furthest hex they land on
+- [x] Measured at 72 places on the nine premade maps: Atlas covers 34 hexes in a move, from 53, and never one more than 3 away, from 5. Working it out takes about as long as before
+- [x] `bigMoves` has a new value, `"wholeBase"`, for new games. Saved games keep the movement they began with and replay as before. The game and the server must both be updated
+- [x] Tests: the reach of each kind of base, on foot, flying and leaping, turned round and in pieces in `big-walk.test.ts`; every big unit on every premade map in `big-moves.test.ts`
+
 ### The attack arrow and shots (#171)
 Two of the owner's feedback items: the curved red arrow of an attack cut into the models at both ends, and a shot that followed its curve was hard to see.
 - [x] The red arrow starts a little above the attacker, whatever it holds up (`crown` in `scene/FightFx.tsx`, from the hit shapes), and comes steeply down to a little above the target's head (`brow`). A first version hovered over the target's lance too and came in at a slant; the owner saw it seem to point at the figure behind. The tip of its head, not the middle, marks the end, and the gap grows with the line's width when the camera is far back
