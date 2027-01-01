@@ -1,4 +1,4 @@
-import { opensShow } from "@aoh/content";
+import { opensShow, rollsShown } from "@aoh/content";
 import type { GameEvent, GameState, RulesContext } from "@aoh/rules";
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { attackRollsIn, fightIn, playersIn, woundMarksIn } from "../../fight";
@@ -44,7 +44,7 @@ interface ShowInputs {
 
 /**
  * The attack intro and the dice show, and the initiative d20s (presentation only). Every attack
- * opens with its intro while the camera frames the fight; with Dice rolls on, the dice follow
+ * opens with its intro while the camera frames the fight (an ability that makes figures roll defense dice, as Trample does, too); with Dice rolls on, the dice follow
  * under it; then the wounds float up. Online, the show ends for everyone once every player has watched or
  * skipped it (or HOLD_LIMIT_MS after this player's own show ends).
  */
@@ -88,7 +88,7 @@ export function useAttackShow({ session, state, ctx, me, dice, beats, wounds, ef
     setBeat(next);
   };
   /** The dice follow this intro: a special action may roll none. */
-  const hasDice = (b: Beat) => b.part === "intro" && dice !== "none" && attackRollsIn(b.events).length > 0;
+  const hasDice = (b: Beat) => b.part === "intro" && dice !== "none" && rollsShown(b.events).length > 0;
   /** The intro, or the dice, played to the end. */
   const beatPlayed = () => {
     const b = beatRef.current;

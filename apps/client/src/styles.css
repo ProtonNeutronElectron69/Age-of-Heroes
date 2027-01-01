@@ -726,6 +726,24 @@ legend {
   line-height: 1;
 }
 
+.ability-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+}
+
+.ability-dice > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ability-dice .die {
+  width: 26px;
+  height: 26px;
+}
+
 .initiative-dice {
   display: flex;
   flex-wrap: wrap;
@@ -1477,12 +1495,63 @@ p.bad {
 }
 
 .scene-card {
+  position: relative;
   justify-self: center;
   width: min(100%, 300px);
 }
 
 .attack-show.below .scene-card {
   width: min(100%, 300px, 36vh);
+}
+
+/* A side's extra dice: on the top corner of its card that faces the tray, or on that corner of the tray itself. */
+.bonus-badge {
+  position: absolute;
+  top: 2%;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  background: rgba(12, 14, 20, 0.94);
+  font: 900 30px/1 "Segoe UI", system-ui, sans-serif;
+}
+
+.bonus-badge.attack {
+  right: 0;
+  color: #ff5a45;
+}
+
+.bonus-badge.defense {
+  left: 0;
+  color: #58a6ff;
+}
+
+.attack-show.below .bonus-badge,
+.bonus-badge.on-tray {
+  width: 44px;
+  height: 44px;
+  font-size: 23px;
+}
+
+.bonus-badge.on-tray {
+  top: 10px;
+}
+
+.bonus-badge.on-tray.attack {
+  left: 10px;
+  right: auto;
+}
+
+.bonus-badge.on-tray.defense {
+  left: auto;
+  right: 10px;
+}
+
+.scene-tray {
+  position: relative;
+  width: 100%;
 }
 
 .scene-stage {
@@ -1534,7 +1603,9 @@ p.bad {
 
 .scene-faces {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
   font-size: 12px;
   color: var(--muted, #9aa6b8);
 }
@@ -1554,6 +1625,43 @@ p.bad {
 
 .scene-result .result-wounds {
   color: #ff9800;
+}
+
+/* The bar that runs down while a result stays up, before the show moves on or closes by itself: an attack's and initiative's. */
+.show-linger {
+  flex: none;
+  width: min(240px, 60%);
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.sheet .show-linger {
+  background: rgba(110, 80, 36, 0.2);
+}
+
+.show-linger span {
+  display: block;
+  height: 100%;
+  background: var(--brass, #c79a3c);
+  transform-origin: left;
+  animation: linger-run var(--linger) linear forwards;
+}
+
+@keyframes linger-run {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show-linger span {
+    animation: none;
+  }
 }
 
 .scene-hint {
@@ -1616,6 +1724,12 @@ p.bad {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A roll that tied, beside the tie-breaker that settled it. */
+.roll-before {
+  opacity: 0.55;
+  font-weight: 400;
 }
 
 .initiative-value {

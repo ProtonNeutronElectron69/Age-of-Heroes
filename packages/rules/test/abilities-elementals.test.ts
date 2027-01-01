@@ -172,10 +172,12 @@ describe("searing-hide", () => {
       ofType(e, "abilityUsed").some((u) => u.ability === "searing-hide" && u.detail.includes("takes")),
     );
     expect(figure(burned.state, "p1:0#1").wounds).toBe(1);
+    expect(ofType(burned.events, "abilityUsed").find((u) => u.ability === "searing-hide")).toMatchObject({ defense: ["blank"], wounds: 1 });
     const safe = withOutcome(g.state, attack("p1", "p1:0#1", "p2:0#1"), g.ctx, (e) =>
       ofType(e, "abilityUsed").some((u) => u.ability === "searing-hide" && u.detail.includes("shields")),
     );
     expect(figure(safe.state, "p1:0#1").wounds).toBe(0);
+    expect(ofType(safe.events, "abilityUsed").find((u) => u.ability === "searing-hide")).toMatchObject({ defense: ["shield"], wounds: 0 });
   });
 
   it("does nothing to an attacker further away", () => {

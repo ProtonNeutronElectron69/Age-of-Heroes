@@ -1,7 +1,7 @@
 import { MAPS, contextFor } from "@aoh/content";
 import { createGame, hex, type GameEvent, type GameState } from "@aoh/rules";
 import { describe, expect, it } from "vitest";
-import { fallenSpots, fightIn, playersIn, resultSoundsIn, woundMarksIn } from "../src/fight";
+import { fallenSpots, fightIn, playersIn, resultSoundsIn, rollBonus, woundMarksIn } from "../src/fight";
 
 /**
  * The attack intro, the wound numbers and the figures left standing where they fell
@@ -165,8 +165,43 @@ describe("the players in a fight", () => {
     expect(playersOf([roll(marisol, kenzo, 0, { source: "passingStrike" }), roll(asagiri, kenzo, 0, { source: "passingStrike" })])).toEqual(["p1", "p2"]);
   });
 
+  it("are the trampler and those it tramples, and not those a falling Drone bursts on", () => {
+    const dice = (ability: string, figureId: string, targetId: string): GameEvent => ({ type: "abilityUsed", ability, figureId, targetId, defense: ["blank"], wounds: 1, detail: "" });
+    const trample = dice("trample", marisol, asagiri);
+    expect(fightIn([trample], state, ctx)).toMatchObject({ attackers: [marisol], targets: [asagiri], ability: "trample" });
+    expect(playersOf([trample])).toEqual(["p1", "p2"]);
+    expect(playersOf([roll(marisol, kenzo, 1), dice("volatile-core", kenzo, asagiri)])).toEqual(["p1"]);
+  });
+
   it("leave out one that only strikes back, which would tell the result", () => {
     expect(playersOf([roll(marisol, kenzo, 1), roll(asagiri, marisol, 0)])).toEqual(["p1"]);
+  });
+});
+
+describe("the bonus dice on the cards", () => {
+  const state = game();
+  const kenzo = figureOf(state, "kenzo").id;
+  const asagiri = figureOf(state, "lady-asagiri").id;
+  const stats = (id: string) => ctx.cards.get(state.units.find((u) => u.figures.some((f) => f.id === id))!.cardId)!;
+  const faces = (n: number) => Array.from({ length: n }, () => "blank" as const);
+  const bonus = (attack: number, defense: number, extra: Parameters<typeof roll>[3] = {}) =>
+    rollBonus(roll(kenzo, asagiri, 0, { attack: faces(stats(kenzo).attack + attack), defense: faces(stats(asagiri).defense + defense), attackBonus: attack, defenseBonus: defense, ...extra }) as never, state, ctx);
+
+  it("are what each side rolled more or less than its card", () => {
+    expect(bonus(0, 0)).toEqual({ attack: 0, defense: 0 });
+    expect(bonus(2, 1)).toEqual({ attack: 2, defense: 1 });
+    expect(bonus(-1, -1)).toEqual({ attack: -1, defense: -1 });
+    // Numbing Glare: no defense dice at all, whatever the cover.
+    expect(bonus(0, 0, { defense: [], defenseBonus: 1 })).toEqual({ attack: 0, defense: -stats(asagiri).defense });
+  });
+
+  it("of a special attack, which has dice of its own, are those it gained", () => {
+    expect(bonus(0, 0, { ability: "fire-breath", attack: faces(9), attackBonus: 1 })).toEqual({ attack: 1, defense: 0 });
+  });
+
+  it("are none for a passing strike, and the gate's own for a castle gate", () => {
+    expect(bonus(0, 0, { source: "passingStrike", attack: faces(1), defense: [] })).toEqual({ attack: 0, defense: 0 });
+    expect(bonus(0, 0, { targetId: "gate-1", gate: true, defense: faces(5), defenseBonus: 1 })).toEqual({ attack: 0, defense: 1 });
   });
 });
 

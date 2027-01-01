@@ -1,9 +1,9 @@
-import { highestFirst, initiativeLinger } from "@aoh/content";
+import { highestFirst, initiativeLinger, rollTotals, type AbilityDice } from "@aoh/content";
 import { Canvas } from "@react-three/fiber";
-import { LEVEL_HEIGHT, findFigure, unitCard, type GameEvent, type GameState, type PlayerId, type RollOff, type RulesContext } from "@aoh/rules";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { LEVEL_HEIGHT, findFigure, unitCard, type DieFace, type GameEvent, type GameState, type PlayerId, type RollOff, type RulesContext } from "@aoh/rules";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Names } from "../describe";
-import type { AttackRoll } from "../fight";
+import { rollBonus, type AttackRoll } from "../fight";
 import { useReducedMotion } from "../motion";
 import { playSound } from "../sfx";
 import { CardFigure } from "../scene/Figures";
@@ -19,7 +19,8 @@ import { HexCard } from "./HexCard";
  * just the dice and the tray ("dice");
  * initiative throws a d20 for each player into the same tray. The rules have already
  * rolled everything; this only shows it, and a click skips it (online, an attack's
- * skip waits for every player: the play screen decides). An attack's dice follow
+ * skip waits for every player: the play screen decides). An ability that makes figures
+ * roll defense dice (Volatile Core, Quake Stomp) is a throw of its own. An attack's dice follow
  * its intro on the board (`scene/FightFx.tsx`). Afterwards the dice panel keeps
  * the result, as without the show.
  */
@@ -35,7 +36,7 @@ const LINGER_MS = 6900;
 /** The top of the screen an attack's title takes while its dice are shown, in pixels (`.scene-title`). */
 export const FIGHT_TITLE_ROOM = 104;
 /** How much of the bottom of a window this tall an attack's dice take, in pixels, as styles.css lays them out: the fight on the board is shown above it. */
-export const diceRoom = (mode: Exclude<DiceShow, "none">, height: number): number => (mode === "scene" ? Math.min(height * 0.3, 320) + 110 : 340);
+export const diceRoom = (mode: Exclude<DiceShow, "none">, height: number): number => (mode === "scene" ? Math.min(height * 0.3, 320) + 110 : 350);
 
 /** The moment the empty initiative tray is seen before the dice are thrown on one device. */
 const INITIATIVE_START_MS = 700;
@@ -53,24 +54,68 @@ export function attackTitle(roll: AttackRoll, names: Names): string {
   return `${names.figure(roll.attackerId)} attacks ${names.figure(roll.targetId)}`;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const woundsText = (n: number) => (n > 0 ? plural(n, "wound") : "no damage");
+
+/** One throw of the show. An ability's has only defense dice, which one figure or several roll at once. */
+interface ShownThrow {
+  readonly attackerId: string;
+  readonly targets: readonly string[];
+  readonly attack: readonly DieFace[];
+  readonly defense: readonly DieFace[];
+  readonly title: string;
+  readonly wounds: number;
+  /** What each side's number of dice has gained or lost. */
+  readonly bonus: { readonly attack: number; readonly defense: number };
+  readonly roll: AttackRoll | AbilityDice;
+}
+
+function shownThrow(roll: AttackRoll | AbilityDice, state: GameState, ctx: RulesContext, names: Names): ShownThrow {
+  if (roll.type === "attackRolled") {
+    const { attackerId, targetId, attack, defense, wounds } = roll;
+    return { attackerId, targets: [targetId], attack, defense, wounds, title: attackTitle(roll, names), bonus: rollBonus(roll, state, ctx), roll };
+  }
+  const targets = roll.targets.map((t) => t.id);
+  const on = targets.length === 1 ? names.figure(targets[0]!) : `${targets.length} figures`;
+  return {
+    attackerId: roll.figureId,
+    targets,
+    attack: [],
+    defense: roll.targets.flatMap((t) => t.defense),
+    wounds: roll.targets.reduce((n, t) => n + t.wounds, 0),
+    title: `${names.figure(roll.figureId)}: ${names.ability(roll.figureId, roll.ability)} on ${on}`,
+    bonus: { attack: 0, defense: 0 },
+    roll,
+  };
+}
+
 /** The result line: hits in red, blocks in blue, wounds in orange. */
-function resultText(roll: AttackRoll) {
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function resultText({ roll, defense, wounds }: ShownThrow) {
+  const blocks = roll.type === "attackRolled" ? roll.blocks : defense.filter((f) => f === "shield").length;
   return (
     <>
-      <span className="result-hits">{plural(roll.hits, "hit")}</span>, <span className="result-blocks">{plural(roll.blocks, "block")}</span>:{" "}
-      <span className="result-wounds">{roll.wounds > 0 ? plural(roll.wounds, "wound") : "no damage"}</span>
+      {roll.type === "attackRolled" && <><span className="result-hits">{plural(roll.hits, "hit")}</span>, </>}
+      <span className="result-blocks">{plural(blocks, "block")}</span>: <span className="result-wounds">{woundsText(wounds)}</span>
     </>
   );
 }
 
+/** The bar that runs down while a result stays up, before the show moves on or closes by itself. */
+function LingerBar({ ms }: { ms: number }) {
+  return (
+    <div className="show-linger" aria-hidden="true">
+      <span style={{ "--linger": `${ms}ms` } as CSSProperties} />
+    </div>
+  );
+}
+
 /** A unit's model for the scene, standing on the table at one end of the tray, turned to face the other end. */
-function SceneModel({ figureId, state, ctx, names, x, yaw }: { figureId: string; state: GameState; ctx: RulesContext; names: Names; x: number; yaw: number }) {
+function SceneModel({ figureId, state, ctx, names, x, z = -0.4, yaw, size = 1 }: { figureId: string; state: GameState; ctx: RulesContext; names: Names; x: number; z?: number; yaw: number; size?: number }) {
   const hit = findFigure(state, figureId);
   if (!hit) return null;
   const card = unitCard(hit.unit, ctx)!;
   return (
-    <group position={[x, -FELT_HEIGHT, -0.4]} rotation={[0, yaw, 0]} scale={figureScale(card.height, card.footprint)}>
+    <group position={[x, -FELT_HEIGHT, z]} rotation={[0, yaw, 0]} scale={figureScale(card.height, card.footprint) * size}>
       <CastShadows>
         <CardFigure
           cardId={card.id}
@@ -95,18 +140,36 @@ function figureReach(figureId: string, state: GameState, ctx: RulesContext): { r
   return { reach: 0.85 * scale * hexes, height: card.height * LEVEL_HEIGHT * scale };
 }
 
-function SceneCard({ figureId, state, ctx, names, side }: { figureId: string; state: GameState; ctx: RulesContext; names: Names; side: string }) {
-  const hit = findFigure(state, figureId);
-  if (!hit) return null;
-  const card = unitCard(hit.unit, ctx)!;
+/**
+ * "+2" in red or "−1" in blue: how many dice more or fewer than usual a side rolls, from high ground, cover, glyphs,
+ * abilities and so on. It sits on the unit's card, or at that end of the tray where no card is shown. Nothing for none.
+ */
+function BonusBadge({ kind, bonus, onTray = false }: { kind: "attack" | "defense"; bonus: number; onTray?: boolean }) {
+  if (bonus === 0) return null;
+  const text = `${bonus > 0 ? "+" : "\u2212"}${Math.abs(bonus)}`;
   return (
-    <div className={`scene-card ${side}`}>
-      <HexCard card={card} ownerColor={names.playerColor(hit.unit.owner)} wounds={hit.figure.wounds} />
+    <div className={`bonus-badge ${kind}${onTray ? " on-tray" : ""}`} role="img" aria-label={`${text} ${kind} ${Math.abs(bonus) === 1 ? "die" : "dice"}`}>
+      {text}
     </div>
   );
 }
 
-/** One attack (or a command's several, in turn) as the full scene or as dice only. */
+function SceneCard({ figureId, state, ctx, names, kind, bonus }: { figureId: string; state: GameState; ctx: RulesContext; names: Names; kind: "attack" | "defense"; bonus: number }) {
+  const hit = findFigure(state, figureId);
+  if (!hit) return null;
+  const card = unitCard(hit.unit, ctx)!;
+  return (
+    <div className="scene-card">
+      <HexCard card={card} ownerColor={names.playerColor(hit.unit.owner)} wounds={hit.figure.wounds} />
+      <BonusBadge kind={kind} bonus={bonus} />
+    </div>
+  );
+}
+
+/** When several figures roll at once (Quake Stomp), as many as this stand at the tray's end, each this much smaller, this far apart. */
+const CROWD = { most: 3, size: 0.6, apart: 2.3 } as const;
+
+/** One throw (or a command's several, in turn) as the full scene or as dice only. */
 export function AttackShow({
   rolls,
   mode,
@@ -119,7 +182,7 @@ export function AttackShow({
   through = false,
   below = false,
 }: {
-  rolls: readonly AttackRoll[];
+  rolls: readonly (AttackRoll | AbilityDice)[];
   mode: Exclude<DiceShow, "none">;
   state: GameState;
   ctx: RulesContext;
@@ -138,12 +201,12 @@ export function AttackShow({
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [landed, setLanded] = useState({ attack: 0, defense: 0 });
-  const roll = rolls[index]!;
+  const roll = useMemo(() => shownThrow(rolls[index]!, state, ctx, names), [rolls[index], state, ctx, names]);
   const attackDown = landed.attack >= roll.attack.length;
   const defenseDown = landed.defense >= roll.defense.length;
   const done = attackDown && defenseDown;
   // The throw is worked out once per roll; the same roll always tumbles the same way.
-  const thrown = useMemo(() => throwDice(roll.attack, roll.defense, rollSeed(roll, index)), [roll, index]);
+  const thrown = useMemo(() => throwDice(roll.attack, roll.defense, rollSeed(roll, index)), [rolls[index], index]);
   useEffect(() => {
     if (!done) return;
     const t = window.setTimeout(() => {
@@ -163,10 +226,12 @@ export function AttackShow({
     setLanded((count) => ({ ...count, [kind]: count[kind] + 1 }));
   };
   const full = mode === "scene";
-  const title = attackTitle(roll, names);
   const { halfX, halfZ } = thrown.tray;
   const attacker = full ? figureReach(roll.attackerId, state, ctx) : null;
-  const defender = full ? figureReach(roll.targetId, state, ctx) : null;
+  const crowd = roll.targets.length > 1;
+  // (A castle gate has no figure to stand there.)
+  const standing = roll.targets.filter((id) => findFigure(state, id)).slice(0, CROWD.most);
+  const defender = full ? standing.map((id) => figureReach(id, state, ctx)).reduce((a, b) => (b.reach * b.height > a.reach * a.height ? b : a), { reach: 1, height: 2 }) : null;
   // The figures stand on the table just outside the tray's ends.
   const attackerX = -(halfX + WALL_THICK + 0.25 + (attacker?.reach ?? 0));
   const defenderX = halfX + WALL_THICK + 0.25 + (defender?.reach ?? 0);
@@ -180,44 +245,84 @@ export function AttackShow({
       data-done={done ? "true" : undefined}
       onClick={onSkip}
     >
-      {full && <SceneCard figureId={roll.attackerId} state={state} ctx={ctx} names={names} side="attacker" />}
+      {full && <SceneCard figureId={roll.attackerId} state={state} ctx={ctx} names={names} kind="attack" bonus={roll.bonus.attack} />}
       <div className="scene-stage">
-        <div className="scene-title">{title}</div>
-        <Canvas key={index} className="scene-canvas" frameloop="demand" shadows camera={{ position: [0, 9, 10], fov: full ? 30 : 34 }} dpr={[1, 2]}>
-          <TraySet halfX={halfX} halfZ={halfZ} />
-          <FrameView halfWidth={halfWidth} halfDepth={halfZ + WALL_THICK} height={full ? tallest : 0.5} pitch={full ? 0.6 : 1.0} aim={[0, full ? tallest * 0.3 : 0, full ? 0.1 : 0]} />
-          {full && <SceneModel figureId={roll.attackerId} state={state} ctx={ctx} names={names} x={attackerX} yaw={Math.PI / 2 - 0.5} />}
-          {full && <SceneModel figureId={roll.targetId} state={state} ctx={ctx} names={names} x={defenderX} yaw={-Math.PI / 2 + 0.5} />}
-          <ThrownDice
-            dice={thrown.dice}
-            frameCount={thrown.frameCount}
-            draw={(n) => <CubeDie kind={thrown.dice[n]!.kind} />}
-            still={reduced}
-            onLanded={land}
-            cueAt={roll.defense.length > 0 ? thrown.defenseThrown : undefined}
-            onCue={() => playSound("dice")}
-          />
-        </Canvas>
+        <div className="scene-title">{roll.title}</div>
+        <div className="scene-tray">
+          {/* Measured by its layout size: the scene zooms in as it opens, and a size read then would stay too small. */}
+          <Canvas key={index} className="scene-canvas" resize={{ offsetSize: true }} frameloop="demand" shadows camera={{ position: [0, 9, 10], fov: full ? 30 : 34 }} dpr={[1, 2]}>
+            <TraySet halfX={halfX} halfZ={halfZ} />
+            <FrameView halfWidth={halfWidth} halfDepth={halfZ + WALL_THICK} height={full ? tallest : 0.5} pitch={full ? 0.6 : 1.0} aim={[0, full ? tallest * 0.3 : 0, full ? 0.1 : 0]} />
+            {full && <SceneModel figureId={roll.attackerId} state={state} ctx={ctx} names={names} x={attackerX} yaw={Math.PI / 2 - 0.5} />}
+            {full &&
+              standing.map((id, n) => (
+                <SceneModel
+                  key={id}
+                  figureId={id}
+                  state={state}
+                  ctx={ctx}
+                  names={names}
+                  x={defenderX}
+                  yaw={-Math.PI / 2 + 0.5}
+                  {...(crowd ? { z: (n - (standing.length - 1) / 2) * CROWD.apart, size: CROWD.size } : {})}
+                />
+              ))}
+            <ThrownDice
+              dice={thrown.dice}
+              frameCount={thrown.frameCount}
+              draw={(n) => <CubeDie kind={thrown.dice[n]!.kind} />}
+              still={reduced}
+              onLanded={land}
+              cueAt={roll.defense.length > 0 ? thrown.defenseThrown : undefined}
+              onCue={() => playSound("dice")}
+            />
+          </Canvas>
+          {!full && <BonusBadge kind="attack" bonus={roll.bonus.attack} onTray />}
+          {/* (A castle gate has no card either.) */}
+          {(!full || standing.length === 0) && <BonusBadge kind="defense" bonus={roll.bonus.defense} onTray />}
+        </div>
         <div className="scene-faces">
           {/* Each side's faces show once its dice have landed, so the text does not give the roll away. */}
-          <span>Attack: {!roll.attack.length ? "no dice" : attackDown ? roll.attack.join(", ") : "rolling..."}</span>
-          <span>Defense: {!roll.defense.length ? "no dice" : defenseDown ? roll.defense.join(", ") : attackDown ? "rolling..." : "waiting"}</span>
+          {roll.roll.type === "abilityDice" ? (
+            roll.roll.targets.map((t) => (
+              <span key={t.id}>
+                {names.figure(t.id)}: {defenseDown ? `${t.defense.join(", ")}, ${woundsText(t.wounds)}` : "rolling..."}
+              </span>
+            ))
+          ) : (
+            <>
+              <span>Attack: {!roll.attack.length ? "no dice" : attackDown ? roll.attack.join(", ") : "rolling..."}</span>
+              <span>Defense: {!roll.defense.length ? "no dice" : defenseDown ? roll.defense.join(", ") : attackDown ? "rolling..." : "waiting"}</span>
+            </>
+          )}
         </div>
         <div className={`scene-result ${roll.wounds > 0 ? "hit" : "miss"}`} hidden={!done}>
           {resultText(roll)}
         </div>
+        {done && <LingerBar ms={LINGER_MS} />}
         <div className="scene-hint">{rolls.length > 1 ? `Roll ${index + 1} of ${rolls.length}. ` : ""}{hint}</div>
       </div>
-      {full && <SceneCard figureId={roll.targetId} state={state} ctx={ctx} names={names} side="defender" />}
+      {/* Several figures who roll at once are named under the tray; no one card stands for them all. */}
+      {full && !crowd && <SceneCard figureId={roll.targets[0]!} state={state} ctx={ctx} names={names} kind="defense" bonus={roll.bonus.defense} />}
     </div>
   );
 }
 
 /** A seed for a roll's throw, from the roll itself, so every player sees the same tumble. */
-function rollSeed(roll: AttackRoll, index: number): number {
+function rollSeed(roll: ShownThrow, index: number): number {
   let h = 2166136261 + index;
-  for (const ch of `${roll.attackerId}|${roll.targetId}|${roll.attack.join("")}|${roll.defense.join("")}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  for (const ch of `${roll.attackerId}|${roll.targets.join("|")}|${roll.attack.join("")}|${roll.defense.join("")}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h >>> 0;
+}
+
+/** "15 then 18": a player's initiative rolls. The latest stands out; those it settled a tie of are faint. */
+function RollTotals({ totals }: { totals: readonly number[] }) {
+  return totals.map((total, n) => (
+    <Fragment key={n}>
+      {n > 0 && <span className="roll-before"> then </span>}
+      <span className={n < totals.length - 1 ? "roll-before" : undefined}>{total}</span>
+    </Fragment>
+  ));
 }
 
 /**
@@ -242,7 +347,8 @@ interface D20Toss {
  * themselves; online each player clicks to roll their own (`onRoll`). The dice are thrown into the
  * same tray as an attack's, each in its player's colour, from the left and the right in turn by
  * seat, and land on the values the rules rolled. Then the players are listed from first to last,
- * left to right, by their first rolls (a tie-breaker only orders the players who tied), and the
+ * left to right, each with what they rolled, tie-breakers after the first roll (they only order the
+ * players who tied, so a tie-breaker may be lower than the roll of a player further on), and the
  * result stays up longer the more of them there are.
  *
  * A tie throws the tied dice again once the tray is still, in among the dice lying there, which
@@ -410,8 +516,8 @@ export function InitiativeShow({
           {(allDone ? highestFirst(rolls) : rolls).map((r) => {
             const i = rolls.indexOf(r);
             const s = stage[i]!;
-            // The first roll: a tie-breaker only decides which of the tied players stands before the other.
-            const value = s > 0 || landed(i) ? r.values[0]! : null;
+            // Every roll that has landed: the first, then any tie-breakers.
+            const totals = rollTotals(r).slice(0, landed(i) ? s + 1 : Math.max(0, s));
             return (
               <div key={r.player} className="initiative-player" data-player={r.player}>
                 <span className="initiative-name" title={names.player(r.player)}>
@@ -428,9 +534,10 @@ export function InitiativeShow({
                     </span>
                   )
                 ) : (
-                  <span className="initiative-value" data-value={value ?? undefined}>
-                    {value == null ? "rolling..." : r.bonus ? `${value} + ${r.bonus} = ${value + r.bonus}` : value}
-                    {value !== null && !finished(i) ? ", tied: rolling again" : ""}
+                  <span className="initiative-value" data-value={totals.at(-1)}>
+                    {totals.length === 0 ? "rolling..." : totals.length === 1 && r.bonus ? `${r.values[0]} + ${r.bonus} = ${totals[0]}` : null}
+                    {(totals.length > 1 || !r.bonus) && <RollTotals totals={totals} />}
+                    {totals.length > 0 && !finished(i) ? ", tied: rolling again" : ""}
                   </span>
                 )}
               </div>
@@ -441,9 +548,7 @@ export function InitiativeShow({
           <p className="muted small">The dice roll once every player has rolled.</p>
         ) : allDone ? (
           <>
-            <div className="initiative-linger" aria-hidden="true">
-              <span style={{ "--linger": `${linger}ms` } as CSSProperties} />
-            </div>
+            <LingerBar ms={linger} />
             <button type="button" className="primary" onClick={onClose}>
               Continue
             </button>

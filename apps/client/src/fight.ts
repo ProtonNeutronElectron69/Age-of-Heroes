@@ -1,9 +1,10 @@
-import { specialIn } from "@aoh/content";
+import { rollsShown, specialIn, type AttackRoll } from "@aoh/content";
 import {
   areaAttackOf,
   figureSpots,
   findFigure,
   hexDistance,
+  isSpecialAction,
   specialActions,
   statsOf,
   type FigurePosition,
@@ -23,7 +24,7 @@ import type { SoundId } from "./soundEffects";
  * rules have already settled everything.
  */
 
-export type AttackRoll = Extract<GameEvent, { type: "attackRolled" }> & { readonly attackerId: string };
+export type { AbilityDice, AttackRoll } from "@aoh/content";
 
 /** The rolls in a command that are shown as attacks: those made by a figure (not falls or swamps). */
 export function attackRollsIn(events: readonly GameEvent[]): AttackRoll[] {
@@ -69,6 +70,28 @@ export function isRanged(roll: AttackRoll, state: GameState, ctx: RulesContext):
   return range > 1;
 }
 
+/**
+ * How many dice more or fewer each side rolled than usual: high ground, cover, glyphs, a strike from behind and
+ * abilities, all counted. A normal attack is measured against the cards, so a die taken from it (Spotter's Call) or
+ * dice not rolled at all (Numbing Glare) count too; a special attack has dice of its own. `state` is the game before it.
+ */
+export function rollBonus(roll: AttackRoll, state: GameState, ctx: RulesContext): { attack: number; defense: number } {
+  // A passing strike always has the same dice, with no defense.
+  if (roll.source === "passingStrike") return { attack: 0, defense: 0 };
+  const cardOf = (id: string) => {
+    const hit = findFigure(state, id);
+    return hit ? unitCard(hit.unit, ctx) : undefined;
+  };
+  const attacker = cardOf(roll.attackerId);
+  const defender = cardOf(roll.targetId);
+  const ownDice = !attacker || (roll.ability !== undefined && isSpecialAction(roll.ability));
+  return {
+    attack: ownDice ? roll.attackBonus : roll.attack.length - statsOf(attacker).attack,
+    // A castle gate has no card.
+    defense: defender ? roll.defense.length - statsOf(defender).defense : roll.defenseBonus,
+  };
+}
+
 /** Do the two figures stand on neighbouring hexes (any hex of each, for larger figures)? */
 function adjacent(aId: string, bId: string, state: GameState, ctx: RulesContext): boolean {
   const spotsOf = (id: string): readonly Step[] => {
@@ -88,8 +111,13 @@ function adjacent(aId: string, bId: string, state: GameState, ctx: RulesContext)
 export function fightIn(events: readonly GameEvent[], state: GameState, ctx: RulesContext): Fight | null {
   const special = specialFight(events, state, ctx);
   if (special) return special;
-  const first = attackRollsIn(events)[0];
+  const first = rollsShown(events)[0];
   if (!first) return null;
+  // Trample: nobody attacks, but those it moves through roll for it.
+  if (first.type === "abilityDice") {
+    const targets = first.targets.map((t) => t.id);
+    return { pairs: [{ attackerId: first.figureId, targetId: targets[0]!, ranged: false }], attackers: [first.figureId], targets, ability: first.ability };
+  }
   const rolls = attackRollsIn(events).filter((r) => r.attackerId === first.attackerId);
   return {
     pairs: [{ attackerId: first.attackerId, targetId: first.targetId, ranged: isRanged(first, state, ctx) }],
@@ -101,11 +129,13 @@ export function fightIn(events: readonly GameEvent[], state: GameState, ctx: Rul
 
 /**
  * The players in a fight: those whose figures attack, are attacked or strike a figure passing by, as the
- * attack began. A figure that strikes back as it falls comes from the result, so it does not count.
+ * attack began. A figure that strikes back as it falls, or is hit as a Drone bursts, comes from the
+ * result, so it does not count.
  */
 export function playersIn(fight: Fight, events: readonly GameEvent[], state: GameState): ReadonlySet<string> {
   const passing = attackRollsIn(events).filter((r) => r.source === "passingStrike");
-  const ids = [...fight.attackers, ...fight.targets, ...passing.map((r) => r.attackerId)];
+  const trampled = rollsShown(events).flatMap((r) => (r.type === "abilityDice" && r.ability === "trample" ? r.targets.map((t) => t.id) : []));
+  const ids = [...fight.attackers, ...fight.targets, ...passing.map((r) => r.attackerId), ...trampled];
   return new Set(ids.flatMap((id) => findFigure(state, id)?.unit.owner ?? []));
 }
 

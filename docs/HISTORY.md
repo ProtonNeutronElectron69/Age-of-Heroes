@@ -991,6 +991,16 @@ In play the owner's Siege Walker Atlas, with Move 3, was offered hexes 5 away. S
 - [x] `bigMoves` has a new value, `"wholeBase"`, for new games. Saved games keep the movement they began with and replay as before. The game and the server must both be updated
 - [x] Tests: the reach of each kind of base, on foot, flying and leaping, turned round and in pieces in `big-walk.test.ts`; every big unit on every premade map in `big-moves.test.ts`
 
+### A clearer combat dice screen (#172)
+From the owner's notes after more play: show how long an attack's result stays up, show bonus dice on the dice screen, show the dice of Volatile Core and the like, and fix the initiative row, which kept showing the first roll after a tie-breaker.
+- [x] The bar that runs down under the initiative result now runs under each attack's result too (6.9 seconds a roll), in all three sizes of the show
+- [x] **Bonus dice** as a number on each unit's card, red for attack and blue for defense: what the roll gained or lost against the card from high ground, cover, glyphs, a strike from behind and abilities, in one sum, and nothing when there is none. The owner chose the cards from four mock-ups (the others: over the tray, over the figures, beside the line of results). With dice only, which has no cards, the badges sit in the tray's top corners
+- [x] **Volatile Core, Quake Stomp, Searing Hide and Trample** throw their defense dice in the tray. Everyone who rolls for one use rolls at once, and each is named under the tray with their die and their wound. Before, only the log told what came of it. Trample (Old Rootback, the Brass Hussars) opens with an intro of its own, as a passing strike does in a move. With Dice rolls off, the dice panel lists them
+- [x] A player who tied for initiative shows every roll, the tie-breaker in bold ("15 then **19**"), in the show and the result strip. Players are still listed in turn order, so a low tie-breaker may stand before a higher single roll; the first roll beside it says why (#163 showed the first roll only)
+- [x] Fixed: the full scene opened with its picture about a twelfth too small and off to the left, as it was measured while it zoomed in
+- [x] No rule changed and saved games replay as they did, but the events did (`abilityUsed` carries `defense` and `wounds`), so the game and the server must both be updated
+- [x] Tests: the dice in each ability's event (`packages/rules/test`), the order of throws in `shows.test.ts`, `rollTotals` in `initiative.test.ts`, the bonus numbers and Trample's intro in `fight.test.ts`, and the bar in the `full-game` browser test
+
 ### CPU players use their specials, and the defensive one comes out (#173)
 After more games against CPUs the owner asked whether they use their figures' special abilities, for ranged figures not to move for the bonus for striking from behind, and for a defensive CPU that does not sit near its start zone for much of the game.
 - [x] Measured first, in whole games between CPUs with armies full of specials: most were used, but never Carry Off, Fae Step, Wings of Refuge or Constrict, and the CPU misjudged Charge (it did not see the extra die), Steady Aim and Twin Cannons (it did not see what moving costs)

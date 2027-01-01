@@ -16,6 +16,11 @@ export function initiativeTime(event: Extract<GameEvent, { type: "initiativeRoll
   return throws * THROW_MS + initiativeLinger(event.rolls.length);
 }
 
+/** Each roll a player made, its bonus counted: the first, then any tie-breakers. */
+export function rollTotals(roll: RollOff): number[] {
+  return roll.values.map((v) => v + (roll.bonus ?? 0));
+}
+
 /** The rolls from highest to lowest (`compareRolls`). Equal rolls keep the order given (seats); older games did not roll those off. */
 export function highestFirst(rolls: readonly RollOff[]): RollOff[] {
   return [...rolls].sort(compareRolls);

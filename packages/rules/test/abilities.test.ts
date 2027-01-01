@@ -237,6 +237,7 @@ describe("movement abilities", () => {
     expect(options.has(placementKey({ hex: hex(2, 0), elevation: 1, rotation: 0 }))).toBe(false);
     const r = apply(g.state, { type: "move", player: "p1", figureId: "p1:0#1", path: past.path }, g.ctx);
     expect(ofType(r.events, "abilityUsed").map((e) => e.targetId)).toEqual(["p2:0#1"]);
+    expect(ofType(r.events, "abilityUsed")[0]!.defense).toHaveLength(1);
     // A large enemy cannot be trampled.
     const big = game(flat(9), { p1: ["trampler"], p2: ["bigfoe", "hero"] }, { "p1:0#1": at(0), "p2:0#1": at(3), "p2:1#1": at(8) });
     expect(moveOptions(big.state, "p1:0#1", big.ctx).has(placementKey({ hex: hex(4, 0), elevation: 1, rotation: 0 }))).toBe(false);
