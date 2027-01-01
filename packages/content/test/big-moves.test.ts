@@ -71,9 +71,11 @@ describe("big figures' moves on the premade maps", () => {
           const active = done.state.active;
           if (o.spin) expect(active?.moved, where).toEqual([]);
           else if (active && !o.ability) expect(active.moves![figureId]!.spent, where).toBeCloseTo(o.cost);
-          if (o.ability || card.id === "saltjaw-crocodiles") continue;
-          const near = Math.min(...o.spots.flatMap((s) => start.map((f) => hexDistance(f.hex, s.hex))));
-          expect(near, where).toBeLessThanOrEqual(o.cost);
+          if (card.id === "saltjaw-crocodiles") continue;
+          // No hex of its base ends further off than the Move it used.
+          const furthest = Math.max(...o.spots.map((s) => Math.min(...start.map((f) => hexDistance(f.hex, s.hex)))));
+          expect(furthest, where).toBeLessThanOrEqual(o.cost);
+          if (o.ability) continue;
           if (!o.hazards) expect(done.state.units[0]!.figures[0]!.position, where).toEqual({ hex: o.to.hex, elevation: o.to.elevation, rotation: o.to.rotation });
         }
       }
