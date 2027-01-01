@@ -1000,3 +1000,12 @@ From the owner's notes after more play: show how long an attack's result stays u
 - [x] Fixed: the full scene opened with its picture about a twelfth too small and off to the left, as it was measured while it zoomed in
 - [x] No rule changed and saved games replay as they did, but the events did (`abilityUsed` carries `defense` and `wounds`), so the game and the server must both be updated
 - [x] Tests: the dice in each ability's event (`packages/rules/test`), the order of throws in `shows.test.ts`, `rollTotals` in `initiative.test.ts`, the bonus numbers and Trample's intro in `fight.test.ts`, and the bar in the `full-game` browser test
+
+### The attack arrow and shots (#171)
+Two of the owner's feedback items: the curved red arrow of an attack cut into the models at both ends, and a shot that followed its curve was hard to see.
+- [x] The red arrow starts a little above the attacker, whatever it holds up (`crown` in `scene/FightFx.tsx`, from the hit shapes), and comes steeply down to a little above the target's head (`brow`). A first version hovered over the target's lance too and came in at a slant; the owner saw it seem to point at the figure behind. The tip of its head, not the middle, marks the end, and the gap grows with the line's width when the camera is far back
+- [x] Every shot flies straight from the attacker's body to the target's, under the arrow: arrows, bolts, bullets, lasers, magic, blades, spores and embers. The arrow still fades while the shot flies
+- [x] Mortar Barrage and Lobbed Grenade keep a curve, below the arrow: they reach figures behind a hill or a wall, and a straight shot would go through it
+- [x] The bow, the sword and shield or the starburst floats above the arrow, never on it
+- [x] A figure destroyed by an attack keeps its hit shape until it leaves the board, so the token view no longer changes it to a plain token
+- [x] Nothing in the rules changes. Tests: the arrow's height and each path in `shots.test.ts`

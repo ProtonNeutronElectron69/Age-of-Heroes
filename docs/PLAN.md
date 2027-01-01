@@ -41,6 +41,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- The attack arrow and shots (#171): the red arrow starts just over the attacker and comes down to just over the target's head, in place of cutting into them, and arrows, bullets, lasers and magic fly straight under it, where they are easy to see.
 - A clearer combat dice screen (#172): a bar runs down while an attack's result stays up, as for initiative; each side's extra or lost dice stand on its unit's card as a red or blue number (+2, −1); the defense dice of Volatile Core, Quake Stomp, Searing Hide and Trample are thrown in the tray too; and a player who tied for initiative shows the tie-breaker beside the first roll ("15 then 19").
 - Big figures go as far as their Move (#170): no hex of a big figure's base ends further from where it stood than its Move. Since #164 only the hex that led was counted, and the base swung up to 2 hexes ahead of it for free. Flying and leaping big figures count the same way. Turning on the spot stays free.
 - Big figures move by any hex of their base (#164): any hex of a figure on several hexes can lead its move and the rest settles round it, so the biggest reach about half as much ground again and none can get stuck. Turning round on the spot is free. Click any hex it should cover. Water, swamp and ice act only on a base wholly in them; lava on any hex of it.

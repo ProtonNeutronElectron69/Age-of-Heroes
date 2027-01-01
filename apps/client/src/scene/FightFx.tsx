@@ -1,11 +1,11 @@
-import { HEX_SIZE, LEVEL_HEIGHT, hexToWorld } from "@aoh/rules";
+import { HEX_SIZE, LEVEL_HEIGHT, hexToWorld, type HitShape } from "@aoh/rules";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   CanvasTexture,
   DoubleSide,
-  QuadraticBezierCurve3,
+  CubicBezierCurve3,
   TubeGeometry,
   Vector3,
   type Group,
@@ -20,7 +20,7 @@ import type { FigureView } from "./Figures";
 import type { Bursts } from "./Particles";
 import { ShotFx } from "./ShotFx";
 import { ATTACK_RED, FRIENDLY_GOLD, canvasTexture, meleeTexture, nameTexture, rangedTexture, specialTexture } from "./fightIcons";
-import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, INTRO_SECONDS, SHOT_START, attackArc, shotPoint, type FightEffect } from "./shots";
+import { ARC_FADE, ARC_FAINT, ARC_FLIGHT, ARC_START, INTRO_SECONDS, SHOT_START, arcPoint, attackArc, type Arc, type FightEffect } from "./shots";
 import { useWake } from "./wake";
 
 /**
@@ -41,16 +41,46 @@ export interface FigureAnchor {
   readonly z: number;
   readonly base: number;
   readonly top: number;
+  /** The top of its model, a raised weapon or a plume included. */
+  readonly crown: number;
+  /** The top of what stands over the middle of its base, without a weapon held at its side. */
+  readonly brow: number;
   readonly radius: number;
 }
 
-export function anchorOf(f: Pick<FigureView, "spots" | "height">): FigureAnchor {
+/** How far from the middle of the base still counts as over it: about as wide as a head. */
+const BROW_RADIUS = 0.22 * HEX_SIZE;
+const brows = new WeakMap<HitShape, number>();
+/** How high a figure reaches over its feet near the middle of its base, from points through its boxes. */
+function browOf(shape: HitShape): number {
+  const known = brows.get(shape);
+  if (known !== undefined) return known;
+  const steps = [-1, -0.5, 0, 0.5, 1];
+  let high = 0;
+  for (const { centre, half, axes } of shape) {
+    for (const i of steps) for (const j of steps) for (const k of steps) {
+      const [a, b, c] = [i * half.x, j * half.y, k * half.z];
+      const at = (d: "x" | "y" | "z") => centre[d] + a * axes[0][d] + b * axes[1][d] + c * axes[2][d];
+      if (Math.hypot(at("x"), at("z")) <= BROW_RADIUS) high = Math.max(high, at("y"));
+    }
+  }
+  brows.set(shape, high);
+  return high;
+}
+
+/** How high a figure's boxes reach over its feet. */
+function tallest(shape: HitShape): number {
+  return Math.max(0, ...shape.map((b) => b.centre.y + Math.abs(b.axes[0].y) * b.half.x + Math.abs(b.axes[1].y) * b.half.y + Math.abs(b.axes[2].y) * b.half.z));
+}
+
+export function anchorOf(f: Pick<FigureView, "spots" | "height" | "hitShape">): FigureAnchor {
   const at = f.spots.map((s) => hexToWorld(s.hex, HEX_SIZE));
   const x = at.reduce((n, p) => n + p.x, 0) / at.length;
   const z = at.reduce((n, p) => n + p.z, 0) / at.length;
   const base = Math.max(...f.spots.map((s) => s.elevation)) * LEVEL_HEIGHT;
   const spread = Math.max(0, ...at.map((p) => Math.hypot(p.x - x, p.z - z)));
-  return { x, z, base, top: base + f.height * LEVEL_HEIGHT, radius: spread + 0.62 * HEX_SIZE };
+  const top = base + f.height * LEVEL_HEIGHT;
+  return { x, z, base, top, crown: Math.max(top, base + tallest(f.hitShape ?? [])), brow: Math.max(top, f.hitShape ? base + browOf(f.hitShape) : top), radius: spread + 0.62 * HEX_SIZE };
 }
 
 /** Effects keep about the same size on screen however far the camera is (like pings). */
@@ -180,11 +210,24 @@ function Aura({ anchor, color, born, reduced }: { anchor: FigureAnchor; color: s
 
 const TUBE_SEGMENTS = 48;
 const TUBE_SIDES = 8;
+/** The arrow's head against the width of its line: how wide at the back, and how long. */
+const HEAD_WIDE = 3.2;
+const HEAD_LONG = 8;
+/** The space between the arrow's ends and the models under them. */
+const ARROW_GAP = 0.18 * HEX_SIZE;
+
+/** The arrow's path and the width of its line: thicker from further away, so it reads at any zoom. */
+function arrowArc(from: FigureAnchor, to: FigureAnchor, camera: { position: Vector3 }, center: { x: number; z: number }): { arc: Arc; width: number } {
+  const over = new Vector3((from.x + to.x) / 2, Math.max(from.crown, to.crown), (from.z + to.z) / 2);
+  const width = 0.06 * HEX_SIZE * screenScale(camera, over, center);
+  return { arc: attackArc(from, to, ARROW_GAP + width), width };
+}
 
 /**
- * An arrow (red, or gold to a friend) arcing from the attacker's chest to the target's, drawn out along its path. With
- * battle effects, `fadeAt` (seconds into the intro) is when the shot sets off along it: the arrow
- * then fades to a faint line the shot follows, and is back as the dice are thrown.
+ * An arrow (red, or gold to a friend) arcing from over the attacker and down onto the target's head, clear of
+ * both models, drawn out along its path. With battle effects, `fadeAt` (seconds into the intro) is
+ * when the shot sets off under it: the arrow then fades to a faint line, so the shot is easy to
+ * see, and is back as the dice are thrown.
  */
 function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color: string; from: FigureAnchor; to: FigureAnchor; born: number; reduced: boolean; center: { x: number; z: number }; fadeAt?: number }) {
   const camera = useThree((s) => s.camera);
@@ -192,14 +235,10 @@ function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color
   const tube = useRef<Mesh>(null);
   const paint = useRef<MeshBasicMaterial>(null);
   const headPaint = useRef<MeshBasicMaterial>(null);
-  const { curve, geometry, width } = useMemo(() => {
-    // The same arc the shot follows (`attackArc` in shots.ts).
-    const arc = attackArc(from, to);
-    const [start, mid, end] = [arc.start, arc.mid, arc.end].map((p) => new Vector3(p.x, p.y, p.z)) as [Vector3, Vector3, Vector3];
-    const c = new QuadraticBezierCurve3(start, mid, end);
-    // Thicker from further away, so the arc reads at any zoom.
-    const w = 0.06 * HEX_SIZE * screenScale(camera, mid, center);
-    return { curve: c, geometry: new TubeGeometry(c, TUBE_SEGMENTS, w, TUBE_SIDES, false), width: w };
+  const { curve, geometry, width, headShare } = useMemo(() => {
+    const { arc, width: w } = arrowArc(from, to, camera, center);
+    const c = new CubicBezierCurve3(...([arc.start, arc.rise, arc.fall, arc.end].map((p) => new Vector3(p.x, p.y, p.z)) as [Vector3, Vector3, Vector3, Vector3]));
+    return { curve: c, geometry: new TubeGeometry(c, TUBE_SEGMENTS, w, TUBE_SIDES, false), width: w, headShare: (w * HEAD_LONG) / c.getLength() };
     // Fixed when the intro starts.
   }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -210,14 +249,16 @@ function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color
     const u = reduced ? 1 : Math.min(1, Math.max(0, (t - ARROW_START) / ARROW_FLIGHT));
     // Ease out: the arrow slows as it reaches the target.
     const eased = 1 - (1 - u) * (1 - u);
-    geometry.setDrawRange(0, Math.floor(eased * TUBE_SEGMENTS) * TUBE_SIDES * 6);
+    // The tip leads, and the line stops inside the head behind it.
+    geometry.setDrawRange(0, Math.floor(Math.max(0, eased - headShare / 2) * TUBE_SEGMENTS) * TUBE_SIDES * 6);
     if (tube.current) tube.current.visible = eased > 0.01;
     const h = head.current;
     if (h) {
       h.visible = eased > 0.01;
-      curve.getPoint(Math.max(0.01, eased), at);
-      curve.getTangent(Math.max(0.01, eased), tangent).normalize();
-      h.position.copy(at);
+      curve.getPointAt(Math.max(0.01, eased), at);
+      curve.getTangentAt(Math.max(0.01, eased), tangent).normalize();
+      // The cone's middle sits half its length behind the tip.
+      h.position.copy(at).addScaledVector(tangent, (-width * HEAD_LONG) / 2);
       h.quaternion.setFromUnitVectors(UP, tangent);
       // Once it lands the head beats, like a pulse.
       const beat = u >= 1 && !reduced && (fadeAt === undefined || t > INTRO_SECONDS) ? 1 + 0.18 * Math.max(0, Math.sin((t - ARROW_START - ARROW_FLIGHT) * 9)) : 1;
@@ -235,7 +276,7 @@ function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color
         <meshBasicMaterial ref={paint} color={color} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
       <mesh ref={head} raycast={() => null} visible={false}>
-        <coneGeometry args={[width * 3.2, width * 8, 16]} />
+        <coneGeometry args={[width * HEAD_WIDE, width * HEAD_LONG, 16]} />
         <meshBasicMaterial ref={headPaint} color={color} transparent={fadeAt !== undefined} toneMapped={false} fog={false} />
       </mesh>
     </>
@@ -245,11 +286,10 @@ const UP = new Vector3(0, 1, 0);
 
 /**
  * The bow, the sword and shield, or a special attack's starburst and its name (`special`),
- * floating over the middle of a fight. `clear` is the height a battle effect's shot climbs to: the
- * icon floats above it, so it never hides the shot. A special's
- * name stays clear of the title at the top of the screen.
+ * floating over the middle of a fight, above the arrow (when there is one: a special may be aimed
+ * at nobody), so it never hides it. A special's name stays clear of the title at the top of the screen.
  */
-function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity, special }: { from: FigureAnchor; to: FigureAnchor; ranged: boolean; special?: string | undefined; born: number; reduced: boolean; center: { x: number; z: number }; clear?: number }) {
+function FightIcon({ from, to, ranged, born, reduced, center, special }: { from: FigureAnchor; to: FigureAnchor; ranged: boolean; special?: string | undefined; born: number; reduced: boolean; center: { x: number; z: number } }) {
   const camera = useThree((s) => s.camera);
   const height = useThree((s) => s.size.height);
   const onScreen = useMemo(() => new Vector3(), []);
@@ -261,6 +301,12 @@ function FightIcon({ from, to, ranged, born, reduced, center, clear = -Infinity,
     () => new Vector3((from.x + to.x) / 2, Math.max(from.top, to.top) + 0.9 * HEX_SIZE, (from.z + to.z) / 2),
     [from, to],
   );
+  const clear = useMemo(() => {
+    if (from === to) return -Infinity;
+    const { arc, width } = arrowArc(from, to, camera, center);
+    return Math.max(...[0.3, 0.4, 0.5, 0.6, 0.7].map((u) => arcPoint(arc, u).y)) + width;
+    // Fixed when the intro starts, as the arrow is.
+  }, []);
   useFrame(() => {
     const s = sprite.current;
     if (!s) return;
@@ -327,7 +373,7 @@ export interface FightIntroProps {
   /** Where the board's centre sits in the scene: the scene is moved by minus this. */
   readonly center: { x: number; z: number };
   /**
-   * Battle effects: what plays after the red arc (a shot following it, a blast, flames, a stomp),
+   * Battle effects: what plays after the red arc (a shot under it, a blast, flames, a stomp),
    * for the first pair, and the other figures it hits. Left out at low quality or with them off.
    */
   readonly effect?: { readonly effect: FightEffect; readonly others: readonly FigureAnchor[]; readonly bursts: Bursts } | null;
@@ -343,13 +389,6 @@ export function FightIntro({ pairs, special, friendly = false, attackers, target
   // A special with nobody to point at (Quake Stomp, Bonecall) has its icon over the figure that uses it.
   const user = attackers[0];
   const first = pairs[0] ?? (user && { from: user, to: user, ranged: false });
-  const clear = useMemo(() => {
-    if (effect?.effect.kind !== "shot" || !first) return -Infinity;
-    const arc = attackArc(first.from, first.to);
-    let top = -Infinity;
-    for (let i = 0; i <= 20; i++) top = Math.max(top, shotPoint(effect.effect.look.kind, arc, i / 20).y);
-    return top;
-  }, [effect, first]);
   // Animated throughout (the rings climb and the icon bobs), until the dice below it have been read.
   useFrame(() => {
     if (still) return;
@@ -370,7 +409,7 @@ export function FightIntro({ pairs, special, friendly = false, attackers, target
         <ShotFx effect={effect.effect} from={first.from} to={first.to} others={effect.others} born={born} bursts={effect.bursts} center={center} />
       )}
       {(pairs.length > 0 ? pairs : first ? [first] : []).map((p, i) => (
-        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} special={special} born={born} reduced={reduced} center={center} {...(i === 0 ? { clear } : {})} />
+        <FightIcon key={`i${i}`} from={p.from} to={p.to} ranged={p.ranged} special={special} born={born} reduced={reduced} center={center} />
       ))}
     </>
   );

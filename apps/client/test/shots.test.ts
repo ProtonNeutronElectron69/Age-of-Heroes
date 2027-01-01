@@ -10,6 +10,7 @@ import {
   attackArc,
   effectSeconds,
   fightEffect,
+  shotPath,
   shotPoint,
   type ShotKind,
 } from "../src/scene/shots";
@@ -35,9 +36,10 @@ describe("shot looks", () => {
   it("pick the ability's own look first, the unit's shot from range, and nothing for a blow in melee", () => {
     expect(fightEffect(card("orrin-vael"), "arc-lightning", true)).toMatchObject({ kind: "shot", look: { kind: "lightning" } });
     expect(fightEffect(card("orrin-vael"), undefined, true)).toMatchObject({ kind: "shot", look: { kind: "spell" }, color: SPELL_COLORS["Dawnhold Covenant"] });
-    expect(fightEffect(card("siege-walker-atlas"), "mortar-barrage", true)).toEqual({ kind: "shot", look: { kind: "lob", lob: "shell" }, color: SPELL_COLORS["Nexus Collective"], blast: true });
+    expect(fightEffect(card("siege-walker-atlas"), "mortar-barrage", true)).toEqual({ kind: "shot", look: { kind: "lob", lob: "shell" }, color: SPELL_COLORS["Nexus Collective"], blast: true, over: true });
     expect(fightEffect(card("concord-grenadiers"), "mortar-barrage", true)).toMatchObject({ look: { kind: "lob", lob: "grenade" }, blast: true });
     expect(fightEffect(card("brannock"), "ember-spit", true)).toMatchObject({ look: { kind: "lob", lob: "ember" }, blast: true });
+    expect(fightEffect(card("brannock"), "ember-spit", true)).not.toHaveProperty("over");
     expect(fightEffect(card("cinderjaw"), "fire-breath", false)).toEqual({ kind: "breath" });
     expect(fightEffect(card("siege-walker-atlas"), "quake-stomp", false)).toEqual({ kind: "stomp" });
     expect(fightEffect(card("sunbound-archers"), undefined, true)).toMatchObject({ look: { kind: "arrow" }, blast: false });
@@ -47,23 +49,50 @@ describe("shot looks", () => {
 });
 
 describe("shot paths", () => {
-  const arc = attackArc(from, to);
+  const arc = attackArc(from, to, 0.25);
+  const straight = shotPath(from, to, false);
+  const lobbed = shotPath(from, to, true);
 
-  it("start at the attacker's chest and end at the target's", () => {
-    for (const kind of KINDS) {
-      expect(shotPoint(kind, arc, 0), kind).toEqual(arc.start);
-      const end = shotPoint(kind, arc, 1);
-      expect(end.x).toBeCloseTo(arc.end.x);
-      expect(end.y).toBeCloseTo(arc.end.y);
-      expect(end.z).toBeCloseTo(arc.end.z);
+  it("have the red arc hover over both figures, and over the attacker's raised weapon", () => {
+    expect(arc.start).toEqual({ x: from.x, y: from.top + 0.25, z: from.z });
+    expect(arc.end).toEqual({ x: to.x, y: to.top + 0.25, z: to.z });
+    expect(attackArc({ ...from, crown: 2.9 }, to, 0.25).start.y).toBeCloseTo(3.15);
+    // A lance at the target's side does not lift the end off its head; a plume does.
+    expect(attackArc(from, { ...to, crown: 3.5 }, 0.25).end.y).toBeCloseTo(to.top + 0.25);
+    expect(attackArc(from, { ...to, crown: 3.5, brow: 2.6 }, 0.25).end.y).toBeCloseTo(2.85);
+    // It climbs away from each end, never dipping towards a model.
+    for (let i = 1; i < 20; i++) expect(arcPoint(arc, i / 20).y).toBeGreaterThan(Math.min(arc.start.y, arc.end.y));
+  });
+
+  it("bring the red arc steeply down onto the target, near or far", () => {
+    for (const x of [1.7, 6, 14]) {
+      const a = attackArc(from, { ...to, x }, 0.25);
+      const before = arcPoint(a, 0.97);
+      expect(before.y - a.end.y).toBeGreaterThan(1.5 * Math.hypot(a.end.x - before.x, a.end.z - before.z));
     }
   });
 
-  it("follow the red arc for arrows, bolts, spells and blades, and rise higher for a lobbed shot", () => {
-    for (const kind of ["arrow", "bolt", "spell", "blades"] as const) expect(shotPoint(kind, arc, 0.4)).toEqual(arcPoint(arc, 0.4));
-    expect(shotPoint("lob", arc, 0.5).y).toBeGreaterThan(arcPoint(arc, 0.5).y);
-    const straight = shotPoint("gun", arc, 0.5);
-    expect(straight.y).toBeCloseTo((arc.start.y + arc.end.y) / 2);
+  it("go from the attacker's body to the target's", () => {
+    for (const path of [straight, lobbed]) {
+      expect(shotPoint(path, 0)).toEqual(path.start);
+      expect(shotPoint(path, 1).x).toBeCloseTo(to.x);
+      expect(shotPoint(path, 1).z).toBeCloseTo(to.z);
+      for (const [y, a] of [[path.start.y, from], [shotPoint(path, 1).y, to]] as const) {
+        expect(y).toBeGreaterThan(a.base);
+        expect(y).toBeLessThan(a.top);
+      }
+    }
+  });
+
+  it("are straight, but for a shot lobbed over what stands in the way, and stay well under the red arc", () => {
+    expect(shotPoint(straight, 0.5).y).toBeCloseTo((straight.start.y + straight.end.y) / 2);
+    expect(shotPoint(lobbed, 0.5).y).toBeGreaterThan(shotPoint(straight, 0.5).y + 1);
+    for (const path of [straight, lobbed]) {
+      for (let i = 0; i <= 20; i++) {
+        const over = arcPoint(arc, i / 20);
+        expect(over.y - shotPoint(path, over.x / to.x).y).toBeGreaterThan(0.5);
+      }
+    }
   });
 
   it("finish before the dice, every one", () => {
