@@ -53,12 +53,23 @@ describe("shot paths", () => {
   const straight = shotPath(from, to, false);
   const lobbed = shotPath(from, to, true);
 
-  it("have the red arc hover over both figures, and over a raised weapon", () => {
+  it("have the red arc hover over both figures, and over the attacker's raised weapon", () => {
     expect(arc.start).toEqual({ x: from.x, y: from.top + 0.25, z: from.z });
     expect(arc.end).toEqual({ x: to.x, y: to.top + 0.25, z: to.z });
     expect(attackArc({ ...from, crown: 2.9 }, to, 0.25).start.y).toBeCloseTo(3.15);
+    // A lance at the target's side does not lift the end off its head; a plume does.
+    expect(attackArc(from, { ...to, crown: 3.5 }, 0.25).end.y).toBeCloseTo(to.top + 0.25);
+    expect(attackArc(from, { ...to, crown: 3.5, brow: 2.6 }, 0.25).end.y).toBeCloseTo(2.85);
     // It climbs away from each end, never dipping towards a model.
     for (let i = 1; i < 20; i++) expect(arcPoint(arc, i / 20).y).toBeGreaterThan(Math.min(arc.start.y, arc.end.y));
+  });
+
+  it("bring the red arc steeply down onto the target, near or far", () => {
+    for (const x of [1.7, 6, 14]) {
+      const a = attackArc(from, { ...to, x }, 0.25);
+      const before = arcPoint(a, 0.97);
+      expect(before.y - a.end.y).toBeGreaterThan(1.5 * Math.hypot(a.end.x - before.x, a.end.z - before.z));
+    }
   });
 
   it("go from the attacker's body to the target's", () => {
@@ -77,7 +88,10 @@ describe("shot paths", () => {
     expect(shotPoint(straight, 0.5).y).toBeCloseTo((straight.start.y + straight.end.y) / 2);
     expect(shotPoint(lobbed, 0.5).y).toBeGreaterThan(shotPoint(straight, 0.5).y + 1);
     for (const path of [straight, lobbed]) {
-      for (let i = 0; i <= 20; i++) expect(arcPoint(arc, i / 20).y - shotPoint(path, i / 20).y).toBeGreaterThan(0.5);
+      for (let i = 0; i <= 20; i++) {
+        const over = arcPoint(arc, i / 20);
+        expect(over.y - shotPoint(path, over.x / to.x).y).toBeGreaterThan(0.5);
+      }
     }
   });
 

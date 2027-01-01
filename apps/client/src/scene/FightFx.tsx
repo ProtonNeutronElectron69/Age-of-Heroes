@@ -5,7 +5,7 @@ import {
   AdditiveBlending,
   CanvasTexture,
   DoubleSide,
-  QuadraticBezierCurve3,
+  CubicBezierCurve3,
   TubeGeometry,
   Vector3,
   type Group,
@@ -43,7 +43,29 @@ export interface FigureAnchor {
   readonly top: number;
   /** The top of its model, a raised weapon or a plume included. */
   readonly crown: number;
+  /** The top of what stands over the middle of its base, without a weapon held at its side. */
+  readonly brow: number;
   readonly radius: number;
+}
+
+/** How far from the middle of the base still counts as over it: about as wide as a head. */
+const BROW_RADIUS = 0.22 * HEX_SIZE;
+const brows = new WeakMap<HitShape, number>();
+/** How high a figure reaches over its feet near the middle of its base, from points through its boxes. */
+function browOf(shape: HitShape): number {
+  const known = brows.get(shape);
+  if (known !== undefined) return known;
+  const steps = [-1, -0.5, 0, 0.5, 1];
+  let high = 0;
+  for (const { centre, half, axes } of shape) {
+    for (const i of steps) for (const j of steps) for (const k of steps) {
+      const [a, b, c] = [i * half.x, j * half.y, k * half.z];
+      const at = (d: "x" | "y" | "z") => centre[d] + a * axes[0][d] + b * axes[1][d] + c * axes[2][d];
+      if (Math.hypot(at("x"), at("z")) <= BROW_RADIUS) high = Math.max(high, at("y"));
+    }
+  }
+  brows.set(shape, high);
+  return high;
 }
 
 /** How high a figure's boxes reach over its feet. */
@@ -58,7 +80,7 @@ export function anchorOf(f: Pick<FigureView, "spots" | "height" | "hitShape">): 
   const base = Math.max(...f.spots.map((s) => s.elevation)) * LEVEL_HEIGHT;
   const spread = Math.max(0, ...at.map((p) => Math.hypot(p.x - x, p.z - z)));
   const top = base + f.height * LEVEL_HEIGHT;
-  return { x, z, base, top, crown: Math.max(top, base + tallest(f.hitShape ?? [])), radius: spread + 0.62 * HEX_SIZE };
+  return { x, z, base, top, crown: Math.max(top, base + tallest(f.hitShape ?? [])), brow: Math.max(top, f.hitShape ? base + browOf(f.hitShape) : top), radius: spread + 0.62 * HEX_SIZE };
 }
 
 /** Effects keep about the same size on screen however far the camera is (like pings). */
@@ -202,7 +224,7 @@ function arrowArc(from: FigureAnchor, to: FigureAnchor, camera: { position: Vect
 }
 
 /**
- * An arrow (red, or gold to a friend) arcing from over the attacker to over the target, clear of
+ * An arrow (red, or gold to a friend) arcing from over the attacker and down onto the target's head, clear of
  * both models, drawn out along its path. With battle effects, `fadeAt` (seconds into the intro) is
  * when the shot sets off under it: the arrow then fades to a faint line, so the shot is easy to
  * see, and is back as the dice are thrown.
@@ -215,8 +237,7 @@ function AttackArrow({ color, from, to, born, reduced, center, fadeAt }: { color
   const headPaint = useRef<MeshBasicMaterial>(null);
   const { curve, geometry, width, headShare } = useMemo(() => {
     const { arc, width: w } = arrowArc(from, to, camera, center);
-    const [start, mid, end] = [arc.start, arc.mid, arc.end].map((p) => new Vector3(p.x, p.y, p.z)) as [Vector3, Vector3, Vector3];
-    const c = new QuadraticBezierCurve3(start, mid, end);
+    const c = new CubicBezierCurve3(...([arc.start, arc.rise, arc.fall, arc.end].map((p) => new Vector3(p.x, p.y, p.z)) as [Vector3, Vector3, Vector3, Vector3]));
     return { curve: c, geometry: new TubeGeometry(c, TUBE_SEGMENTS, w, TUBE_SIDES, false), width: w, headShare: (w * HEAD_LONG) / c.getLength() };
     // Fixed when the intro starts.
   }, []);
@@ -283,7 +304,7 @@ function FightIcon({ from, to, ranged, born, reduced, center, special }: { from:
   const clear = useMemo(() => {
     if (from === to) return -Infinity;
     const { arc, width } = arrowArc(from, to, camera, center);
-    return arcPoint(arc, 0.5).y + width;
+    return Math.max(...[0.3, 0.4, 0.5, 0.6, 0.7].map((u) => arcPoint(arc, u).y)) + width;
     // Fixed when the intro starts, as the arrow is.
   }, []);
   useFrame(() => {

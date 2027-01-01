@@ -156,34 +156,47 @@ export interface Anchor {
   readonly top: number;
   /** The top of all of it, a raised weapon or a plume included, where that is above its head. */
   readonly crown?: number;
+  /** The top of what stands over the middle of its base: its head and a plume, but not a lance held at its side. */
+  readonly brow?: number;
 }
 
-/** The red arc: from over the attacker to over the target, rising over the middle with the distance. */
+/**
+ * The red arc, a cubic Bézier: from over the attacker, rising with the distance, and then down
+ * onto the target's head, so steeply at the end that it is clear which figure it points at.
+ */
 export interface Arc {
   readonly start: Vec3;
-  readonly mid: Vec3;
+  readonly rise: Vec3;
+  readonly fall: Vec3;
   readonly end: Vec3;
 }
 
-/** The arc between two figures, each end `hover` above the top of the model there, so it never cuts into one. */
+/** How far back from the target the arc turns down, as a share of the distance. */
+const FALL_SHARE = 0.1;
+/** The arc's height over the higher of its two ends (its control points': the line itself stays a little lower). */
+const arcHeight = (apart: number) => 0.6 + apart * 0.35;
+
+/** The arc between two figures: it starts `hover` above all of the attacker and ends `hover` above the target's head. */
 export function attackArc(from: Anchor, to: Anchor, hover: number): Arc {
-  const over = (a: Anchor) => ({ x: a.x, y: Math.max(a.top, a.crown ?? a.top) + hover, z: a.z });
-  const start = over(from);
-  const end = over(to);
+  const start = { x: from.x, y: Math.max(from.top, from.crown ?? from.top) + hover, z: from.z };
+  const end = { x: to.x, y: Math.max(to.top, to.brow ?? to.top) + hover, z: to.z };
   const apart = Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z);
-  const mid = { x: (start.x + end.x) / 2, y: Math.max(start.y, end.y) + 0.6 + apart * 0.35, z: (start.z + end.z) / 2 };
-  return { start, mid, end };
+  const high = Math.max(start.y, end.y) + arcHeight(apart);
+  const along = (k: number, y: number) => ({ x: start.x + (end.x - start.x) * k, y, z: start.z + (end.z - start.z) * k });
+  return { start, rise: along(1 / 3, start.y + ((high - start.y) * 2) / 3), fall: along(1 - FALL_SHARE, high), end };
 }
 
-/** A point on the arc's curve (a quadratic Bézier with `mid` as its control point). */
+/** A point on the arc's curve. */
 export function arcPoint(arc: Arc, u: number): Vec3 {
-  const a = (1 - u) * (1 - u);
-  const b = 2 * u * (1 - u);
-  const c = u * u;
+  const v = 1 - u;
+  const a = v * v * v;
+  const b = 3 * v * v * u;
+  const c = 3 * v * u * u;
+  const d = u * u * u;
   return {
-    x: a * arc.start.x + b * arc.mid.x + c * arc.end.x,
-    y: a * arc.start.y + b * arc.mid.y + c * arc.end.y,
-    z: a * arc.start.z + b * arc.mid.z + c * arc.end.z,
+    x: a * arc.start.x + b * arc.rise.x + c * arc.fall.x + d * arc.end.x,
+    y: a * arc.start.y + b * arc.rise.y + c * arc.fall.y + d * arc.end.y,
+    z: a * arc.start.z + b * arc.rise.z + c * arc.fall.z + d * arc.end.z,
   };
 }
 
@@ -197,13 +210,13 @@ export interface ShotPath {
 
 /**
  * A shot's path, well under the red arc: straight, but for one lobbed `over` whatever stands in
- * the way (Mortar Barrage reaches figures out of sight), which climbs side by side with the arc.
+ * the way (Mortar Barrage reaches figures out of sight), which climbs under the arc.
  */
 export function shotPath(from: Anchor, to: Anchor, over: boolean): ShotPath {
   const start = { x: from.x, y: from.base + (from.top - from.base) * 0.65, z: from.z };
   const end = { x: to.x, y: to.base + (to.top - to.base) * 0.6, z: to.z };
-  const arc = attackArc(from, to, 0);
-  return { start, end, rise: over ? (arc.mid.y - (arc.start.y + arc.end.y) / 2) / 2 : 0 };
+  const apart = Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z);
+  return { start, end, rise: over ? (arcHeight(apart) + Math.abs(end.y - start.y) / 2) / 2 : 0 };
 }
 
 /** Where a shot is, `u` of the way through its flight (0 to 1). */
