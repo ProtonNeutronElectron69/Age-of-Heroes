@@ -63,7 +63,7 @@ export const NEW_GAME_RULES = {
   swampRoll: "d20",
   zoneOfControl: true,
   // Any hex of a big figure's base may lead its move, and turning round on the same hexes is free.
-  bigMoves: "anyHex",
+  bigMoves: "wholeBase",
   // A slip on ice stops the figure where it is for the rest of its turn.
   iceSlip: "stop",
   // Trees block sight as they are drawn: a trunk and a cone of leaves.

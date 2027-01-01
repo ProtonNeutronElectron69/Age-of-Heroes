@@ -23,11 +23,14 @@ import { stepKey, unitCard, type Occupant } from "./queries";
 import type { PathStep, RulesContext, Step } from "./types";
 
 /**
- * How a figure on several hexes walks in games with `bigMoves: "anyHex"`. Any one hex of its base
+ * How a figure on several hexes walks in games with `bigMoves`. Any one hex of its base
  * leads: that hex walks as a single-hex figure does, and the rest of the base settles round it.
  *
  * - The same hex leads for the whole turn, or a figure could walk for free by changing ends.
- * - The base goes along with it, swinging and sliding round it as it must, for nothing. It has to lie
+ * - The steps of a move are the leading hex's, or the furthest hex of the base's (`reach`) if it goes
+ *   further, or swinging the base ahead would carry the figure on for free. Climbs and rough ground
+ *   count for the leading hex alone. Games with `bigMoves: "anyHex"` count its steps alone too.
+ * - The base goes along with it, swinging and sliding round it as it must. It has to lie
  *   somehow at every step: on the board, clear of enemies and scenery (a low wall may be climbed
  *   across, as ever).
  * - Ground higher than the leading hex can be passed, for 1 Move a level of the highest of it, paid
@@ -156,6 +159,8 @@ interface Stand {
   /** How it lies round the leading hex. */
   readonly lie: number;
   readonly lift: number;
+  /** How many steps the furthest of its hexes has gone to get there (`reach`). */
+  readonly reach: number;
 }
 
 /** What one figure's walk asks about the ground, each spot worked out once. */
@@ -166,12 +171,16 @@ class Walker {
   private readonly standsAt = new Map<string, Stand[]>();
   /** Levels of lift that kept it from lying some way with a lower one: what paying for them may open up. */
   readonly wanted = new Set<number>();
+  /** The steps to everywhere from where the figure set out, once asked for (`reach`). */
+  private away: ReadonlyMap<string, number> | null = null;
 
   constructor(
     readonly mover: Mover,
     readonly occ: Map<string, Occupant>,
     readonly enemies: readonly Enemy[],
     readonly ctx: RulesContext,
+    /** Steps beyond which it need not count how far the base has gone. */
+    readonly limit = Infinity,
   ) {
     this.height = mover.stats.height;
     this.lies = liesOf(mover.footprint);
@@ -311,7 +320,7 @@ class Walker {
         const to: Placement = { hex, elevation: s.elevation, rotation };
         const spots = placementSpots(this.mover.footprint, this.height, to, this.ctx);
         if (!spots || spots[index]!.elevation !== lead.elevation || !this.free(spots) || spinsInPlace(this.mover, spots)) continue;
-        known!.push({ to, key: placementKey(to), spots, lie, lift: standingElevation(spots) - lead.elevation });
+        known!.push({ to, key: placementKey(to), spots, lie, lift: standingElevation(spots) - lead.elevation, reach: this.reach(spots) });
       }
     });
     this.standsAt.set(key, known);
@@ -331,6 +340,46 @@ class Walker {
     const wade = mover.wades.has(terrain?.id ?? "");
     const climb = mover.climbs ? 0 : Math.max(0, to.elevation - from.elevation);
     return (wade ? 1 / mover.pace : moveCostOf(terrain)) + climb + (ctx.board.sceneryAt(to.hex, to.elevation)?.rules.climb ?? 0);
+  }
+
+  /** How much of a Move one step onto a spot takes, before climbs and rough ground: 1, or less where the figure swims. */
+  stride(to: Step): number {
+    return this.mover.wades.has(terrainOf(to, this.ctx)?.id ?? "") ? 1 / this.mover.pace : 1;
+  }
+
+  /**
+   * How many steps the furthest hex of a base that ends on these spots has gone, each from the nearest
+   * hex the figure set out on, round whatever bars the way; Infinity past `limit`. 0 in games that count
+   * the leading hex alone.
+   */
+  reach(spots: readonly Step[]): number {
+    if (!this.mover.wholeBase) return 0;
+    this.away ??= this.stepsAway();
+    return Math.max(...spots.map((s) => this.away!.get(stepKey(s)) ?? Infinity));
+  }
+
+  /** The steps from the hexes the figure set out on to everywhere a hex could walk. */
+  private stepsAway(): Map<string, number> {
+    const { mover, ctx } = this;
+    const steps = new Map(mover.startSpots.map((s) => [stepKey(s), 0]));
+    const rounds: Step[][] = [[...mover.startSpots]];
+    for (let i = 0; i < rounds.length && i < this.limit * mover.pace; i++) {
+      for (const from of rounds[i] ?? []) {
+        if (steps.get(stepKey(from)) !== i / mover.pace) continue;
+        for (const d of DIRECTIONS) {
+          const hex = hexAdd(from.hex, d);
+          for (const s of ctx.board.surfaces(hex)) {
+            const to: Step = { hex, elevation: s.elevation };
+            if (typeof this.stepCost(from, to) === "string") continue;
+            const next = i + Math.round(this.stride(to) * mover.pace);
+            if ((steps.get(stepKey(to)) ?? Infinity) <= next / mover.pace) continue;
+            steps.set(stepKey(to), next / mover.pace);
+            (rounds[next] ??= []).push(to);
+          }
+        }
+      }
+    }
+    return steps;
   }
 
   /** Levels the base may be above the leading hex before that costs anything: as it set out, or as already paid this turn. */
@@ -368,6 +417,8 @@ interface Label {
   readonly key: string;
   /** Move used by the leading hex's steps. */
   readonly walked: number;
+  /** How much of that was its steps alone, without climbs and rough ground. */
+  readonly strides: number;
   /** The ways the base may lie here. */
   readonly set: number;
   readonly hazards: number;
@@ -391,7 +442,7 @@ export function bigWalkOptions(
   enemies: readonly Enemy[],
   ctx: RulesContext,
 ): Map<string, MoveOption> {
-  const walker = new Walker(mover, occ, enemies, ctx);
+  const walker = new Walker(mover, occ, enemies, ctx, budget);
   const parts = mover.pace;
   const height = walker.height;
   const inTerrain = (s: Step) => !onlyTerrain || terrainOf(s, ctx)?.id === onlyTerrain;
@@ -404,7 +455,7 @@ export function bigWalkOptions(
   const besideStart = engagedIds(enemies, mover.startSpots, height);
   const best = new Map<string, { stand: Stand; label: Label; cost: number; hazards: number; stops: boolean; shuffles: boolean; paid: boolean }>();
   const none: readonly Occupant[] = [];
-  const steps = new Map<string, { at: Step; key: string; cost: number }[]>();
+  const steps = new Map<string, { at: Step; key: string; cost: number; stride: number }[]>();
   /** The leading hex's steps on from a spot. */
   const around = (from: Step, key: string) => {
     let known = steps.get(key);
@@ -415,7 +466,7 @@ export function bigWalkOptions(
       for (const s of ctx.board.surfaces(hex)) {
         const at: Step = { hex, elevation: s.elevation };
         const cost = inTerrain(at) ? walker.stepCost(from, at) : "";
-        if (typeof cost !== "string") known.push({ at, key: stepKey(at), cost });
+        if (typeof cost !== "string") known.push({ at, key: stepKey(at), cost, stride: walker.stride(at) });
       }
     }
     steps.set(key, known);
@@ -431,6 +482,7 @@ export function bigWalkOptions(
       at: start,
       key: "",
       walked: 0,
+      strides: 0,
       set: walker.setOut(start, cap),
       hazards: 0,
       before: besideStart,
@@ -447,8 +499,9 @@ export function bigWalkOptions(
         // End here, whichever way the base may lie.
         const led = new Set<string>();
         if (label.prev) for (let l: Label | null = label; l; l = l.prev) led.add(stepKey(l.at));
-        const cost = label.walked + extra;
         for (const stand of walker.stands(label.at)) {
+          const cost = label.walked + extra + Math.max(0, stand.reach - label.strides);
+          if (cost > budget) continue;
           if (!(label.set & (1 << stand.lie)) || stand.lift > cap || !stand.spots.every(inTerrain)) continue;
           const current = best.get(stand.key);
           if (current && current.hazards <= label.hazardsBefore && current.cost < cost) continue;
@@ -467,7 +520,7 @@ export function bigWalkOptions(
         if (label.stopped) continue;
         // Or walk on.
         const from = stepKey(label.at);
-        for (const { at, key: to, cost: step } of around(label.at, from)) {
+        for (const { at, key: to, cost: step, stride } of around(label.at, from)) {
           const walked = label.walked + step;
           if (walked + extra > budget) continue;
           const set = walker.settle(at, label.set, cap);
@@ -480,11 +533,12 @@ export function bigWalkOptions(
           const dangers = label.hazards + (fallDice(label.at.elevation - at.elevation, height, ctx, mover.climbs) > 0 ? 1 : 0);
           const hazards = dangers + strikes.length + (met.lava ? 1 : 0) + (met.slick ? 1 : 0);
           const stopped = met.sunk && !label.sunk;
-          const key = `${to}|${walked}|${set}|${stopped}|${met.sunk}|${mover.zone ? walkKey(walk) : ""}`;
+          const strides = label.strides + stride;
+          const key = `${to}|${walked}|${mover.wholeBase ? strides : ""}|${set}|${stopped}|${met.sunk}|${mover.zone ? walkKey(walk) : ""}`;
           const existing = labels.get(key);
           if (existing && existing.hazards <= hazards) continue;
           const walkBefore = trampled.length > 0 ? { ...label.walk, ridden: walk.ridden } : label.walk;
-          const next: Label = { at, key, walked, set, hazards, before, walkBefore, hazardsBefore: dangers, walk, sunk: met.sunk, stopped, prev: label };
+          const next: Label = { at, key, walked, strides, set, hazards, before, walkBefore, hazardsBefore: dangers, walk, sunk: met.sunk, stopped, prev: label };
           labels.set(key, next);
           buckets[Math.round(walked * parts)]!.push(next);
         }
@@ -551,10 +605,12 @@ function playWalk(walker: Walker, path: readonly PathStep[]): BigWalk | string {
   const stand = walker.stands(end).find((s) => s.key === placementKey(to))!;
 
   let cost = 0;
+  let strides = 0;
   for (let i = 1; i < led.length; i++) {
     const step = walker.stepCost(led[i - 1]!, led[i]!);
     if (typeof step === "string") return step;
     cost += step;
+    strides += walker.stride(led[i]!);
   }
   // The least lift that lets the base come along, and the ways it may lie at each step.
   let sets: number[] | null = null;
@@ -571,6 +627,7 @@ function playWalk(walker: Walker, path: readonly PathStep[]): BigWalk | string {
     }
   }
   if (!sets) return "There is no room for the figure's base to go that way";
+  cost += Math.max(0, stand.reach - strides);
 
   // How it is shown to lie on the way, worked out from the end: as it will lie there for as long as it can.
   const shown: number[][] = led.map(() => []);

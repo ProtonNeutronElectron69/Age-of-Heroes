@@ -459,14 +459,15 @@ function Moving() {
       <h3>Big figures</h3>
       <ul>
         <li>Click any hex you want a figure on 2 or more hexes to cover. The see-through copy shows where it would stand; R turns it.</li>
-        <li>One hex of its base leads, whichever makes the shortest way, and the rest follows around it. That hex counts the Move, and leads for the rest of the turn.</li>
+        <li>No hex of its base may end farther from where it stood than its Move. Turning around on the way adds nothing.</li>
+        <li>One hex of its base leads, whichever makes the best way, and the rest follows around it. That hex pays for climbs and slow ground, and leads for the rest of the turn.</li>
         <li>Its base cannot pass over enemies or scenery, but for low walls. Over ground higher than the leading hex it can, for 1 Move a level of the highest of it, paid once a turn.</li>
         <li>Water and swamp stop it, and ice can make it slip, only when all of its base is on them. Lava is rolled for as soon as any hex of it touches some.</li>
       </ul>
       <h3>Flying</h3>
       <ul>
         <li>A flying figure counts its move in hexes straight to where it lands. Terrain, height and figures on the way do not matter, and it never takes falling damage.</li>
-        <li>A big flying figure counts from its nearest hex to the nearest it lands on, and may land facing any way it fits.</li>
+        <li>A big flying figure counts to the furthest hex it lands on, and may land facing any way it fits.</li>
         <li>It still draws passing strikes when it takes off from beside an enemy.</li>
       </ul>
     </>

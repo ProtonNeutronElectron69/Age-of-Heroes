@@ -265,8 +265,9 @@ The revealed unit **activates**. Each of its figures may make one move and one a
 
 Some figures cover 2 or more hexes (2x1, 3x1 or 2x2 footprints). **Assumption** for all of this section.
 - **Standing:** the figure's front hex stands at one height. Each of its other hexes uses the ground nearest that height, at most 1 level up or down *(tunable)*. Every hex needs room for the figure's Height and no scenery. The figure's height for line of sight, height bonuses and falling is that of its highest hex.
-- **Moving:** one hex of the base, any of them, **leads**. It walks as a single-hex figure does, and the rest of the base comes along, swinging and sliding around it for free. The same hex leads for the rest of the figure's turn, or it could walk for free by changing ends. At every step the whole base must have somewhere to lie: on the battlefield, not on an enemy, and not on scenery.
-- **Cost:** the leading hex's steps count, as for any figure: 1 move each, plus terrain and climbing. The game uses whichever hex makes the best way.
+- **Moving:** one hex of the base, any of them, **leads**. It walks as a single-hex figure does, and the rest of the base comes along, swinging and sliding around it. The same hex leads for the rest of the figure's turn. At every step the whole base must have somewhere to lie: on the battlefield, not on an enemy, and not on scenery.
+- **Distance:** no hex of the base may end farther from where the base stood than the figure's Move, so a figure with Move 3 reaches 3 hexes past its base on any side and no farther, whichever end goes first. Turning around before, during or after the move adds nothing. Each hex counts its steps from the nearest hex the base set out on, around whatever bars the way.
+- **Cost:** 1 move for each step of the hex that goes furthest, plus what the leading hex pays for terrain and climbing, as any figure does. The game uses whichever leading hex makes the best way.
 - **Uneven ground:** where the base cannot help passing over ground higher than its leading hex, the figure pays 1 move for each level of the highest of it, **once a turn**, however many such places it passes. It cannot pass ground higher above its leading hex than its own Height. If it set out with its base higher than the leading hex, that much is free.
 - **Scenery:** the base can never pass over scenery, whatever its height, but for a low wall, which it climbs across as any figure does. A closed gate lets it out, from inside the castle, but never in.
 - **Turning around** on the very hexes it covers is free, and not a move: it draws no passing strike, may be done at any time until the figure attacks (even once its movement has ended, or while it is pinned), and walls, edges and enemies cannot stop it. Only uneven ground can: its new front may stand no more than 1 level *(tunable)* above or below its other hexes.
@@ -274,6 +275,7 @@ Some figures cover 2 or more hexes (2x1, 3x1 or 2x2 footprints). **Assumption** 
 - **Water and swamp** end the figure's movement only where its **whole base** is in them; it wades through a hex or two with the rest on dry ground. Each such hex its leading hex enters still costs 2.
 - **Ice:** the figure rolls only where its **whole base** is on ice. If it slips it stays there, done for the turn.
 - **Lava:** a step in which **any hex** of its base must touch lava it did not touch before is rolled for, once for the step.
+- Games saved when only the leading hex's steps counted (#164) keep that: swinging the base ahead of it was free, and carried the figure up to 2 hexes past its Move.
 - Games saved before these rules keep the old ones: the front hex always leads, the whole base steps with it one hex at a time or turns 60 degrees around it for free, each hex newly covered applies its terrain, and it never slips on ice.
 - **Other figures:** nothing can stand on any of its hexes. It can pass through friendly figures but not enemies, like any figure.
 - **Deploying:** all of its hexes must be in the start zone. It can face any direction; on screen it is offered looking at the middle of the battlefield, and R turns it.
@@ -286,13 +288,13 @@ New games give every figure a **facing**: the way it looks. Games saved before t
 - **After a move**: a single-hex figure faces along its last step, to the nearest eighth of a turn.
 - **Multi-hex figures** face along their base, from its middle to its front hex. They turn by turning their base, as they move or on the hexes they cover (see Multi-hex figures).
 - Figures pushed, pulled or swapped by abilities keep their facing. A figure brought back faces the middle of the battlefield.
-- **Eye view** shows only what is in front of the figure: the view turns no further than the edge of its front cone.
+- **Eye view** shows only what is in front of the figure: the view turns no farther than the edge of its front cone.
 
 ### Flying (ability)
 - A flying figure's move is counted in hexes **straight to where it lands**. Terrain, height, scenery and figures on the way do not matter, and climbing costs nothing.
 - It can land on any free spot within its Move where it fits, at any height (not on scenery or another figure).
 - Terrain affects it only where it lands: lava rolls as usual and swamp hurts at the end of its turn. It never slips on ice and **never takes falling damage**.
-- A flying figure on several hexes (such as Cinderjaw) counts its move from any hex of its base to the nearest hex it lands on, and may land facing any way it fits; that hex leads for the rest of the turn. Lava is rolled for once if any of its hexes lands on some. Turning in place is free. **Assumption.** (Games saved before any hex could lead count from front hex to front hex.)
+- A flying figure on several hexes (such as Cinderjaw) counts its move to the furthest hex it lands on, from the nearest hex of its base, and may land facing any way it fits. Lava is rolled for once if any of its hexes lands on some. Turning in place is free. **Assumption.** (Games saved before count to the nearest hex it lands on, or older still, from front hex to front hex.)
 - It still takes passing strikes when it takes off from beside an engaged enemy and lands out of reach.
 
 ## 8. Attacking
@@ -466,7 +468,7 @@ General rulings:
 | **Herd Mother** (herd-mother) | Other friendly Beast figures within 3 hexes of the figure roll 1 extra defense die. |
 | **Back to the Perch** (back-to-perch) | After a normal attack, a flying figure that has moved this turn may fly back to the spot where it started the turn, if that spot is free, and nowhere else. It draws no passing strikes. |
 | **Carry Off** (carry-off) | Before it moves, a flying figure that has not attacked may grab an adjacent (engaged) Small or Medium single-hex enemy figure that is not unique, in its front cone. This is its attack for the turn, whatever the roll, so Back to the Perch cannot follow. It rolls the d20: on 11 or more it carries the enemy along and sets it down on a free hex next to where it lands, which its player chooses. The enemy is set down gently (no fall), but rolls for lava there. On a lower roll the flying figure makes its flight alone. |
-| **Pounce** (pounce) | Instead of walking, a figure that has not moved this turn may leap onto free hexes up to 4 hexes away, over anything, landing up to 4 levels higher or lower. That ends its movement for the turn: no passing strikes and no fall, and lava where it lands. |
+| **Pounce** (pounce) | Instead of walking, a figure that has not moved this turn may leap onto free hexes up to 4 hexes away (every hex it lands on), over anything, landing up to 4 levels higher or lower. That ends its movement for the turn: no passing strikes and no fall, and lava where it lands. |
 | **Swimmer** (swimmer) | Water and swamp cost the figure half a Move a hex (so it swims 2 hexes for 1 Move) and do not end its move. Swamp never wounds it. |
 | **Death Roll** (death-roll) | After the figure's attack wounds a Small or Medium figure, it rolls the d20: on 11 or more that figure takes 1 more wound, and it rolls again, until a roll fails or the figure is destroyed. |
 | **Spiteful Tusks** (spiteful-tusks) | When an adjacent enemy figure's attack wounds the figure but does not destroy it, it makes a normal attack on that enemy at once, whichever way it faces. Each figure does this once a turn. |
