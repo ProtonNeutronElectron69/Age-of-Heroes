@@ -973,3 +973,11 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] CPU players use it all; the Big figures lesson, How to play and the keys list explain it
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
+
+### The Siege Walker Atlas on four legs (#169)
+The owner asked for the Atlas to be a four-legged walker: another leg in front and behind, and the legs bent the other way, so that it looks like a spider-like robot.
+- [x] Four legs, one on each hex of its base, each rising from under the hull to a high knee and then reaching down and out to a clawed foot. The two old legs bent backwards at the knee and stood on the side hexes only
+- [x] The hull sits higher to make room, with the flank guns a little higher on it; the badge moved from the hull, where the front leg would hide it, to the front shin
+- [x] The same Height, base and card. Some rounder parts (gun barrels, exhausts, the window's frame) have fewer faces, so the figure stays within 3,000 triangles at High
+- [x] The hit shapes were written again, so line of sight to the Atlas, and past it, changes a little in games with hit zones: there are legs in front and behind, and more open space under the hull. The content changed, so the game and the server must both be updated
+- [x] The card art is as it was, with two legs

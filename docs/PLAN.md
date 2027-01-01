@@ -41,6 +41,7 @@ Considered and closed:
 ## Done lately
 
 Newest first; each has its section in [HISTORY.md](HISTORY.md).
+- The Siege Walker Atlas on four legs (#169): its model is now a spider-like walker, a leg on each hex of its base with the knees high and the feet out. Its card art still shows two legs. Line of sight to and past it follows the new shape.
 - Big figures move by any hex of their base (#164): any hex of a figure on several hexes can lead its move and the rest settles round it, so the biggest reach about half as much ground again and none can get stuck. Turning round on the spot is free. Click any hex it should cover. Water, swamp and ice act only on a base wholly in them; lava on any hex of it.
 - Quicker, clearer initiative (#163): every player's d20 is thrown at once, turns go from the highest roll to the lowest (they went round by seat after the highest), the players are listed in that order, and the result stays up 1.5 seconds for each player.
 - CPU turns easier to follow (#165), from a game against three CPUs: **Pause CPUs** (K) holds them while the player looks round, online too; the camera goes to each figure a CPU acts with, which waits a second more, and to attacks between CPUs, each with its own box under Display, and always to an attack on a person's figures; an attack stays on the board until the wounds show; the full dice scene fills the screen only for a person in the fight, and is a small dice board under the fight for everyone else; attack results stay up 3 seconds longer; and **CPU turn speed** says what it does.
