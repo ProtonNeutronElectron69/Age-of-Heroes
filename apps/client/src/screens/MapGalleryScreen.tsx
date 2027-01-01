@@ -74,7 +74,7 @@ export function MapGalleryScreen({
     <div className="map-gallery">
       <header className="mg-head">
         <h1>Maps</h1>
-        <p className="muted">Look round each battlefield before you choose it. Drag to turn, right drag or WASD to move, scroll to zoom; middle click a hex to read it.</p>
+        <p className="muted">Look around each battlefield before you choose it. Drag to turn, right drag or WASD to move, scroll to zoom; middle click a hex to read it.</p>
         <button type="button" onClick={onClose}>
           Back
         </button>

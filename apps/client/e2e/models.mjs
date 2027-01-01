@@ -79,7 +79,7 @@ try {
 
   // The grey scheme: every model the same grey, with each player's colour still on the ring.
   await page.getByRole("combobox", { name: "Player" }).selectOption({ index: 0 });
-  await page.getByRole("radio", { name: "Grey models, player rings" }).check();
+  await page.getByRole("radio", { name: "Gray models, player rings" }).check();
   const grey = await colours();
   if (new Set(grey.map(([model]) => model)).size !== 1) fail(`Every model should be the same grey: ${JSON.stringify(grey)}`);
   if (grey.some(([model, ring], i) => ring !== byFaction[i][1] || model === ring)) fail("The grey scheme should keep each player's colour on the ring");

@@ -77,6 +77,10 @@ export const NEW_GAME_RULES = {
   // Glyphs are picked up as a turn ends, only melee units strike from behind, and engaged figures may use special actions.
   glyphPickup: "turnEnd",
   strikeFromBehind: "meleeOnly",
+  // A strike from behind rolls 1 more attack die, down from 2.
+  behindBonus: "low",
+  // Each unit is drafted once in a game, so no two armies share one.
+  draftPool: "once",
   engagedSpecials: true,
   // Glyphs lie clear of the start zones and lean towards the middle of the battlefield.
   glyphPlacement: "middle",
@@ -163,6 +167,8 @@ export function createGame(setup: GameSetup, ctx: RulesContext): { state: GameSt
       ...(setup.glyphPickup ? { glyphPickup: setup.glyphPickup } : {}),
       ...(setup.glyphPlacement ? { glyphPlacement: setup.glyphPlacement } : {}),
       ...(setup.strikeFromBehind ? { strikeFromBehind: setup.strikeFromBehind } : {}),
+      ...(setup.behindBonus ? { behindBonus: setup.behindBonus } : {}),
+      ...(setup.draftPool ? { draftPool: setup.draftPool } : {}),
       ...(setup.engagedSpecials ? { engagedSpecials: true } : {}),
       ...(setup.hitZones ? { hitZones: setup.hitZones } : {}),
       ...(setup.scoring ? { scoring: setup.scoring } : {}),

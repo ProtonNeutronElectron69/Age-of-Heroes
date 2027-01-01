@@ -294,7 +294,7 @@ export function RoundBar({
           className={`cpu-pause${pause.paused ? " paused" : ""}`}
           aria-pressed={pause.paused}
           disabled={!pause.toggle}
-          title={pause.paused ? "Let the CPU players go on (K)" : "Hold the CPU players while you look round the board and read cards (K)"}
+          title={pause.paused ? "Let the CPU players go on (K)" : "Hold the CPU players while you look around the board and read cards (K)"}
           // Let go of the focus, or the next press of Space would take it as a click.
           onClick={(e) => {
             e.currentTarget.blur();

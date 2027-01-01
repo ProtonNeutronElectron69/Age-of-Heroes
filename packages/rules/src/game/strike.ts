@@ -145,13 +145,15 @@ export function diceFor(state: GameState, ctx: RulesContext, attacker: Combatant
  * Strike from behind (games with facing): a melee attack by a figure wholly outside the
  * defender's front cone rolls extra attack dice. It adds to the higher-ground bonus. With
  * `strikeFromBehind: "meleeOnly"`, a unit whose Range is above 1 never gets it, even next to its target.
+ * Games without `behindBonus: "low"` keep the larger bonus they were saved with.
  */
 function behindBonus(state: GameState, ctx: RulesContext, attacker: Combatant, defender: Combatant): number {
   if (state.config.strikeFromBehind === "meleeOnly" && statsOf(attacker.card).range > 1) return 0;
   const facing = facingOf(state, defender.figure);
   if (facing === null || spotDistance(attacker.spots, defender.spots) > 1) return 0;
   if (seesAny(facing, defender.spots, attacker.spots)) return 0;
-  return tuningOf(ctx).behindBonus ?? 0;
+  const { behindBonus: bonus, oldBehindBonus } = tuningOf(ctx);
+  return (state.config.behindBonus === "low" ? bonus : (oldBehindBonus ?? bonus)) ?? 0;
 }
 
 /**

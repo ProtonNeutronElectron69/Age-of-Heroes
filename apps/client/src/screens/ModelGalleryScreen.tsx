@@ -58,12 +58,12 @@ export function ModelGalleryScreen({ filter = "" }: { filter?: string }) {
         <div>
           <h1>Figure models</h1>
           <p className="muted">
-            In the detailed look, every unit shows its stage 2 model, painted part by part; the classic look shows the stage 1 models in flat colours. The fit and triangles below are the stage 1 model's. Drag to turn the board, scroll to zoom, and pick a unit to look closer.
+            In the detailed look, every unit shows its stage 2 model, painted part by part; the classic look shows the stage 1 models in flat colors. The fit and triangles below are the stage 1 model's. Drag to turn the board, scroll to zoom, and pick a unit to look closer.
           </p>
         </div>
         <div className="model-gallery-controls">
           <fieldset>
-            <legend>Colours</legend>
+            <legend>Colors</legend>
             {COLOR_SCHEMES.map((s) => (
               <label key={s.id}>
                 <input type="radio" name="model-colours" checked={scheme === s.id} onChange={() => setScheme(s.id)} />

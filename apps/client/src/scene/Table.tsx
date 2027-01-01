@@ -7,7 +7,7 @@ import { CanvasTexture, CircleGeometry, Color, ExtrudeGeometry, Float32BufferAtt
 import { useGraphics, type TableStyle } from "../settings";
 import { TEST_MODE } from "../testMode";
 import { factionTheme } from "../ui/factionThemes";
-import { drawGlyphArt, glyphShortName } from "../ui/glyphArt";
+import { drawGlyphArt, glyphTitle } from "../ui/glyphArt";
 import { CARD_BOX, cardTexture } from "./cardTexture";
 import { CardFigure } from "./Figures";
 import { TABLE_CARD, cardSlot, type Bounds, type CardSpot, type TableLayout } from "./tableLayout";
@@ -569,7 +569,21 @@ function TableToken({ label, color, x, z, cardYaw }: { label: string | null; col
 
 const glyphFaces = new Map<GlyphKind, CanvasTexture>();
 
-/** A glyph tile's face: its art on its colour, with its name below, in a hex with the point at the top. */
+/** Write a line with the middle of its letters on (x, y), at most `px` tall type, smaller if it would be wider than `width`. */
+export function centredText(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, width: number): void {
+  g.font = `bold ${px}px Georgia, serif`;
+  const wide = g.measureText(text).width;
+  if (wide > width) g.font = `bold ${Math.floor((px * width) / wide)}px Georgia, serif`;
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  const m = g.measureText(text);
+  g.fillText(text, x, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+}
+
+/**
+ * A glyph tile's face: its art on its colour, with its name below, in a hex with the point at the top.
+ * The name sits where the hex is still at its full width, as large as fits between the sides.
+ */
 export function glyphFace(kind: GlyphKind): CanvasTexture {
   const done = glyphFaces.get(kind);
   if (done) return done;
@@ -591,20 +605,11 @@ export function glyphFace(kind: GlyphKind): CanvasTexture {
     g.lineWidth = 7;
     g.strokeStyle = "#e8c374";
     g.stroke();
-    drawGlyphArt(g, kind, r, size * 0.38, size * 0.36);
-    g.textAlign = "center";
-    g.textBaseline = "middle";
+    drawGlyphArt(g, kind, r, size * 0.35, size * 0.32);
     g.fillStyle = "#fbf4e2";
-    g.font = "bold 20px Georgia, serif";
-    g.fillText("GLYPH OF", r, size * 0.64);
-    const name = glyphShortName(kind).toUpperCase();
-    let px = 34;
-    g.font = `bold ${px}px Georgia, serif`;
-    while (g.measureText(name).width > size * 0.74 && px > 14) {
-      px -= 2;
-      g.font = `bold ${px}px Georgia, serif`;
-    }
-    g.fillText(name, r, size * 0.76);
+    const [label, name] = glyphTitle(kind);
+    centredText(g, label.toUpperCase(), r, size * 0.595, 17, size * 0.66);
+    centredText(g, name.toUpperCase(), r, size * 0.71, 32, size * 0.7);
   });
   glyphFaces.set(kind, t);
   return t;

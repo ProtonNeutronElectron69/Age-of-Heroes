@@ -171,9 +171,9 @@ function ModelViewer({ card, onClose, onStep }: { card: UnitCard; onClose: () =>
           <aside className="unit-viewer-side">
             <HexCard card={card} ownerColor={SEAT_COLORS[player]} />
             <label className="field">
-              <span>Colours</span>
+              <span>Colors</span>
               <select
-                aria-label="Colours"
+                aria-label="Colors"
                 value={scheme}
                 onChange={(e) => {
                   const s = e.target.value as ColorScheme;
@@ -190,7 +190,7 @@ function ModelViewer({ card, onClose, onStep }: { card: UnitCard; onClose: () =>
             </label>
             <label className="field">
               <span>Player</span>
-              <select aria-label="Player colour" value={player} onChange={(e) => setPlayer(Number(e.target.value))}>
+              <select aria-label="Player color" value={player} onChange={(e) => setPlayer(Number(e.target.value))}>
                 {SEAT_COLOR_NAMES.map((name, i) => (
                   <option key={name} value={i}>
                     {name}

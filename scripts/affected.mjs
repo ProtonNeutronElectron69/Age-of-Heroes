@@ -48,8 +48,9 @@ const WITH_DEPENDENTS = {
   rules: ALL,
   // The client's tests hold the figure models to their cards' Height and footprint.
   content: [UNIT.content, UNIT.protocol, UNIT.cpu, UNIT.server, UNIT.client],
-  protocol: [UNIT.protocol, UNIT.server],
-  server: [UNIT.server],
+  // ... and its tests read the text of the server and the protocol (`wording.test.ts`).
+  protocol: [UNIT.protocol, UNIT.server, UNIT.client],
+  server: [UNIT.server, UNIT.client],
 };
 
 /**
@@ -80,7 +81,7 @@ export const RULES = [
   { area: "CPU player", match: /^packages\/cpu\//, check: true, unit: [UNIT.cpu, UNIT.server, UNIT.client], e2e: ["menu", "cpu", "online-cpu", "tutorial", "advanced"] },
 
   { area: "server tests", match: /^apps\/server\/test\//, check: true, unit: [UNIT.server], e2e: [] },
-  { area: "server", match: /^apps\/server\//, check: true, unit: [UNIT.server], e2e: ["online", "online-cpu"] },
+  { area: "server", match: /^apps\/server\//, check: true, unit: WITH_DEPENDENTS.server, e2e: ["online", "online-cpu"] },
 
   // A browser test script runs itself.
   { area: "browser test", match: /^apps\/client\/e2e\/full-game\.mjs$/, check: false, unit: [], e2e: ["full-game"] },
@@ -97,22 +98,23 @@ export const RULES = [
   { area: "browser test", match: /^apps\/client\/e2e\/lib\/lessons\.mjs$/, check: false, unit: [], e2e: ["tutorial", "advanced"] },
   { area: "browser test", match: /^apps\/client\/e2e\/graphics\.mjs$/, check: false, unit: [], e2e: ["graphics"] },
 
+  // Any client file may hold text for players, which the client's `wording.test.ts` reads.
   { area: "client tests", match: /^apps\/client\/test\//, check: true, unit: [UNIT.client], e2e: [] },
   // Figure models are drawn on the board as well as on the model page and in the gallery, so they fall through to the rest of the client.
-  { area: "display board", match: /^apps\/client\/src\/scene\/standing\.tsx$/, check: true, unit: [], e2e: ["models", "gallery"] },
-  { area: "model page", match: /^apps\/client\/src\/screens\/(ModelGalleryScreen\.tsx|model-gallery\.css)$/, check: true, unit: [], e2e: ["models"] },
-  { area: "unit gallery", match: /^apps\/client\/src\/screens\/(UnitGalleryScreen\.tsx|unit-gallery\.css)$/, check: true, unit: [], e2e: ["gallery"] },
-  { area: "map gallery", match: /^apps\/client\/src\/screens\/(MapGalleryScreen\.tsx|map-gallery\.css)$/, check: true, unit: [], e2e: ["gallery"] },
+  { area: "display board", match: /^apps\/client\/src\/scene\/standing\.tsx$/, check: true, unit: [UNIT.client], e2e: ["models", "gallery"] },
+  { area: "model page", match: /^apps\/client\/src\/screens\/(ModelGalleryScreen\.tsx|model-gallery\.css)$/, check: true, unit: [UNIT.client], e2e: ["models"] },
+  { area: "unit gallery", match: /^apps\/client\/src\/screens\/(UnitGalleryScreen\.tsx|unit-gallery\.css)$/, check: true, unit: [UNIT.client], e2e: ["gallery"] },
+  { area: "map gallery", match: /^apps\/client\/src\/screens\/(MapGalleryScreen\.tsx|map-gallery\.css)$/, check: true, unit: [UNIT.client], e2e: ["gallery"] },
   { area: "quick battle", match: /^apps\/client\/src\/quickBattle\.ts$/, check: true, unit: [UNIT.client], e2e: ["menu"] },
 
   { area: "CPU turns", match: /^apps\/client\/src\/(cpu\/|cpuSeats\.ts$|ui\/CpuSelects\.tsx$)/, check: true, unit: [UNIT.client], e2e: ["menu", "cpu", "online-cpu", "tutorial", "advanced"] },
 
   // Client files that only one part of the game uses.
   { area: "tutorial", match: /^apps\/client\/src\/tutorial\//, check: true, unit: [UNIT.client], e2e: ["menu", "tutorial", "advanced"] },
-  { area: "map editor", match: /^apps\/client\/src\/screens\/EditorScreen\.tsx$/, check: true, unit: [], e2e: ["editor"] },
-  { area: "online play", match: /^apps\/client\/src\/(online\.ts|screens\/LobbyScreen\.tsx|ui\/OnlineBar\.tsx)$/, check: true, unit: [], e2e: ["online", "online-cpu"] },
+  { area: "map editor", match: /^apps\/client\/src\/screens\/EditorScreen\.tsx$/, check: true, unit: [UNIT.client], e2e: ["editor"] },
+  { area: "online play", match: /^apps\/client\/src\/(online\.ts|screens\/LobbyScreen\.tsx|ui\/OnlineBar\.tsx)$/, check: true, unit: [UNIT.client], e2e: ["online", "online-cpu"] },
   { area: "pings and the shared arrow", match: /^apps\/client\/src\/(scene\/(Pings\.tsx|pingMotion\.ts|pingDrawing\.ts)|screens\/play\/useChosenFigure\.ts)$/, check: true, unit: [UNIT.client], e2e: ["online", "online-cpu"] },
-  { area: "saves", match: /^apps\/client\/src\/(saves\.ts|ui\/SaveDialog\.tsx)$/, check: true, unit: [], e2e: ["saves", "online"] },
+  { area: "saves", match: /^apps\/client\/src\/(saves\.ts|ui\/SaveDialog\.tsx)$/, check: true, unit: [UNIT.client], e2e: ["saves", "online"] },
   // Graphics: how the board, the table and the figures are drawn, lit and animated in a fight. Every browser test, the graphics test too.
   {
     area: "graphics",

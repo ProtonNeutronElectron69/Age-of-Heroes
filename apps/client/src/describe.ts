@@ -210,7 +210,7 @@ export function describeEvent(e: GameEvent, names: Names): string | null {
     case "glyphUsed":
       return `${names.player(e.player)} uses the ${GLYPHS[e.kind].name} on ${names.unit(e.unitId)}.`;
     case "glyphCancelled":
-      return `The ${GLYPHS[e.kind].name} on ${names.unit(e.unitId)} is cancelled.`;
+      return `The ${GLYPHS[e.kind].name} on ${names.unit(e.unitId)} is canceled.`;
     case "glyphSpent":
       return `The ${GLYPHS[e.kind].name} on ${names.unit(e.unitId)} has had its roll and is spent.`;
     case "curseStruck":

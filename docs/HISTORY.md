@@ -973,3 +973,15 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] CPU players use it all; the Big figures lesson, How to play and the keys list explain it
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
+
+### One of each unit, a smaller bonus from behind, glyph text and American English (#168)
+Four items from a list of feedback after more games; the others on the list are separate pull requests.
+- [x] Each unit, unique or common, can be drafted only once in a game, in a hot-seat snake draft and quick battles as it already was online, so no two armies share a unit and no army has two of one. A new rule option, `draftPool: "once"`; the draft screen says so, and a taken card shows who has it
+- [x] A consequence to know: with One faction per army on, a faction has only 8 units (765 to 1,015 points), so an army may run out of units before a large budget is spent, and two armies of one faction share those 8
+- [x] A strike from behind rolls 1 more attack die, down from 2. A new rule option, `behindBonus: "low"`; the number is `behindBonus` in the tuning, and games saved before roll its `oldBehindBonus`
+- [x] The name on a glyph's face ran over the hex's lower edges. It is now in two lines, "Glyph of the" and "Bulwark", higher up where the hex is at its full width, each centered and sized to fit, with the art a little smaller above it (`glyphFace` in `scene/Table.tsx`)
+- [x] American English in all text for players: color, gray, center, toward, canceled, "look around", "right away", "checked". Cards and maps too, with no change to what any of them does. `wording.test.ts` reads every string in the sources, the cards and the maps and fails on a British spelling; code comments and the other docs were left as they are
+- [x] The Sunburnt battlefields of the random maps are named Sunbaked; a map number still makes the same map
+- [x] More music and a rebalance of ranged against melee are on the roadmap for later (PLAN, Next)
+- [x] Saved games play and replay as before. The rules and the protocol changed, so the game and the server must both be updated
+- [x] Tests: `setup-phases.test.ts` (the draft, and older games), `facing.test.ts` (both bonuses), `wording.test.ts`
