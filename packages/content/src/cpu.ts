@@ -37,7 +37,7 @@ export const CPU_ARMIES: readonly CpuChoice<CpuArmy>[] = [
 export const CPU_STYLES: readonly CpuChoice<CpuStyle>[] = [
   { id: "balanced", name: "Balanced", text: "Weighs each attack against the danger." },
   { id: "aggressive", name: "Aggressive", text: "Closes in fast and trades blows." },
-  { id: "defensive", name: "Defensive", text: "Holds high ground and cover, and lets you come to it." },
+  { id: "defensive", name: "Defensive", text: "Comes forward with care, from high ground to cover." },
   { id: "opportunist", name: "Opportunist", text: "Hunts the wounded, strikes from behind and grabs glyphs." },
 ];
 

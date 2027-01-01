@@ -18,7 +18,7 @@ export interface CpuIntent {
   readonly figure: string | null;
   /** Where the figure is about to move: from its place, step by step, and the way it will then face. */
   readonly path: { readonly start: Step; readonly steps: readonly PathStep[]; readonly facing: number | null } | null;
-  /** The figures it is about to attack. */
+  /** The figures it is about to attack, carry or swap places with. */
   readonly targets: readonly string[];
   /** The spots it is about to attack: a blast's hex, a gate. */
   readonly spots: readonly Step[];
@@ -56,12 +56,21 @@ function intentOf(command: Command, facing: number | null, session: Session): Cp
   switch (command.type) {
     case "move": {
       const start = findFigure(state, command.figureId)?.figure.position ?? null;
-      return { ...none, figure: command.figureId, path: start && { start, steps: command.path, facing }, text: `${who} moves ${names.figure(command.figureId)}.` };
+      const taken = command.carry?.figureId;
+      const along = taken ? `, ${findFigure(state, taken)?.unit.owner === command.player ? "carrying" : "trying to carry off"} ${names.figure(taken)}` : "";
+      return { ...none, figure: command.figureId, path: start && { start, steps: command.path, facing }, targets: taken ? [taken] : [], text: `${who} moves ${names.figure(command.figureId)}${along}.` };
     }
     case "face":
       return { ...none, figure: command.figureId, text: `${who} turns ${names.figure(command.figureId)}.` };
     case "attack":
-      return { ...none, figure: command.figureId, targets: [command.targetId], text: `${names.figure(command.figureId)} attacks ${names.figure(command.targetId)}.` };
+      return {
+        ...none,
+        figure: command.figureId,
+        targets: [command.targetId],
+        text: command.ability
+          ? `${names.figure(command.figureId)} uses ${names.ability(command.figureId, command.ability)} on ${names.figure(command.targetId)}.`
+          : `${names.figure(command.figureId)} attacks ${names.figure(command.targetId)}.`,
+      };
     case "blast":
       return { ...none, figure: command.figureId, spots: [command.at], text: `${names.figure(command.figureId)} uses ${names.ability(command.figureId, command.ability)}.` };
     case "attackGate": {

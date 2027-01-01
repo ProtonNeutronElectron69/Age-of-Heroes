@@ -10,6 +10,7 @@ import {
   centreOf,
   createGame,
   hex,
+  hexDistance,
   isSquad,
   pointsSpent,
   replayGame,
@@ -135,8 +136,8 @@ describe("a CPU's army", () => {
   });
 });
 
-/** Which way a CPU plays an open field, 14 hexes by 5, with columns of rock `heights` levels tall by "x,row". */
-function field(heights: Readonly<Record<string, number>>, mine: { card: string; x: number; row: number }, theirs: { card: string; at: [number, number][] }, style: CpuStyle, friend?: { card: string; x: number; row: number }) {
+/** Which way a CPU plays an open field, 14 hexes by 5, with columns of rock `heights` levels tall, and lava, by "x,row". */
+function field(heights: Readonly<Record<string, number>>, mine: { card: string; x: number; row: number }, theirs: { card: string; at: [number, number][] }, style: CpuStyle, { friend, theirFacing = 90, lava = [], round = 1 }: { friend?: { card: string; x: number; row: number }; theirFacing?: number; lava?: readonly string[]; round?: number } = {}) {
   const at = (x: number, row: number) => hex(x - Math.floor(row / 2), row);
   const pieces: PlacedPiece[] = [];
   const zones: [ReturnType<typeof hex>[], ReturnType<typeof hex>[]] = [[], []];
@@ -146,7 +147,7 @@ function field(heights: Readonly<Record<string, number>>, mine: { card: string; 
       const height = heights[`${x},${row}`] ?? 1;
       surface.set(`${x},${row}`, height);
       for (let layer = 0; layer < height; layer++) {
-        pieces.push({ id: `${x}-${row}-${layer}`, shape: "single", terrain: height > 1 ? "rock" : "grass", origin: at(x, row), rotation: 0, layer });
+        pieces.push({ id: `${x}-${row}-${layer}`, shape: "single", terrain: lava.includes(`${x},${row}`) ? "lava" : height > 1 ? "rock" : "grass", origin: at(x, row), rotation: 0, layer });
       }
       if (x < 2) zones[0].push(at(x, row));
       else if (x > 11) zones[1].push(at(x, row));
@@ -171,11 +172,11 @@ function field(heights: Readonly<Record<string, number>>, mine: { card: string; 
     f.position = { hex: at(x, row), elevation: surface.get(`${x},${row}`)!, rotation: 0 };
     f.facing = facing;
   };
-  foes!.figures.forEach((f, i) => put(f, ...theirs.at[i]!, 90));
+  foes!.figures.forEach((f, i) => put(f, ...theirs.at[i]!, theirFacing));
   put(unit!.figures[0]!, mine.x, mine.row, 270);
   if (friend) put(other!.figures[0]!, friend.x, friend.row, 270);
   state.phase = "turns";
-  state.round = 1;
+  state.round = round;
   state.deploy = null;
   state.tokens = { p1: { "1": foes!.id }, p2: { "1": unit!.id, ...(other ? { "2": other.id } : {}) } };
   state.initiative = ["p2", "p1"];
@@ -231,16 +232,26 @@ describe("a CPU's shooters", () => {
   it("stay out of a charge even when the enemy could as well strike a friend, unless a hill makes up for it", () => {
     const friend = { card: "rot-mother", x: 4, row: 1 };
     for (const card of ["vashka", "queen-ilyth"]) {
-      const flat = field({}, { card, x: 10, row: 2 }, { card: "brannock", at: [[2, 2]] }, "balanced", friend);
+      const flat = field({}, { card, x: 10, row: 2 }, { card: "brannock", at: [[2, 2]] }, "balanced", { friend });
       expect(gapTo(flat.end, 2, 2), card).toBeGreaterThan(6);
-      const hill = field({ "7,2": 3 }, { card, x: 10, row: 2 }, { card: "brannock", at: [[2, 2]] }, "balanced", friend);
+      const hill = field({ "7,2": 3 }, { card, x: 10, row: 2 }, { card: "brannock", at: [[2, 2]] }, "balanced", { friend });
       expect(hill.end.elevation, card).toBe(3);
       expect(hill.plan.some((c) => c.type === "attack"), card).toBe(true);
     }
   });
 
+  it("do not walk up to an enemy's back to shoot it", () => {
+    for (const card of ["lady-suzume", "vashka"]) {
+      for (const style of ["balanced", "aggressive"] as const) {
+        const { plan, end } = field({}, { card, x: 9, row: 2 }, { card: "orrin-vael", at: [[4, 2]] }, style, { theirFacing: 270, round: 11 });
+        expect(plan.some((c) => c.type === "attack"), card).toBe(true);
+        expect(gapTo(end, 4, 2), `${card} ${style}`).toBeGreaterThanOrEqual(5);
+      }
+    }
+  });
+
   it("do not run ahead of their own fighters", () => {
-    const { end } = field({}, { card: "lady-suzume", x: 13, row: 2 }, { card: "rot-mother", at: [[0, 2]] }, "balanced", { card: "brannock", x: 12, row: 1 });
+    const { end } = field({}, { card: "lady-suzume", x: 13, row: 2 }, { card: "rot-mother", at: [[0, 2]] }, "balanced", { friend: { card: "brannock", x: 12, row: 1 } });
     expect(gapTo(end, 0, 2)).toBeGreaterThanOrEqual(11);
   });
 });
@@ -361,6 +372,56 @@ describe("a CPU's turns", () => {
     expect(pulls).toBeGreaterThan(0);
     // Unless the pull itself brought the enemy down (or out of reach), the attack follows.
     expect(struck).toBeGreaterThan(pulls / 2);
+  }, 60_000);
+
+  it("stands still to fire Twin Cannons", () => {
+    const { plan } = field({}, { card: "sentinel-k7", x: 8, row: 2 }, { card: "rot-mother", at: [[4, 2]] }, "balanced");
+    expect(plan.some((c) => c.type === "move")).toBe(false);
+    expect(plan.some((c) => c.type === "attack")).toBe(true);
+  });
+
+  it("carries an enemy off to drop it in lava", () => {
+    const lava = [0, 1, 2, 3, 4].map((row) => `10,${row}`);
+    const { plan } = field({}, { card: "quillara", x: 6, row: 2 }, { card: "crimson-lotus-guard", at: [[5, 2], [1, 1], [1, 3]] }, "balanced", { lava });
+    const move = plan.find((c) => c.type === "move");
+    expect(move?.carry && move.carry.to.hex.q + Math.floor(move.carry.to.hex.r / 2)).toBe(10);
+  });
+
+  it("swaps a fighter to the front with Fae Step", () => {
+    const { plan } = field({}, { card: "queen-ilyth", x: 11, row: 2 }, { card: "rot-mother", at: [[1, 2]] }, "balanced", { friend: { card: "dame-rowena", x: 13, row: 2 } });
+    expect(plan.map((c) => (c.type === "attack" ? c.ability : c.type))).toEqual(["move", "fae-step"]);
+  });
+
+  it("carries friends with Wings of Refuge, and gambles on Constrict", () => {
+    const used = new Set<string>();
+    const armies = { p1: ["solenne", "marrowcoil", "dame-rowena"], p2: ["crimson-lotus-guard", "harrow-riflemen", "barrow-legion"] };
+    for (const seed of [1, 2, 3]) {
+      const { commands } = play(setupOf("twin-fords", [{}, {}], { armies, seed, glyphs: 0, roundLimit: 9 }));
+      for (const c of commands) {
+        if (c.type === "move" && c.carry) used.add("wings-of-refuge");
+        if (c.type === "attack" && c.ability) used.add(c.ability);
+      }
+    }
+    expect([...used].sort()).toEqual(["constrict", "wings-of-refuge"]);
+  }, 60_000);
+
+  it("brings the whole army forward, even a defensive one", () => {
+    let near = 0;
+    let all = 0;
+    for (const seed of [11, 12, 13, 14]) {
+      const setup = setupOf("twin-fords", [{ style: "defensive" }, { style: "defensive" }], { seed, roundLimit: 9, budget: 500 });
+      const began = play(setup, (s) => s.phase === "turns").state;
+      const { state } = play(setup, (s) => s.round === 8);
+      for (const u of state.units) {
+        const start = began.units.filter((b) => b.owner === u.owner).flatMap((b) => b.figures.map((f) => f.position!.hex));
+        for (const f of u.figures) {
+          if (f.destroyed || !f.position) continue;
+          all += 1;
+          if (start.some((h) => hexDistance(h, f.position!.hex) <= 2)) near += 1;
+        }
+      }
+    }
+    expect(near / all, `${near} of ${all}`).toBeLessThan(0.5);
   }, 60_000);
 
   it("fights to the last army without a round limit", () => {
