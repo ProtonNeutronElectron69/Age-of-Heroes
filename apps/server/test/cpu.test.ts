@@ -266,8 +266,9 @@ describe("CPU players in an online game", () => {
     // The game may have got here by an attack, whose show the CPU waits for: everyone has watched it.
     const show = t.of(t.host, "watching").at(-1)?.show;
     if (show !== undefined) for (const p of t.players) t.send(p, { t: "watched", show });
-    // A browser that never has an answer does not stop the game: the CPU's turn ends.
-    for (let i = 0; i < 100 && events() === before; i++) {
+    // A browser that never has an answer does not stop the game: the CPU's turn ends. An initiative roll
+    // with tie-breakers can come first, and the CPU waits for all of its dice.
+    for (let i = 0; i < 300 && events() === before; i++) {
       const q = t.last(t.host, "think");
       t.send(t.host, { t: "thought", id: q.id, commands: [], pace: 0, follow: true });
       t.step();
