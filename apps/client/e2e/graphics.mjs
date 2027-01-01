@@ -188,9 +188,9 @@ try {
   // The outline glow switches off and on again under Display.
   await page.waitForFunction(() => window.__aoh.graphics().edgeLit >= 8, null, { timeout: 15000 });
   await page.getByRole("button", { name: "Display" }).click();
-  await page.getByLabel("Outline glow in player colours").uncheck();
+  await page.getByLabel("Outline glow in player colors").uncheck();
   await page.waitForFunction(() => window.__aoh.graphics().edgeLit === 0, null, { timeout: 15000 });
-  await page.getByLabel("Outline glow in player colours").check();
+  await page.getByLabel("Outline glow in player colors").check();
   // Table light turns the board's light down to half, and back up.
   const sun = await page.evaluate(() => window.__aoh.graphics().sun);
   await page.getByLabel("Table light").fill("0.5");

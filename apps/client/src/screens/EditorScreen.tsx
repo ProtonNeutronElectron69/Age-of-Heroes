@@ -1103,7 +1103,7 @@ export function EditorScreen({ initial, onDone }: { initial: MapDefinition | nul
                 );
               },
             )}
-            <p className="muted small">List zones clockwise so turns go round the table.</p>
+            <p className="muted small">List zones clockwise so turns go around the table.</p>
           </section>
         )}
 

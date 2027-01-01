@@ -17,7 +17,7 @@ export type ColorScheme = "faction" | "player" | "grey";
 export const COLOR_SCHEMES: readonly { readonly id: ColorScheme; readonly name: string }[] = [
   { id: "faction", name: "Faction models, player rings" },
   { id: "player", name: "Player models, faction rings" },
-  { id: "grey", name: "Grey models, player rings" },
+  { id: "grey", name: "Gray models, player rings" },
 ];
 
 export function figureColors(scheme: ColorScheme, faction: string, player: string): { model: string; ring: string } {

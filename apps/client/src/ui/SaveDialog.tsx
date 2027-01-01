@@ -76,8 +76,8 @@ export function SaveDialog({
         <p className="muted small">
           {replacing ? "This replaces the save with the same name. " : ""}
           {online
-            ? "To carry on another time, open the Online panel, choose this save under Resume, and share the new room code. Everyone picks their army again. The game carries on now; close it whenever you like."
-            : "Saves stay in this browser. Download a file to keep a copy or carry on from another device."}
+            ? "To continue another time, open the Online panel, choose this save under Resume, and share the new room code. Everyone picks their army again. The game goes on now; close it whenever you like."
+            : "Saves stay in this browser. Download a file to keep a copy or continue from another device."}
         </p>
         {error && (
           <p className="issues" role="alert">

@@ -31,7 +31,7 @@
       {
         "id": "call-to-arms",
         "name": "Call to Arms",
-        "text": "Once a round, choose a friendly Disciplined squad's army card with a figure within 4 hexes of Captain Vance. When her turn ends, that army card takes a turn straight away, without a token.",
+        "text": "Once a round, choose a friendly Disciplined squad's army card with a figure within 4 hexes of Captain Vance. When her turn ends, that army card takes a turn right away, without a token.",
         "params": {
           "range": 4
         }

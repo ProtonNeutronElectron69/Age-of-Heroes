@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCommand, attackDice, attackProblem, awayFrom, createGame, facingMiddle, footprintCells, endFacing, hex, hexToWorld, moveOptions, type GameState, type RulesContext } from "../src";
+import { NEW_GAME_RULES, applyCommand, attackDice, attackProblem, awayFrom, createGame, facingMiddle, footprintCells, endFacing, hex, hexToWorld, moveOptions, type GameState, type RulesContext } from "../src";
 import { CARDS, apply, ctx, deployAll, makeCtx, rowMap, setup, turnState } from "./fixtures";
 
 const at = (q: number, r = 1, elevation = 1) => ({ q, r, elevation });
@@ -131,7 +131,14 @@ describe("facing", () => {
     expect(attackProblem(melee(90), "p1:0#1", "p2:0#1", ctx)).toBeNull();
   });
 
-  it("gives a melee attack from behind 2 more attack dice", () => {
+  it("gives a melee attack from behind 1 more attack die in new games", () => {
+    const s = game("p1:0", { "p1:0#1": at(4), "p2:0#1": at(5) }, { "p2:0#1": 90 });
+    const low = attackDice({ ...s, config: { ...s.config, behindBonus: NEW_GAME_RULES.behindBonus } }, "p1:0#1", "p2:0#1", ctx);
+    expect(low).toMatchObject({ attack: 4, attackBonus: 1 });
+    expect(low.notes).toContain("From behind +1 attack");
+  });
+
+  it("gives a melee attack from behind 2 more attack dice in games saved before it was lowered", () => {
     // The hero at q4 attacks the enemy hero at q5 from the west.
     const dice = (deg: number) => attackDice(game("p1:0", { "p1:0#1": at(4), "p2:0#1": at(5) }, { "p2:0#1": deg }), "p1:0#1", "p2:0#1", ctx);
     expect(dice(90)).toMatchObject({ attack: 5, attackBonus: 2 });

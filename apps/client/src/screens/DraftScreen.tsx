@@ -39,6 +39,8 @@ export function DraftScreen({ session }: { session: Session }) {
   // A snake draft has one drafter at a time. In an open draft (online games) everyone picks at once:
   // each device drafts for its own player; a hot-seat screen picks whose army a click adds to.
   const open = isOpenDraft(state);
+  // New games draft each unit once; an older save's snake draft lets a common unit be drafted again.
+  const once = state.config.draftPool === "once";
   const stillDrafting = drafters(state);
   const [chosen, setChosen] = useState<string | null>(null);
   // Sorting and filtering the cards, as in the unit gallery, and hiding the ones that cannot be drafted.
@@ -164,8 +166,8 @@ export function DraftScreen({ session }: { session: Session }) {
               ? "There is no points limit. Pick until your start zone is full or choose to stop. "
               : `Each player has ${budget} points${richer ? ` (a CPU has ${budgetOf(state, richer.id)})` : ""}. Pick until you are out of points or choose to stop. `}
             {open
-              ? "Everyone drafts at once, and each unit can be drafted by one player only: a unit someone takes is greyed out for everyone." + (state.players.some((p) => p.cpu) ? " CPU players pick no faster than the people do." : "")
-              : "The order snakes: it reverses every round of picks."}
+              ? "Everyone drafts at once, and each unit can be drafted by one player only: a unit someone takes is grayed out for everyone." + (state.players.some((p) => p.cpu) ? " CPU players pick no faster than the people do." : "")
+              : `The order snakes: it reverses every round of picks.${once ? " Each unit can be drafted only once: a unit someone takes is grayed out for everyone." : ""}`}
           </p>
         </div>
         <div className="draft-actions">
@@ -340,7 +342,7 @@ export function DraftScreen({ session }: { session: Session }) {
                   )}
                   {onMap && (
                     <p className="army-note">
-                      Start zone: {playerZone(state, p.id, ctx).length} hexes, in {p.name}'s colour.
+                      Start zone: {playerZone(state, p.id, ctx).length} hexes, in {p.name}'s color.
                     </p>
                   )}
                   {units.length === 0 ? (

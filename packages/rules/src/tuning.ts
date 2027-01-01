@@ -11,6 +11,8 @@ export interface Tuning {
   readonly elevationBonus: { readonly higher: number; readonly extreme: number };
   /** Extra attack dice for a melee attack from behind the defender (games with facing). */
   readonly behindBonus?: number;
+  /** The same in games without the `behindBonus` option, saved before it was lowered. */
+  readonly oldBehindBonus?: number;
   /** How many levels the hexes of a multi-hex figure may differ by. */
   readonly maxStraddle: number;
   /**
@@ -65,7 +67,8 @@ export const DEFAULT_TUNING: Tuning = {
   falling: { minorDice: 2, majorDice: 4 },
   passingStrikeDice: 1,
   elevationBonus: { higher: 1, extreme: 1 },
-  behindBonus: 2,
+  behindBonus: 1,
+  oldBehindBonus: 2,
   maxStraddle: 1,
   grownZoneSize: 40,
   glyphs: DEFAULT_GLYPHS,

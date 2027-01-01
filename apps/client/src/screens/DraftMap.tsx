@@ -125,7 +125,7 @@ export function DraftMap({
         ))}
       </div>
       <p className="draft-map-hint">
-        Each player's start zone is marked in their colour. Drag to turn the board, right-drag or WASD to move it, and the
+        Each player's start zone is marked in their color. Drag to turn the board, right-drag or WASD to move it, and the
         wheel zooms. Middle-click a hex to read its terrain.{me !== null ? " P points at the spot under the pointer for everyone." : ""}
       </p>
       <HexTip tip={tip} board={board} terrain={ctx.terrain} zones={zones} onClose={() => setTip(null)} />

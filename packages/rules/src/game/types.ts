@@ -406,6 +406,17 @@ export interface GameConfig {
    */
   readonly strikeFromBehind?: StrikeFromBehind;
   /**
+   * "low": a strike from behind rolls the tuning's `behindBonus` (1 more attack die). Left out by
+   * older games, which roll its `oldBehindBonus` (2).
+   */
+  readonly behindBonus?: BehindBonus;
+  /**
+   * "once": each unit can be drafted once in the game, common units too, so no two armies share
+   * one. Left out by older games, where a snake draft lets anyone take a common unit again. An open
+   * draft has always had it.
+   */
+  readonly draftPool?: DraftPool;
+  /**
    * An engaged figure may still use its special actions (blasts and the like) on any target in
    * their range; engagement only limits its normal attack. Left out by older games, where it limits both.
    */
@@ -435,6 +446,8 @@ export type BigMoves = "anyHex" | "wholeBase";
 export type GlyphPickup = "turnEnd";
 export type GlyphPlacement = "middle";
 export type StrikeFromBehind = "meleeOnly";
+export type BehindBonus = "low";
+export type DraftPool = "once";
 
 export interface GameState {
   readonly formatVersion: 1;
@@ -557,6 +570,10 @@ export interface GameSetup {
   readonly glyphPlacement?: GlyphPlacement;
   /** New games give the strike from behind to melee units only; older ones leave it out. */
   readonly strikeFromBehind?: StrikeFromBehind;
+  /** New games roll 1 more attack die for a strike from behind; older ones leave it out and roll 2. */
+  readonly behindBonus?: BehindBonus;
+  /** New games let each unit be drafted once; older ones leave it out, and common units can be drafted again. */
+  readonly draftPool?: DraftPool;
   /** New games let engaged figures use special actions; older ones leave it out. */
   readonly engagedSpecials?: boolean;
   /** New games see figures by their hit shapes; older ones leave it out and see tokens. */

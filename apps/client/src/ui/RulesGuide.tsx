@@ -133,7 +133,7 @@ const CARD_PARTS: readonly { x: number; y: number; name: string; text: string }[
   { x: 282, y: 140, name: "Abilities", text: "What makes the unit special. Every hero has two and every squad one, besides Flying and Swimmer. They can bend or break the usual rules." },
   { x: 30, y: 230, name: "Traits", text: "Species, unit type, class and personality. The type says hero or squad, unique or common; a squad shows how many figures it has (×3). Abilities can name a trait, such as \"friendly Disciplined squads\"." },
   { x: 30, y: 300, name: "Size and Height", text: "Small, Medium, Large or Huge, and the figure's height in levels. A figure cannot climb a step taller than its Height; Height also decides how far it can drop safely and whether it can fight a figure above or below it." },
-  { x: 386, y: 38, name: "Token label", text: "The letters on the unit's figures and tokens on the board, in its player's colour." },
+  { x: 386, y: 38, name: "Token label", text: "The letters on the unit's figures and tokens on the board, in its player's color." },
   { x: 500, y: 196, name: "Hit zone", text: `The figure's body in red: the part an attack must see (${SIGHT_SHARE}% of it) and can hit. Weapons, shields, horns and tusks only block the view.` },
   { x: 376, y: 262, name: "Life", text: "Wounds a figure can take. Each figure of a squad has this much. In play the gem counts what is left." },
   { x: 438, y: 364, name: "Stats", text: "Move: hexes it may travel a turn. Range: how far it can attack (1 means only the hexes next to it). Attack and Defense: the dice it rolls." },
@@ -286,7 +286,7 @@ function Cards() {
           A <b>hero</b> is a single figure with 2 to 8 Life. A <b>squad</b> is 2 to 4 figures that share one card and act together.
         </li>
         <li>
-          A <b>unique</b> unit can be in only one army each game. A <b>common</b> unit can be drafted again and again (online, every unit only once).
+          Every unit can be drafted only once a game, so no two armies share one. Abilities that control a figure, carry it off or destroy it outright work only on <b>common</b> units, never on <b>unique</b> ones.
         </li>
         <li>Some figures stand on 2, 3 or 4 hexes. They move by shifting or turning their whole base.</li>
       </ul>
@@ -301,7 +301,7 @@ function Setup() {
       <h3>Game options</h3>
       <ul>
         <li>
-          <b>Players:</b> 2 to 6. The order of the seats is the order round the table, for the draft and placing armies; each round, initiative decides who plays first.
+          <b>Players:</b> 2 to 6. The order of the seats is the order around the table, for the draft and placing armies; each round, initiative decides who plays first.
         </li>
         <li>
           <b>Army points:</b> each player's budget for the draft (500, 750, 1000 or 1500, any other number, or no limit).
@@ -317,7 +317,7 @@ function Setup() {
           <b>Glyphs:</b> how many magic tiles lie face down on the battlefield (see The battlefield).
         </li>
         <li>
-          <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there. Online games always have one ({ONLINE_TURN_TIMER} minutes unless the host picks another), so a player who has gone does not hold everyone up.
+          <b>Turn timer:</b> off, or {TIMERS} minutes for each turn. When a turn's time runs out, the turn ends there. Online games always have one ({ONLINE_TURN_TIMER} minutes unless the host picks another), so a player who has left does not hold everyone up.
         </li>
         <li>
           <b>CPU players</b>: up to four armies, each led by the CPU or by a person, at this screen (Play against CPU) or online, where the host adds them in the lobby. Each CPU has a kind of army ({listed(CPU_ARMIES)}) and a behavior ({listed(CPU_STYLES)}, or a surprise). One difficulty goes for all of them: {CPU_DIFFICULTIES.map((d) => `on ${d.name}, ${d.text[0]!.toLowerCase()}${d.text.slice(1, -1)}`).join("; ")}. Its units always have the stats on their cards. With three or more armies, the CPU would rather attack a player who is far ahead, but not always. It sees only what a player in its seat would, never your hidden tokens.
@@ -335,8 +335,9 @@ function Setup() {
       <ul>
         <li>A d20 roll decides who picks first.</li>
         <li>
-          On one device the order snakes: it reverses every round of picks (1, 2, 3, then 3, 2, 1, and so on). Online, everyone drafts at the same time, and a unit one player takes is gone for the others; CPU players pick no faster than the people do.
+          On one device the order snakes: it reverses every round of picks (1, 2, 3, then 3, 2, 1, and so on). Online, everyone drafts at the same time, and CPU players pick no faster than the people do.
         </li>
+        <li>A unit one player takes is gone for everyone.</li>
         <li>Each pick must fit your remaining points, and your army must fit in your start zone.</li>
         <li>
           Press <b>Done drafting</b> to stop early. The draft ends when nobody can or will pick.
@@ -348,7 +349,7 @@ function Setup() {
       <h3>Deployment</h3>
       <ul>
         <li>Units are placed one at a time, in the order they were drafted (online, one unit each in turn, roll-off winner first).</li>
-        <li>Your start zone is drawn in your colour. On the premade maps it grows to fit your army.</li>
+        <li>Your start zone is drawn in your color. On the premade maps it grows to fit your army.</li>
         <li>
           Click the highlighted hexes to place each figure, or press <b>Auto place</b>, then <b>Confirm</b>. A big figure shows see-through where it would stand; R turns it. <b>Place the rest of my army</b> does it all for you.
         </li>
@@ -398,7 +399,7 @@ function Turn() {
         <li>Glyphs you hold can be used at any time during your turn.</li>
         <li>
           <b>Undo:</b> each player may take back {UNDOS} moves a game, at any time during their turn. Undo takes back the last move, putting the figure where
-          it was to move again; used again, it takes back the move before. Attacks cannot be undone, and nor can a move that rolled dice (lava, ice, a fall
+          it was to move again; used again, it takes back the move before. Attacks cannot be undone, nor can a move that rolled dice (lava, ice, a fall
           or a passing strike) or any move made before one of these.
         </li>
         <li>With a turn timer, the time left shows on the turn sheet; when it runs out, the turn ends.</li>
@@ -413,7 +414,7 @@ function Turn() {
           A <b>red ring</b> marks an enemy it can attack: <b>right-click</b> it. Abilities that you use, such as blasts and powers, have buttons on the turn sheet; aim those with a right click too.
         </li>
         <li>
-          Click any <b>enemy</b> to see its reach: a thick red outline round where it could move next turn, and a thin one round what it could then attack.
+          Click any <b>enemy</b> to see its reach: a thick red outline around where it could move next turn, and a thin one around what it could then attack.
         </li>
         <li>R turns the figure to face another way; turning is free until it attacks.</li>
         <li>
@@ -453,13 +454,13 @@ function Moving() {
       <ul>
         <li>A figure sees and attacks only the half of the battlefield in front of it, its front cone.</li>
         <li>After a move it faces along its last step. Before it attacks, it may turn any way for free (R).</li>
-        <li>Big figures face along their base. Turning round on the hexes they cover is free too, even beside enemies: point at the figure, press R, then click it.</li>
+        <li>Big figures face along their base. Turning around on the hexes they cover is free too, even beside enemies: point at the figure, press R, then click it.</li>
       </ul>
       <h3>Big figures</h3>
       <ul>
         <li>Click any hex you want a figure on 2 or more hexes to cover. The see-through copy shows where it would stand; R turns it.</li>
-        <li>No hex of its base may end further from where it stood than its Move. Turning round on the way adds nothing.</li>
-        <li>One hex of its base leads, whichever makes the best way, and the rest follows round it. That hex pays for climbs and slow ground, and leads for the rest of the turn.</li>
+        <li>No hex of its base may end farther from where it stood than its Move. Turning around on the way adds nothing.</li>
+        <li>One hex of its base leads, whichever makes the best way, and the rest follows around it. That hex pays for climbs and slow ground, and leads for the rest of the turn.</li>
         <li>Its base cannot pass over enemies or scenery, but for low walls. Over ground higher than the leading hex it can, for 1 Move a level of the highest of it, paid once a turn.</li>
         <li>Water and swamp stop it, and ice can make it slip, only when all of its base is on them. Lava is rolled for as soon as any hex of it touches some.</li>
       </ul>
@@ -510,7 +511,7 @@ function Combat() {
           <b>Higher ground:</b> a higher attacker rolls {TUNING.elevationBonus.higher} more attack die, and {TUNING.elevationBonus.extreme} more if it is higher by at least the defender's Height. A higher defender gets the same in defense dice.
         </li>
         <li>
-          <b>From behind:</b> a melee attack on a figure from outside its front cone rolls {TUNING.behindBonus} more attack dice. Only units with Range 1 get it.
+          <b>From behind:</b> a melee attack on a figure from outside its front cone rolls {TUNING.behindBonus} more attack {TUNING.behindBonus === 1 ? "die" : "dice"}. Only units with Range 1 get it.
         </li>
         <li>Abilities and glyphs can add more.</li>
       </ul>
@@ -578,7 +579,7 @@ function Battlefield() {
       </ul>
       <h3>Glyphs</h3>
       <ul>
-        <li>Glyphs lie face down on the battlefield, mostly towards its middle and never within {TUNING.glyphs?.zoneGap} hexes of a start zone. A figure picks one up by ending its turn on it; only its player learns what it is.</li>
+        <li>Glyphs lie face down on the battlefield, mostly toward its middle and never within {TUNING.glyphs?.zoneGap} hexes of a start zone. A figure picks one up by ending its turn on it; only its player learns what it is.</li>
         <li>Use a held glyph at any time during your turn, from the Glyphs tab. Each is used once. “Army card” means every figure on that card; a glyph that affects fewer says “figure”.</li>
       </ul>
       <dl className="rg-glyphs">
@@ -615,7 +616,7 @@ function Winning() {
           <b>Losing</b> one of your own figures costs {LOSS} of its worth, so an even trade still gains a little.
         </li>
         <li>
-          A figure that <b>comes back</b> (a revival or the Glyph of Resurrection) undoes the points its fall won and lost. One healed of every wound starts afresh.
+          A figure that <b>comes back</b> (a revival or the Glyph of Resurrection) undoes the points its fall won and lost. One healed of every wound starts fresh.
         </li>
         <li>
           A figure taken by <b>mind control</b> wins its worth for the taker and costs its first owner {LOSS} of it.
@@ -656,7 +657,7 @@ function Controls() {
           </div>
         ))}
       </dl>
-      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, music and sound. Under CPU players it sets CPU turn speed, how long a CPU shows each action before making it (online, the host's choice), and whether the camera goes to its figures and fights. Pause CPUs, in the bar at the top, holds them while you look round. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
+      <Tip>Display, in the play screen's corner, sets graphics quality, the table and how bright its light is (Table light), the dice show, camera follow, music and sound. Under CPU players it sets CPU turn speed, how long a CPU shows each action before making it (online, the host's choice), and whether the camera goes to its figures and fights. Pause CPUs, in the bar at the top, holds them while you look around. At High graphics, Battle effects turns off the shots, blasts, dust and sparks in a fight.</Tip>
     </>
   );
 }

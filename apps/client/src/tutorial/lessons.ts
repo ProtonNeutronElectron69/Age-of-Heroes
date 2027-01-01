@@ -106,7 +106,7 @@ const field: Scene = {
     },
     {
       title: "Display",
-      text: "This button holds everything about how the game looks and sounds: graphics, camera, dice, music and more. Have a look whenever you like.",
+      text: "This button holds everything about how the game looks and sounds: graphics, camera, dice, music and more. Take a look whenever you like.",
       point: { ui: [".display-toggle"] },
     },
     {
@@ -275,7 +275,7 @@ const behind: Scene = {
     },
     {
       title: "Strike from behind",
-      text: `Units with Range 1 roll **${TUNING.behindBonus} extra attack dice** from behind. Keep it in mind for your own figures' backs too! **Right-click the gunner.**`,
+      text: `Units with Range 1 roll **${TUNING.behindBonus} extra attack ${TUNING.behindBonus === 1 ? "die" : "dice"}** from behind. Keep it in mind for your own figures' backs too! **Right-click the gunner.**`,
       point: { figure: GUNNER },
       action: { type: "attack", figure: ROWENA, target: GUNNER },
       want: destroys,
@@ -795,7 +795,7 @@ const battle: Scene = {
   steps: [
     {
       title: "The battlefield",
-      text: "Now a whole battle against the computer, and this time you may do anything. The coloured hexes are the two start zones. When you have looked around, press **Go to the draft**.",
+      text: "Now a whole battle against the computer, and this time you may do anything. The colored hexes are the two start zones. When you have looked around, press **Go to the draft**.",
       point: { ui: [".draft-actions button"] },
       until: (f, s) => f.draftCards || s.state.phase !== "draft",
     },

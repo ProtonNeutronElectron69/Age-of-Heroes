@@ -261,7 +261,7 @@ export function SetupScreen({ onOpenEditor, initialMapId, onOpenUnits, onOpenMap
         <p className="mp-hint">
           {counts.length === 0
             ? "This map has no start zone layouts."
-            : `This map hosts ${counts.join(", ")} players. Seats and colours follow the order people join. The host can add CPU players in the lobby.`}
+            : `This map hosts ${counts.join(", ")} players. Seats and colors follow the order people join. The host can add CPU players in the lobby.`}
         </p>
       </section>
     ) : (

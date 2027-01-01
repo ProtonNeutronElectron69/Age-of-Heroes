@@ -133,9 +133,10 @@ export function drawGlyphArt(g: CanvasRenderingContext2D, kind: GlyphKind, cx: n
   g.restore();
 }
 
-/** The glyph's name without "Glyph of": "Fury", "the Bulwark". */
-export function glyphShortName(kind: GlyphKind): string {
-  return GLYPHS[kind].name.replace(/^Glyph of /, "");
+/** The glyph's name in two lines: "Glyph of" and "Fury", or "Glyph of the" and "Bulwark". */
+export function glyphTitle(kind: GlyphKind): [string, string] {
+  const [, label, name] = /^(Glyph of(?: the)?) (.+)$/.exec(GLYPHS[kind].name) ?? ["", "", GLYPHS[kind].name];
+  return [label!, name!];
 }
 
 const urls = new Map<GlyphKind, string>();
