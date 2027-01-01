@@ -974,6 +974,15 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
 
+### Big figures go as far as their Move (#170)
+In play the owner's Siege Walker Atlas, with Move 3, was offered hexes 5 away. Since #164 a move counted only the steps of the hex that leads, and the rest of the base swung out ahead of it for free. The owner asked that his base go as far as his Move and no further, with a free turn only changing which end gets there.
+- [x] No hex of the base ends further from where the base stood than the Move: a move costs 1 for each step of the hex that goes furthest, round whatever bars the way (`reach` in `game/bigWalk.ts`). Climbs, slow ground and lifting the base over high ground cost what they did, and are added to that
+- [x] Turning round on the same hexes is still free at any time, and everything else from #164 stands: any hex may lead, and the terrain rules are the same
+- [x] Flying big figures (Cinderjaw) and the Silentstripe Tigers' Pounce had the same fault, and count to the furthest hex they land on
+- [x] Measured at 72 places on the nine premade maps: Atlas covers 34 hexes in a move, from 53, and never one more than 3 away, from 5. Working it out takes about as long as before
+- [x] `bigMoves` has a new value, `"wholeBase"`, for new games. Saved games keep the movement they began with and replay as before. The game and the server must both be updated
+- [x] Tests: the reach of each kind of base, on foot, flying and leaping, turned round and in pieces in `big-walk.test.ts`; every big unit on every premade map in `big-moves.test.ts`
+
 ### A clearer combat dice screen (#172)
 From the owner's notes after more play: show how long an attack's result stays up, show bonus dice on the dice screen, show the dice of Volatile Core and the like, and fix the initiative row, which kept showing the first roll after a tie-breaker.
 - [x] The bar that runs down under the initiative result now runs under each attack's result too (6.9 seconds a roll), in all three sizes of the show

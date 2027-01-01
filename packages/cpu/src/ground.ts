@@ -52,7 +52,7 @@ export const isFlying = (card: UnitCard): boolean => hasAbility(card, "flying");
 export function groundFor(state: GameState, card: UnitCard, ctx: RulesContext): Ground {
   const climbs = hasAbility(card, "mag-lock-boots");
   const open = gatesOf(ctx).filter((g) => gateBroken(state, g)).map((g) => g.placement.id);
-  const anyHex = card.footprint !== "1" && state.config.bigMoves === "anyHex";
+  const anyHex = card.footprint !== "1" && state.config.bigMoves !== undefined;
   const key = [card.height, card.footprint, climbs, anyHex, ...open].join("|");
   let made = grounds.get(ctx.board);
   if (!made) grounds.set(ctx.board, (made = new Map()));
