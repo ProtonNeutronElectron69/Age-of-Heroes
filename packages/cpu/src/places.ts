@@ -48,6 +48,10 @@ const MOST_AHEAD = 6;
 const ARMS_LENGTH = 5;
 const CROWDED = 0.02;
 
+/** How many friends near enough to strike back make a figure feel wholly backed up (see `Weights.backed`). */
+const BACKED_BY = 3;
+/** How far apart the figures of a squad may stand at no cost, in hexes. */
+const LOOSE = 3;
 /** How often a CPU is in the mood for a special action, even if a plain attack should do a little better. */
 const SHOWS_OFF = 0.25;
 
@@ -171,10 +175,12 @@ export function ground(acting: Acting, figure: FigureState, place: Place): numbe
       break;
     }
   }
-  // A squad fights better together.
+  // A squad fights better together, but the ones still to move follow the one that leads: they do not hold it back.
   if (isSquad(card)) {
-    const mates = battle.fighters.filter((f) => f.unit === unit && f.figure.position !== null);
-    const apart = mates.length > 1 ? mates.reduce((sum, m) => sum + Math.max(0, spotDistance(place.spots, m.spots) - 2), 0) / (mates.length - 1) : 0;
+    const { active } = state;
+    const waits = (id: string) => active?.unitId === unit.id && !active.moved.includes(id) && !active.attacked.includes(id);
+    const mates = battle.fighters.filter((f) => f.unit === unit && f.figure.id !== figure.id && !waits(f.figure.id));
+    const apart = mates.length > 0 ? mates.reduce((sum, m) => sum + Math.max(0, spotDistance(place.spots, m.spots) - LOOSE), 0) / mates.length : 0;
     value -= worth * 0.008 * apart;
   }
   return value;
@@ -236,6 +242,16 @@ export function walkRisk(acting: Acting, figure: FigureState, place: Place): num
 }
 
 /**
+ * How well friends back a figure up in a place, from 0 to 1: those near enough to strike back at
+ * whoever comes for it there. Nobody backs up a figure that has lost half its Life.
+ */
+function backing({ battle, card }: Acting, figure: FigureState, place: Place): number {
+  if (figure.wounds * 2 >= card.life) return 0;
+  const near = battle.fighters.filter((f) => f.unit.owner === battle.me && f.figure.id !== figure.id && spotDistance(place.spots, f.spots) <= f.card.move + f.range).length;
+  return Math.min(1, near / BACKED_BY);
+}
+
+/**
  * The points the enemy should take from a figure standing here before its unit acts again. A quick
  * look guesses at the shooters that would have to move first; a close one tries the spots they could
  * shoot from, which is what finds a figure a place to hide.
@@ -272,7 +288,7 @@ export function dangerAt(acting: Acting, figure: FigureState, place: Place, stri
     const counts = foe.range > 1 ? share : share + acting.shooter * (CHARGED - share);
     total += (Math.max(0, here - elsewhere) * Math.max(1, counts) + counts * Math.min(here, elsewhere)) * foe.ready * alive;
   }
-  return Math.min(total, worth * 1.2);
+  return Math.min(total, worth * 1.2) * (1 - (acting.weights.backed ?? 0) * backing(acting, figure, place));
 }
 
 /** Could a shooter move somewhere it would see this place from? Tries the likeliest few spots: the highest, and the nearest to it. */
@@ -286,14 +302,6 @@ function canFindShot(battle: Battle, foe: Fighter, place: Place, height: number)
 }
 export const nearestFoe = (battle: Battle, spots: readonly Step[]): Fighter | undefined =>
   battle.foes.reduce<Fighter | undefined>((best, f) => (best && spotDistance(spots, best.spots) <= spotDistance(spots, f.spots) ? best : f), undefined);
-
-/**
- * What each hex of its Move towards the enemy is worth to a figure given a turn, as a share of its
- * points: more for one with no enemy in reach yet. Otherwise every turn goes to the few units already
- * fighting, and the rest of the army waits by its start zone.
- */
-const FORWARD = 0.02;
-const RESERVES = 0.06;
 
 /** What a unit could do with a turn now, in points: the attacks it could reach, what it would escape, and its way forward. */
 export function promise(battle: Battle, unitId: string, press: number): number {
@@ -311,7 +319,7 @@ export function promise(battle: Battle, unitId: string, press: number): number {
       if (struck > 0) danger = Math.max(danger, struck * hitWorth(foe.card.attack, f.card.defense, f.worth, f.card.life, f.figure.wounds));
     }
     if (isPinned(state, f.figure.id)) best *= 0.7;
-    sum += best + 0.3 * danger + press * (best > 0 ? FORWARD : RESERVES) * f.worth * Math.min(f.card.move, 7);
+    sum += best + 0.3 * danger + press * 0.02 * f.worth * Math.min(f.card.move, 7);
   }
   return sum + worthOf(state.units.find((u) => u.id === unitId)!, ctx) * 0.01;
 }

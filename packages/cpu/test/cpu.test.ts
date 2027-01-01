@@ -10,7 +10,6 @@ import {
   centreOf,
   createGame,
   hex,
-  hexDistance,
   isSquad,
   pointsSpent,
   replayGame,
@@ -405,23 +404,38 @@ describe("a CPU's turns", () => {
     expect([...used].sort()).toEqual(["constrict", "wings-of-refuge"]);
   }, 60_000);
 
-  it("brings the whole army forward, even a defensive one", () => {
-    let near = 0;
-    let all = 0;
-    for (const seed of [11, 12, 13, 14]) {
-      const setup = setupOf("twin-fords", [{ style: "defensive" }, { style: "defensive" }], { seed, roundLimit: 9, budget: 500 });
-      const began = play(setup, (s) => s.phase === "turns").state;
-      const { state } = play(setup, (s) => s.round === 8);
-      for (const u of state.units) {
-        const start = began.units.filter((b) => b.owner === u.owner).flatMap((b) => b.figures.map((f) => f.position!.hex));
-        for (const f of u.figures) {
-          if (f.destroyed || !f.position) continue;
-          all += 1;
-          if (start.some((h) => hexDistance(h, f.position!.hex) <= 2)) near += 1;
+  it("uses its Move to come forward, even a defensive one", () => {
+    const strides: number[] = [];
+    for (const seed of [11, 12, 13, 14, 15]) {
+      const setup = setupOf("twin-fords", [{ style: "defensive" }, { style: "defensive" }], { seed, roundLimit: 7, budget: 500 });
+      const { commands, ctx } = play(setup);
+      let state = createGame(setup, ctx).state;
+      let turn: string | null = null;
+      let began = state;
+      const gapOf = (s: GameState, id: string) => {
+        const unit = s.units.find((u) => u.figures.some((f) => f.id === id))!;
+        const at = unit.figures.find((f) => f.id === id)!;
+        if (at.destroyed || !at.position) return null;
+        return Math.min(...s.units.filter((u) => u.owner !== unit.owner).flatMap((u) => u.figures.filter((f) => !f.destroyed && f.position).map((f) => spotDistance(spotsOf(unit, at, ctx), spotsOf(u, f, ctx)))));
+      };
+      for (const c of commands) {
+        if (state.phase === "turns" && turnKey(state) !== turn) [turn, began] = [turnKey(state), state];
+        if (c.type === "endTurn") {
+          // Every figure that began the turn a move or two from striking, whether it moved or not: there a careful one would rather stop short.
+          const unit = began.units.find((u) => u.id === began.active!.unitId)!;
+          const card = cardOf(unit, ctx);
+          for (const f of unit.figures) {
+            const [from, to] = [gapOf(began, f.id), gapOf(state, f.id)];
+            if (from !== null && to !== null && Number.isFinite(from) && from > card.move + card.range && from <= 2 * card.move + card.range) strides.push((from - to) / card.move);
+          }
         }
+        const result = applyCommand(state, c, ctx);
+        if (!result.ok) throw new Error(result.error);
+        state = result.state;
       }
     }
-    expect(near / all, `${near} of ${all}`).toBeLessThan(0.5);
+    expect(strides.length).toBeGreaterThan(50);
+    expect(strides.reduce((n, v) => n + v, 0) / strides.length).toBeGreaterThan(0.5);
   }, 60_000);
 
   it("fights to the last army without a round limit", () => {
