@@ -90,6 +90,7 @@ export function boardFigures({ state, shown, ctx, names, turn, selected, arrow, 
       status: "idle",
       ...(statsOf(card).life > 1 ? { lifeLeft: shown === state ? 0 : Math.max(0, statsOf(card).life - woundsShown(g.id, statsOf(card).life)) } : {}),
       ...(state.config.facing && hit.figure.facing !== undefined ? { facing: hit.figure.facing } : {}),
+      ...(shaped ? { hitShape: hitShapeOf(hit.unit, hit.figure, card, ctx) } : {}),
     });
   }
   const { deployUnit, deployCard, pending } = deployment;

@@ -38,6 +38,11 @@ export function isOpenDraft(state: GameState): boolean {
   return state.config.draft === "open";
 }
 
+/** Can each card be drafted only once in the game, common ones too? Always in an open draft, and in a snake draft in new games. */
+function draftedOnce(state: GameState): boolean {
+  return isOpenDraft(state) || state.config.draftPool === "once";
+}
+
 /**
  * Who may pick right now: in a snake draft the one player whose pick it is;
  * in an open draft everyone still in the game who has not finished drafting.
@@ -102,8 +107,8 @@ export function spaceNeeded(state: GameState, player: PlayerId, ctx: RulesContex
 }
 
 /**
- * Cards that can be drafted right now: unique cards nobody has taken yet and
- * any common card. With a player given, only cards whose figures still fit in
+ * Cards that can be drafted right now: those nobody has taken yet (in older snake
+ * drafts, any common card too). With a player given, only cards whose figures still fit in
  * that player's start zone, that they can afford (points draft), and of their
  * faction (faction-pure mode).
  */
@@ -115,7 +120,7 @@ export function draftableCards(state: GameState, ctx: RulesContext, player?: Pla
 export function pickProblem(state: GameState, ctx: RulesContext, cardId: string, player?: PlayerId): string | null {
   const card = ctx.cards.get(cardId);
   if (!card) return `Unknown card "${cardId}"`;
-  if (isOpenDraft(state) && state.units.some((u) => u.cardId === cardId)) {
+  if (draftedOnce(state) && state.units.some((u) => u.cardId === cardId)) {
     return `${card.name} has already been drafted`;
   }
   if (isUnique(card) && state.units.some((u) => u.cardId === cardId)) {

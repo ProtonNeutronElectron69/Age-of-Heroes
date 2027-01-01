@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { CanvasTexture, SRGBColorSpace, type Group, type Sprite, type SpriteMaterial } from "three";
 import { useReducedMotion } from "../motion";
 import { useBoardActivity } from "./activity";
-import { glyphFace } from "./Table";
+import { centredText, glyphFace } from "./Table";
 import { useGlow } from "./PostEffects";
 import { useWake } from "./wake";
 
@@ -101,10 +101,7 @@ function glyphBack(): CanvasTexture {
   g.strokeStyle = "#e8c374";
   g.stroke();
   g.fillStyle = "#e8c374";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.font = "bold 120px Georgia, serif";
-  g.fillText("?", r, r + 6);
+  centredText(g, "?", r, r, 120, r);
   back = new CanvasTexture(canvas);
   back.colorSpace = SRGBColorSpace;
   return back;

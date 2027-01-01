@@ -418,7 +418,7 @@ const plain: Scene = {
       until: (f) => f.selected === WING,
     },
     {
-      title: "Which way round",
+      title: "Which way around",
       text: "Point at any hex in the green outline and press [R] a few times. The copy turns, so you can choose which way the Hussar will stand. **Click** when you like it. Pointing at the Hussar itself, [R] and a click turn it where it stands, for free.",
       point: { figure: WING },
       action: { type: "moveAnywhere", figure: WING },
@@ -490,12 +490,12 @@ const giant: Scene = {
   steps: [
     {
       title: "A giant",
-      text: `**Siege Walker Atlas** covers **4 hexes** and has **Height ${card("siege-walker-atlas").height}**. He sees over most walls, and steps up ledges that stop smaller figures. But he is hard to hide, more enemies fit round him, and a hit on any of his hexes counts.`,
+      text: `**Siege Walker Atlas** covers **4 hexes** and has **Height ${card("siege-walker-atlas").height}**. He sees over most walls, and steps up ledges that stop smaller figures. But he is hard to hide, more enemies fit around him, and a hit on any of his hexes counts.`,
       point: CARD,
     },
     {
       title: "Wade in",
-      text: "Being surrounded need not worry him. **Click the glowing hex** to walk right up to the skeletons.",
+      text: "Being surrounded is nothing to worry about. **Click the glowing hex** to walk right up to the skeletons.",
       point: { hex: [4, 3] },
       action: { type: "move", figure: ATLAS, to: [4, 3] },
     },

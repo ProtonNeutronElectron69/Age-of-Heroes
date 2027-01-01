@@ -3,7 +3,7 @@ import type { UnitCard } from "@aoh/rules";
 /**
  * The battle effects in an attack's intro: how each ranged unit's shot looks, the abilities with a
  * look of their own (Arc Lightning, blasts, Fire Breath, Quake Stomp), and where a shot is at each
- * moment. The red arc draws first (`FightFx.tsx`); the shot then flies along it from `SHOT_START`
+ * moment. The red arc draws first (`FightFx.tsx`); the shot then flies under it from `SHOT_START`
  * and reaches the target well before the dice at `INTRO_SECONDS`. A shot always arrives at its
  * target: whether it hurt is told after the dice, so the intro never gives the result away.
  *
@@ -77,8 +77,8 @@ export const SPELL_COLORS: Readonly<Record<string, string>> = {
 
 /** What the intro shows between the red arc and the dice, if anything. */
 export type FightEffect =
-  /** A shot from attacker to target; `blast` adds a flash and ring where it lands. */
-  | { readonly kind: "shot"; readonly look: ShotLook; readonly color: string; readonly blast: boolean }
+  /** A shot from attacker to target; `blast` adds a flash and ring where it lands, `over` lobs it over what stands in the way. */
+  | { readonly kind: "shot"; readonly look: ShotLook; readonly color: string; readonly blast: boolean; readonly over?: boolean }
   /** Fire Breath: flames rolling along the row toward the target. */
   | { readonly kind: "breath" }
   /** Quake Stomp: a ring of dust running out round the attacker. */
@@ -96,7 +96,7 @@ export function fightEffect(card: UnitCard, ability: string | undefined, ranged:
   if (ability === "ember-spit") return { kind: "shot", look: { kind: "lob", lob: "ember" }, color, blast: true };
   if (ability === "mortar-barrage") {
     const own = SHOT_LOOKS[card.id];
-    return { kind: "shot", look: own?.kind === "lob" ? own : { kind: "lob", lob: "grenade" }, color, blast: true };
+    return { kind: "shot", look: own?.kind === "lob" ? own : { kind: "lob", lob: "grenade" }, color, blast: true, over: true };
   }
   if (!ranged) return null;
   return { kind: "shot", look: SHOT_LOOKS[card.id] ?? arrow, color, blast: false };
@@ -113,7 +113,7 @@ export const ARC_FLIGHT = 0.7;
 /** When the shot sets off (once the arc has reached the target), and how long the arc takes to fade. */
 export const SHOT_START = 0.9;
 export const ARC_FADE = 0.3;
-/** How faint the arc becomes as the shot follows it. */
+/** How faint the arc becomes as the shot flies under it. */
 export const ARC_FAINT = 0.22;
 
 /** How long each shot takes to reach its target. */
@@ -154,46 +154,77 @@ export interface Anchor {
   readonly z: number;
   readonly base: number;
   readonly top: number;
-}
-
-/** The red arc: from the attacker's chest to the target's, rising over the middle with the distance. */
-export interface Arc {
-  readonly start: Vec3;
-  readonly mid: Vec3;
-  readonly end: Vec3;
-}
-
-export function attackArc(from: Anchor, to: Anchor): Arc {
-  const start = { x: from.x, y: from.base + (from.top - from.base) * 0.65, z: from.z };
-  const end = { x: to.x, y: to.base + (to.top - to.base) * 0.6, z: to.z };
-  const apart = Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z);
-  const mid = { x: (start.x + end.x) / 2, y: Math.max(start.y, end.y) + 0.6 + apart * 0.35, z: (start.z + end.z) / 2 };
-  return { start, mid, end };
-}
-
-/** A point on the arc's curve (a quadratic Bézier with `mid` as its control point). */
-export function arcPoint(arc: Arc, u: number): Vec3 {
-  const a = (1 - u) * (1 - u);
-  const b = 2 * u * (1 - u);
-  const c = u * u;
-  return {
-    x: a * arc.start.x + b * arc.mid.x + c * arc.end.x,
-    y: a * arc.start.y + b * arc.mid.y + c * arc.end.y,
-    z: a * arc.start.z + b * arc.mid.z + c * arc.end.z,
-  };
+  /** The top of all of it, a raised weapon or a plume included, where that is above its head. */
+  readonly crown?: number;
+  /** The top of what stands over the middle of its base: its head and a plume, but not a lance held at its side. */
+  readonly brow?: number;
 }
 
 /**
- * Where a shot is, `u` of the way through its flight (0 to 1). Arrows, bolts, spells and blades
- * follow the red arc; gunshots, beams and lightning go straight; a lobbed shot goes up higher.
+ * The red arc, a cubic Bézier: from over the attacker, rising with the distance, and then down
+ * onto the target's head, so steeply at the end that it is clear which figure it points at.
  */
-export function shotPoint(kind: ShotKind, arc: Arc, u: number): Vec3 {
+export interface Arc {
+  readonly start: Vec3;
+  readonly rise: Vec3;
+  readonly fall: Vec3;
+  readonly end: Vec3;
+}
+
+/** How far back from the target the arc turns down, as a share of the distance. */
+const FALL_SHARE = 0.1;
+/** The arc's height over the higher of its two ends (its control points': the line itself stays a little lower). */
+const arcHeight = (apart: number) => 0.6 + apart * 0.35;
+
+/** The arc between two figures: it starts `hover` above all of the attacker and ends `hover` above the target's head. */
+export function attackArc(from: Anchor, to: Anchor, hover: number): Arc {
+  const start = { x: from.x, y: Math.max(from.top, from.crown ?? from.top) + hover, z: from.z };
+  const end = { x: to.x, y: Math.max(to.top, to.brow ?? to.top) + hover, z: to.z };
+  const apart = Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z);
+  const high = Math.max(start.y, end.y) + arcHeight(apart);
+  const along = (k: number, y: number) => ({ x: start.x + (end.x - start.x) * k, y, z: start.z + (end.z - start.z) * k });
+  return { start, rise: along(1 / 3, start.y + ((high - start.y) * 2) / 3), fall: along(1 - FALL_SHARE, high), end };
+}
+
+/** A point on the arc's curve. */
+export function arcPoint(arc: Arc, u: number): Vec3 {
+  const v = 1 - u;
+  const a = v * v * v;
+  const b = 3 * v * v * u;
+  const c = 3 * v * u * u;
+  const d = u * u * u;
+  return {
+    x: a * arc.start.x + b * arc.rise.x + c * arc.fall.x + d * arc.end.x,
+    y: a * arc.start.y + b * arc.rise.y + c * arc.fall.y + d * arc.end.y,
+    z: a * arc.start.z + b * arc.rise.z + c * arc.fall.z + d * arc.end.z,
+  };
+}
+
+/** The way a shot flies: from the attacker's chest to the target's, straight unless it has a `rise`. */
+export interface ShotPath {
+  readonly start: Vec3;
+  readonly end: Vec3;
+  /** How far over the straight line it climbs at the middle. */
+  readonly rise: number;
+}
+
+/**
+ * A shot's path, well under the red arc: straight, but for one lobbed `over` whatever stands in
+ * the way (Mortar Barrage reaches figures out of sight), which climbs under the arc.
+ */
+export function shotPath(from: Anchor, to: Anchor, over: boolean): ShotPath {
+  const start = { x: from.x, y: from.base + (from.top - from.base) * 0.65, z: from.z };
+  const end = { x: to.x, y: to.base + (to.top - to.base) * 0.6, z: to.z };
+  const apart = Math.hypot(end.x - start.x, end.y - start.y, end.z - start.z);
+  return { start, end, rise: over ? (arcHeight(apart) + Math.abs(end.y - start.y) / 2) / 2 : 0 };
+}
+
+/** Where a shot is, `u` of the way through its flight (0 to 1). */
+export function shotPoint({ start, end, rise }: ShotPath, u: number): Vec3 {
   const k = Math.min(1, Math.max(0, u));
-  if (kind === "arrow" || kind === "bolt" || kind === "spell" || kind === "blades") return arcPoint(arc, k);
-  const { start, end } = arc;
-  const straight = { x: start.x + (end.x - start.x) * k, y: start.y + (end.y - start.y) * k, z: start.z + (end.z - start.z) * k };
-  if (kind !== "lob") return straight;
-  const apart = Math.hypot(end.x - start.x, end.z - start.z);
-  const apex = 1.5 + apart * 0.3;
-  return { ...straight, y: straight.y + apex * 4 * k * (1 - k) };
+  return {
+    x: start.x + (end.x - start.x) * k,
+    y: start.y + (end.y - start.y) * k + rise * 4 * k * (1 - k),
+    z: start.z + (end.z - start.z) * k,
+  };
 }

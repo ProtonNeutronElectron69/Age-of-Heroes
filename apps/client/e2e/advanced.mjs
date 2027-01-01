@@ -95,7 +95,7 @@ await run(async () => {
     await click([5, 2]);
     await step("The second Hussar");
     await page.keyboard.press("2");
-    await step("Which way round");
+    await step("Which way around");
     await click([4, 4]);
     await step("Room to stand");
     await next();

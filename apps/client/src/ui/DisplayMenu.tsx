@@ -43,7 +43,7 @@ export function DisplayMenu() {
               disabled={display.graphics !== "high"}
               onChange={(e) => setDisplay({ outlineGlow: e.target.checked })}
             />
-            Outline glow in player colours
+            Outline glow in player colors
           </label>
           <label className="check" title="Shots flying to their target, blasts and flames, sparks, dust and the figures' reactions in a fight">
             <input
@@ -69,7 +69,7 @@ export function DisplayMenu() {
               </button>
             ))}
           </div>
-          <p className="muted small">Tokens show what line of sight checks: the hit band, or with hit zones the body in its colour and gear in grey. Press T to switch.</p>
+          <p className="muted small">Tokens show what line of sight checks: the hit band, or with hit zones the body in its color and gear in gray. Press T to switch.</p>
           <div className="field">
             <span>Name tags</span>
             <div className="segmented" role="radiogroup" aria-label="Name tags">
@@ -89,9 +89,9 @@ export function DisplayMenu() {
           </div>
           <p className="muted small">All of them, only the one under the pointer, or none. Press N to switch.</p>
           <label className="field">
-            <span>Model colours</span>
+            <span>Model colors</span>
             <select
-              aria-label="Model colours"
+              aria-label="Model colors"
               value={display.scheme}
               disabled={display.figures !== "models"}
               onChange={(e) => setDisplay({ scheme: e.target.value as ColorScheme })}
@@ -118,7 +118,7 @@ export function DisplayMenu() {
               </button>
             ))}
           </div>
-          <p className="muted small">Detailed: textured tiles with outlines to count the levels, textured scenery, and painted figures where a unit has one so far. Classic: flat colours and plain figures. Press B to switch.</p>
+          <p className="muted small">Detailed: textured tiles with outlines to count the levels, textured scenery, and painted figures where a unit has one so far. Classic: flat colors and plain figures. Press B to switch.</p>
           <div className="field">
             <span>Tile outlines</span>
             <div className="segmented" role="radiogroup" aria-label="Tile outlines">
@@ -188,7 +188,7 @@ export function DisplayMenu() {
               </label>
             ))}
           </fieldset>
-          <p className="muted small">The camera waits for a figure to finish moving. It always comes to an attack that a person's figures make or take, whatever is ticked here.</p>
+          <p className="muted small">The camera waits for a figure to finish moving. It always comes to an attack that a person's figures make or take, whatever is checked here.</p>
           <h2>CPU players</h2>
           <div className="field">
             <span>CPU turn speed</span>
@@ -208,7 +208,7 @@ export function DisplayMenu() {
             <input type="checkbox" checked={display.cpuFollow} onChange={(e) => setDisplay({ cpuFollow: e.target.checked })} />
             Camera follows each CPU figure
           </label>
-          <p className="muted small">With the pan, rotate and zoom ticked above, and a second more to find the figure before it acts.</p>
+          <p className="muted small">With the pan, rotate and zoom checked above, and a second more to find the figure before it acts.</p>
           <label className="check">
             <input type="checkbox" checked={display.cpuFights} onChange={(e) => setDisplay({ cpuFights: e.target.checked })} />
             Camera shows attacks and specials between CPUs

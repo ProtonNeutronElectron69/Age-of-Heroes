@@ -140,7 +140,7 @@ const CLIMATES: Readonly<Record<Climate, ClimateLook>> = {
   highland: { name: "Highland", ground: "grass", mix: [{ terrain: "sand", share: 0.04, low: true }], outcrops: 0.12, caps: true, forest: 0.08, ponds: 0.3, pond: "water", swamp: 0, lava: 0, scenery: [3, 4, 2, 1], places: ["Heights", "Tors", "Crags", "Moor"] },
   winter: { name: "Frozen", ground: "snow", mix: [{ terrain: "grass", share: 0.16, low: true }], outcrops: 0.06, caps: true, forest: 0.08, ponds: 0.4, pond: "ice", swamp: 0, lava: 0, scenery: [4, 4, 2, 0], places: ["Wastes", "Reach", "Pass", "Drifts"] },
   marsh: { name: "Sunken", ground: "grass", mix: [{ terrain: "sand", share: 0.04, low: true }], outcrops: 0.02, caps: true, forest: 0.24, ponds: 0.7, pond: "water", swamp: 0.5, lava: 0, scenery: [6, 1, 2, 1], places: ["Fen", "Mire", "Marsh", "Bog"] },
-  arid: { name: "Sunburnt", ground: "sand", mix: [{ terrain: "grass", share: 0.15, low: true }], outcrops: 0.1, caps: false, forest: 0.03, ponds: 0.15, pond: "water", swamp: 0, lava: 0.5, scenery: [1, 4, 4, 2], places: ["Dunes", "Badlands", "Barrens", "Flats"] },
+  arid: { name: "Sunbaked", ground: "sand", mix: [{ terrain: "grass", share: 0.15, low: true }], outcrops: 0.1, caps: false, forest: 0.03, ponds: 0.15, pond: "water", swamp: 0, lava: 0.5, scenery: [1, 4, 4, 2], places: ["Dunes", "Badlands", "Barrens", "Flats"] },
 };
 
 /** Terrain no scenery stands on, and no start zone is near. */

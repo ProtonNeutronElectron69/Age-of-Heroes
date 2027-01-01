@@ -231,7 +231,7 @@
       {
         "id": "fen-haze",
         "name": "Fen Haze",
-        "text": "Swamp never wounds a Marsh Glimmer. While it stands on swamp, nothing from more than 2 hexes away can reach it: no attack or special action can target it, and blasts and other area attacks from further away do not catch it.",
+        "text": "Swamp never wounds a Marsh Glimmer. While it stands on swamp, nothing from more than 2 hexes away can reach it: no attack or special action can target it, and blasts and other area attacks from farther away do not catch it.",
         "params": {
           "maxDistance": 2
         }

@@ -29,8 +29,7 @@ export function quickMaps(players: number): MapDefinition[] {
 /**
  * Draft picks that build every army at random, each player in turn until nobody can add a unit. They
  * are ordinary picks, so the budget, the start zones and One faction per army hold as in any draft.
- * A unit nobody has yet is taken first, so the armies differ. A CPU drafts the kind of army it was
- * given, as it would in a draft.
+ * A CPU drafts the kind of army it was given, as it would in a draft.
  */
 export function randomDraft(state: GameState, ctx: RulesContext, random: () => number): Command[] {
   const commands: Command[] = [];
@@ -51,9 +50,7 @@ export function randomDraft(state: GameState, ctx: RulesContext, random: () => n
 
 function randomPick(s: GameState, player: PlayerId, ctx: RulesContext, random: () => number): Command {
   const open = draftableCards(s, ctx, player);
-  const fresh = open.filter((id) => !s.units.some((u) => u.cardId === id));
-  const from = fresh.length > 0 ? fresh : open;
-  return { type: "draftPick", player, cardId: from[Math.floor(random() * from.length)]! };
+  return { type: "draftPick", player, cardId: open[Math.floor(random() * open.length)]! };
 }
 
 /** The deploy commands that place every unit, one after another, on the first free spots of each zone, big figures looking at the battlefield. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCommand, createGame, currentDrafter, draftableCards, hex, hexKey, snakeOrder, waitingOn } from "../src";
+import { NEW_GAME_RULES, applyCommand, createGame, currentDrafter, draftableCards, hex, hexKey, pickProblem, snakeOrder, waitingOn } from "../src";
 import { apply, ctx, deployAll, fieldMap, makeCtx, nextDeploy, setup } from "./fixtures";
 
 /** A points draft. Test heroes cost 100, so the default 200 gives two picks of heroes each; null is no limit. */
@@ -28,7 +28,20 @@ describe("snake draft", () => {
     expect(applyCommand(state, { type: "draftPick", player: other, cardId: "hero" }, ctx).ok).toBe(false);
   });
 
-  it("keeps unique units exclusive but common units unlimited", () => {
+  it("drafts each unit once in new games, common units too", () => {
+    let { state } = createGame(setup(2, { ...NEW_GAME_RULES, armies: undefined }), ctx);
+    state = apply(state, { type: "draftPick", player: currentDrafter(state)!, cardId: "hero" }).state;
+    expect(draftableCards(state, ctx)).not.toContain("hero");
+    // Neither the other player nor the one who has it, and taking the pick back frees it again.
+    for (const p of state.players) expect(pickProblem(state, ctx, "hero", p.id)).toMatch(/already been drafted/);
+    const undone = apply(state, { type: "draftUndo", player: state.draft!.picks[0]!.player }).state;
+    expect(draftableCards(undone, ctx)).toContain("hero");
+    // The draft ends once every unit is taken.
+    while (state.phase === "draft") state = apply(state, { type: "draftPick", player: currentDrafter(state)!, cardId: draftableCards(state, ctx, currentDrafter(state)!)[0]! }).state;
+    expect(new Set(state.units.map((u) => u.cardId)).size).toBe(state.units.length);
+  });
+
+  it("keeps unique units exclusive but common units unlimited in older games", () => {
     let { state } = draftGame();
     state = apply(state, { type: "draftPick", player: currentDrafter(state)!, cardId: "unique" }).state;
     expect(draftableCards(state, ctx)).not.toContain("unique");

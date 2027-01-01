@@ -41,7 +41,7 @@ export interface DisplaySettings {
   /** At high quality, in the detailed look, figures' outlines glow softly in their player's colour. */
   readonly outlineGlow: boolean;
   /**
-   * At high quality, the effects in a fight: shots flying along the red arc, blasts, flames, sparks
+   * At high quality, the effects in a fight: shots flying under the red arc, blasts, flames, sparks
    * and glints, the figures' reactions, dust where figures land, and a destroyed figure sinking away.
    */
   readonly battleEffects: boolean;

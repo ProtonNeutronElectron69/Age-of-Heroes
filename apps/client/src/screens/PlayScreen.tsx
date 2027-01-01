@@ -1200,7 +1200,7 @@ export function PlayScreen({ session }: { session: Session }) {
               {reminder > 0
                 ? `${reminder === 1 ? "1 figure has" : `${reminder} figures have`} not acted yet. Press again to end the turn anyway.`
                 : pause?.paused && cpuTurn
-                  ? `${cpu?.text ?? ""} Paused${pause.by ? ` by ${names.player(pause.by)}` : ""}: look round, and press Resume to go on.`.trim()
+                  ? `${cpu?.text ?? ""} Paused${pause.by ? ` by ${names.player(pause.by)}` : ""}: look around, and press Resume to go on.`.trim()
                   : (cpu?.text ?? turnHint())}
             </Hint>
             {myTurn && (

@@ -681,7 +681,7 @@ function playWalk(walker: Walker, path: readonly PathStep[]): BigWalk | string {
     const { strikes, walk: next } = strikesOn(mover, enemies, engagedIds(enemies, fromSpots, height), beside, trampled, stepped, walk, ctx);
     const met = final ? walker.ends(at, stand, stepped, passed) : walker.passes(at, sets[i]!);
     const stops = met.sunk && !sunk;
-    if (stops && !final) return "A figure wholly in water or swamp can go no further";
+    if (stops && !final) return "A figure wholly in water or swamp can go no farther";
     const path = (stepped ? ways : ways.slice(1)).map((l) => placed(at, l));
     if (final) path[path.length - 1] = to;
     steps.push({

@@ -214,6 +214,10 @@ const setupSchema = z
     glyphPlacement: z.enum(["middle"]).optional(),
     /** New games: only melee units strike from behind. Older files leave it out. */
     strikeFromBehind: z.enum(["meleeOnly"]).optional(),
+    /** New games: a strike from behind rolls 1 more attack die. Older files leave it out (2). */
+    behindBonus: z.enum(["low"]).optional(),
+    /** New games: each unit is drafted once a game. Older files leave it out (common units again and again in a snake draft). */
+    draftPool: z.enum(["once"]).optional(),
     /** New games: engaged figures may use special actions. Older files leave it out. */
     engagedSpecials: z.boolean().optional(),
     /** New games: line of sight sees each figure's hit shape. Older files leave it out (tokens). */

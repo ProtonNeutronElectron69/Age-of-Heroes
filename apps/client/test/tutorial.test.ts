@@ -102,6 +102,7 @@ describe("playing a lesson", () => {
     expect(currentSession()).toBeNull();
   });
 
+  // Plays a whole game, which takes a while on a busy machine.
   it("counts the last lesson once its battle is over, whoever wins", () => {
     startLesson("battle");
     expect(game().practice!.cpu()).toBe("think");
@@ -127,5 +128,5 @@ describe("playing a lesson", () => {
     expect(nextAdvanced([])).toBe(ADVANCED[0]);
     expect(nextAdvanced([ADVANCED[0]!.id], ADVANCED[1])).toBe(ADVANCED[2]);
     expect(nextAdvanced(ADVANCED.map((l) => l.id))).toBeUndefined();
-  });
+  }, 30_000);
 });

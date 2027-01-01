@@ -40,20 +40,20 @@ describe("affected checks", () => {
     expect(pick(["packages/rules/test/hex.test.ts"])).toEqual({ check: true, unit: ["packages/rules"], e2e: [] });
   });
 
-  it("runs the server tests and the online browser test for a server change", () => {
-    expect(pick(["apps/server/src/server.ts"])).toEqual({ check: true, unit: ["apps/server"], e2e: ["online", "online-cpu"] });
+  it("runs the server and client tests and the online browser tests for a server change", () => {
+    expect(pick(["apps/server/src/server.ts"])).toEqual({ check: true, unit: ["apps/server", "apps/client"], e2e: ["online", "online-cpu"] });
   });
 
   it("runs the protocol, server, saves and online tests for a protocol change", () => {
     expect(pick(["packages/protocol/src/index.ts"])).toEqual({
       check: true,
-      unit: ["packages/protocol", "apps/server"],
+      unit: ["packages/protocol", "apps/server", "apps/client"],
       e2e: ["saves", "online", "online-cpu"],
     });
   });
 
   it("runs one browser test for a client file only it covers", () => {
-    expect(pick(["apps/client/src/screens/EditorScreen.tsx"])).toEqual({ check: true, unit: [], e2e: ["editor"] });
+    expect(pick(["apps/client/src/screens/EditorScreen.tsx"])).toEqual({ check: true, unit: ["apps/client"], e2e: ["editor"] });
   });
 
   it("runs every browser test for the rest of the client", () => {
@@ -65,12 +65,12 @@ describe("affected checks", () => {
   });
 
   it("runs the model page and gallery tests for the display board they share", () => {
-    expect(pick(["apps/client/src/scene/standing.tsx"])).toEqual({ check: true, unit: [], e2e: ["models", "gallery"] });
+    expect(pick(["apps/client/src/scene/standing.tsx"])).toEqual({ check: true, unit: ["apps/client"], e2e: ["models", "gallery"] });
   });
 
   it("runs only the model page test for the model page", () => {
     for (const f of ["apps/client/src/screens/ModelGalleryScreen.tsx", "apps/client/src/screens/model-gallery.css"]) {
-      expect(pick([f])).toEqual({ check: true, unit: [], e2e: ["models"] });
+      expect(pick([f])).toEqual({ check: true, unit: ["apps/client"], e2e: ["models"] });
     }
   });
 
@@ -130,7 +130,7 @@ describe("affected checks", () => {
   it("combines areas and keeps a stable order", () => {
     expect(pick(["apps/client/src/online.ts", "apps/client/src/screens/EditorScreen.tsx", "docs/PLAN.md"])).toEqual({
       check: true,
-      unit: [],
+      unit: ["apps/client"],
       e2e: ["editor", "online", "online-cpu"],
     });
   });

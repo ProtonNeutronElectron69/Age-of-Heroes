@@ -982,6 +982,18 @@ In a game against three CPUs the owner's Pyroth stood at the edge of the board w
 - [x] A new rule option, `bigMoves`, for new games only: saved games play and replay as before, with the front hex leading. The game and the server must both be updated
 - [x] Tests: `big-walk.test.ts` for the rules, `big-moves.test.ts` for every big unit on every premade map (each move offered is one the rules take, at its cost and with its dangers), a CPU with an enemy at its back in `cpu.test.ts`, and turning with R and a click in the `saves` browser test
 
+### One of each unit, a smaller bonus from behind, glyph text and American English (#168)
+Four items from a list of feedback after more games; the others on the list are separate pull requests.
+- [x] Each unit, unique or common, can be drafted only once in a game, in a hot-seat snake draft and quick battles as it already was online, so no two armies share a unit and no army has two of one. A new rule option, `draftPool: "once"`; the draft screen says so, and a taken card shows who has it
+- [x] A consequence to know: with One faction per army on, a faction has only 8 units (765 to 1,015 points), so an army may run out of units before a large budget is spent, and two armies of one faction share those 8
+- [x] A strike from behind rolls 1 more attack die, down from 2. A new rule option, `behindBonus: "low"`; the number is `behindBonus` in the tuning, and games saved before roll its `oldBehindBonus`
+- [x] The name on a glyph's face ran over the hex's lower edges. It is now in two lines, "Glyph of the" and "Bulwark", higher up where the hex is at its full width, each centered and sized to fit, with the art a little smaller above it (`glyphFace` in `scene/Table.tsx`)
+- [x] American English in all text for players: color, gray, center, toward, canceled, "look around", "right away", "checked". Cards and maps too, with no change to what any of them does. `wording.test.ts` reads every string in the sources, the cards and the maps and fails on a British spelling; code comments and the other docs were left as they are
+- [x] The Sunburnt battlefields of the random maps are named Sunbaked; a map number still makes the same map
+- [x] More music and a rebalance of ranged against melee are on the roadmap for later (PLAN, Next)
+- [x] Saved games play and replay as before. The rules and the protocol changed, so the game and the server must both be updated
+- [x] Tests: `setup-phases.test.ts` (the draft, and older games), `facing.test.ts` (both bonuses), `wording.test.ts`
+
 ### Big figures go as far as their Move (#170)
 In play the owner's Siege Walker Atlas, with Move 3, was offered hexes 5 away. Since #164 a move counted only the steps of the hex that leads, and the rest of the base swung out ahead of it for free. The owner asked that his base go as far as his Move and no further, with a free turn only changing which end gets there.
 - [x] No hex of the base ends further from where the base stood than the Move: a move costs 1 for each step of the hex that goes furthest, round whatever bars the way (`reach` in `game/bigWalk.ts`). Climbs, slow ground and lifting the base over high ground cost what they did, and are added to that
@@ -1000,6 +1012,15 @@ From the owner's notes after more play: show how long an attack's result stays u
 - [x] Fixed: the full scene opened with its picture about a twelfth too small and off to the left, as it was measured while it zoomed in
 - [x] No rule changed and saved games replay as they did, but the events did (`abilityUsed` carries `defense` and `wounds`), so the game and the server must both be updated
 - [x] Tests: the dice in each ability's event (`packages/rules/test`), the order of throws in `shows.test.ts`, `rollTotals` in `initiative.test.ts`, the bonus numbers and Trample's intro in `fight.test.ts`, and the bar in the `full-game` browser test
+
+### The attack arrow and shots (#171)
+Two of the owner's feedback items: the curved red arrow of an attack cut into the models at both ends, and a shot that followed its curve was hard to see.
+- [x] The red arrow starts a little above the attacker, whatever it holds up (`crown` in `scene/FightFx.tsx`, from the hit shapes), and comes steeply down to a little above the target's head (`brow`). A first version hovered over the target's lance too and came in at a slant; the owner saw it seem to point at the figure behind. The tip of its head, not the middle, marks the end, and the gap grows with the line's width when the camera is far back
+- [x] Every shot flies straight from the attacker's body to the target's, under the arrow: arrows, bolts, bullets, lasers, magic, blades, spores and embers. The arrow still fades while the shot flies
+- [x] Mortar Barrage and Lobbed Grenade keep a curve, below the arrow: they reach figures behind a hill or a wall, and a straight shot would go through it
+- [x] The bow, the sword and shield or the starburst floats above the arrow, never on it
+- [x] A figure destroyed by an attack keeps its hit shape until it leaves the board, so the token view no longer changes it to a plain token
+- [x] Nothing in the rules changes. Tests: the arrow's height and each path in `shots.test.ts`
 
 ### CPU players use their specials, and the defensive one comes out (#173)
 After more games against CPUs the owner asked whether they use their figures' special abilities, for ranged figures not to move for the bonus for striking from behind, and for a defensive CPU that does not sit near its start zone for much of the game.

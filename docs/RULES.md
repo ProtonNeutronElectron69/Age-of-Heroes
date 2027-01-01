@@ -13,7 +13,7 @@ In short:
 - Higher ground gives combat bonuses, long drops cause falling damage, and a figure cannot climb a single step taller than its Height.
 - Line of sight is a strict 3D check, and other figures block it. The attacker must see at least a fifth of the target's body; shields and weapons block the view but cannot be hit.
 - Figures next to enemies are engaged and draw passing strikes when they leave, or when they keep moving beside them after one free step (zone of control).
-- Figures face a way: an attack needs its target in front of the attacker, and a melee attack from behind rolls 2 more attack dice.
+- Figures face a way: an attack needs its target in front of the attacker, and a melee attack from behind rolls 1 more attack die.
 - Every unit has special abilities, and terrain has its own effects.
 
 ## 2. Unit cards
@@ -23,10 +23,10 @@ Every unit has one card.
 Left panel (identity and synergy tags):
 - **Faction**: the warlord or ideology the unit fights for.
 - **Unit type**:
-  - *Unique Hero*: a named single figure. At most one copy in a game (see Drafting).
-  - *Common Hero*: a generic single figure. Can be drafted more than once.
-  - *Unique Squad*: a named group of figures. At most one copy in a game.
-  - *Common Squad*: a generic group of figures. Can be drafted more than once.
+  - *Unique Hero*: a named single figure. Abilities that take control of a figure, carry it off or destroy it outright do not work on it.
+  - *Common Hero*: a generic single figure.
+  - *Unique Squad*: a named group of figures, with the same protection.
+  - *Common Squad*: a generic group of figures.
 - **Species**, **Class**, **Personality**: tags that abilities can refer to, for example "all friendly Disciplined units get +1 Defense".
 - **Size and Height**: a category (Small, Medium, Large, Huge) and a number (for example Medium 5, Huge 9). Height is the figure's height in terrain levels. It limits climbing, sets falling thresholds, sets the height of its eye for line of sight (and, in games saved before hit zones, how tall the token is that others see), and decides engagement across height differences. Size decides immunity to some abilities (for example, a Small figure cannot pick up and throw a Huge one).
 - **Footprint**: the hexes the figure occupies: 1 hex, 2x1, 3x1 or 2x2.
@@ -47,7 +47,7 @@ Right panel (stats):
 - Pieces stack. Each piece is one **level** thick. A piece placed directly on the table is at layer 0; a figure standing on top of it is at **elevation 1**. A figure standing on a stack three pieces tall is at elevation 3.
 - A piece must be **held up**, as a real block would be. **Assumption.**
   - Its **contact points** are the middle of each of its hexes that rests on the table or on a held-up piece, and the middle of each side where it touches a held-up piece at its own level.
-  - Its middle (the average of its hex centres) must sit over the area, or the line, between its contact points. A piece of more than one hex needs at least 2 contact points.
+  - Its middle (the average of its hex centers) must sit over the area, or the line, between its contact points. A piece of more than one hex needs at least 2 contact points.
   - A run of pieces joined side by side that cannot stand piece by piece is checked as one body. That is how a **bridge** stands: held at both ends, with its middle on the line between them.
   - So a bridge between two pillars and a roof over a cave stand, but a slab held by two points at one edge, a piece hanging off one pillar, or a 3-hex line balanced on its middle hex does not.
 - Every piece must touch the rest of the map, side by side or one on another. A piece off on its own is a problem.
@@ -96,15 +96,15 @@ Scenery stands on the terrain and fills one hex or more:
 - No figure can enter or stand on a hex that scenery fills (at that level), except that figures that walk can **climb across a low wall**: entering one of its hexes costs **1 extra move**, and no figure may end its move on it. Trees, the small ruined wall and the large wall cannot be crossed.
 - Walls do not make figures engaged: figures on opposite sides of a wall are at least 2 hexes apart.
 - Scenery blocks line of sight just like terrain. A short wall or boulder can be seen over by taller figures.
-- **Trees** block line of sight as they are drawn: a **trunk** from the ground up to where the leaves start, and a **cone of leaves** from there to the treetop, widest at the bottom. A tree's leaves reach **1.2** from its trunk *(tunable)*, where a hex is 1.73 across, so the leaves of neighbouring trees overlap and a ring or line of trees hides what is behind it; near its top a tree narrows, so tall figures may see past it. A large tree is one trunk and cone over the middle of its block, its leaves filling the block across its narrow width. A tree still fills only its own hex: figures stand under the leaves that reach over theirs. (Games saved before tree shapes see a tree as an upright column in each hex it fills, 0.55 across a tree's hex and 0.8 across each of a large tree's, and large trees 12 levels tall.)
+- **Trees** block line of sight as they are drawn: a **trunk** from the ground up to where the leaves start, and a **cone of leaves** from there to the treetop, widest at the bottom. A tree's leaves reach **1.2** from its trunk *(tunable)*, where a hex is 1.73 across, so the leaves of neighboring trees overlap and a ring or line of trees hides what is behind it; near its top a tree narrows, so tall figures may see past it. A large tree is one trunk and cone over the middle of its block, its leaves filling the block across its narrow width. A tree still fills only its own hex: figures stand under the leaves that reach over theirs. (Games saved before tree shapes see a tree as an upright column in each hex it fills, 0.55 across a tree's hex and 0.8 across each of a large tree's, and large trees 12 levels tall.)
 - Scenery must stand on terrain and fit under anything above it. Scenery bigger than one hex needs level ground under all of it.
 - Flying figures fly over scenery but cannot land on it (see Flying in section 7).
 
-**Cover (low walls):** a figure standing on a hex next to a low wall, below its top, rolls **1 extra defense die** against an attack from range when the line from the attacker to it passes over the wall. An attack from a neighbouring hex is not from range and gets no cover. Several walls do not add up.
+**Cover (low walls):** a figure standing on a hex next to a low wall, below its top, rolls **1 extra defense die** against an attack from range when the line from the attacker to it passes over the wall. An attack from a neighboring hex is not from range and gets no cover. Several walls do not add up.
 
 ### Castles
 
-Castle walls, gates and ladders are scenery that figures use, not just go round. **Assumption** for all of this section; the numbers in brackets are on the scenery's data and *tunable*.
+Castle walls, gates and ladders are scenery that figures use, not just go around. **Assumption** for all of this section; the numbers in brackets are on the scenery's data and *tunable*.
 
 **Castle walls**
 - A castle wall fills one hex and is **10 levels** tall (10). Walls are placed one hex at a time; walls beside each other at the same level join into one wall. Along a wall, a **post** (a squat tower) stands at each end, at each bend or fork, and on every fourth hex of a straight stretch, though not on the hex beside a post at the far end. Posts only look different: they play like the rest of the wall.
@@ -133,7 +133,7 @@ Castle walls, gates and ladders are scenery that figures use, not just go round.
 Each map has up to 6 start zones. The map says which zones are used for each player count, so that, for example, two players start in opposite corners. Start zones do not affect the turn order. Players set up their figures only in their own zone. Start zones may not hold scenery, and a zone that grows at deployment never grows onto scenery. A map can be played by any number of players it has a separate start zone for.
 
 ### Glyphs
-Glyphs are small hex tiles scattered face down on the battlefield after every unit has been deployed. The game options say how many: none, or 1 to 11 (all of them); new games start at 4, and games saved before glyphs existed have none. There is one of each kind. Each lies on a random open hex of standard terrain, never under a figure or on scenery (a castle's battlements included), and at least 3 hexes from any other glyph where the board allows. None lies in a start zone or within 3 hexes (3) of one, counting the zones as they stand once every army is deployed, and glyphs lean towards the middle of the battlefield: the nearer a hex is to it, the likelier it gets one. On a very small map with no hex far enough from the start zones, fewer glyphs are laid. (Games saved before this rule lay them evenly, anywhere outside the start zones.)
+Glyphs are small hex tiles scattered face down on the battlefield after every unit has been deployed. The game options say how many: none, or 1 to 11 (all of them); new games start at 4, and games saved before glyphs existed have none. There is one of each kind. Each lies on a random open hex of standard terrain, never under a figure or on scenery (a castle's battlements included), and at least 3 hexes from any other glyph where the board allows. None lies in a start zone or within 3 hexes (3) of one, counting the zones as they stand once every army is deployed, and glyphs lean toward the middle of the battlefield: the nearer a hex is to it, the likelier it gets one. On a very small map with no hex far enough from the start zones, fewer glyphs are laid. (Games saved before this rule lay them evenly, anywhere outside the start zones.)
 
 **Picking up**: a figure picks up a glyph by ending its turn on the glyph's hex (a flying figure too): when its unit's turn ends, every figure of that unit standing on a glyph takes it. A figure that stops on a glyph and then moves on, in a later piece of its move, leaves it where it lies. (Games saved before this rule pick a glyph up as soon as a move ends on it.) Its player learns what it is; the other players are only told that a glyph was picked up, until it is used. A held glyph sits off to the side of the board with its player.
 
@@ -145,7 +145,7 @@ In the table, **army card** means every figure on that card; a glyph that reache
 | --- | --- | --- |
 | Glyph of Fury | Army card | Stat glyph: +1 attack die (1) |
 | Glyph of the Bulwark | Army card | Stat glyph: +1 defense die (1) |
-| Glyph of the Herald | Initiative roll | Stat glyph: +8 to its player's next initiative roll (8), rerolls in that roll-off included. Once that roll is made it is spent, and the unit can take another glyph. It is lost if the unit is destroyed (or the glyph cancelled) before the roll |
+| Glyph of the Herald | Initiative roll | Stat glyph: +8 to its player's next initiative roll (8), rerolls in that roll-off included. Once that roll is made it is spent, and the unit can take another glyph. It is lost if the unit is destroyed (or the glyph canceled) before the roll |
 | Glyph of the Hawk | Army card | Stat glyph: +3 range for normal attacks (3), only on a unit whose card has a Range above 1; special attacks keep their own range |
 | Glyph of the Stag | Army card | Stat glyph: +2 move (2) |
 | Glyph of Mending | Army card | Heals every wound on one of the player's living units |
@@ -155,7 +155,7 @@ In the table, **army card** means every figure on that card; a glyph that reache
 | Glyph of the Pit | One figure | A trap: the figure that picks it up takes 1 wound (1) at once |
 | Glyph of Doom | One figure | A trap: the figure that picks it up is destroyed at the end of its player's second turn after the one it was picked up in (2) |
 
-- **Stat glyphs** go on one of the player's own living units and boost every figure on that card until the whole unit is destroyed (or the glyph is cancelled); the Herald lasts for one initiative roll only. A unit can hold only one glyph at a time.
+- **Stat glyphs** go on one of the player's own living units and boost every figure on that card until the whole unit is destroyed (or the glyph is canceled); the Herald lasts for one initiative roll only. A unit can hold only one glyph at a time.
 - **Traps** are sprung when picked up and are not held. Everyone sees what a trap was. A Doom figure's countdown is shown beside the board; only the turns of the figure's own player count. **Assumption.**
 
 ## 4. Setting up a game
@@ -186,19 +186,19 @@ A random battlefield is made from three choices and a map number (the seed), so 
 - **Ground**: flat (rises of a level at most), moderate (hills of 5 or 6 levels on most maps, climbs of 1 or 2) or mountainous (ridges and peaks up to about 12 levels, with cliffs of up to 4).
 - **Cover**: low, medium or high: about one piece of scenery for every 45, 20 or 10 hexes of open ground. Trees stand in copses, boulders and ruined walls in small groups, and low walls alone or in pairs.
 - **What else it may have**: a river from edge to edge, crossed at sandy fords and, where a road meets it, by a bridge; roads from each start zone to the middle; ponds, ice or swamp, and lava pools on hot hills. The climate (green, highland, frozen, marshy or sunburnt) comes from the map number: it sets the main ground (grass, snow or sand) and the other grounds that lie in patches across the land (dry sandy stretches in a green land, grass where the snow has gone, scrub and oases in the desert), how much rock juts out in outcrops (most of them on high and steep ground), forest and water. On moderate ground the highest peaks are capped with snow (bare rock in the desert); on mountains the ground is bare rock from 8 levels and snow from 10. The sides of raised ground show its own ground near the top and rock only deep down, and a little sand lines the water. Water, swamp and lava lie level and never higher than the ground round them.
-- **Start zones** lie at the corners and the middles of the short sides, 18 flat hexes each, with gentle ground round them, and grow at deployment like those of the premade maps. Two players always start at least 12 hexes apart.
+- **Start zones** lie at the corners and the middles of the short sides, 18 flat hexes each, with gentle ground around them, and grow at deployment like those of the premade maps. Two players always start at least 12 hexes apart.
 - **Fair and open**: a battlefield is kept only if every start zone can walk to the middle and back with no climb over 3 levels (so the smallest figures can), the slowest zone's walk to the middle is at most about a third longer than the quickest's, no scenery cuts a zone off, and the map has no problems (section 3). Otherwise the next one from the same number is made instead. **Assumption.**
 
 ### Drafting
 Armies are drafted from a shared pool. Hot-seat games use a **snake draft** (online games use an open draft; see Playing online): the pick order reverses each round of picks (seat 1, 2, 3, 3, 2, 1, 1, 2, 3 and so on). The first picker is decided by a d20 roll.
 - **Points**: each pick must fit within the player's remaining points. A player may press "Done drafting" to stop; a player who cannot afford anything that fits is skipped. The draft ends when nobody can or will pick.
 - **Undo**: until the draft ends, the latest pick (or "Done drafting") can be taken back, then the one before it, and so on. In a snake draft that is the last one anyone made, and that player picks again; in an open draft each player takes back their own latest.
-- **Uniques**: a unique unit can be drafted by only one player. Common units can be drafted any number of times by anyone (online, every unit can be drafted only once; see Playing online). **Assumption.**
+- **One of each unit**: each unit, unique or common, can be drafted only once in a game, so no two armies share a unit and no army has two of one. (Games saved before this rule let common units be drafted any number of times in a snake draft.)
 - **Room to deploy**: an army can never need more hexes than its start zone has (a multi-hex figure needs one hex per footprint hex). The draft does not allow a card that would not fit, and a player with no room left skips their remaining picks. On a map whose zones grow (all premade maps), a zone counts as 40 hexes here, since it grows at deployment.
 
 ### Deployment
-After the draft, units are deployed one at a time in the order they were drafted (after an open draft online, one unit each in turn; see Playing online). (With preset armies, players take turns round the table, one unit each.) Each figure goes on a free spot in its owner's start zone where it fits.
-- **Growing zones**: on maps that allow it (all premade maps; custom maps choose in the editor), each start zone grows before deployment until it has a little more room than the army needs: the hexes the army covers, plus a quarter more, plus 2. Players take turns adding one hex at a time, in seat order. A zone grows into free, standable neighbouring hexes, keeping close to its own centre and away from other zones, and never takes another player's hexes. If a unit still has no spot where it fits when its turn to deploy comes, the zone grows again, up to 40 more hexes. **Assumption.**
+After the draft, units are deployed one at a time in the order they were drafted (after an open draft online, one unit each in turn; see Playing online). (With preset armies, players take turns around the table, one unit each.) Each figure goes on a free spot in its owner's start zone where it fits.
+- **Growing zones**: on maps that allow it (all premade maps; custom maps choose in the editor), each start zone grows before deployment until it has a little more room than the army needs: the hexes the army covers, plus a quarter more, plus 2. Players take turns adding one hex at a time, in seat order. A zone grows into free, standable neighboring hexes, keeping close to its own center and away from other zones, and never takes another player's hexes. If a unit still has no spot where it fits when its turn to deploy comes, the zone grows again, up to 40 more hexes. **Assumption.**
 - **Facing**: each figure starts facing the middle of the battlefield (the nearest eighth; a multi-hex figure along its base). **Assumption.**
 - **No room**: if a unit cannot be placed at all (a map whose zones do not grow, or a board with no space left), it sits the game out and counts as destroyed. **Assumption.**
 
@@ -206,16 +206,16 @@ After the draft, units are deployed one at a time in the order they were drafted
 Online, the host picks the options above and shares a room code. Seats and colors follow the order players join, and the host can start once the room holds a player count the map supports. The rules are the same, with these differences:
 - **Who acts**: each device acts only for its own player. The game server checks every action, so nobody can move another player's units.
 - **Hidden information**: each device sees only what that player could see at a table. Other players' activation tokens and held glyphs stay hidden until revealed or used, glyphs on the battlefield stay face down, and the dice are rolled on the server, so no device can predict them.
-- **Open draft**: everyone drafts at the same time instead of in snake order, and each unit can be drafted by only one player, common units too: once someone takes a unit it is greyed out for everyone. The points, faction and room rules are the same. Each player presses "Done drafting" when finished (or is finished for them when nothing left fits), and the draft ends when everyone is done. The d20 roll-off still happens: its winner deploys first, and then players deploy one unit each in turn, in roll-off order, each in the order they drafted their units.
+- **Open draft**: everyone drafts at the same time instead of in snake order, and once someone takes a unit it is grayed out for everyone. The points, faction and room rules are the same. Each player presses "Done drafting" when finished (or is finished for them when nothing left fits), and the draft ends when everyone is done. The d20 roll-off still happens: its winner deploys first, and then players deploy one unit each in turn, in roll-off order, each in the order they drafted their units.
 - **Rolling initiative**: each player rolls their own d20 (section 5.2), and no roll is made, or shown to anyone, until every player has rolled.
-- **Pinging**: a player can press P to point at the spot under their pointer, on the battlefield in play or on the map during the draft. A crystal in their colour drops onto it and sends ripples over the ground on every screen in the game, for about two seconds; the player who pinged sees it at once, everyone else a moment later. A player looking at the draft cards rather than the map is told who pinged it. Each player can ping once a second; spectators see pings but cannot make them. A ping is not part of the game: it is not saved or replayed.
+- **Pinging**: a player can press P to point at the spot under their pointer, on the battlefield in play or on the map during the draft. A crystal in their color drops onto it and sends ripples over the ground on every screen in the game, for about two seconds; the player who pinged sees it at once, everyone else a moment later. A player looking at the draft cards rather than the map is told who pinged it. Each player can ping once a second; spectators see pings but cannot make them. A ping is not part of the game: it is not saved or replayed.
 - **The chosen figure**: the red arrow over the figure the acting player has chosen shows on every screen, spectators' too, and moves as they choose another. Like a ping, it is not part of the game.
 - **Watching attacks**: every attack opens with a short intro on each screen, then the dice (as each player's **Dice rolls** setting says). Clicking skips the rest of it only once every player has clicked (a player whose show has already ended counts as having clicked), so nobody's view of an attack is cut short; until then the screen says whose click it is waiting for. The player whose turn it is cannot act until everyone has finished watching or skipped, or 20 seconds after their own show has ended, whichever is first. A player who switches away from the game counts as finished. Spectators skip for themselves only.
 - **Turn timer**: online games always have one, 15 minutes a turn unless the host picks 5 or 10, so a player who has gone does not stall everyone. The server keeps each turn's time and ends the turn when it runs out, so every screen agrees; each screen counts down the time left. (A game resumed from an older save keeps the timer it was saved with.)
 - **Who is connected**: a dot by each name in the round bar shows who is connected. When the game waits on a player who has gone, the screen says so and for how long. Before the game starts, a host away from the lobby for 30 seconds hands the host's role to the next player there.
 - **Leaving**: leaving a game in progress concedes (section 12). A dropped connection or a page reload does not: the player returns to the same seat.
 - **Spectators** can watch with a room code. They see what a player outside the game would see: no secret tokens.
-- **Saving**: the host can save the game at any time and download it. To carry on later, the host resumes the save in a new room, each player picks their army again, and play continues from the same moment with the same dice. The save holds the whole game, hidden tokens included, so only the host gets it.
+- **Saving**: the host can save the game at any time and download it. To continue later, the host resumes the save in a new room, each player picks their army again, and play continues from the same moment with the same dice. The save holds the whole game, hidden tokens included, so only the host gets it.
 
 ## 5. Rounds
 
@@ -265,18 +265,18 @@ The revealed unit **activates**. Each of its figures may make one move and one a
 
 Some figures cover 2 or more hexes (2x1, 3x1 or 2x2 footprints). **Assumption** for all of this section.
 - **Standing:** the figure's front hex stands at one height. Each of its other hexes uses the ground nearest that height, at most 1 level up or down *(tunable)*. Every hex needs room for the figure's Height and no scenery. The figure's height for line of sight, height bonuses and falling is that of its highest hex.
-- **Moving:** one hex of the base, any of them, **leads**. It walks as a single-hex figure does, and the rest of the base comes along, swinging and sliding round it. The same hex leads for the rest of the figure's turn. At every step the whole base must have somewhere to lie: on the battlefield, not on an enemy, and not on scenery.
-- **Distance:** no hex of the base may end further from where the base stood than the figure's Move, so a figure with Move 3 reaches 3 hexes past its base on any side and no further, whichever end goes first. Turning round before, during or after the move adds nothing. Each hex counts its steps from the nearest hex the base set out on, round whatever bars the way.
+- **Moving:** one hex of the base, any of them, **leads**. It walks as a single-hex figure does, and the rest of the base comes along, swinging and sliding around it. The same hex leads for the rest of the figure's turn. At every step the whole base must have somewhere to lie: on the battlefield, not on an enemy, and not on scenery.
+- **Distance:** no hex of the base may end farther from where the base stood than the figure's Move, so a figure with Move 3 reaches 3 hexes past its base on any side and no farther, whichever end goes first. Turning around before, during or after the move adds nothing. Each hex counts its steps from the nearest hex the base set out on, around whatever bars the way.
 - **Cost:** 1 move for each step of the hex that goes furthest, plus what the leading hex pays for terrain and climbing, as any figure does. The game uses whichever leading hex makes the best way.
 - **Uneven ground:** where the base cannot help passing over ground higher than its leading hex, the figure pays 1 move for each level of the highest of it, **once a turn**, however many such places it passes. It cannot pass ground higher above its leading hex than its own Height. If it set out with its base higher than the leading hex, that much is free.
 - **Scenery:** the base can never pass over scenery, whatever its height, but for a low wall, which it climbs across as any figure does. A closed gate lets it out, from inside the castle, but never in.
-- **Turning round** on the very hexes it covers is free, and not a move: it draws no passing strike, may be done at any time until the figure attacks (even once its movement has ended, or while it is pinned), and walls, edges and enemies cannot stop it. Only uneven ground can: its new front may stand no more than 1 level *(tunable)* above or below its other hexes.
+- **Turning around** on the very hexes it covers is free, and not a move: it draws no passing strike, may be done at any time until the figure attacks (even once its movement has ended, or while it is pinned), and walls, edges and enemies cannot stop it. Only uneven ground can: its new front may stand no more than 1 level *(tunable)* above or below its other hexes.
 - **Choosing a move:** the player picks any hex for the figure to cover and which way it faces there (on screen, a see-through copy shows both; R picks another facing). The game then suggests the safest way there, then the shortest.
 - **Water and swamp** end the figure's movement only where its **whole base** is in them; it wades through a hex or two with the rest on dry ground. Each such hex its leading hex enters still costs 2.
 - **Ice:** the figure rolls only where its **whole base** is on ice. If it slips it stays there, done for the turn.
 - **Lava:** a step in which **any hex** of its base must touch lava it did not touch before is rolled for, once for the step.
 - Games saved when only the leading hex's steps counted (#164) keep that: swinging the base ahead of it was free, and carried the figure up to 2 hexes past its Move.
-- Games saved before these rules keep the old ones: the front hex always leads, the whole base steps with it one hex at a time or turns 60 degrees round it for free, each hex newly covered applies its terrain, and it never slips on ice.
+- Games saved before these rules keep the old ones: the front hex always leads, the whole base steps with it one hex at a time or turns 60 degrees around it for free, each hex newly covered applies its terrain, and it never slips on ice.
 - **Other figures:** nothing can stand on any of its hexes. It can pass through friendly figures but not enemies, like any figure.
 - **Deploying:** all of its hexes must be in the start zone. It can face any direction; on screen it is offered looking at the middle of the battlefield, and R turns it.
 
@@ -284,11 +284,11 @@ Some figures cover 2 or more hexes (2x1, 3x1 or 2x2 footprints). **Assumption** 
 
 New games give every figure a **facing**: the way it looks. Games saved before this rule have none. **Assumption** for all of this section.
 - **Front cone**: a figure sees the half of the battlefield in front of it, 180 degrees, the side line included. Behind it is the other half.
-- **Turning**: until it attacks, a single-hex figure of the unit taking its turn may be turned to any of the eight directions, before it moves or after (the R key, 45 degrees a press; Shift+R the other way). Turning is free: it uses no Move, and the figure may still move and attack afterwards. Once it attacks it can no longer turn (a move after attacking, such as Smoke Step's, lets it turn again).
+- **Turning**: until it attacks, a single-hex figure of the unit taking its turn may be turned to any of the eight directions, before it moves or after (the R key, 45 degrees a press; Shift+R the other way). Turning is free: it uses no Move, and the figure may still move and attack afterward. Once it attacks it can no longer turn (a move after attacking, such as Smoke Step's, lets it turn again).
 - **After a move**: a single-hex figure faces along its last step, to the nearest eighth of a turn.
 - **Multi-hex figures** face along their base, from its middle to its front hex. They turn by turning their base, as they move or on the hexes they cover (see Multi-hex figures).
 - Figures pushed, pulled or swapped by abilities keep their facing. A figure brought back faces the middle of the battlefield.
-- **Eye view** shows only what is in front of the figure: the view turns no further than the edge of its front cone.
+- **Eye view** shows only what is in front of the figure: the view turns no farther than the edge of its front cone.
 
 ### Flying (ability)
 - A flying figure's move is counted in hexes **straight to where it lands**. Terrain, height, scenery and figures on the way do not matter, and climbing costs nothing.
@@ -306,15 +306,15 @@ New games give every figure a **facing**: the way it looks. Games saved before t
 - **Facing**: every attack, melee or ranged (blasts and other powers aimed at a figure or a hex included), needs some part of the target in the attacker's front cone (see Facing).
 
 ### Line of sight
-Every figure has an **eye point**: the centre of the top of a token as tall as its Height, on each hex it covers. What it must see depends on the game.
+Every figure has an **eye point**: the center of the top of a token as tall as its Height, on each hex it covers. What it must see depends on the game.
 
 **Hit zones (new games).** Each figure is a set of boxes made from its figure model, turned the way it faces: its **body** (head, torso, arms, legs, a mount, a beast's whole body) and its **gear** (weapons, shields, flight stands, and tusks and horns, a helmet's too).
 - Only the body can be hit. The attacker needs a clear straight line from its eye point to at least **20%** *(tunable)* of the target's body. The game measures the share with lines to points spread evenly through the body; a multi-hex attacker sees from the best of its hexes.
-- Terrain, scenery, other figures' bodies and gear (friend or enemy), and the target's own gear block the lines. So a shield held towards the attacker hides part of its bearer, and the attacker can see between another figure's legs or past its spear.
-- The token view (T) draws every figure as these boxes: the body in its player's colour, gear in grey. Hovering an enemy with a figure chosen says how much of its body that figure sees.
+- Terrain, scenery, other figures' bodies and gear (friend or enemy), and the target's own gear block the lines. So a shield held toward the attacker hides part of its bearer, and the attacker can see between another figure's legs or past its spear.
+- The token view (T) draws every figure as these boxes: the body in its player's color, gear in gray. Hovering an enemy with a figure chosen says how much of its body that figure sees.
 - The shapes are rule data, made from the models (see CONTENT.md); the figures drawn on the board never change what is seen.
 
-**Tokens (games saved before hit zones).** Every figure is a token as tall as its Height, whether the board shows a model or the token. Its **hit band** is the coloured band around its upper part (the top 40%). The attacker needs a clear straight line from its eye point to some part of the target's hit band. Terrain, scenery and other figures' tokens block the line.
+**Tokens (games saved before hit zones).** Every figure is a token as tall as its Height, whether the board shows a model or the token. Its **hit band** is the colored band around its upper part (the top 40%). The attacker needs a clear straight line from its eye point to some part of the target's hit band. Terrain, scenery and other figures' tokens block the line.
 
 Either way:
 - The game checks this automatically; a figure's-eye camera shows the player what the figure sees.
@@ -336,7 +336,7 @@ Compare the elevations of the surfaces the two figures stand on (for a multi-hex
 - If the defender is higher: **+1 defense die**, and **another +1** if the difference is at least the attacker's Height.
 
 ### Strike from behind
-A **melee** attack (an adjacent target) from wholly outside the defender's front cone rolls **+2 attack dice** *(tunable)*. It adds to the higher-ground bonus and any others. A figure on the side line of the cone is in front, not behind. Only units whose card has a Range of 1 get it: a unit with a longer Range never does, from range or from right next to its target. (Games saved before this rule give it to any attack from an adjacent hex.) **Assumption.**
+A **melee** attack (an adjacent target) from wholly outside the defender's front cone rolls **+1 attack die** *(tunable)*. It adds to the higher-ground bonus and any others. A figure on the side line of the cone is in front, not behind. Only units whose card has a Range of 1 get it: a unit with a longer Range never does, from range or from right next to its target. (Games saved before this rule give it to any attack from an adjacent hex, and games saved before it was lowered roll +2.) **Assumption.**
 
 ### Wounds and destruction
 - Wounds stay on the figure; when its wounds reach its Life it is destroyed. A destroyed figure is removed from the battlefield.
@@ -347,7 +347,7 @@ A **melee** attack (an adjacent target) from wholly outside the defender's front
 - An engaged figure's normal attack may only target figures it is engaged with: it cannot shoot at distant targets. Its special actions (blasts, mind control, pulls and the like) are not limited: it may use them on any target in their range. (Games saved before this rule limit special actions the same way.)
 - **Passing strike**: when a step takes a figure out of engagement with one or more enemies, each of those enemies rolls 1 attack die *(tunable)* against it before it leaves. The moving figure does not roll defense. Each skull is 1 wound. A figure destroyed this way falls where it stood.
 - **Zone of control**: a figure may take one step a turn that keeps it engaged with an enemy it was already engaged with for free. Every later such step that turn draws a passing strike from each enemy it stays engaged with, as leaving would. A move made in pieces counts as one: the free step is used once a turn, not once a piece. For a multi-hex figure the steps are its leading hex's; swinging or turning its base where it stands is not a step. On the way only its leading hex counts as beside an enemy; as it sets out and where it ends, its whole base does. **Assumption.** (Games saved before this rule have no zone of control: moving while staying engaged with the same enemy draws no strike.)
-- **Riding through**: an enemy that a figure moves through with Trample (Ride Them Down and the like) makes no passing strikes on that figure for the rest of its turn, as it is being ridden down. The suggested path for a trampler therefore goes straight through such enemies rather than round them. Games saved before zone of control keep the strikes.
+- **Riding through**: an enemy that a figure moves through with Trample (Ride Them Down and the like) makes no passing strikes on that figure for the rest of its turn, as it is being ridden down. The suggested path for a trampler therefore goes straight through such enemies rather than around them. Games saved before zone of control keep the strikes.
 - The game suggests the safest path to each hex and marks the risky moves in orange: those that draw a passing strike, fall, cross lava or ice, enter water or swamp (the move ends there), end on swamp, or stop beside an enemy with Lurk. A figure that a terrain cannot harm or stop gets no warning for it.
 - **A risky move asks first.** Hovering its hex marks what is dangerous on the way and says what may happen, without the chances. The first click (or dropping a dragged figure there) only asks; a second click on the same hex makes the move, and Esc cancels it.
 
@@ -368,7 +368,7 @@ General rulings:
 - **Army card or figure.** On the cards, "army card" means every figure on that card; text that reaches fewer says "figure" or "figures". "From its army card" means that one card: a second copy of the same squad does not count.
 - **Auras do not stack.** A figure gets each named bonus at most once, however many sources are nearby.
 - Bonus dice from abilities add to height bonuses. Every roll lists why its dice changed.
-- **Special actions** (Ember Spit, Mortar Barrage, Arc Lightning, Lantern Gaze, Grapple Line, Fae Step, and their renamed copies such as Mind Tether, Spore Pod and Tongue Lash) are used **instead of** the figure's normal attack (Grapple Line and Tongue Lash are the exception: the figure attacks afterwards), and follow the normal attack rules (engagement, line of sight) unless they say otherwise.
+- **Special actions** (Ember Spit, Mortar Barrage, Arc Lightning, Lantern Gaze, Grapple Line, Fae Step, and their renamed copies such as Mind Tether, Spore Pod and Tongue Lash) are used **instead of** the figure's normal attack (Grapple Line and Tongue Lash are the exception: the figure attacks afterward), and follow the normal attack rules (engagement, line of sight) unless they say otherwise.
 - **Blasts** (Ember Spit, Mortar Barrage, Arc Lightning, and the units' own blasts such as grenades) hit the target and every other figure next to the hex the blast lands on. A target on one hex is hit on that hex. Against a target on several hexes, the player picks which of its hexes to aim at (click the target, then one of its red hexes); that hex must be within the blast's range, and only figures next to it are caught. No figure is hit twice by one blast: the target takes the full dice once, however many of its hexes touch the aimed hex, and every other figure caught takes the splash dice once. A blast whose card says it may be aimed at a hex (`hexTarget`) can instead land on an empty hex in range and, unless it ignores sight, in sight; it then hits only the figures next to that hex, with the splash dice. Games saved before aiming existed have no aimed hex: they replay as they were played, splashing round every hex of a big target.
 - **Forced moves** (Shove, Grapple Line, Hurl) move a figure without walking: there are no passing strikes and no ice slips, but the figure takes falling damage if it drops far enough and rolls for lava where it lands. **Assumption.**
 - **Powers** (Hurl, Quake Stomp, Fire Breath, Bonecall) are special actions aimed at a place or a squad rather than at a figure; like the others they are used instead of the normal attack. Life Tap, Constrict and Circle Cut are aimed at a figure like any attack. Call to Arms is not instead of attacking.
@@ -436,7 +436,7 @@ General rulings:
 | **Quake Stomp** (power) | Every other figure next to the figure, friend or foe, rolls 1 defense die. On no shield it takes 1 wound and cannot move on its army card's next turn. |
 | **Fire Breath** (power) | Aimed through one of the hexes next to the figure's front hex, in front of it: a straight row of 4 hexes, never through the figure itself. Roll 3 attack dice against every figure in the row (each defends normally), friend or foe. Terrain or scenery higher than the figure's head stops the flames there. |
 | **Bonecall** (power) | One destroyed figure from a friendly Orc or Undead squad's army card returns unwounded on a free hex next to the figure. |
-| **Call to Arms** | Once a round, the player picks a friendly Disciplined squad's army card with a figure within 4 hexes of the figure. When this turn ends, if that army card is still in reach, it takes a turn straight away without a token; then play moves on as it would have. |
+| **Call to Arms** | Once a round, the player picks a friendly Disciplined squad's army card with a figure within 4 hexes of the figure. When this turn ends, if that army card is still in reach, it takes a turn right away without a token; then play moves on as it would have. |
 | **Grave Dread** (grave-dread) | An enemy figure next to the figure rolls the d20 before it attacks or uses a special action; on 1 to 6 the attack is lost (it still counts as made). |
 | **Mist Form** (mist-form) | Attacked from 2 or more hexes away, the figure takes no wounds if it rolls at least one shield. |
 | **Shieldbearers** | When a friendly hero next to a figure with this ability takes wounds from an attack, that figure takes 1 of them instead. |
@@ -460,7 +460,7 @@ General rulings:
 | **Frozen Shell** (frozen-shell) | The figure never slips on ice. While it stands on ice, every attack deals it 1 less wound. |
 | **Frostbite** (frostbite) | The figure never slips on ice. While it stands on ice or snow, an enemy figure it wounds but does not destroy cannot move on its army card's next turn (as Pin). |
 | **Bitter Cold** (bitter-cold) | Enemy figures that start a move within 2 hexes of the figure have 2 less Move for that move (an aura; it counts once, however many are near). |
-| **Fen Haze** (fen-haze) | Swamp never wounds the figure. While it stands on swamp, nothing from more than 2 hexes away reaches it: no attack or special action may target it, and the splash of a blast, flames along a row (Fire Breath) and a bolt flying on (Piercing Bolts) from a figure further away pass it by. |
+| **Fen Haze** (fen-haze) | Swamp never wounds the figure. While it stands on swamp, nothing from more than 2 hexes away reaches it: no attack or special action may target it, and the splash of a blast, flames along a row (Fire Breath) and a bolt flying on (Piercing Bolts) from a figure farther away pass it by. |
 | **Festering Touch** (festering-touch) | Swamp never wounds the figure. While it stands on swamp, a figure that takes at least one skull from its attack is poisoned, as by Caustic Spores. |
 | **Choking Miasma** (choking-miasma) | Enemy figures next to the figure cannot use special actions or powers (they may still make normal attacks). |
 | **Sea Ice Hunter** (sea-ice-hunter) | The figure never slips on ice, and water costs it no extra Move and does not end its move. While it stands on ice, snow or water, it rolls 1 extra attack die. |
