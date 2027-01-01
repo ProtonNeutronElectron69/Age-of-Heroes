@@ -223,38 +223,6 @@
   box-shadow: 0 0 0 1px rgba(110, 80, 36, 0.4), 0 6px 14px rgba(60, 35, 10, 0.35);
 }
 
-/* The bar that runs down while the result stays up, before the show closes by itself. */
-.initiative-linger {
-  width: min(240px, 60%);
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(110, 80, 36, 0.2);
-  overflow: hidden;
-}
-
-.initiative-linger span {
-  display: block;
-  height: 100%;
-  background: var(--brass);
-  transform-origin: left;
-  animation: linger-run var(--linger) linear forwards;
-}
-
-@keyframes linger-run {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .initiative-linger span {
-    animation: none;
-  }
-}
-
 /* ---- The save dialog's notice ---- */
 
 .toast.notice.sheet {

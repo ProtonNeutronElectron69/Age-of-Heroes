@@ -962,6 +962,14 @@ After a game against three CPUs the owner found it hard to keep track: everythin
 - [x] The protocol changed (`pauseCpus`, `cpusPausedBy`, `follow`), so the game and the server must both be updated. No rule changed: saved games replay as they did
 - [x] Tests: the server's pause and the longer wait in `apps/server/test/cpu.test.ts`; the pause, both camera boxes and the fight in sight above the dice in the `cpu` browser test
 
+### The Siege Walker Atlas on four legs (#169)
+The owner asked for the Atlas to be a four-legged walker: another leg in front and behind, and the legs bent the other way, so that it looks like a spider-like robot.
+- [x] Four legs, one on each hex of its base, each rising from under the hull to a high knee and then reaching down and out to a clawed foot. The two old legs bent backwards at the knee and stood on the side hexes only
+- [x] The hull sits higher to make room, with the flank guns a little higher on it; the badge moved from the hull, where the front leg would hide it, to the front shin
+- [x] The same Height, base and card. Some rounder parts (gun barrels, exhausts, the window's frame) have fewer faces, so the figure stays within 3,000 triangles at High
+- [x] The hit shapes were written again, so line of sight to the Atlas, and past it, changes a little in games with hit zones: there are legs in front and behind, and more open space under the hull. The content changed, so the game and the server must both be updated
+- [x] The card art is as it was, with two legs
+
 ### Big figures move by any hex of their base (#164)
 In a game against three CPUs the owner's Pyroth stood at the edge of the board with a wall beside him and Dame Rowena at his back, and could do nothing at all. A first version let a big figure turn right about for 1 Move; the owner then asked for more: turning on the same hexes must be free, a big figure should move by carrying any part of its base towards free hexes that hold it, and figures of more than 2 hexes felt clunky.
 - [x] Any hex of the base may lead a move: it walks as a single-hex figure does, and the rest swings and slides round it for free. The same hex leads all turn; with free turns, changing ends would otherwise be free walking (`game/bigWalk.ts`)
@@ -982,6 +990,16 @@ In play the owner's Siege Walker Atlas, with Move 3, was offered hexes 5 away. S
 - [x] Measured at 72 places on the nine premade maps: Atlas covers 34 hexes in a move, from 53, and never one more than 3 away, from 5. Working it out takes about as long as before
 - [x] `bigMoves` has a new value, `"wholeBase"`, for new games. Saved games keep the movement they began with and replay as before. The game and the server must both be updated
 - [x] Tests: the reach of each kind of base, on foot, flying and leaping, turned round and in pieces in `big-walk.test.ts`; every big unit on every premade map in `big-moves.test.ts`
+
+### A clearer combat dice screen (#172)
+From the owner's notes after more play: show how long an attack's result stays up, show bonus dice on the dice screen, show the dice of Volatile Core and the like, and fix the initiative row, which kept showing the first roll after a tie-breaker.
+- [x] The bar that runs down under the initiative result now runs under each attack's result too (6.9 seconds a roll), in all three sizes of the show
+- [x] **Bonus dice** as a number on each unit's card, red for attack and blue for defense: what the roll gained or lost against the card from high ground, cover, glyphs, a strike from behind and abilities, in one sum, and nothing when there is none. The owner chose the cards from four mock-ups (the others: over the tray, over the figures, beside the line of results). With dice only, which has no cards, the badges sit in the tray's top corners
+- [x] **Volatile Core, Quake Stomp, Searing Hide and Trample** throw their defense dice in the tray. Everyone who rolls for one use rolls at once, and each is named under the tray with their die and their wound. Before, only the log told what came of it. Trample (Old Rootback, the Brass Hussars) opens with an intro of its own, as a passing strike does in a move. With Dice rolls off, the dice panel lists them
+- [x] A player who tied for initiative shows every roll, the tie-breaker in bold ("15 then **19**"), in the show and the result strip. Players are still listed in turn order, so a low tie-breaker may stand before a higher single roll; the first roll beside it says why (#163 showed the first roll only)
+- [x] Fixed: the full scene opened with its picture about a twelfth too small and off to the left, as it was measured while it zoomed in
+- [x] No rule changed and saved games replay as they did, but the events did (`abilityUsed` carries `defense` and `wounds`), so the game and the server must both be updated
+- [x] Tests: the dice in each ability's event (`packages/rules/test`), the order of throws in `shows.test.ts`, `rollTotals` in `initiative.test.ts`, the bonus numbers and Trample's intro in `fight.test.ts`, and the bar in the `full-game` browser test
 
 ### The attack arrow and shots (#171)
 Two of the owner's feedback items: the curved red arrow of an attack cut into the models at both ends, and a shot that followed its curve was hard to see.

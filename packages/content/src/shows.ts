@@ -1,8 +1,8 @@
-import { isSpecialAction, type GameEvent } from "@aoh/rules";
+import { isSpecialAction, type DieFace, type GameEvent } from "@aoh/rules";
 
 /**
- * Which commands are shown before play goes on: an attack, or a special action that rolls no attack
- * dice. The play screen plays the show and the server waits until everyone has seen it, so both ask here.
+ * Which commands are shown before play goes on: an attack, an ability that makes figures roll
+ * defense dice, or a special action that rolls no attack dice. The play screen plays the show and the server waits until everyone has seen it, so both ask here.
  */
 
 /** A special action used without an attack roll (Hurl, Quake Stomp, Lantern Gaze, Bonecall and so on), read from its events. */
@@ -37,11 +37,42 @@ export function specialIn(events: readonly GameEvent[]): SpecialUse | null {
   };
 }
 
+/** An attack a figure made, with its dice. */
+export type AttackRoll = Extract<GameEvent, { type: "attackRolled" }> & { readonly attackerId: string };
+
+/** The defense dice an ability made figures roll, all at once (Volatile Core, Quake Stomp, Searing Hide, Trample). */
+export interface AbilityDice {
+  readonly type: "abilityDice";
+  readonly ability: string;
+  /** The figure whose ability it is. */
+  readonly figureId: string;
+  /** Everyone who rolled, castle gates included. */
+  readonly targets: readonly { readonly id: string; readonly defense: readonly DieFace[]; readonly wounds: number }[];
+}
+
+/**
+ * The throws of dice in a command that the dice show plays, in order: each attack, and each ability that
+ * makes figures roll defense dice. One use of an ability is one throw, however many figures roll for it.
+ */
+export function rollsShown(events: readonly GameEvent[]): (AttackRoll | AbilityDice)[] {
+  const rolls: (AttackRoll | AbilityDice)[] = [];
+  for (const e of events) {
+    if (isAttack(e)) rolls.push(e as AttackRoll);
+    if (e.type !== "abilityUsed" || !e.defense || !e.targetId) continue;
+    const { ability, figureId } = e;
+    const target = { id: e.targetId, defense: e.defense, wounds: e.wounds ?? 0 };
+    const last = rolls.at(-1);
+    if (last?.type === "abilityDice" && last.ability === ability && last.figureId === figureId) rolls[rolls.length - 1] = { ...last, targets: [...last.targets, target] };
+    else rolls.push({ type: "abilityDice", ability, figureId, targets: [target] });
+  }
+  return rolls;
+}
+
 /** Does this command open a show on every screen? */
-export const opensShow = (events: readonly GameEvent[]): boolean => events.some(isAttack) || specialIn(events) !== null;
+export const opensShow = (events: readonly GameEvent[]): boolean => rollsShown(events).length > 0 || specialIn(events) !== null;
 
 /**
  * How long (ms) people may take over a show before a CPU goes on without them: the intro, then the
  * throw and the result of each roll at the client's pace (`ui/RollShow.tsx`), with room for a slow machine.
  */
-export const showLimit = (events: readonly GameEvent[]): number => 8_000 + 14_000 * events.filter(isAttack).length;
+export const showLimit = (events: readonly GameEvent[]): number => 8_000 + 14_000 * rollsShown(events).length;

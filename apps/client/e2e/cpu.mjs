@@ -208,7 +208,9 @@ try {
   await page.getByRole("combobox", { name: "Dice rolls" }).selectOption({ label: "Full scene" });
   await page.getByRole("button", { name: "Display", exact: true }).click();
   // The camera stays where it is as the CPU picks its figures now.
-  const alone = await untilCpu((c) => c.next?.path?.length > 0 && c.figure !== null, "a move with the camera left alone");
+  // One pointed out before the switch went off may still be the one the camera went to, so wait for another.
+  const last = await page.evaluate(() => window.__aohUi.followed);
+  const alone = await untilCpu((c) => c.next?.path?.length > 0 && c.figure !== null && c.figure !== last, "a move with the camera left alone");
   if ((await page.evaluate(() => window.__aohUi.followed)) === alone.figure) fail("The camera followed a CPU's figure with that switched off");
   // An attack on the player's own figures is always shown, even from where the player has just moved the camera; the
   // pointer stays free. The intro stays about 2 seconds, and on a slow machine the drag alone can take longer: an
