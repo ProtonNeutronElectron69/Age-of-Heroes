@@ -20,6 +20,8 @@ export interface Weights {
   readonly close: number;
   /** How much more the figures of a player far ahead of everyone else count (see `farAhead`). */
   readonly leader: number;
+  /** How much less the danger of a place counts with friends near enough to strike back, from 0 to 1. Left out for not at all. */
+  readonly backed?: number;
   /** How often it settles for a decent choice instead of its best, from 0 to 1. Left out for never. */
   readonly slips?: number;
 }
@@ -27,7 +29,7 @@ export interface Weights {
 export const WEIGHTS: Readonly<Record<CpuStyle, Weights>> = {
   balanced: { attack: 1, press: 0.7, caution: 0.6, height: 2, glyph: 10, finish: 0, share: 0.3, close: 0.1, leader: 1 },
   aggressive: { attack: 1.1, press: 1.1, caution: 0.35, height: 1.2, glyph: 6, finish: 0, share: 0.3, close: 0.5, leader: 1 },
-  defensive: { attack: 1, press: 0.5, caution: 0.85, height: 3, glyph: 8, finish: 0, share: 0.35, close: 0, leader: 1 },
+  defensive: { attack: 1, press: 0.75, caution: 0.85, height: 3, glyph: 8, finish: 0, share: 0.35, close: 0.6, backed: 0.45, leader: 1 },
   opportunist: { attack: 1, press: 0.7, caution: 0.5, height: 1.6, glyph: 20, finish: 0.35, share: 0.3, close: 0.2, leader: 1 },
 };
 

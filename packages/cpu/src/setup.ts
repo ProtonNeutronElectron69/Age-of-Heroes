@@ -30,7 +30,7 @@ import {
 import { Battle } from "./battle";
 import { distances, groundFor, isFlying } from "./ground";
 import type { Weights } from "./styles";
-import { promise } from "./turn";
+import { promise } from "./places";
 
 /** With no points limit, a CPU stops drafting here unless a rival has drafted more. */
 const FREE_ARMY = 800;

@@ -169,15 +169,16 @@ function readiness(state: GameState, unit: UnitState): number {
 
 /**
  * The state with one figure standing elsewhere (a shallow copy, so it is cheap). On its own turn it is
- * noted where it came from, as the move itself would, so that a Stampede counts its run-up.
+ * noted where it came from, as the move itself would, so that a Stampede counts its run-up. `walked`
+ * says it moved to get there, which a Charge needs and Steady Aim and Twin Cannons must do without.
  */
-export function withFigureAt(state: GameState, figureId: string, to: { hex: Step["hex"]; elevation: number; rotation?: number }, facing: number | undefined): GameState {
+export function withFigureAt(state: GameState, figureId: string, to: { hex: Step["hex"]; elevation: number; rotation?: number }, facing: number | undefined, walked = false): GameState {
   const { active } = state;
   const unit = active && state.units.find((u) => u.id === active.unitId);
   const from = unit?.figures.find((f) => f.id === figureId)?.position;
   return {
     ...state,
-    ...(active && from ? { active: { ...active, startedAt: { [figureId]: from, ...active.startedAt } } } : {}),
+    ...(active && from ? { active: { ...active, startedAt: { [figureId]: from, ...active.startedAt }, moved: walked && !active.moved.includes(figureId) ? [...active.moved, figureId] : active.moved } } : {}),
     units: state.units.map((u) =>
       u.figures.some((f) => f.id === figureId)
         ? {
